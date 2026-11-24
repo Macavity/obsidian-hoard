@@ -1,0 +1,48 @@
+/** The entry model of the watchlist: films, series and anime, one note each. */
+
+export const WATCH_TYPES = ["Movie", "Series", "Anime"] as const;
+export type WatchType = (typeof WATCH_TYPES)[number];
+
+export const WATCH_STATUSES = ["Watching", "Plan to watch", "Completed", "To be released", "Dropped"] as const;
+export type WatchStatus = (typeof WATCH_STATUSES)[number];
+
+export const isWatchStatus = (s: string): s is WatchStatus => WATCH_STATUSES.some((known) => known === s);
+
+/** A section of a series or anime. Episode numbers are 1-based and season-internal. */
+export interface Season {
+    name: string;
+    episodes: number;
+    /** Sorted, unique; may hold numbers beyond `episodes`, which do not count but are kept in the note. */
+    watched: number[];
+    /** Sorted, unique. */
+    skipped: number[];
+    /** `YYYY-MM-DD`, or '' for none; a future date keeps the season out of every count. */
+    releaseDate: string;
+}
+
+export interface WatchEntry {
+    /** Note path below the root folder without extension, e.g. `Series/Dark`. */
+    id: string;
+    name: string;
+    /** Decided by the folder, never by the `Type` property. */
+    type: WatchType;
+    /** One of WATCH_STATUSES as a rule; a value outside it is read and kept as written. */
+    status: string;
+    /** '' = none; a missing property reads as ''. */
+    priority: string;
+    /** 0 = unrated. */
+    rating: number;
+    /** Minutes per episode, or of the film. */
+    runtime: number;
+    /** Date-only fields: `YYYY-MM-DD` or ''. */
+    dateStarted: string;
+    dateFinished: string;
+    /** ISO timestamps. */
+    dateAdded: string;
+    dateModified: string;
+    releaseDate: string;
+    url: string;
+    cover: string;
+    /** Always [] for a film. */
+    seasons: Season[];
+}
