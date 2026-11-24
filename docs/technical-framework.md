@@ -1,8 +1,8 @@
 # Technical framework
 
-The tooling is copied from the old Hoard. A 1:1 copy is the default; a deviation needs a clear need. This page lists only the deviations and the rules that were questioned and kept.
+The tooling is copied from the earlier version. A 1:1 copy is the default; a deviation needs a clear need. This page lists only the deviations and the rules that were questioned and kept.
 
-## Deviations from the old Hoard
+## Deviations from the earlier version
 
 - **fallow exceptions.** The repo starts without `thresholdOverrides` and without `ignore*` entries, apart from the tooling exclusion below. Inline `fallow-ignore` is forbidden in `.ts` and `.css`, because an inline exception goes unseen. An exception exists only as an entry with a reason in `.fallowrc.json`, needs the owner's approval, and is justified only if splitting further would make the code worse and test coverage is in place. The thresholds (cyclomatic 20, cognitive 15, CRAP 30) are written into the config so a fallow update cannot move them silently.
 - **Tooling scripts.** `scripts/**` and the smoke flows are tooling. They are linted, since ESLint is about style, but fallow does not apply to them: they are excluded by a fixed config entry, not by a threshold exception.
