@@ -1,0 +1,28 @@
+/* Windowed card grid (src/design-system/CardGrid.ts). The grid reserves the full scroll height; only the
+   visible rows are in it, moved to their place by padding-top. All sizes come from CardGrid's maths. */
+
+/* the host scrolls and is the grid's offset parent, which CardGrid's scroll maths relies on */
+.hoard-card-grid-host {
+    position: relative;
+    overflow-y: auto;
+}
+
+.hoard-card-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--hoard-card-grid-columns, 1), minmax(0, 1fr));
+
+    /* rows pinned to the computed cell height, or content would stretch them and break the scroll maths */
+    grid-auto-rows: var(--hoard-card-grid-row-height, auto);
+    align-content: start;
+    gap: 12px;
+    box-sizing: border-box;
+    height: var(--hoard-card-grid-height, auto);
+
+    /* padding-top, not translateY: a transform makes Chromium report stationary cards as layout shift */
+    padding-top: var(--hoard-card-grid-offset, 0);
+}
+
+.hoard-card-grid > * {
+    min-width: 0;
+    height: 100%;
+}

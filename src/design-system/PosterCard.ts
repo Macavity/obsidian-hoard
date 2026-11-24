@@ -1,0 +1,147 @@
+// PosterCard: the poster card of a card grid (`hoard-card`). Letter placeholder, cover image,
+// status badge, title / type badge / year / progress bar, and a ⋮ menu. It knows no Type: the
+// caller resolves every label and colour into a CardModel.
+
+import { createIconButton } from "./IconButton";
+import { renderTypeBadge } from "./typeBadge";
+
+export interface CardModel {
+    id: string;
+    title: string;
+    /** Shown beside the type badge; empty for none. */
+    year: string;
+    /** Loaded only when it starts with `http`. */
+    coverUrl: string;
+    badge: { text: string; color: string; colored: boolean };
+    status?: { text: string; color: string };
+    /** 0..100, clamped; undefined = no progress bar. */
+    progress?: number;
+    placeholderColor: string;
+}
+
+export interface CardMenuItem {
+    label: string;
+    run(id: string): void;
+}
+
+export interface PosterCardOptions {
+    /** `under`: text block below the poster inside a cell; `inside`: overlay at the poster's bottom. */
+    textStyle: "under" | "inside";
+    /** Accessible name of the ⋮ button, already translated. */
+    menuLabel: string;
+    onOpen(id: string): void;
+    /** Empty for no ⋮ button. */
+    menu: readonly CardMenuItem[];
+}
+
+/** Height (px) of the text block under the poster in `under` mode; must match `.hoard-card__info` in card.css. */
+export const CARD_TEXT_UNDER_HEIGHT = 54;
+
+/** Builds a card. Returns its root: the card itself, or in `under` mode the cell holding card and text. */
+export function renderPosterCard(model: CardModel, opts: PosterCardOptions): HTMLElement {
+    const cell = opts.textStyle === "under" ? createDiv({ cls: "hoard-card__cell" }) : null;
+    const card = cell ? cell.createDiv({ cls: "hoard-card" }) : createDiv({ cls: "hoard-card" });
+    const root = cell ?? card;
+    root.dataset.id = model.id;
+
+    renderPoster(card, model);
+    if (model.status) renderStatus(card, model.status);
+    renderText(cell ? cell.createDiv({ cls: "hoard-card__info" }) : card.createDiv({ cls: "hoard-card__overlay" }), model);
+    if (opts.menu.length > 0) renderMenuButton(card, model.id, opts);
+
+    makeOpenable(root, () => opts.onOpen(model.id));
+    return root;
+}
+
+function renderPoster(card: HTMLElement, model: CardModel): void {
+    const placeholder = card.createDiv({ cls: "hoard-card__placeholder" });
+    placeholder.setCssProps({ "--hoard-card-placeholder-color": model.placeholderColor });
+    placeholder.createSpan({ text: (model.title.trim().charAt(0) || "?").toUpperCase() });
+    if (!model.coverUrl.startsWith("http")) return;
+
+    const img = card.createEl("img", { cls: "hoard-card__poster" });
+    img.alt = model.title;
+    // decode off the main thread; the placeholder covers the extra frame
+    img.decoding = "async";
+    // reveal synchronously: an <img> paints nothing until its data arrives, so the placeholder still
+    // covers a slow load. Attach onerror before src so a cached failure still fires.
+    img.onerror = () => card.removeClass("has-poster");
+    card.addClass("has-poster");
+    img.src = model.coverUrl;
+}
+
+function renderStatus(card: HTMLElement, status: NonNullable<CardModel["status"]>): void {
+    const badge = card.createSpan({ cls: "hoard-card__status", text: status.text });
+    badge.setCssProps({ "--hoard-card-status-color": status.color });
+}
+
+function renderText(host: HTMLElement, model: CardModel): void {
+    host.createSpan({ cls: "hoard-card__title", text: model.title });
+    const meta = host.createDiv({ cls: "hoard-card__meta" });
+    meta.appendChild(renderTypeBadge(model.badge.text, model.badge.color, model.badge.colored));
+    if (model.year) meta.createSpan({ cls: "hoard-card__year", text: model.year });
+    if (model.progress === undefined) return;
+    const width = Math.max(0, Math.min(100, model.progress));
+    const bar = host.createDiv({ cls: "hoard-card__progress" });
+    bar.createDiv({ cls: "hoard-card__progress-fill" }).setCssProps({ "--hoard-card-progress-width": `${width}%` });
+}
+
+function makeOpenable(root: HTMLElement, open: () => void): void {
+    root.setAttr("tabindex", "0");
+    root.addEventListener("click", open);
+    root.addEventListener("keydown", (e) => {
+        if (e.target !== root || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        open();
+    });
+}
+
+function renderMenuButton(card: HTMLElement, id: string, opts: PosterCardOptions): void {
+    const btn = createIconButton(card, { icon: "more-vertical", label: opts.menuLabel, cls: "hoard-card__menu-btn" });
+    btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleCardMenu(card, btn, id, opts.menu);
+    });
+}
+
+/** The open card menu per document: opening another closes it, so at most one is open. */
+const openMenus = new WeakMap<Document, { card: HTMLElement; close: () => void }>();
+
+function toggleCardMenu(card: HTMLElement, anchor: HTMLElement, id: string, items: readonly CardMenuItem[]): void {
+    const doc = card.ownerDocument;
+    const open = openMenus.get(doc);
+    open?.close();
+    if (open?.card === card) return;
+    openCardMenu(card, anchor, id, items);
+}
+
+/** Opens the ⋮ menu inside the card; any click outside it closes it. */
+function openCardMenu(card: HTMLElement, anchor: HTMLElement, id: string, items: readonly CardMenuItem[]): void {
+    const doc = card.ownerDocument;
+    const menu = card.createDiv({ cls: "hoard-card-menu", attr: { role: "menu" } });
+    // the menu sits inside the clickable card: a click on its padding must not open the card
+    menu.addEventListener("click", (e) => e.stopPropagation());
+
+    const close = (): void => {
+        menu.remove();
+        doc.removeEventListener("click", onDocClick, true);
+        if (openMenus.get(doc)?.close === close) openMenus.delete(doc);
+    };
+    const onDocClick = (e: MouseEvent): void => {
+        const target = e.target;
+        if (target === anchor || (target instanceof Node && menu.contains(target))) return;
+        close();
+    };
+    // the click that opened the menu has passed the document's capture phase already, so it cannot close it
+    doc.addEventListener("click", onDocClick, true);
+    openMenus.set(doc, { card, close });
+
+    for (const item of items) {
+        const el = menu.createDiv({ cls: "hoard-card-menu__item", text: item.label, attr: { role: "menuitem" } });
+        el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            close();
+            item.run(id);
+        });
+    }
+}
