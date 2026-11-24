@@ -26,7 +26,12 @@ function markRow() {
 })()`) === "true";
 }
 
+/**
+ * Desktop Obsidian opens the settings in their own window by default (`settingsPopoutWindow`), where neither `eval` nor
+ * the CDP input of ui.mjs reach; the test vault's app.json turns that off.
+ */
 async function openTab() {
+    assert(evalJs("String(app.setting.shouldUsePopout())") !== "true", "settings open in the main window (settingsPopoutWindow: false in app.json)");
     evalJs("(app.setting.open(), app.setting.openTabById('hoard'), 'ok')");
     await waitFor(markRow, 10000, 250);
     await waitForSelector(SWITCH);
