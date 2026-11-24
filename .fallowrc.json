@@ -9,41 +9,6 @@
   "typeAware": {
     "enabled": true
   },
-  "usedClassMembers": [
-    {
-      "extends": "FuzzySuggestModal",
-      "members": [
-        "getItems",
-        "getItemText",
-        "onChooseItem"
-      ]
-    },
-    {
-      "extends": "PluginSettingTab",
-      "members": [
-        "display",
-        "hide",
-        "getSettingDefinitions"
-      ]
-    },
-    {
-      "extends": "ItemView",
-      "members": [
-        "getViewType",
-        "getDisplayText",
-        "getIcon",
-        "onOpen",
-        "onClose"
-      ]
-    },
-    {
-      "extends": "Modal",
-      "members": [
-        "onOpen",
-        "onClose"
-      ]
-    }
-  ],
   "duplicates": {
     "minOccurrences": 2
   },
@@ -55,9 +20,6 @@
   },
   "audit": {
     "gate": "new-only"
-  },
-  "rules": {
-    "css-dead-surface": "off"
   },
   "boundaries": {
     "zones": [
