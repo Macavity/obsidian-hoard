@@ -1,0 +1,78 @@
+import { normalizePath, type Vault } from 'obsidian';
+import { hasHoardKey } from './baseFile';
+
+/** The fixed type folders below the root; the folder of a note is its type. */
+export const TYPE_FOLDERS = ['Movie', 'Series', 'Anime'] as const;
+export type TypeFolder = (typeof TYPE_FOLDERS)[number];
+
+/** Root when no base with a `hoard:` block exists yet. */
+export const DEFAULT_ROOT = 'Hoard';
+
+const BASE_FILE = 'Hoard.base';
+
+const isTypeFolder = (folder: string): folder is TypeFolder => TYPE_FOLDERS.some((t) => t === folder);
+
+/** Folder structure below the vault root; entry id = note path relative to root, without `.md`. */
+export class VaultLayout {
+    readonly root: string;
+
+    constructor(root: string) {
+        this.root = normalizePath(root);
+    }
+
+    /** Root = folder of the first (path-sorted) `.base` with a `hoard:` key. */
+    static findRoot(bases: { path: string; hasHoardKey: boolean }[]): string | null {
+        const first = bases.filter((b) => b.hasHoardKey).map((b) => b.path).sort()[0];
+        if (first === undefined) return null;
+        const i = first.lastIndexOf('/');
+        return i < 0 ? '' : first.slice(0, i);
+    }
+
+    /** The base file: where it is read from and where a new one is created. */
+    get basePath(): string { return this.join(BASE_FILE); }
+
+    folderFor(type: TypeFolder): string {
+        return this.join(type);
+    }
+
+    /** The id of any path below the root, type folder or not. */
+    idFromPath(path: string): string {
+        const p = normalizePath(path);
+        const rel = this.root && p.startsWith(this.root + '/') ? p.slice(this.root.length + 1) : p;
+        return rel.replace(/\.md$/, '');
+    }
+
+    /** The id of an entry note; undefined for any other path. */
+    idOf(path: string): string | undefined {
+        return this.classify(path)?.id;
+    }
+
+    pathOf(id: string): string {
+        return this.join(`${id}.md`);
+    }
+
+    /** A note directly inside one of the type folders, with its id and type; null for anything else. */
+    classify(path: string): { id: string; type: TypeFolder } | null {
+        const p = normalizePath(path);
+        if (this.root && !p.startsWith(this.root + '/')) return null;
+        const parts = (this.root ? p.slice(this.root.length + 1) : p).split('/');
+        const [folder, file, ...deeper] = parts;
+        if (folder === undefined || file === undefined || deeper.length > 0) return null;
+        if (!file.endsWith('.md') || !isTypeFolder(folder)) return null;
+        return { id: `${folder}/${file.slice(0, -3)}`, type: folder };
+    }
+
+    private join(rel: string): string {
+        return normalizePath(this.root ? `${this.root}/${rel}` : rel);
+    }
+}
+
+/** Root of the vault's Hoard data (see `VaultLayout.findRoot`); null when no base has a `hoard:` key. */
+export async function detectRoot(vault: Pick<Vault, 'getFiles' | 'cachedRead'>): Promise<string | null> {
+    const bases = await Promise.all(
+        vault.getFiles()
+            .filter((f) => f.extension === 'base')
+            .map(async (f) => ({ path: f.path, hasHoardKey: hasHoardKey(await vault.cachedRead(f)) })),
+    );
+    return VaultLayout.findRoot(bases);
+}
