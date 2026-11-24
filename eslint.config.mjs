@@ -291,9 +291,17 @@ export default defineConfig([
   {
     // Outside data is read from `unknown`, never asserted (docs/technical-framework.md): the data layer stays assertion-free.
     // Every new file that reads outside data goes into this list.
-    files: ["src/shared/storage/**/*.ts"],
+    files: ["src/shared/storage/**/*.ts", "src/shared/domain/read.ts"],
     rules: {
       "@typescript-eslint/no-unsafe-type-assertion": "error",
+      // Storage reports notice codes; the UI layer turns them into text.
+      "@typescript-eslint/no-restricted-imports": ["error", {
+        paths: restrictedImportsOptions,
+        patterns: [{
+          group: ["**/i18n", "**/i18n/**"],
+          message: `Storage must not import i18n: emit a notice code instead. ${ARCH_DOC}`,
+        }],
+      }],
     },
   },
   {

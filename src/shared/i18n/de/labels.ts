@@ -1,0 +1,22 @@
+import type enLabels from "../en/labels";
+import type { DeepPartial } from "../index";
+
+export default {
+    status: {
+        Watching: "Am Schauen",
+        "Plan to watch": "Geplant",
+        Completed: "Abgeschlossen",
+        "To be released": "Noch nicht erschienen",
+        Dropped: "Abgebrochen",
+    },
+    type: {
+        Movie: "Film",
+        Series: "Serie",
+        Anime: "Anime",
+    },
+    priority: {
+        Low: "Niedrig",
+        Medium: "Mittel",
+        High: "Hoch",
+    },
+} as const satisfies DeepPartial<typeof enLabels>;
