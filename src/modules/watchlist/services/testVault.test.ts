@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { createFakeApp } from "../../../../test/helpers/fakeApp";
 import { entryToProps } from "../domain/entryProps";
 import { countingEpisodes, progressPercent, watchedEpisodes } from "../domain/progress";
+import { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { WatchlistReader } from "./WatchlistReader";
 
 // vitest runs from the repo root, like the other tests that read repo files
@@ -34,10 +35,10 @@ describe("test vault notes", () => {
     const files = vaultFiles();
     let reader: WatchlistReader;
 
-    beforeAll(async () => {
+    beforeAll(() => {
         const { app } = createFakeApp(files);
-        reader = new WatchlistReader(app.vault, app.metadataCache, app.workspace);
-        await reader.start();
+        reader = new WatchlistReader(app.vault, app.metadataCache, () => new VaultLayout("Hoard"));
+        reader.start();
     });
 
     const entry = (id: string) => {

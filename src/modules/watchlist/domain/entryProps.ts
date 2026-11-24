@@ -24,7 +24,7 @@ export const PROPS = {
 } as const;
 
 /** Field names of a season object. */
-export const SEASON_PROPS = {
+const SEASON_PROPS = {
     name: "Name",
     episodes: "Episodes",
     watched: "Watched",
@@ -58,7 +58,7 @@ function readRangeField(v: unknown): number[] {
 }
 
 /** One element of the Seasons list; undefined when it lacks a name or a count. */
-function readSeason(v: unknown): Season | undefined {
+export function readSeason(v: unknown): Season | undefined {
     const name = readText(at(v, SEASON_PROPS.name));
     const episodes = readCount(at(v, SEASON_PROPS.episodes));
     if (!name || episodes === undefined) return undefined;
@@ -127,7 +127,8 @@ function withValue(key: string, value: string | readonly unknown[]): Record<stri
     return value.length > 0 ? { [key]: value } : {};
 }
 
-function seasonToProps(s: Season): Record<string, unknown> {
+/** The fields of a season object in note order; Watched, Skipped and Release Date only with a value. */
+export function seasonToProps(s: Season): Record<string, unknown> {
     return {
         [SEASON_PROPS.name]: s.name,
         [SEASON_PROPS.episodes]: s.episodes,

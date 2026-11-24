@@ -19,8 +19,7 @@ export interface SharedConfig {
  * - `target-exists`: a rename target is taken, the note kept its name (detail: target path)
  * - `edit-lost`: an edit could not be saved (detail: entry id)
  * - `config-unreadable`: the `hoard:` block is unreadable, settings were not saved (detail: file name)
- * - `note-missing`: the note of an entry is gone (detail: entry id)
  */
-export type StorageNotice = 'invalid-yaml' | 'target-exists' | 'edit-lost' | 'config-unreadable' | 'note-missing';
+export type StorageNotice = 'invalid-yaml' | 'target-exists' | 'edit-lost' | 'config-unreadable';
 
 export type Notify = (code: StorageNotice, detail?: string) => void;

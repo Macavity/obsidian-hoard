@@ -6,7 +6,7 @@ type Leaf = string | { one: string; other: string; zero?: string };
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : T[K] extends object ? DeepPartial<T[K]> : T[K] };
 export type Params = Record<string, string | number>;
 
-type Paths<T, P extends string = ""> = {
+export type Paths<T, P extends string = ""> = {
     [K in keyof T & string]: T[K] extends string
         ? `${P}${K}`
         : T[K] extends { readonly one: string; readonly other: string }

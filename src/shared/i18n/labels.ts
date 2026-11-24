@@ -1,7 +1,7 @@
 import en from "./en";
 import { t, type TranslationKey } from "./index";
 
-type LabelKind = keyof typeof en.labels;
+export type LabelKind = keyof typeof en.labels;
 
 /**
  * Stored values are English and never change; this is the only place they become display text.

@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stringify } from "yaml";
 import { createFakeApp } from "../../../../test/helpers/fakeApp";
+import { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { WatchlistReader } from "./WatchlistReader";
 
 const note = (props: Record<string, unknown>, body = ""): string => `---\n${stringify(props)}---\n${body}`;
 
-async function makeReader(files: Record<string, string>) {
+const HOARD = new VaultLayout("Hoard");
+
+async function makeReader(files: Record<string, string>, layout: () => VaultLayout = () => HOARD) {
     const fake = createFakeApp(files);
-    const { vault, metadataCache, workspace } = fake.app;
-    const reader = new WatchlistReader(vault, metadataCache, workspace);
-    await reader.start();
+    const { vault, metadataCache } = fake.app;
+    const reader = new WatchlistReader(vault, metadataCache, layout);
+    reader.start();
+    await Promise.resolve();
     const changed = vi.fn();
     reader.onChange(changed);
     return { fake, reader, changed };
@@ -145,25 +149,32 @@ describe("WatchlistReader", () => {
         expect(changed).not.toHaveBeenCalled();
     });
 
-    it("reads from the folder of the base with a hoard: block (R9)", async () => {
+    it("reads from the root the layout gives (R9)", async () => {
         const { reader } = await makeReader({
-            "Media/Hoard.base": "views: []\nhoard:\n  version: 1\n",
             "Media/Series/Dark.md": note({ Name: "Dark" }),
             "Hoard/Series/Severance.md": note({ Name: "Severance" }),
-        });
-        expect(reader.layout.root).toBe("Media");
+        }, () => new VaultLayout("Media"));
         expect(ids(reader)).toEqual(["Series/Dark"]);
     });
 
-    it("falls back to Hoard without such a base", async () => {
-        const { reader } = await makeReader({ "Media/Hoard.base": "views: []\n" });
-        expect(reader.layout.root).toBe("Hoard");
+    it("reads again from the new root when the root changes (settings R4)", async () => {
+        let layout = HOARD;
+        const { reader, changed } = await makeReader({
+            "Media/Series/Dark.md": note({ Name: "Dark" }),
+            "Hoard/Series/Severance.md": note({ Name: "Severance" }),
+        }, () => layout);
+        expect(ids(reader)).toEqual(["Series/Severance"]);
+        layout = new VaultLayout("Media");
+        reader.rescan();
+        expect(ids(reader)).toEqual(["Series/Dark"]);
+        await flushSignals();
+        expect(changed).toHaveBeenCalledTimes(1);
     });
 
     it("stops listening: a removed listener and a stopped reader hear nothing", async () => {
         const fake = createFakeApp({ "Hoard/Movie/Heat.md": note({ Name: "Heat" }) });
-        const reader = new WatchlistReader(fake.app.vault, fake.app.metadataCache, fake.app.workspace);
-        await reader.start();
+        const reader = new WatchlistReader(fake.app.vault, fake.app.metadataCache, () => HOARD);
+        reader.start();
         const kept = vi.fn();
         const removed = vi.fn();
         reader.onChange(kept);

@@ -1,7 +1,7 @@
 import { TFile } from "obsidian";
-import type { EventRef, MetadataCache, TAbstractFile, Vault, Workspace } from "obsidian";
+import type { EventRef, MetadataCache, TAbstractFile, Vault } from "obsidian";
 import { ChangeListeners } from "../../../shared/services/changeListeners";
-import { DEFAULT_ROOT, VaultLayout, detectRoot } from "../../../shared/storage/VaultLayout";
+import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { entryFromProps } from "../domain/entryProps";
 import type { WatchEntry } from "../domain/model";
 
@@ -26,34 +26,32 @@ const hasProps = (fm: unknown): boolean => typeof fm === "object" && fm !== null
 
 /**
  * Reads and holds the entries of the type folders `Movie`, `Series` and `Anime` and follows the vault.
- * Never writes and never shows UI. The root is the folder of the base with a `hoard:` block, found at start.
+ * Never writes and never shows UI. The root comes from `layout`, which the settings wiring owns.
  */
 export class WatchlistReader implements WatchlistRead {
     private entries = new Map<string, WatchEntry>();
     private readonly listeners = new ChangeListeners();
     private refs: Array<{ source: EventSource; ref: EventRef }> = [];
     private timer: number | null = null;
-    private currentLayout = new VaultLayout(DEFAULT_ROOT);
 
     constructor(
-        private readonly vault: Pick<Vault, "getFiles" | "getMarkdownFiles" | "cachedRead" | "on" | "offref">,
+        private readonly vault: Pick<Vault, "getMarkdownFiles" | "on" | "offref">,
         private readonly metadataCache: Pick<MetadataCache, "getFileCache" | "on" | "offref">,
-        private readonly workspace: Pick<Workspace, "onLayoutReady">,
+        private readonly layout: () => VaultLayout,
     ) {}
 
-    /** Where the notes live; the writer builds paths from it. */
-    get layout(): VaultLayout {
-        return this.currentLayout;
-    }
-
-    /** Waits for the vault index, finds the root, reads every entry and starts following the vault. */
-    async start(): Promise<void> {
-        await new Promise<void>((resolve) => this.workspace.onLayoutReady(resolve));
-        this.currentLayout = new VaultLayout((await detectRoot(this.vault)) ?? DEFAULT_ROOT);
+    /** Reads every entry and starts following the vault; call once the vault index is ready. */
+    start(): void {
         this.entries = this.scan();
         this.listen(this.metadataCache, this.metadataCache.on("changed", (file) => this.upsert(file)));
         this.listen(this.vault, this.vault.on("delete", (file) => this.onDelete(file)));
         this.listen(this.vault, this.vault.on("rename", (file, oldPath) => this.onRename(file, oldPath)));
+    }
+
+    /** Reads every entry again, e.g. after the root moved to a synced base, and notifies once. */
+    rescan(): void {
+        this.entries = this.scan();
+        this.queue();
     }
 
     /** Stops following the vault and drops a pending notification. */
@@ -82,7 +80,7 @@ export class WatchlistReader implements WatchlistRead {
      * The entry is updated now and notified once; the vault's echo of the same write then finds no difference.
      */
     noteOwnWrite(id: string, props: unknown): void {
-        const c = this.currentLayout.classify(this.currentLayout.pathOf(id));
+        const c = this.layout().classify(this.layout().pathOf(id));
         if (c) this.put(c.id, hasProps(props) ? entryFromProps(c.id, c.type, props) : undefined);
     }
 
@@ -101,25 +99,25 @@ export class WatchlistReader implements WatchlistRead {
 
     /** The entry of a note; undefined outside the type folders, without properties or with unreadable YAML. */
     private read(file: TFile): WatchEntry | undefined {
-        const c = this.currentLayout.classify(file.path);
+        const c = this.layout().classify(file.path);
         const fm = c ? this.metadataCache.getFileCache(file)?.frontmatter : undefined;
         return c && hasProps(fm) ? entryFromProps(c.id, c.type, fm) : undefined;
     }
 
     private upsert(file: TFile): void {
-        const id = this.currentLayout.idOf(file.path);
+        const id = this.layout().idOf(file.path);
         if (id !== undefined) this.put(id, this.read(file));
     }
 
     private onDelete(file: TAbstractFile): void {
-        const id = file instanceof TFile ? this.currentLayout.idOf(file.path) : undefined;
+        const id = file instanceof TFile ? this.layout().idOf(file.path) : undefined;
         if (id !== undefined) this.put(id, undefined);
     }
 
     /** A rename out of the type folders acts as a delete, one into them as a create. */
     private onRename(file: TAbstractFile, oldPath: string): void {
         if (!(file instanceof TFile)) return;
-        const oldId = this.currentLayout.idOf(oldPath);
+        const oldId = this.layout().idOf(oldPath);
         if (oldId !== undefined) this.put(oldId, undefined);
         this.upsert(file);
     }

@@ -1,15 +1,18 @@
 import { Plugin, getLanguage } from "obsidian";
 import { setLanguage } from "../shared/i18n";
-import { compose } from "./wiring/compose";
+import { type Composition, compose } from "./wiring/compose";
 
 export default class HoardPlugin extends Plugin {
+    private composition: Composition | null = null;
+
     override onload(): void {
         // First, so everything registered with text below already sees the host language.
         setLanguage(getLanguage());
-        compose(this);
+        this.composition = compose(this);
     }
 
     override onunload(): void {
-        // Obsidian releases everything registered through this.register*(); explicit cleanup goes here.
+        // Obsidian cannot await unload: the pending writes are started here and finish on their own.
+        this.composition?.unload().catch((error: unknown) => console.error("[Hoard] could not save on unload", error));
     }
 }

@@ -24,7 +24,7 @@ export interface SettingsWrite {
     flush(): Promise<void>;
 }
 
-type ConfigStore = Pick<SharedConfigStore, "load" | "get" | "diff" | "update" | "onChange">;
+export type ConfigStore = Pick<SharedConfigStore, "load" | "get" | "diff" | "update" | "onChange">;
 
 /** Holds the effective settings: the `hoard:` block of the base, broken or missing values replaced by defaults. */
 export class SettingsService implements SettingsRead, SettingsWrite {

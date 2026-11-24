@@ -5,6 +5,10 @@ const notices = {
         renameTargetExists: '"{target}" already exists; the note keeps its old file name.',
         sharedConfigUnreadable: "Hoard: the settings block in {file} is unreadable; settings were not saved.",
     },
+    app: {
+        loadFailed: "Hoard could not load its notes. See the developer console for details.",
+        baseFilterMissing: "Hoard: the folder filter in {file} was not found; the base view may list other notes.",
+    },
 } as const;
 
 export default notices;

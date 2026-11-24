@@ -1,9 +1,49 @@
 import type { Plugin } from "obsidian";
+import { parseYaml, stringifyYaml } from "obsidian";
+import { showBaseFilterMissing, showLoadFailed, showStorageNotice } from "../notices";
+import { type SettingsWiring, startSettings } from "./settings";
+import { type WatchlistWiring, wireWatchlist } from "./watchlist";
+
+/** What the composition hands back to the lifecycle shell. */
+export interface Composition {
+    /** Writes pending episode edits and pending settings saves; call from `onunload`. */
+    unload(): Promise<void>;
+}
+
+interface Started {
+    settings: SettingsWiring;
+    watchlist: WatchlistWiring;
+}
+
+/** Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown once. */
+async function start(plugin: Plugin): Promise<Started | null> {
+    try {
+        const yaml = { parse: parseYaml, stringify: stringifyYaml };
+        const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
+        if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
+        return { settings, watchlist: wireWatchlist(plugin, settings, showStorageNotice) };
+    } catch (error) {
+        console.error("[Hoard] could not load the notes", error);
+        showLoadFailed();
+        return null;
+    }
+}
 
 /**
  * The single composition file: builds the object graph and registers features on the plugin.
- * Module wiring (`wiring/<module>.ts`) is added here together with its module.
+ * Everything that reads the vault starts once the workspace layout is ready, so the vault index is complete.
  */
-export function compose(_plugin: Plugin): void {
-    // Module wiring is called from here.
+export function compose(plugin: Plugin): Composition {
+    let started: Promise<Started | null> = Promise.resolve(null);
+    plugin.app.workspace.onLayoutReady(() => {
+        started = start(plugin);
+    });
+    return {
+        unload: async () => {
+            const parts = await started;
+            if (!parts) return;
+            await parts.watchlist.writer.flush();
+            await parts.settings.unload();
+        },
+    };
 }
