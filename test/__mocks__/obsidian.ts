@@ -42,6 +42,49 @@ export class Plugin {
     addSettingTab(tab: unknown): void {
         this.settingTabs.push(tab);
     }
+
+    /** View factories handed to `registerView`, by view type. */
+    readonly views = new Map<string, (leaf: unknown) => unknown>();
+
+    registerView(type: string, factory: (leaf: unknown) => unknown): void {
+        this.views.set(type, factory);
+    }
+
+    /** Ribbon entries handed to `addRibbonIcon`. */
+    readonly ribbonIcons: Array<{ icon: string; title: string; callback: () => unknown }> = [];
+
+    addRibbonIcon(icon: string, title: string, callback: () => unknown): HTMLElement {
+        this.ribbonIcons.push({ icon, title, callback });
+        return document.createElement("div");
+    }
+
+    /** Commands handed to `addCommand`. */
+    readonly commands: Array<{ id: string; name: string; callback?: () => unknown }> = [];
+
+    addCommand<C extends { id: string; name: string; callback?: () => unknown }>(command: C): C {
+        this.commands.push(command);
+        return command;
+    }
+}
+
+/** A workspace view: `contentEl` sits inside `containerEl`, as in Obsidian. */
+export class ItemView {
+    readonly containerEl: HTMLElement = document.createElement("div");
+    readonly contentEl: HTMLElement = this.containerEl.createDiv("view-content");
+
+    constructor(readonly leaf: unknown) {}
+
+    getIcon(): string {
+        return "";
+    }
+
+    onOpen(): Promise<void> {
+        return Promise.resolve();
+    }
+
+    onClose(): Promise<void> {
+        return Promise.resolve();
+    }
 }
 
 /** Vault paths as Obsidian normalizes them: forward slashes, no doubled, leading or trailing slash. */

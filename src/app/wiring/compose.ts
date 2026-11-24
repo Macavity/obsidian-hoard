@@ -2,7 +2,7 @@ import type { Plugin } from "obsidian";
 import { parseYaml, stringifyYaml } from "obsidian";
 import { showBaseFilterMissing, showLoadFailed, showStorageNotice } from "../notices";
 import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
-import { type WatchlistWiring, wireWatchlist } from "./watchlist";
+import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
@@ -22,7 +22,9 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
         registerSettingsTab(plugin, settings);
-        return { settings, watchlist: wireWatchlist(plugin, settings, showStorageNotice) };
+        const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, watchlistOpeners());
+        return { settings, watchlist };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();

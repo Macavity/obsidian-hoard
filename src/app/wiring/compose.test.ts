@@ -30,6 +30,13 @@ describe("compose", () => {
         expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
     });
 
+    it("registers the Hoard view and its command once the notes are read", async () => {
+        const { plugin } = host();
+        await compose(plugin).unload();
+        expect([...(plugin as unknown as Plugin).views.keys()]).toEqual(["hoard-view"]);
+        expect((plugin as unknown as Plugin).commands.map((c) => c.id)).toEqual(["open-panel"]);
+    });
+
     it("shows a notice for a base without a folder filter", async () => {
         const { plugin } = host({ "Hoard/Hoard.base": "hoard:\n  version: 1\n" });
         await compose(plugin).unload();
