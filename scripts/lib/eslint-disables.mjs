@@ -1,4 +1,4 @@
-// Pure checks for eslint-disable directives, mirroring the Obsidian review bot:
+// Pure checks for inline ESLint disable directives, mirroring the Obsidian review bot:
 // every directive needs a description, and some rules may never be disabled.
 
 /** Rules the Obsidian bot refuses to see disabled; fix the underlying issue instead. */
@@ -34,7 +34,7 @@ export function findDisableIssues(lines) {
 	return issues;
 }
 
-/** Every `fallow-ignore` comment (any form) switches a fallow check off; never allowed in src without the maintainer's approval. */
+/** Every fallow ignore comment (any form) switches a fallow check off; never allowed in src without the maintainer's approval. */
 export function findFallowIgnores(lines) {
 	const issues = [];
 	lines.forEach((raw, i) => {

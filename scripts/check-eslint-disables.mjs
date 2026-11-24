@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Checks every eslint-disable directive under src/ (.ts and .css) the way the Obsidian review bot does:
+// Checks every inline ESLint disable directive under src/ (.ts and .css) the way the Obsidian review bot does:
 // a description (`-- reason`) is required, and the rules in DISALLOWED_RULES may not be disabled.
-// Any `fallow-ignore` comment is refused too (fallow exceptions need the maintainer's approval). Exit 1 with a list of offenders, else 0.
+// Any fallow ignore comment is refused too (fallow exceptions need the maintainer's approval). Exit 1 with a list of offenders, else 0.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

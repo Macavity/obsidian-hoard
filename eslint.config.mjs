@@ -171,7 +171,7 @@ export default defineConfig([
   },
 
   {
-    // Inline `eslint-disable` would let a change switch the architecture rules off: source files take no inline config.
+    // Inline ESLint disable directives would let a change switch the architecture rules off: source files take no inline config.
     files: ["src/**/*.ts"],
     linterOptions: { noInlineConfig: true },
   },
