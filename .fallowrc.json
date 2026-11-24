@@ -1,0 +1,163 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "src/app/main.ts",
+    "src/styles/index.css",
+    "esbuild.config.mjs",
+    "version-bump.mjs"
+  ],
+  "typeAware": {
+    "enabled": true
+  },
+  "usedClassMembers": [
+    {
+      "extends": "FuzzySuggestModal",
+      "members": [
+        "getItems",
+        "getItemText",
+        "onChooseItem"
+      ]
+    },
+    {
+      "extends": "PluginSettingTab",
+      "members": [
+        "display",
+        "hide",
+        "getSettingDefinitions"
+      ]
+    },
+    {
+      "extends": "ItemView",
+      "members": [
+        "getViewType",
+        "getDisplayText",
+        "getIcon",
+        "onOpen",
+        "onClose"
+      ]
+    },
+    {
+      "extends": "Modal",
+      "members": [
+        "onOpen",
+        "onClose"
+      ]
+    }
+  ],
+  "duplicates": {
+    "minOccurrences": 2
+  },
+  "health": {
+    "maxCyclomatic": 20,
+    "maxCognitive": 15,
+    "maxCrap": 30,
+    "coverage": "coverage/coverage-final.json"
+  },
+  "audit": {
+    "gate": "new-only"
+  },
+  "rules": {
+    "css-dead-surface": "off"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "obsidian-mock",
+        "patterns": [
+          "test/__mocks__/obsidian.ts"
+        ]
+      },
+      {
+        "name": "test-helpers",
+        "patterns": [
+          "test/**"
+        ]
+      },
+      {
+        "name": "tooling",
+        "patterns": [
+          "*.mjs",
+          "vitest.config.ts"
+        ]
+      },
+      {
+        "name": "styles",
+        "patterns": [
+          "src/styles/**"
+        ]
+      },
+      {
+        "name": "app",
+        "patterns": [
+          "src/app/**"
+        ]
+      },
+      {
+        "name": "design-system",
+        "patterns": [
+          "src/design-system/**"
+        ]
+      },
+      {
+        "name": "shared",
+        "patterns": [
+          "src/shared/**"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "from": "test-helpers",
+        "allow": [
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "tooling",
+        "allow": [
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "styles",
+        "allow": []
+      },
+      {
+        "from": "app",
+        "allow": [
+          "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "obsidian-mock",
+        "allow": []
+      },
+      {
+        "from": "design-system",
+        "allow": [
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "shared",
+        "allow": [
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true
+    }
+  },
+  "ignorePatterns": [
+    "scripts/**",
+    "test/e2e/**",
+    "test/lint/**"
+  ]
+}
