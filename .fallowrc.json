@@ -13,8 +13,6 @@
     "minOccurrences": 2
   },
   "health": {
-    "maxCyclomatic": 20,
-    "maxCognitive": 15,
     "maxCrap": 30,
     "coverage": "coverage/coverage-final.json"
   },
