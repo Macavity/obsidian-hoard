@@ -1,3 +1,4 @@
+import type { DateFormat } from "../../../shared/domain/date";
 import type { TypeFolder } from "../../../shared/storage/VaultLayout";
 
 /** The fixed watch statuses; only their colour is a setting. */
@@ -16,7 +17,6 @@ export interface RatingTier {
 }
 
 export type EpisodeNumbering = "absolute" | "per-season";
-export type DateFormat = "european" | "american" | "iso";
 export type CardTextStyle = "under" | "inside";
 
 /** Every setting of the plugin; all of them sync through the `hoard:` block of the base file. */
