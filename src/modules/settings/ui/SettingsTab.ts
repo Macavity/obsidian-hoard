@@ -1,0 +1,57 @@
+import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
+import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
+import { foldersGroup, progressGroup } from "./behaviourRows";
+import { statusColorsGroup, typeColorsGroup } from "./colorRows";
+import { ControlBindings, type Mutate } from "./controls";
+import { displayGroup } from "./displayRows";
+import { addPriorityGroup, prioritiesList } from "./priorityRows";
+import { ratingTiersGroup } from "./ratingRows";
+import type { RowContext } from "./rowContext";
+import { seasonPaletteList } from "./seasonRows";
+
+/**
+ * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
+ * the synced settings; nothing lives in the plugin's own data.
+ */
+export class HoardSettingsTab extends PluginSettingTab {
+    private controls = new ControlBindings();
+
+    constructor(app: App, plugin: Plugin, private readonly settings: SettingsRead & SettingsWrite) {
+        super(app, plugin);
+    }
+
+    override getSettingDefinitions(): SettingDefinitionItem[] {
+        this.controls = new ControlBindings();
+        const ctx: RowContext = {
+            settings: this.settings,
+            controls: this.controls,
+            save: (mutate, opts) => this.save(mutate, opts?.debounce ?? false),
+            refresh: () => this.update(),
+        };
+        return [
+            progressGroup(ctx),
+            displayGroup(ctx),
+            statusColorsGroup(ctx),
+            typeColorsGroup(ctx),
+            prioritiesList(ctx),
+            addPriorityGroup(ctx),
+            ratingTiersGroup(ctx),
+            seasonPaletteList(ctx),
+            foldersGroup(ctx),
+        ];
+    }
+
+    override getControlValue(key: string): unknown {
+        return this.controls.read(key, this.settings.get());
+    }
+
+    override setControlValue(key: string, value: unknown): Promise<void> {
+        const mutate = this.controls.mutation(key, value);
+        return mutate ? this.save(mutate, false) : Promise.resolve();
+    }
+
+    /** A failed save (e.g. the base file could not be created) is retried with the next one; the user sees nothing. */
+    private save(mutate: Mutate, debounce: boolean): Promise<void> {
+        return this.settings.update(mutate, { debounce }).catch((e: unknown) => console.error("[Hoard] could not save settings", e));
+    }
+}

@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
+import type { Plugin as ObsidianPlugin } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
+import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
+import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
-import { startSettings } from "./settings";
+import { registerSettingsTab, startSettings } from "./settings";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
 
@@ -107,5 +110,44 @@ describe("startSettings", () => {
         fake.externalWrite("Hoard/Hoard.base", "hoard:\n  version: 1\n  cardSize: -3\n");
         await vi.advanceTimersByTimeAsync(10);
         expect(cb).not.toHaveBeenCalled();
+    });
+});
+
+describe("registerSettingsTab", () => {
+    async function withTab(files: Record<string, string> = {}) {
+        const started = await start(files);
+        const plugin = Object.assign(new Plugin(), { app: started.fake.app });
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired);
+        const tab = plugin.settingTabs[0];
+        if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
+        return { ...started, tab };
+    }
+
+    afterEach(() => {
+        Notice.shown.length = 0;
+    });
+
+    it("writes a flipped switch into the hoard block only (R2)", async () => {
+        const base = 'filters:\n  and:\n    - file.inFolder("Hoard")\nhoard:\n  version: 1\nviews:\n  - type: table\n    name: All\n';
+        const { fake, tab } = await withTab({ "Hoard/Hoard.base": base });
+        tab.getSettingDefinitions();
+        await tab.setControlValue("autoCompleteOnLastEpisode", false);
+        expect(fake.files.get("Hoard/Hoard.base")).toBe(base.replace("  version: 1\n", "  version: 1\n  autoCompleteOnLastEpisode: false\n"));
+    });
+
+    it("hides a failed base creation from the user and creates it on the next change", async () => {
+        const { fake, tab, paths } = await withTab();
+        tab.getSettingDefinitions();
+        const create = vi.spyOn(fake.app.vault, "create").mockRejectedValueOnce(new Error("disk full"));
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await tab.setControlValue("halfStarRatings", true);
+        expect(error).toHaveBeenCalled();
+        expect(Notice.shown).toEqual([]);
+        expect(paths()).toEqual([]);
+        await tab.setControlValue("coloredTypeBadges", false);
+        expect(create).toHaveBeenCalledTimes(2);
+        const src = fake.files.get("Hoard/Hoard.base") ?? "";
+        expect(src).toContain("halfStarRatings: true");
+        expect(src).toContain("coloredTypeBadges: false");
     });
 });

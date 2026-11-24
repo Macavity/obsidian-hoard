@@ -35,6 +35,13 @@ export class Plugin {
     registerEvent(_ref: unknown): void {
         // events of the fake vault live as long as the test
     }
+
+    /** Setting tabs handed to `addSettingTab`. */
+    readonly settingTabs: unknown[] = [];
+
+    addSettingTab(tab: unknown): void {
+        this.settingTabs.push(tab);
+    }
 }
 
 /** Vault paths as Obsidian normalizes them: forward slashes, no doubled, leading or trailing slash. */
@@ -60,3 +67,159 @@ export class TFile extends TAbstractFile {
 export class TFolder extends TAbstractFile {
     children: TAbstractFile[] = [];
 }
+
+/** Value components backed by a real input; `onChange` fires on the input's `input` event, as a user edit would. */
+export abstract class InputComponent<V> {
+    readonly inputEl: HTMLInputElement;
+
+    constructor(containerEl: HTMLElement, type: string) {
+        this.inputEl = containerEl.createEl("input", { attr: { type } });
+    }
+
+    protected abstract read(): V;
+
+    getValue(): V {
+        return this.read();
+    }
+
+    setValue(value: V): this {
+        this.inputEl.value = String(value);
+        return this;
+    }
+
+    onChange(cb: (value: V) => unknown): this {
+        this.inputEl.addEventListener("input", () => cb(this.read()));
+        return this;
+    }
+}
+
+export class TextComponent extends InputComponent<string> {
+    constructor(containerEl: HTMLElement) {
+        super(containerEl, "text");
+    }
+
+    protected read(): string {
+        return this.inputEl.value;
+    }
+
+    setPlaceholder(text: string): this {
+        this.inputEl.placeholder = text;
+        return this;
+    }
+}
+
+export class ColorComponent extends InputComponent<string> {
+    constructor(containerEl: HTMLElement) {
+        super(containerEl, "color");
+    }
+
+    protected read(): string {
+        return this.inputEl.value;
+    }
+}
+
+export class SliderComponent extends InputComponent<number> {
+    constructor(containerEl: HTMLElement) {
+        super(containerEl, "range");
+    }
+
+    protected read(): number {
+        return Number(this.inputEl.value);
+    }
+
+    setLimits(min: number, max: number, step: number): this {
+        Object.assign(this.inputEl, { min: String(min), max: String(max), step: String(step) });
+        return this;
+    }
+}
+
+export class ButtonComponent {
+    readonly buttonEl: HTMLButtonElement;
+
+    constructor(containerEl: HTMLElement) {
+        this.buttonEl = containerEl.createEl("button");
+    }
+
+    setButtonText(text: string): this {
+        this.buttonEl.textContent = text;
+        return this;
+    }
+
+    setCta(): this {
+        this.buttonEl.classList.add("mod-cta");
+        return this;
+    }
+
+    onClick(cb: () => unknown): this {
+        this.buttonEl.addEventListener("click", () => cb());
+        return this;
+    }
+}
+
+/** One settings row with real inputs, so tests drive a `render` row the way a user would. */
+export class Setting {
+    readonly settingEl: HTMLElement;
+    readonly nameEl: HTMLElement;
+    readonly descEl: HTMLElement;
+    readonly controlEl: HTMLElement;
+
+    constructor(containerEl: HTMLElement) {
+        this.settingEl = containerEl.createDiv("setting-item");
+        this.nameEl = this.settingEl.createDiv("setting-item-name");
+        this.descEl = this.settingEl.createDiv("setting-item-description");
+        this.controlEl = this.settingEl.createDiv("setting-item-control");
+    }
+
+    setName(name: string): this {
+        this.nameEl.textContent = name;
+        return this;
+    }
+
+    setDesc(desc: string): this {
+        this.descEl.textContent = desc;
+        return this;
+    }
+
+    addText(cb: (c: TextComponent) => unknown): this {
+        cb(new TextComponent(this.controlEl));
+        return this;
+    }
+
+    addColorPicker(cb: (c: ColorComponent) => unknown): this {
+        cb(new ColorComponent(this.controlEl));
+        return this;
+    }
+
+    addSlider(cb: (c: SliderComponent) => unknown): this {
+        cb(new SliderComponent(this.controlEl));
+        return this;
+    }
+
+    addButton(cb: (c: ButtonComponent) => unknown): this {
+        cb(new ButtonComponent(this.controlEl));
+        return this;
+    }
+}
+
+/** The host renders the definitions; the mock only records that the tab asked for a new rendering. */
+export class PluginSettingTab {
+    readonly containerEl: HTMLElement = document.createElement("div");
+
+    constructor(readonly app: unknown, readonly plugin: unknown) {}
+
+    update(): void {
+        // the host would call getSettingDefinitions() again and re-render
+    }
+}
+
+/** Records the icon so tests can read it. */
+export function setIcon(el: HTMLElement, iconId: string): void {
+    el.setAttribute("data-icon", iconId);
+}
+
+export function setTooltip(el: HTMLElement, tooltip: string, _options?: unknown): void {
+    el.setAttribute("data-tooltip", tooltip);
+}
+
+/** Mutable so a test can switch the device. */
+export const Platform = { isDesktop: true, isMobile: false, isPhone: false, isTablet: false };

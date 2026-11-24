@@ -1,6 +1,7 @@
-import type { EventRef, Vault } from "obsidian";
+import type { EventRef, Plugin, Vault } from "obsidian";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
+import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { ChangeListeners } from "../../shared/services/changeListeners";
 import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
 import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
@@ -82,4 +83,9 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
             await settings.flush();
         },
     };
+}
+
+/** Registers the settings tab on the started settings; the host removes it on unload. */
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings));
 }

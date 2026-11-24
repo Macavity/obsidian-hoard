@@ -4,7 +4,9 @@ This vault is the test vault for the Hoard plugin. It holds the fixtures used in
 
 ## Fixtures
 
-Watchlist notes under `Hoard/` (no base yet, so `Hoard` is the default root):
+`Hoard/Hoard.base` carries the synced settings in its `hoard:` block, next to foreign keys and a hand-added key (smoke step `settingsToggle`).
+
+Watchlist notes under `Hoard/`:
 
 - `Movie/Heat`, `Series/Severance`, `Anime/Frieren`: one complete note per type.
 - `Movie/Unseen`: a film not seen yet.

@@ -24,6 +24,12 @@ describe("compose", () => {
         expect(Notice.shown).toEqual([]);
     });
 
+    it("registers the settings tab once the settings are loaded", async () => {
+        const { plugin } = host();
+        await compose(plugin).unload();
+        expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
+    });
+
     it("shows a notice for a base without a folder filter", async () => {
         const { plugin } = host({ "Hoard/Hoard.base": "hoard:\n  version: 1\n" });
         await compose(plugin).unload();
