@@ -295,6 +295,7 @@ export default defineConfig([
       "src/shared/storage/**/*.ts",
       "src/shared/domain/read.ts",
       "src/modules/watchlist/domain/entryProps.ts",
+      "src/modules/watchlist/services/WatchlistReader.ts",
       "src/modules/settings/domain/validate.ts",
     ],
     rules: {
