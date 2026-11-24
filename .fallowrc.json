@@ -63,6 +63,18 @@
         "patterns": [
           "src/shared/**"
         ]
+      },
+      {
+        "name": "settings",
+        "patterns": [
+          "src/modules/settings/**"
+        ]
+      },
+      {
+        "name": "watchlist",
+        "patterns": [
+          "src/modules/watchlist/**"
+        ]
       }
     ],
     "rules": [
@@ -85,6 +97,8 @@
       {
         "from": "app",
         "allow": [
+          "settings",
+          "watchlist",
           "design-system",
           "shared",
           "test-helpers",
@@ -106,6 +120,24 @@
       {
         "from": "shared",
         "allow": [
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "settings",
+        "allow": [
+          "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "watchlist",
+        "allow": [
+          "design-system",
+          "shared",
           "test-helpers",
           "obsidian-mock"
         ]

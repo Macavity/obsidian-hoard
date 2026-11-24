@@ -291,7 +291,12 @@ export default defineConfig([
   {
     // Outside data is read from `unknown`, never asserted (docs/technical-framework.md): the data layer stays assertion-free.
     // Every new file that reads outside data goes into this list.
-    files: ["src/shared/storage/**/*.ts", "src/shared/domain/read.ts"],
+    files: [
+      "src/shared/storage/**/*.ts",
+      "src/shared/domain/read.ts",
+      "src/modules/watchlist/domain/entryProps.ts",
+      "src/modules/settings/domain/validate.ts",
+    ],
     rules: {
       "@typescript-eslint/no-unsafe-type-assertion": "error",
       // Storage reports notice codes; the UI layer turns them into text.
