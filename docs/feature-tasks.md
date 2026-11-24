@@ -8,7 +8,7 @@ How the work after the technical framework is cut, and in which order it is buil
 - **Complete.** Nothing unfinished is merged. A task is merged as a whole or not at all.
 - **Size.** A task is cut along what belongs together, not along what a person can review in one sitting. Agents review the code; the owner reviews their assessment and whether the central rules were kept.
 - **YAGNI.** Shared code appears with the first task that needs it. The second user generalises it; nobody builds it ahead. A setting arrives with the feature that needs it.
-- **Spec.** Each task gets its spec from the behaviour of the old Hoard. The spec names the zone and edges of its module, the files it takes from the copy list, and acceptance criteria as observable behaviour.
+- **Spec.** Each task gets its spec from the behaviour of the earlier version. The spec names the zone and edges of its module, the files it takes from the copy list, and acceptance criteria as observable behaviour.
 - **Mobile, vault, smoke.** A task delivers its behaviour in the phone layout, its notes in the test vault and its smoke flows with screenshots (see `technical-framework.md`). Without them it is unfinished.
 - **Releasable.** Every merged task leaves `main` releasable. Whether a release follows is decided per task.
 

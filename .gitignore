@@ -1,3 +1,9 @@
+# vscode
+.vscode 
+
+# Intellij
+*.iml
+.idea
 
 # npm
 node_modules
@@ -9,14 +15,20 @@ dist/
 # Exclude sourcemaps
 *.map
 
+# obsidian
+data.json
+# e2e scenarios ship their own plugin data
+!test/e2e/scenarios/**/data.json
+
+# Exclude macOS Finder (System Explorer) View States
+.DS_Store
+
 # Reference materials
 .ref/
 
 # Local plans and specs (not versioned)
 .claude/plans/
 .claude/specs/
-.claude/state.md
-.claude/worktrees
 
 # test vault
 hoard-test-vault/.obsidian/plugins/
@@ -24,8 +36,13 @@ hoard-test-vault/.obsidian/themes/
 hoard-test-vault/.obsidian/workspace*.json
 hoard-test-vault/.obsidian/cache
 hoard-test-vault/.trash/
+.claude/state.md
+.claude/worktrees
 .fallow/
 coverage/
+
+# Design inputs (not part of the plugin)
+*.zip
 
 # Agent session memory (local)
 session-log.md

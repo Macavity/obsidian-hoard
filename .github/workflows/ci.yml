@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  check:
+    name: Typecheck, lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  fallow:
+    name: Code quality (fallow)
+    # Pull requests only. The full analysis (`pnpm quality`) runs locally and
+    # is mandatory before every release (release skill).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history: audit compares the PR against its base commit.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      # Dependency findings need node_modules; the action reads the fallow
+      # version to install from the devDependency in package.json.
+      - run: pnpm install --frozen-lockfile
+      # Coverage feeds fallow's CRAP scores (health.coverage in .fallowrc.json).
+      - run: pnpm test
+      # `fallow audit` gates only findings the PR introduces and posts a sticky
+      # summary comment.
+      - uses: fallow-rs/fallow@v3
+        with:
+          command: audit
+          comment: true
+          score: true
+
+  rules-changed:
+    name: Architecture rules changed
+    # Informational only: never fails, just makes rule edits visible in review.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Flag changes to architecture rule files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --name-only "origin/${BASE_REF}...HEAD" -- eslint.config.mjs stylelint.config.mjs .fallowrc.json tsconfig.json scripts/lib/eslint-disables.mjs scripts/check-eslint-disables.mjs scripts/lib/css-classes.mjs scripts/check-css-classes.mjs test/architecture.test.ts)"
+          if [ -z "$changed" ]; then
+            echo "No architecture rule files changed."
+            exit 0
+          fi
+          {
+            echo "### Architecture rules changed"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r f; do
+            echo "::warning file=${f}::Architecture rules changed"
+            echo "- \`${f}\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$changed"
+      - name: Flag changes to module exports
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --name-only "origin/${BASE_REF}...HEAD" -- 'src/modules/*/exports.ts' '.fallowrc.json')"
+          if [ -z "$changed" ]; then
+            echo "No module exports changed."
+            exit 0
+          fi
+          {
+            echo "### Module exports changed"
+            echo
+            echo "Each change widens or narrows what other modules and shared may use; it needs the exports review (.claude/agents/exports-reviewer.md)."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r f; do
+            echo "::warning file=${f}::Module exports changed"
+            echo "- \`${f}\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$changed"

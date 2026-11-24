@@ -2,6 +2,24 @@
 
 Obsidian plugin (id `hoard`). Package manager: pnpm.
 
+## Commands
+
+- `pnpm build` – typecheck + production build into `dist/`
+- `pnpm dev` – watch build
+- `pnpm lint` / `pnpm lint:fix`
+- `pnpm test` – vitest + happy-dom; also writes Istanbul coverage to `coverage/`, which fallow reads for CRAP scores. Missing coverage, not refactoring, is the usual fix for a CRAP finding.
+- `pnpm quality` – fallow full-repo analysis (dead code, dupes, complexity)
+- `pnpm quality:audit` – fallow audit of changed files vs `main`; also runs in CI
+- `pnpm check` – typecheck + lint + test + quality
+- `pnpm smoke` – integration check (desktop + phone) against `hoard-test-vault/` in a running Obsidian; not in CI (see CONTRIBUTING.md)
+- **Gate before every PR** (no git or agent hook): `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build`, `pnpm smoke`.
+- `fallow-ignore` comments are forbidden. Any fallow exception (`thresholdOverrides`, config `ignore*` entries) needs the user's explicit approval first, as a config entry with a reason. Never add one on your own.
+- A change to a `src/modules/*/exports.ts` (a module's public surface), a new module edge in `.fallowrc.json`, or a new import of module exports in `src/shared/`, goes through the `exports-reviewer` agent (`.claude/agents/exports-reviewer.md`) before it is committed. Fix or answer every challenge; unresolved ones go to the user.
+
+## Skills
+
+Obsidian knowledge lives in `.claude/skills/` (`obsidian-dev`, `obsidian-ops`, `obsidian-ref`, `project`, `release`). Maintained by hand.
+
 ## Codebase wiki
 
 - `docs/` is the source-grounded wiki of this codebase. Before touching an unfamiliar area, read `docs/index.md` and follow its links instead of re-exploring `src/`. Load pages on demand; the code stays the source of truth.

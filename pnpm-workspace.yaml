@@ -1,0 +1,6 @@
+# Overrides only for advisories `pnpm audit` reports; transitive packages only; drop one once its parent ships the fix.
+overrides:
+  # obsidian > moment: path traversal
+  "moment@<2.31.0": "^2.31.0"
+  # minimatch 7-10 (transitive, e.g. via eslint-plugin-obsidianmd and @typescript-eslint/typescript-estree) is raised to ^11: denial of service
+  "minimatch@>=7.0.0 <11.0.1": "^11.0.1"

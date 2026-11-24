@@ -1,6 +1,6 @@
 # Copy list
 
-Which `src` files of the old Hoard may be taken over. Everything not listed here is rewritten, with the old Hoard as a behaviour reference.
+Which `src` files of the earlier version may be taken over. Everything not listed here is rewritten, with the earlier version as a behaviour reference.
 
 ## Rules
 

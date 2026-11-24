@@ -17,7 +17,7 @@ This holds only under two rules:
 
 ## Channels
 
-- The release tooling of the old Hoard is taken over: stable releases through `manifest.json`, betas as GitHub pre-releases for BRAT. Whether a release gets a beta first is chosen per release.
+- The release tooling of the earlier version is taken over: stable releases through `manifest.json`, betas as GitHub pre-releases for BRAT. Whether a release gets a beta first is chosen per release.
 - Below 1.0 the plugin is installed from GitHub releases only.
 - The plugin is submitted to the community directory with stable `1.0.0`, not earlier.
 
