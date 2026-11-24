@@ -1,0 +1,37 @@
+# Hoard
+
+Obsidian plugin (id `hoard`). Package manager: pnpm.
+
+## Codebase wiki
+
+- `docs/` is the source-grounded wiki of this codebase. Before touching an unfamiliar area, read `docs/index.md` and follow its links instead of re-exploring `src/`. Load pages on demand; the code stays the source of truth.
+
+## Github Code Review Policies
+
+- **NEVER respond to comments on GitHub as the User.** 
+- When you fixed and pushed a review finding, resolve its thread yourself, without a reply.
+- When in doubt about any other outward action through their account, ask first.
+- **No hidden memory — this repo is the only source of truth.** Agent memory outside the repo is not documentation: it is unreviewed, invisible to the human, and drifts against the code. Never cite it as fact or act on it without re-deriving from the repo first. Findings worth keeping get written into docs/.
+- **Specs and plans are local, never committed.** Write them to `.claude/specs/` and `.claude/plans/` (both git-ignored), whatever path a skill suggests by default.
+- **Never commit on `main`.** Every change, goes on a branch and lands through a PR. Before the first commit, check the branch; on `main`, create one first.
+- Commit your work as you go, usually one per group of tasks which relate together.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, e.g. `feat(settings): add sync toggle`, `fix`, `refactor`, `docs`, `test`, `chore`, `ci`.
+- Keep your output concise and focused.
+
+## Pull requests
+
+Ensure the branch name follows the pattern feat/{ticket}-{short-description}, fix/{ticket}-{short-description}, or release/{version}.
+
+Body:
+- **Start with Why** - Motivation of the change, concise.
+- **What changed** - Summary of the change, concise.
+- **Screenshot** of the visible change, taken in the test vault with `obsidian vault="hoard-test-vault" dev:screenshot path=<file>`. Push it as `pr-<branch>.png` to the orphan branch `screenshots` (never to `main`) and embed the `raw.githubusercontent.com` URL. 
+- One line linking the wiki pages changed in this PR; they hold the decisions. 
+- Known, untouched problems may follow as a final line.
+
+**Anyone else** (fork or external maintainer) – the owner reviews without your context. Body:
+- Ensure this change is wanted before opening a PR. If unsure, open an issue or a discussion first.
+- All of the above.
+
+## Terminology
+

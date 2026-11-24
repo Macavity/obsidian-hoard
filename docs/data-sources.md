@@ -1,0 +1,72 @@
+# Data sources
+
+## Principle
+
+Each Type uses the best source available. Working without a key is a bonus, not a goal: a free key is a fair thing to ask of the user.
+
+## Sources per Type
+
+| Type | Sources | Key |
+|---|---|---|
+| `Anime` | Tenrai (MyAnimeList data) | none |
+| `Manga` | Tenrai (MyAnimeList data); covers manga, manhwa and manhua | none |
+| `Comic` | Comic Vine, Wikidata | Comic Vine needs a key, Wikidata none |
+| `Movie`, `Series` | TMDB, OMDb, Cinemeta | TMDB and OMDb need a key, Cinemeta none |
+
+- The Tenrai endpoint is a setting, so another mirror with the same schema can take over without a release.
+- AniList is only a link resolver: a pasted AniList link is turned into a MyAnimeList id, and the data comes from Tenrai. An AniList entry without a MyAnimeList id cannot be added this way.
+- Not used: Metron, Grand Comics Database, MangaDex, Kitsu, MangaUpdates, Google Books.
+
+## Composed data
+
+There is no "active source". Every available source contributes: the keyless ones always, a keyed one as soon as its key is set. Each field has a fixed ranking, and the first available source that delivers a value wins. The ranking is not a setting.
+
+For `Movie` and `Series`:
+
+| Field | Ranking |
+|---|---|
+| Search, seasons and episodes, poster, cast, director, trailer | TMDB, Cinemeta, OMDb |
+| Collections, studios | TMDB only |
+| IMDb rating | OMDb, Cinemeta |
+| Rotten Tomatoes score | OMDb only |
+
+For `Comic`: Comic Vine, then Wikidata. Issue counts come from Comic Vine only.
+
+Wikidata was chosen over Open Library because it lists a comic as a series, with start year, authors and publisher of the series; Open Library lists single volumes and editions. What the Wikidata client must do:
+
+- Search by class: comic book series, limited series, graphic novel, comic strip, comic album and webcomic.
+- Read authors from writer, illustrator, screenwriter and creator; read the year from the date properties, not from the description text.
+- Take the cover from the lead image of the Wikipedia article. The image property of the item is often a photo, not a cover.
+- Send requests one at a time, debounce the search, honour `Retry-After` on a 429 and treat a busy answer as "no result".
+
+The IMDb id joins the three film sources. The TMDB id is stored as well.
+
+The settings explain what each key adds; that explanation is this ranking.
+
+## When a source fails
+
+Fallback is the same rule. A source that is down, over its limit or has an invalid key is skipped for that request, and the next one in the ranking delivers. The user is told which source was missing.
+
+- If no source delivers, the user gets the reason and can always add the entry by hand. Every Type can be tracked without a source, totals included.
+- A refresh never empties a field: a field no source delivers right now keeps its value.
+- A feature whose only source is unavailable (collections without a TMDB key) is shown disabled, with the reason.
+- Totals of running series are often unknown at the source. A total may be unknown or set by hand.
+
+## The comics search
+
+The user often does not know which source lists a title. The add dialog of the Comics tab searches all comic sources at once, and the Type follows from the hit: a hit from Tenrai is a `Manga`, a hit from Comic Vine or Wikidata is a `Comic`.
+
+Novels and light novels are filtered out of the Tenrai hits.
+
+## Source kind and Category
+
+A source reports a Source kind (see `context.md`). How fine the user wants to classify is the user's choice: the settings hold one Category per Source kind, used to prefill the Category when an entry is added.
+
+- Default is fine-grained: each Source kind maps to a Category of the same name.
+- A user who sees no difference maps several Source kinds to one Category, or to none.
+- The mapping only prefills, and the add dialog lets the user change it. Changing the mapping does not rewrite existing entries.
+- No source knows the format "webtoon"; the user adds that Category himself.
+
+## Attribution
+
+The required notices of the sources are listed in the README and nowhere else. The key belongs to the user, who is the party using the API. Each entry keeps the URL of its source as a property.

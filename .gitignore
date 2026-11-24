@@ -1,0 +1,31 @@
+
+# npm
+node_modules
+
+# Build output (main.js plus copied manifest.json/styles.css).
+# Uploaded to GitHub releases instead.
+dist/
+
+# Exclude sourcemaps
+*.map
+
+# Reference materials
+.ref/
+
+# Local plans and specs (not versioned)
+.claude/plans/
+.claude/specs/
+.claude/state.md
+.claude/worktrees
+
+# test vault
+hoard-test-vault/.obsidian/plugins/
+hoard-test-vault/.obsidian/themes/
+hoard-test-vault/.obsidian/workspace*.json
+hoard-test-vault/.obsidian/cache
+hoard-test-vault/.trash/
+.fallow/
+coverage/
+
+# Agent session memory (local)
+session-log.md
