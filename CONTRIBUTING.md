@@ -47,6 +47,8 @@ Fixtures are hand-written notes. Every feature adds notes for its cases, edge ca
 `pnpm smoke [--only <step>]` runs `vault:link-test`, `vault:reset`, `build` and `reload`, then its steps, and resets the vault at the end. It needs a running Obsidian with the test vault window visible; it does not run in CI, so run it before you open a PR.
 
 - Every step runs twice: desktop and phone (360x800, DPR 2, `body.is-phone`). A feature works in both or it is unfinished.
+- Steps reach only the main window: the test vault's `app.json` sets `settingsPopoutWindow: false`, since desktop Obsidian otherwise opens the settings in a window of their own.
+- A covered window paints no frames. Screenshots therefore go through CDP (`Page.captureScreenshot`), and `click` finishes running animations before it hit-tests.
 - `ctx.shot(name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `<os tmpdir>/hoard-smoke`). A failed flow also leaves a screenshot there.
 - The steps check what the feature does, starting with: the plugin loads and its manifest matches `package.json`.
 - Screenshots of the key states go into the pull request together with the smoke result.
