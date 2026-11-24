@@ -10,19 +10,19 @@ const manifest = read("manifest.json");
 const latest = read("package.json").version;
 
 const fail = (message) => {
-	console.log(`::error::${message}`);
-	process.exit(1);
+    console.log(`::error::${message}`);
+    process.exit(1);
 };
 
 const problems = checkConsistency({ packageVersion: latest, manifest, versions: read("versions.json") });
 if (problems.length) fail(problems.join("; "));
 
 const result = decideRelease({
-	stable: manifest.version,
-	latest,
-	tags: parseLsRemoteTags(readFileSync(0, "utf8")),
-	ref: { type: process.env.GITHUB_REF_TYPE === "tag" ? "tag" : "branch", name: process.env.GITHUB_REF_NAME ?? "" },
-	event: process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ? "workflow_dispatch" : "push",
+    stable: manifest.version,
+    latest,
+    tags: parseLsRemoteTags(readFileSync(0, "utf8")),
+    ref: { type: process.env.GITHUB_REF_TYPE === "tag" ? "tag" : "branch", name: process.env.GITHUB_REF_NAME ?? "" },
+    event: process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ? "workflow_dispatch" : "push",
 });
 if (result.error) fail(result.error);
 

@@ -5,5 +5,5 @@ import type { Plugin } from "obsidian";
  * Module wiring (`wiring/<module>.ts`) is added here together with its module.
  */
 export function compose(_plugin: Plugin): void {
-	// Module wiring is called from here.
+    // Module wiring is called from here.
 }

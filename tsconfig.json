@@ -1,22 +1,22 @@
 {
-	"compilerOptions": {
-		"strict": true,
-		"noUncheckedIndexedAccess": true,
-		"noImplicitOverride": true,
-		"noFallthroughCasesInSwitch": true,
-		"noImplicitReturns": true,
-		"target": "ES2022",
-		"lib": ["DOM", "ES2022"],
-		"module": "ESNext",
-		"moduleResolution": "bundler",
-		"isolatedModules": true,
-		"resolveJsonModule": true,
-		"skipLibCheck": true,
-		"noEmit": true
-	},
-	"include": [
-		"src/**/*.ts",
-		"test/**/*.ts",
-		"vitest.config.ts"
-	]
+    "compilerOptions": {
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitReturns": true,
+        "target": "ES2022",
+        "lib": ["DOM", "ES2022"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "isolatedModules": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "noEmit": true
+    },
+    "include": [
+        "src/**/*.ts",
+        "test/**/*.ts",
+        "vitest.config.ts"
+    ]
 }

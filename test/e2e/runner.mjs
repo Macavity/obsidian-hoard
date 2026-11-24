@@ -13,10 +13,10 @@ const IS_PHONE = "String(document.body.classList.contains('is-phone'))";
 const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(params) });
 
 export function parseArgs(argv) {
-	const i = argv.indexOf("--only");
-	const only = i >= 0 ? argv[i + 1] : null;
-	if (only === undefined || only?.startsWith("--")) throw new Error("--only needs a step name");
-	return { only };
+    const i = argv.indexOf("--only");
+    const only = i >= 0 ? argv[i + 1] : null;
+    if (only === undefined || only?.startsWith("--")) throw new Error("--only needs a step name");
+    return { only };
 }
 
 /**
@@ -24,14 +24,14 @@ export function parseArgs(argv) {
  * command answers "Command … not found": wait for the page in the wanted mode with the plugin loaded.
  */
 function untilReady(mobile, withPlugin = true) {
-	return waitFor(() => {
-		try {
-			const ready = withPlugin ? LOADED : "String(app.workspace.layoutReady)";
-			return evalJs(`String(app.isMobile === ${mobile} && ${ready} === 'true')`) === "true";
-		} catch {
-			return false;
-		}
-	}, 30000, 500);
+    return waitFor(() => {
+        try {
+            const ready = withPlugin ? LOADED : "String(app.workspace.layoutReady)";
+            return evalJs(`String(app.isMobile === ${mobile} && ${ready} === 'true')`) === "true";
+        } catch {
+            return false;
+        }
+    }, 30000, 500);
 }
 
 /**
@@ -39,67 +39,67 @@ function untilReady(mobile, withPlugin = true) {
  * before `dev:mobile on` reloads the app. The override survives reloads; leavePhone() clears it.
  */
 async function enterPhone() {
-	cdp("Emulation.setDeviceMetricsOverride", PHONE);
-	obs("dev:mobile", { on: true });
-	await untilReady(true);
-	await waitFor(() => evalJs(IS_PHONE) === "true", 10000, 250);
+    cdp("Emulation.setDeviceMetricsOverride", PHONE);
+    obs("dev:mobile", { on: true });
+    await untilReady(true);
+    await waitFor(() => evalJs(IS_PHONE) === "true", 10000, 250);
 }
 
 /** Back to desktop (layout ready is enough: a plugin that does not load must not read as "no desktop"): each part is tried even if an earlier one failed; problems are returned, never thrown. */
 async function leavePhone() {
-	const problems = [];
-	try {
-		cdp("Emulation.clearDeviceMetricsOverride", {});
-	} catch (e) {
-		problems.push(`clearing the phone viewport failed: ${e.message}`);
-	}
-	try {
-		obs("dev:mobile", { off: true });
-	} catch (e) {
-		problems.push(`dev:mobile off failed: ${e.message}`);
-	}
-	try {
-		await untilReady(false, false);
-	} catch (e) {
-		problems.push(`Obsidian did not return to desktop mode: ${e.message}`);
-	}
-	return problems;
+    const problems = [];
+    try {
+        cdp("Emulation.clearDeviceMetricsOverride", {});
+    } catch (e) {
+        problems.push(`clearing the phone viewport failed: ${e.message}`);
+    }
+    try {
+        obs("dev:mobile", { off: true });
+    } catch (e) {
+        problems.push(`dev:mobile off failed: ${e.message}`);
+    }
+    try {
+        await untilReady(false, false);
+    } catch (e) {
+        problems.push(`Obsidian did not return to desktop mode: ${e.message}`);
+    }
+    return problems;
 }
 
 export async function runSteps(steps, opts) {
-	// An aborted earlier run may have left Obsidian in phone mode; the desktop variant would then pass for the wrong reason.
-	const failures = [];
-	if (evalJs("String(app.isMobile)") === "true") failures.push(...(await leavePhone()).map((p) => `left in phone mode by an earlier run: ${p}`));
-	const selected = opts.only === null ? steps : steps.filter((s) => s.name === opts.only);
-	if (opts.only !== null && selected.length === 0) return [`smoke: unknown step ${opts.only}`];
-	const out = opts.out ?? process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-smoke");
-	mkdirSync(out, { recursive: true });
-	for (const step of selected) {
-		const dir = join(out, step.name);
-		mkdirSync(dir, { recursive: true });
-		for (const variant of VARIANTS) {
-			const label = `${step.name} (${variant})`;
-			const ctx = {
-				out,
-				variant,
-				fail: (msg) => failures.push(`${label}: ${msg}`),
-				shot: (name) => screenshot(join(dir, `${name}--${variant}.png`)),
-			};
-			try {
-				if (variant === "phone") await enterPhone();
-				else if (evalJs("String(app.isMobile)") !== "false") throw new Error("desktop variant runs in mobile mode");
-				await step.run(ctx);
-			} catch (e) {
-				failWithScreenshot({ ...ctx, fail: (msg) => failures.push(msg) }, label, e, `${step.name}/failed--${variant}`);
-			} finally {
-				try {
-					await opts.cleanup();
-				} catch (e) {
-					failures.push(`${label}: cleanup failed: ${e instanceof Error ? e.message : String(e)}`);
-				}
-				if (variant === "phone") failures.push(...(await leavePhone()).map((p) => `${label}: ${p}`));
-			}
-		}
-	}
-	return failures;
+    // An aborted earlier run may have left Obsidian in phone mode; the desktop variant would then pass for the wrong reason.
+    const failures = [];
+    if (evalJs("String(app.isMobile)") === "true") failures.push(...(await leavePhone()).map((p) => `left in phone mode by an earlier run: ${p}`));
+    const selected = opts.only === null ? steps : steps.filter((s) => s.name === opts.only);
+    if (opts.only !== null && selected.length === 0) return [`smoke: unknown step ${opts.only}`];
+    const out = opts.out ?? process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-smoke");
+    mkdirSync(out, { recursive: true });
+    for (const step of selected) {
+        const dir = join(out, step.name);
+        mkdirSync(dir, { recursive: true });
+        for (const variant of VARIANTS) {
+            const label = `${step.name} (${variant})`;
+            const ctx = {
+                out,
+                variant,
+                fail: (msg) => failures.push(`${label}: ${msg}`),
+                shot: (name) => screenshot(join(dir, `${name}--${variant}.png`)),
+            };
+            try {
+                if (variant === "phone") await enterPhone();
+                else if (evalJs("String(app.isMobile)") !== "false") throw new Error("desktop variant runs in mobile mode");
+                await step.run(ctx);
+            } catch (e) {
+                failWithScreenshot({ ...ctx, fail: (msg) => failures.push(msg) }, label, e, `${step.name}/failed--${variant}`);
+            } finally {
+                try {
+                    await opts.cleanup();
+                } catch (e) {
+                    failures.push(`${label}: cleanup failed: ${e instanceof Error ? e.message : String(e)}`);
+                }
+                if (variant === "phone") failures.push(...(await leavePhone()).map((p) => `${label}: ${p}`));
+            }
+        }
+    }
+    return failures;
 }

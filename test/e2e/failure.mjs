@@ -2,10 +2,10 @@
 import { screenshot } from "../../scripts/lib/cli.mjs";
 
 export function failWithScreenshot(ctx, label, e, shotName) {
-	ctx.fail(`${label}: ${e instanceof Error ? e.message : String(e)}`);
-	try {
-		screenshot(`${ctx.out}/${shotName}.png`);
-	} catch {
-		// the failure above is the useful one
-	}
+    ctx.fail(`${label}: ${e instanceof Error ? e.message : String(e)}`);
+    try {
+        screenshot(`${ctx.out}/${shotName}.png`);
+    } catch {
+        // the failure above is the useful one
+    }
 }

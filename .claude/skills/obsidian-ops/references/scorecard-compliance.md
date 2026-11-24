@@ -165,13 +165,13 @@ Compute the flag before `esbuild.context(...)` and reference it on the
 // reproducer produce byte-different output. Ship production with no
 // sourcemap; keep the inline sourcemap only for the dev/watch build.
 const isProduction =
-	process.argv.slice(2).includes("build") ||
-	process.argv.slice(2).includes("production");
+    process.argv.slice(2).includes("build") ||
+    process.argv.slice(2).includes("production");
 
 const context = await esbuild.context({
-	// ...
-	sourcemap: isProduction ? false : "inline",
-	// ...
+    // ...
+    sourcemap: isProduction ? false : "inline",
+    // ...
 });
 ```
 

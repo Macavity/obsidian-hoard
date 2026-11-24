@@ -9,6 +9,6 @@ if (!target) throw new Error("npm_package_version is not set; run through `pnpm 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const next = bumpFiles({ target, manifest: read("manifest.json"), versions: read("versions.json") });
 if (next) {
-	writeFileSync("manifest.json", JSON.stringify(next.manifest, null, "\t"));
-	writeFileSync("versions.json", JSON.stringify(next.versions, null, "\t"));
+    writeFileSync("manifest.json", JSON.stringify(next.manifest, null, "\t"));
+    writeFileSync("versions.json", JSON.stringify(next.versions, null, "\t"));
 }

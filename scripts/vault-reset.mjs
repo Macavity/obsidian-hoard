@@ -19,24 +19,24 @@ import { lostUserFiles, syncVault } from "./lib/vault-sync.mjs";
 
 const LIST_MAX = 20;
 if (!process.argv.includes("--force")) {
-	const { checkout, mirror } = lostUserFiles(FIXTURES, VAULT_PATH);
-	const lines = [...checkout.map((f) => `${join(FIXTURES, f)}`), ...mirror.map((f) => `${join(VAULT_PATH, f)}`)];
-	if (lines.length > 0) {
-		console.error(`vault:reset would delete ${lines.length} untracked file(s) that git cannot restore:`);
-		for (const l of lines.slice(0, LIST_MAX)) console.error(`  ${l}`);
-		if (lines.length > LIST_MAX) console.error(`  ... and ${lines.length - LIST_MAX} more`);
-		console.error("Nothing was changed. Move them away, version them, or run `pnpm vault:reset --force` to delete them.");
-		process.exit(1);
-	}
+    const { checkout, mirror } = lostUserFiles(FIXTURES, VAULT_PATH);
+    const lines = [...checkout.map((f) => `${join(FIXTURES, f)}`), ...mirror.map((f) => `${join(VAULT_PATH, f)}`)];
+    if (lines.length > 0) {
+        console.error(`vault:reset would delete ${lines.length} untracked file(s) that git cannot restore:`);
+        for (const l of lines.slice(0, LIST_MAX)) console.error(`  ${l}`);
+        if (lines.length > LIST_MAX) console.error(`  ... and ${lines.length - LIST_MAX} more`);
+        console.error("Nothing was changed. Move them away, version them, or run `pnpm vault:reset --force` to delete them.");
+        process.exit(1);
+    }
 }
 
 const git = (...a) => execFileSync("git", a, { cwd: REPO, stdio: "inherit" });
 const target = pluginDataDir(VAULT_PATH, join(REPO, "dist"));
 await withPluginDisabled(async (live) => {
-	git("restore", "--source=HEAD", "--staged", "--worktree", "--", "hoard-test-vault");
-	git("clean", "-fdq", "--", "hoard-test-vault");
-	if (realpathSync(VAULT_PATH) !== realpathSync(FIXTURES)) syncVault(FIXTURES, VAULT_PATH);
-	writeSeed(target);
-	if (live) await waitForVaultIndex();
+    git("restore", "--source=HEAD", "--staged", "--worktree", "--", "hoard-test-vault");
+    git("clean", "-fdq", "--", "hoard-test-vault");
+    if (realpathSync(VAULT_PATH) !== realpathSync(FIXTURES)) syncVault(FIXTURES, VAULT_PATH);
+    writeSeed(target);
+    if (live) await waitForVaultIndex();
 });
 console.log(`hoard-test-vault reset${realpathSync(VAULT_PATH) === realpathSync(FIXTURES) ? "" : ` and mirrored into ${VAULT_PATH}`}; plugin data seeded in ${target}`);

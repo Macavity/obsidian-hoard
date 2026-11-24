@@ -6,22 +6,22 @@ const KNOWN = "String('hoard' in app.plugins.manifests)";
 
 /** False while the app is still reloading: until it is back, every CLI command answers "Command … not found". */
 function loaded() {
-	try {
-		return evalJs(LOADED) === "true";
-	} catch {
-		return false;
-	}
+    try {
+        return evalJs(LOADED) === "true";
+    } catch {
+        return false;
+    }
 }
 
 ensureVault();
 if (evalJs(KNOWN) === "true") console.log(obs("plugin:reload", { id: "hoard" }).trim());
 else {
-	console.log("hoard is not known to the running Obsidian (linked after it started): reloading the app");
-	obs("reload");
-	try {
-		await waitFor(loaded, 30000, 500);
-	} catch {
-		throw new Error("hoard is not loaded and enabled after the app reload (layout ready, plugin loaded, enabled). Turn off Restricted mode and enable hoard in the test vault (CONTRIBUTING.md, test vault setup).");
-	}
-	console.log("Reloaded: Obsidian, with hoard");
+    console.log("hoard is not known to the running Obsidian (linked after it started): reloading the app");
+    obs("reload");
+    try {
+        await waitFor(loaded, 30000, 500);
+    } catch {
+        throw new Error("hoard is not loaded and enabled after the app reload (layout ready, plugin loaded, enabled). Turn off Restricted mode and enable hoard in the test vault (CONTRIBUTING.md, test vault setup).");
+    }
+    console.log("Reloaded: Obsidian, with hoard");
 }

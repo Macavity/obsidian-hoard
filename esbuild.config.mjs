@@ -24,32 +24,32 @@ const staticFiles = ["manifest.json"];
 const stylesEntry = "src/styles/index.css";
 
 function buildStyles() {
-	mkdirSync(outdir, { recursive: true });
-	writeFileSync(`${outdir}/styles.css`, bundleStyles(stylesEntry));
+    mkdirSync(outdir, { recursive: true });
+    writeFileSync(`${outdir}/styles.css`, bundleStyles(stylesEntry));
 }
 
 // an editor may replace a partial by delete + write; a read in between fails, the write's own event rebuilds
 function rebuildStyles() {
-	try {
-		buildStyles();
-	} catch (e) {
-		console.warn(`styles: rebuild skipped (${e instanceof Error ? e.message : String(e)}); retrying on the next change`);
-	}
+    try {
+        buildStyles();
+    } catch (e) {
+        console.warn(`styles: rebuild skipped (${e instanceof Error ? e.message : String(e)}); retrying on the next change`);
+    }
 }
 
 function copyStatic(file) {
-	if (existsSync(file)) copyFileSync(file, `${outdir}/${file}`);
+    if (existsSync(file)) copyFileSync(file, `${outdir}/${file}`);
 }
 
 const copyStaticPlugin = {
-	name: "copy-static",
-	setup(build) {
-		build.onEnd(() => {
-			mkdirSync(outdir, { recursive: true });
-			staticFiles.forEach(copyStatic);
-			buildStyles();
-		});
-	},
+    name: "copy-static",
+    setup(build) {
+        build.onEnd(() => {
+            mkdirSync(outdir, { recursive: true });
+            staticFiles.forEach(copyStatic);
+            buildStyles();
+        });
+    },
 };
 
 // Production builds must be reproducible. An inline sourcemap embeds the
@@ -58,38 +58,38 @@ const copyStaticPlugin = {
 // verification" check fails. Ship production with no sourcemap; keep the
 // inline sourcemap only for the dev/watch build for local debugging.
 const isProduction =
-	process.argv.slice(2).includes("build") ||
-	process.argv.slice(2).includes("production");
+    process.argv.slice(2).includes("build") ||
+    process.argv.slice(2).includes("production");
 
 const context = await esbuild.context({
-	banner: {
-		js: banner,
-	},
-	entryPoints: [entryPoint],
-	bundle: true,
-	external: [
-		"obsidian",
-		"electron",
-		"@codemirror/autocomplete",
-		"@codemirror/collab",
-		"@codemirror/commands",
-		"@codemirror/language",
-		"@codemirror/lint",
-		"@codemirror/search",
-		"@codemirror/state",
-		"@codemirror/view",
-		"@lezer/common",
-		"@lezer/highlight",
-		"@lezer/lr",
-		...builtinModules],
-	format: "cjs",
-	target: "es2022",
-	logLevel: "info",
-	sourcemap: isProduction ? false : "inline",
-	treeShaking: true,
-	outfile: outfile,
-	minify: false,
-	plugins: [copyStaticPlugin],
+    banner: {
+        js: banner,
+    },
+    entryPoints: [entryPoint],
+    bundle: true,
+    external: [
+        "obsidian",
+        "electron",
+        "@codemirror/autocomplete",
+        "@codemirror/collab",
+        "@codemirror/commands",
+        "@codemirror/language",
+        "@codemirror/lint",
+        "@codemirror/search",
+        "@codemirror/state",
+        "@codemirror/view",
+        "@lezer/common",
+        "@lezer/highlight",
+        "@lezer/lr",
+        ...builtinModules],
+    format: "cjs",
+    target: "es2022",
+    logLevel: "info",
+    sourcemap: isProduction ? false : "inline",
+    treeShaking: true,
+    outfile: outfile,
+    minify: false,
+    plugins: [copyStaticPlugin],
 });
 
 // Check if this is a one-time build or watch mode
@@ -98,27 +98,27 @@ const args = process.argv.slice(2);
 const isOneTimeBuild = args.includes("build") || args.includes("production");
 
 if (isOneTimeBuild) {
-	// Production build: build once and exit
-	await context.rebuild();
-	console.log("\n✓ Build complete!");
-	console.log(`📦 Release files in ${outdir}/:`);
-	console.log("   - main.js");
-	console.log("   - styles.css");
-	for (const f of staticFiles) {
-		if (existsSync(f)) console.log(`   - ${f}`);
-	}
-	console.log("\n💡 Upload these files to GitHub releases\n");
-	await context.dispose();
-	process.exit(0);
+    // Production build: build once and exit
+    await context.rebuild();
+    console.log("\n✓ Build complete!");
+    console.log(`📦 Release files in ${outdir}/:`);
+    console.log("   - main.js");
+    console.log("   - styles.css");
+    for (const f of staticFiles) {
+        if (existsSync(f)) console.log(`   - ${f}`);
+    }
+    console.log("\n💡 Upload these files to GitHub releases\n");
+    await context.dispose();
+    process.exit(0);
 } else {
-	// Development mode: watch for changes
-	console.log("\n✓ Development build running in watch mode");
-	console.log(`📝 Building to ${outdir}/`);
-	console.log("💡 For production builds, run: pnpm build\n");
-	await context.watch();
-	// esbuild only watches imported files; keep the copies in sync by hand
-	for (const f of staticFiles) {
-		if (existsSync(f)) watch(f, () => copyStatic(f));
-	}
-	watch(dirname(stylesEntry), rebuildStyles);
+    // Development mode: watch for changes
+    console.log("\n✓ Development build running in watch mode");
+    console.log(`📝 Building to ${outdir}/`);
+    console.log("💡 For production builds, run: pnpm build\n");
+    await context.watch();
+    // esbuild only watches imported files; keep the copies in sync by hand
+    for (const f of staticFiles) {
+        if (existsSync(f)) watch(f, () => copyStatic(f));
+    }
+    watch(dirname(stylesEntry), rebuildStyles);
 }

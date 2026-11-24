@@ -20,37 +20,37 @@ const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(
  * `{ error: "missing" | "hidden" | "covered" }`.
  */
 export function clickPointScript(selector) {
-	return `(() => {
-	const el = document.querySelector(${JSON.stringify(selector)});
-	if (!el) return { error: "missing" };
-	if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
-	const rect = el.getBoundingClientRect();
-	if (el.getClientRects().length === 0 || rect.width === 0 || rect.height === 0) return { error: "hidden" };
-	const x = Math.round(rect.left + rect.width / 2);
-	const y = Math.round(rect.top + rect.height / 2);
-	const hit = document.elementFromPoint(x, y);
-	if (!hit || (hit !== el && !el.contains(hit))) return { error: "covered" };
-	return { x, y };
+    return `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return { error: "missing" };
+    if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
+    const rect = el.getBoundingClientRect();
+    if (el.getClientRects().length === 0 || rect.width === 0 || rect.height === 0) return { error: "hidden" };
+    const x = Math.round(rect.left + rect.width / 2);
+    const y = Math.round(rect.top + rect.height / 2);
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || (hit !== el && !el.contains(hit))) return { error: "covered" };
+    return { x, y };
 })()`;
 }
 
 function point(selector) {
-	const p = JSON.parse(evalJs(`JSON.stringify(${clickPointScript(selector)})`));
-	if (p.error) throw new Error(`click ${selector}: ${p.error}`);
-	return p;
+    const p = JSON.parse(evalJs(`JSON.stringify(${clickPointScript(selector)})`));
+    if (p.error) throw new Error(`click ${selector}: ${p.error}`);
+    return p;
 }
 
 /** The click point once it stops moving: scrollIntoView may animate, and a press during the scroll lands elsewhere. */
 async function settledPoint(selector) {
-	let p = point(selector);
-	for (let i = 0; i < 10; i++) {
-		await sleep(150);
-		const next = point(selector);
-		const same = next.x === p.x && next.y === p.y;
-		p = next;
-		if (same) break;
-	}
-	return p;
+    let p = point(selector);
+    for (let i = 0; i < 10; i++) {
+        await sleep(150);
+        const next = point(selector);
+        const same = next.x === p.x && next.y === p.y;
+        p = next;
+        if (same) break;
+    }
+    return p;
 }
 
 /**
@@ -59,89 +59,89 @@ async function settledPoint(selector) {
  * again after each move and followed, as a hand would.
  */
 async function hover(selector) {
-	let p = await settledPoint(selector);
-	for (let i = 0; i < 3; i++) {
-		cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y });
-		// a press right behind the move can hit-test against the pre-hover layout
-		await sleep(80);
-		const next = point(selector);
-		if (next.x === p.x && next.y === p.y) break;
-		p = next;
-	}
-	return p;
+    let p = await settledPoint(selector);
+    for (let i = 0; i < 3; i++) {
+        cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y });
+        // a press right behind the move can hit-test against the pre-hover layout
+        await sleep(80);
+        const next = point(selector);
+        if (next.x === p.x && next.y === p.y) break;
+        p = next;
+    }
+    return p;
 }
 
 /** Clicks the centre of the element; throws if it is missing, hidden or covered. Leaves no hover state behind. */
 export async function click(selector) {
-	if (INPUT_MODE === "dom") {
-		await settledPoint(selector);
-		evalJs(`document.querySelector(${JSON.stringify(selector)}).click()`);
-		return;
-	}
-	const { x, y } = await hover(selector);
-	cdp("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
-	cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
-	cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+    if (INPUT_MODE === "dom") {
+        await settledPoint(selector);
+        evalJs(`document.querySelector(${JSON.stringify(selector)}).click()`);
+        return;
+    }
+    const { x, y } = await hover(selector);
+    cdp("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+    cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+    cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
 }
 
 /** Types into the focused element. */
 export async function type(text) {
-	if (INPUT_MODE === "dom") {
-		evalJs(`(() => {
-	const el = document.activeElement;
-	el.value = (el.value ?? "") + ${JSON.stringify(text)};
-	el.dispatchEvent(new Event("input", { bubbles: true }));
+    if (INPUT_MODE === "dom") {
+        evalJs(`(() => {
+    const el = document.activeElement;
+    el.value = (el.value ?? "") + ${JSON.stringify(text)};
+    el.dispatchEvent(new Event("input", { bubbles: true }));
 })()`);
-		return;
-	}
-	cdp("Input.insertText", { text });
+        return;
+    }
+    cdp("Input.insertText", { text });
 }
 
 const KEYS = {
-	Enter: { code: "Enter", vk: 13 },
-	Escape: { code: "Escape", vk: 27 },
-	Tab: { code: "Tab", vk: 9 },
+    Enter: { code: "Enter", vk: 13 },
+    Escape: { code: "Escape", vk: 27 },
+    Tab: { code: "Tab", vk: 9 },
 };
 
 /** Presses a key on the focused element. */
 export async function press(key) {
-	const k = KEYS[key];
-	if (!k) throw new Error(`press: unsupported key ${key}`);
-	if (INPUT_MODE === "dom") {
-		evalJs(`(() => {
-	const el = document.activeElement ?? document.body;
-	for (const type of ["keydown", "keyup"]) el.dispatchEvent(new KeyboardEvent(type, { key: ${JSON.stringify(key)}, bubbles: true }));
+    const k = KEYS[key];
+    if (!k) throw new Error(`press: unsupported key ${key}`);
+    if (INPUT_MODE === "dom") {
+        evalJs(`(() => {
+    const el = document.activeElement ?? document.body;
+    for (const type of ["keydown", "keyup"]) el.dispatchEvent(new KeyboardEvent(type, { key: ${JSON.stringify(key)}, bubbles: true }));
 })()`);
-		return;
-	}
-	const base = { key, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk };
-	cdp("Input.dispatchKeyEvent", { type: "keyDown", ...(key === "Enter" ? { text: "\r" } : {}), ...base });
-	cdp("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+        return;
+    }
+    const base = { key, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk };
+    cdp("Input.dispatchKeyEvent", { type: "keyDown", ...(key === "Enter" ? { text: "\r" } : {}), ...base });
+    cdp("Input.dispatchKeyEvent", { type: "keyUp", ...base });
 }
 
 /** Waits until the element exists and is visible. */
 export async function waitForSelector(selector, timeoutMs = 10000) {
-	await waitFor(
-		() =>
-			evalJs(`(() => {
-	const el = document.querySelector(${JSON.stringify(selector)});
-	return String(!!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0);
+    await waitFor(
+        () =>
+            evalJs(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    return String(!!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0);
 })()`) === "true",
-		timeoutMs,
-	);
+        timeoutMs,
+    );
 }
 
 const MODAL_COUNT = "String(document.querySelectorAll('.modal-container').length)";
 const CLICK_CLOSE = `(() => {
-	const close = document.querySelector('.modal-container .modal-close-button');
-	if (close) close.click();
-	return String(!!close);
+    const close = document.querySelector('.modal-container .modal-close-button');
+    if (close) close.click();
+    return String(!!close);
 })()`;
 
 /** Closes all modals: the close button if present, else Escape. */
 export async function closeModals() {
-	for (let i = 0; i < 10 && evalJs(MODAL_COUNT) !== "0"; i++) {
-		if (evalJs(CLICK_CLOSE) !== "true") await press("Escape");
-		await sleep(300);
-	}
+    for (let i = 0; i < 10 && evalJs(MODAL_COUNT) !== "0"; i++) {
+        if (evalJs(CLICK_CLOSE) !== "true") await press("Escape");
+        await sleep(300);
+    }
 }
