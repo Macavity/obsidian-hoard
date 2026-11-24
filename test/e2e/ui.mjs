@@ -17,10 +17,14 @@ const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(
 
 /**
  * JS source (an expression) that scrolls the element into view and returns `{ x, y }` (its centre, rounded) or
- * `{ error: "missing" | "hidden" | "covered" }`.
+ * `{ error: "missing" | "hidden" | "covered" }`. Running animations are finished first: a covered or minimised window
+ * gets no frames, so a modal sliding in would stay at its start and be hit-tested there.
  */
 export function clickPointScript(selector) {
     return `(() => {
+    for (const a of document.getAnimations()) {
+        try { a.finish(); } catch { /* an endless animation cannot finish */ }
+    }
     const el = document.querySelector(${JSON.stringify(selector)});
     if (!el) return { error: "missing" };
     if (el.scrollIntoView) el.scrollIntoView({ block: "center" });

@@ -1,6 +1,6 @@
 // Obsidian CLI wrapper. Every call targets vault="hoard-test-vault"; nothing else is allowed.
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,31 +75,20 @@ export function evalJs(code) {
     return obs("eval", { code }).trim().replace(/^=> ?/, ""); // eval prints "=> <result>"
 }
 
-/** Brings the Obsidian window to the front, since `dev:screenshot` hangs on a hidden window. Needs macOS and automation
- * permission; without them the screenshot is tried anyway. */
-function focusObsidian() {
-    try {
-        execFileSync("osascript", ["-e", 'tell application "Obsidian" to activate']);
-    } catch {
-        // not macOS or no permission; screenshots may still work
-    }
-}
-
-/** Saves a screenshot of the Obsidian window to `path`: focuses the window first and retries once. */
+/**
+ * Saves a screenshot of the Obsidian window to `path`. Through CDP, not `dev:screenshot`: on a window that is covered or
+ * on another desktop, Chromium paints nothing, and `dev:screenshot` then returns the last painted frame (often from before
+ * the step) or fails with "UnknownVizError". `Page.captureScreenshot` renders a fresh frame either way.
+ */
 export function screenshot(path) {
-    for (let attempt = 0; ; attempt++) {
-        focusObsidian();
-        try {
-            return obs("dev:screenshot", { path });
-        } catch (e) {
-            if (attempt >= 1) throw e;
-            console.warn(`screenshot ${path} failed once, retrying: ${e.message}`);
-        }
-    }
+    const { data } = JSON.parse(obs("dev:cdp", { method: "Page.captureScreenshot", params: JSON.stringify({ format: "png" }) }));
+    writeFileSync(path, Buffer.from(data, "base64"));
+    return path;
 }
 
-/** Warns when the Obsidian window is minimised or fully covered: Chromium then stops painting it, so clicks miss, native
- * popups stay shut and screenshots fail. Nothing can bring the window forward on every platform, hence only a warning. */
+/** Warns when the Obsidian window is minimised or fully covered: Chromium then paints no frames, so animations stall
+ * (ui.mjs finishes them before a click) and native popups stay shut. Nothing can bring the window forward on every
+ * platform, hence only a warning. */
 export function warnIfHidden() {
     if (evalJs("document.visibilityState") === "visible") return;
     console.warn("The hoard-test-vault window is minimised or covered by another window. Keep it visible, or expect timeouts and missed clicks.");
