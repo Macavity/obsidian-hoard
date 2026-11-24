@@ -1,0 +1,78 @@
+# Contributing
+
+Thanks for your interest in contributing to Hoard. For anything beyond a small fix, open an issue or a discussion first so the change is agreed before you write it.
+
+## Development setup
+
+```bash
+pnpm install
+pnpm dev        # watch build
+pnpm build      # typecheck + production build
+```
+
+Build artifacts (`main.js`, `manifest.json`, `styles.css`) are produced in `dist/`; `manifest.json` is copied there from the repo root and `styles.css` is bundled from the partials in `src/styles/` (`index.css` `@import`s them in cascade order; both are rebuilt on change during `pnpm dev`). To install the build into a real vault, `pnpm vault:link [vault-name]` copies `dist/` into that vault's plugin folder.
+
+## Testing
+
+`pnpm test` runs vitest + happy-dom with coverage; `obsidian` is mocked in `test/__mocks__/obsidian.ts`.
+
+- A test sits next to its source: `src/**/*.test.ts`, `scripts/**/*.test.mjs`.
+- `test/` holds only shared helpers (fakes, DOM helpers, the Obsidian mock) and the architecture test (`test/architecture.test.ts`).
+
+## Test vault
+
+`hoard-test-vault/` is a vault inside the repo. Integration runs use it, never a working vault. All CLI calls go through `scripts/lib/cli.mjs`, which always passes `vault="hoard-test-vault"` and aborts unless that vault is registered at the main checkout's `hoard-test-vault` (override with `HOARD_TEST_VAULT`). Git worktrees share that vault.
+
+Setup (once):
+
+1. `pnpm vault:link-test` creates the symlink `hoard-test-vault/.obsidian/plugins/hoard` -> `dist/` (a symlink, not a Finder alias).
+2. `pnpm vault:open`, confirm "Open folder as vault" in Obsidian, turn off Restricted mode and make sure `hoard` is enabled.
+3. `pnpm dev` in one terminal; `pnpm reload` after each rebuild.
+
+Commands:
+
+- `pnpm vault:reset` disables `hoard`, removes any modal left open, restores `hoard-test-vault/` to `HEAD`, removes untracked files, writes the seed `scripts/fixtures/hoard-data.json` as `data.json`, waits until Obsidian's index matches the disk and enables `hoard` again.
+- `pnpm vault:theme <name|default>` switches the vault to a theme from `scripts/themes.json` (downloaded on first use into the git-ignored `hoard-test-vault/.obsidian/themes/`). Check any change to `src/styles/` against a few themes, light and dark.
+- `pnpm reload` reloads the plugin in the running vault.
+
+Windows: the `obsidian` command exists once the command line interface is enabled in Obsidian's settings (General), and only in terminals opened after that. Nothing brings the Obsidian window to the front there, so keep it visible and uncovered yourself.
+
+CLI calls time out after 30 s; keep the test vault window visible, otherwise Chromium throttling causes timeouts. If Obsidian hangs, run `obsidian vault="hoard-test-vault" reload` and `pnpm vault:reset`.
+
+Fixtures are hand-written notes. Every feature adds notes for its cases, edge cases included (broken properties, a minimal note), and lists them in `hoard-test-vault/Welcome.md`.
+
+## Smoke
+
+`pnpm smoke [--only <step>]` runs `vault:link-test`, `vault:reset`, `build` and `reload`, then its steps, and resets the vault at the end. It needs a running Obsidian with the test vault window visible; it does not run in CI, so run it before you open a PR.
+
+- Every step runs twice: desktop and phone (360x800, DPR 2, `body.is-phone`). A feature works in both or it is unfinished.
+- `ctx.shot(name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `<os tmpdir>/hoard-smoke`). A failed flow also leaves a screenshot there.
+- The steps check what the feature does, starting with: the plugin loads and its manifest matches `package.json`.
+- Screenshots of the key states go into the pull request together with the smoke result.
+
+## Code quality
+
+[Fallow](https://fallow.tools) measures dead code, duplication and complexity; the policy lives in `.fallowrc.json`.
+
+- `pnpm quality` analyzes the whole repo and must pass before you open a PR. No unused exports, no duplicates, no function above the thresholds (cyclomatic 20, cognitive 15, CRAP 30).
+- `pnpm quality:audit` checks only the files you changed against `main` and fails on findings your change introduces. CI runs the same audit on every PR.
+- `pnpm check` runs typecheck, lint, test and quality in one go; `pnpm typecheck`, `pnpm lint`, `pnpm test` exist for quick iteration.
+- Handle findings by fixing the code. `fallow-ignore` comments are forbidden. An intentional exception is an entry with a reason in `.fallowrc.json` (`entry`, `usedClassMembers`, `ignoreDependencies`, `thresholdOverrides`), needs the maintainer's approval, and is justified only when splitting further would make the code worse and tests cover it. Never raise thresholds to hide a hotspot.
+- `pnpm lint` mirrors the Obsidian review bot: every `eslint-disable` needs a `-- reason`, some rules can never be disabled (`scripts/lib/eslint-disables.mjs`), and every class in `src/styles/*.css` must be referenced from `src/` (`scripts/check-css-classes.mjs`).
+- Layer and module-edge rules are enforced by ESLint, `.fallowrc.json` and `test/architecture.test.ts`. Changing a module's `exports.ts`, a module edge or those rule files is a reviewed rule change (CI job `rules-changed`).
+
+## Community plugin scanner
+
+Obsidian's plugin directory lints every submitted plugin with `eslint-plugin-obsidianmd`. Its adjustments to the recommended config are documented on the plugin's [configuration page](https://github.com/obsidianmd/eslint-plugin/blob/master/docs/configuration.md#community-plugin-scanner-configuration). It skips `**/i18n/**`, `**/scripts/**`, `**/test/**`, `**/docs/**` and all `.mjs` files, and turns the sentence-case rules off. `pnpm lint:bot` applies that configuration to the tracked sources and prints findings per rule and level (information only, exit code 0; `--list` adds file and line). It is a reading of the documentation, not the scanner itself, so it can lag behind.
+
+## Pull requests
+
+- Branch names: `feat/<ticket>-<short-description>`, `fix/<ticket>-<short-description>` or `release/<version>`.
+- Keep changes focused; one topic per PR.
+- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job, `fallow audit` and `rules-changed`; the smoke stays local.
+- The PR body starts with why, then what changed, with screenshots of the visible change.
+- A PR that changes user-visible behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md`.
+
+## Releases
+
+Maintainers cut releases with `pnpm version <patch|minor> --no-git-tag-version` (updates `manifest.json` and `package.json`; `versions.json` gains the new stable version), move the `Unreleased` section of `CHANGELOG.md` under the new version (`## [x.y.z]`), check the README, commit on a `release/<version>` branch and merge it through a PR. Merging publishes: the release workflow reruns the gate, tags the merge commit with the bare version, builds and attaches `main.js`, `manifest.json` and `styles.css` from `dist/` with build provenance attestation and uses the version's `CHANGELOG.md` section as the release notes. Agents follow `.claude/skills/release/SKILL.md`.

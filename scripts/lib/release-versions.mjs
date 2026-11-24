@@ -1,6 +1,6 @@
 // Version rules of the two release channels: manifest.json holds the stable version (the only one the
 // community directory reads), package.json the newest one, which may be a beta like 0.5.0-beta.1.
-// Used by version-bump.mjs, scripts/release-decide.mjs and test/releaseVersions.test.ts.
+// Used by version-bump.mjs, scripts/release-decide.mjs and scripts/lib/release-versions.test.mjs.
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
