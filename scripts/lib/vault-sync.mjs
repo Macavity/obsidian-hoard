@@ -1,5 +1,6 @@
 // Mirrors the versioned fixtures of one checkout into the registered test vault, keeping Obsidian's local state.
-import { cpSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 
 /** Paths inside the vault that belong to the running Obsidian, never to the fixtures (mirrors .gitignore). */
@@ -40,4 +41,38 @@ export function copyPluginData(source, vault, pluginId) {
 	const to = join(vault, ".obsidian", "plugins", pluginId);
 	rmSync(to, { recursive: true, force: true });
 	cpSync(from, to, { recursive: true });
+}
+
+/** Files of `vault` that git does not version (ignored ones excluded), relative to it with `/`. Outside a git repository every file counts. */
+export function untrackedFiles(vault) {
+	if (!existsSync(vault)) return [];
+	try {
+		const out = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "-z", "--", "."], { cwd: vault, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+		return out.split("\0").filter(Boolean);
+	} catch {
+		return readdirSync(vault, { recursive: true, withFileTypes: true })
+			.filter((e) => e.isFile())
+			.map((e) => relative(vault, join(e.parentPath, e.name)).split(sep).join("/"));
+	}
+}
+
+/**
+ * What a vault reset would destroy that git cannot bring back: `checkout` are this checkout's untracked fixture files (git clean),
+ * `mirror` the untracked files of the registered vault that the mirroring replaces, i.e. those without a fixture at the same path.
+ * Obsidian's local state is never reported. `mirrorUntracked` is null when there is no mirroring.
+ */
+export function findUserFiles({ untracked, mirrorUntracked = null, inFixtures }) {
+	const checkout = untracked.filter((rel) => !isLocalState(rel)).sort();
+	const mirror = (mirrorUntracked ?? []).filter((rel) => !isLocalState(rel) && !inFixtures(rel)).sort();
+	return { checkout, mirror };
+}
+
+/** `findUserFiles` for a reset of `fixtures` that mirrors into `vault` (the same directory: no mirroring). */
+export function lostUserFiles(fixtures, vault) {
+	const mirrored = existsSync(vault) && realpathSync(vault) !== realpathSync(fixtures);
+	return findUserFiles({
+		untracked: untrackedFiles(fixtures),
+		mirrorUntracked: mirrored ? untrackedFiles(vault) : null,
+		inFixtures: (rel) => existsSync(join(fixtures, rel)),
+	});
 }

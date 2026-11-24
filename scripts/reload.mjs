@@ -1,9 +1,8 @@
 // Reloads the hoard plugin in the running test vault. Obsidian reads the plugin folders when the app starts, so a plugin
 // linked after that is unknown to it ("Plugin not found"); then the whole app is reloaded, which also loads the plugin.
-import { ensureVault, evalJs, obs, waitFor } from "./lib/cli.mjs";
+import { ensureVault, evalJs, LOADED, obs, waitFor } from "./lib/cli.mjs";
 
 const KNOWN = "String('hoard' in app.plugins.manifests)";
-const LOADED = "String(app.workspace.layoutReady && !!app.plugins.plugins['hoard'] && app.plugins.enabledPlugins.has('hoard'))";
 
 /** False while the app is still reloading: until it is back, every CLI command answers "Command … not found". */
 function loaded() {

@@ -6,5 +6,7 @@ export default class HoardPlugin extends Plugin {
 		compose(this);
 	}
 
-	override onunload(): void {}
+	override onunload(): void {
+		// Obsidian releases everything registered through this.register*(); explicit cleanup goes here.
+	}
 }

@@ -68,6 +68,9 @@ export function obs(cmd, args = {}) {
 	return out;
 }
 
+/** Obsidian expression that is "true" once the layout is ready and hoard is loaded and enabled. */
+export const LOADED = "String(app.workspace.layoutReady && !!app.plugins.plugins['hoard'] && app.plugins.enabledPlugins.has('hoard'))";
+
 export function evalJs(code) {
 	return obs("eval", { code }).trim().replace(/^=> ?/, ""); // eval prints "=> <result>"
 }

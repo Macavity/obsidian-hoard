@@ -3,12 +3,11 @@
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { evalJs, obs, screenshot, waitFor } from "../../scripts/lib/cli.mjs";
+import { evalJs, LOADED, obs, screenshot, waitFor } from "../../scripts/lib/cli.mjs";
 import { failWithScreenshot } from "./failure.mjs";
 
 const VARIANTS = ["desktop", "phone"];
 const PHONE = { width: 360, height: 800, deviceScaleFactor: 2, mobile: true };
-const LOADED = "String(app.workspace.layoutReady && !!app.plugins.plugins['hoard'] && app.plugins.enabledPlugins.has('hoard'))";
 const IS_PHONE = "String(document.body.classList.contains('is-phone'))";
 
 const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(params) });
@@ -24,25 +23,29 @@ export function parseArgs(argv) {
  * `dev:mobile` reloads the app. The page it replaces still answers for a moment, and while the new one loads every CLI
  * command answers "Command … not found": wait for the page in the wanted mode with the plugin loaded.
  */
-function untilReady(mobile) {
+function untilReady(mobile, withPlugin = true) {
 	return waitFor(() => {
 		try {
-			return evalJs(`String(app.isMobile === ${mobile} && ${LOADED} === 'true')`) === "true";
+			const ready = withPlugin ? LOADED : "String(app.workspace.layoutReady)";
+			return evalJs(`String(app.isMobile === ${mobile} && ${ready} === 'true')`) === "true";
 		} catch {
 			return false;
 		}
 	}, 30000, 500);
 }
 
-/** Switches to mobile emulation at phone width. The viewport override survives reloads; leavePhone() clears it. */
+/**
+ * Switches to mobile emulation at phone width. Obsidian picks is-phone or is-tablet while it loads, so the viewport is set
+ * before `dev:mobile on` reloads the app. The override survives reloads; leavePhone() clears it.
+ */
 async function enterPhone() {
+	cdp("Emulation.setDeviceMetricsOverride", PHONE);
 	obs("dev:mobile", { on: true });
 	await untilReady(true);
-	cdp("Emulation.setDeviceMetricsOverride", PHONE);
 	await waitFor(() => evalJs(IS_PHONE) === "true", 10000, 250);
 }
 
-/** Back to desktop: each part is tried even if an earlier one failed; problems are returned, never thrown. */
+/** Back to desktop (layout ready is enough: a plugin that does not load must not read as "no desktop"): each part is tried even if an earlier one failed; problems are returned, never thrown. */
 async function leavePhone() {
 	const problems = [];
 	try {
@@ -56,7 +59,7 @@ async function leavePhone() {
 		problems.push(`dev:mobile off failed: ${e.message}`);
 	}
 	try {
-		await untilReady(false);
+		await untilReady(false, false);
 	} catch (e) {
 		problems.push(`Obsidian did not return to desktop mode: ${e.message}`);
 	}
@@ -64,7 +67,9 @@ async function leavePhone() {
 }
 
 export async function runSteps(steps, opts) {
+	// An aborted earlier run may have left Obsidian in phone mode; the desktop variant would then pass for the wrong reason.
 	const failures = [];
+	if (evalJs("String(app.isMobile)") === "true") failures.push(...(await leavePhone()).map((p) => `left in phone mode by an earlier run: ${p}`));
 	const selected = opts.only === null ? steps : steps.filter((s) => s.name === opts.only);
 	if (opts.only !== null && selected.length === 0) return [`smoke: unknown step ${opts.only}`];
 	const out = opts.out ?? process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-smoke");
@@ -82,6 +87,7 @@ export async function runSteps(steps, opts) {
 			};
 			try {
 				if (variant === "phone") await enterPhone();
+				else if (evalJs("String(app.isMobile)") !== "false") throw new Error("desktop variant runs in mobile mode");
 				await step.run(ctx);
 			} catch (e) {
 				failWithScreenshot({ ...ctx, fail: (msg) => failures.push(msg) }, label, e, `${step.name}/failed--${variant}`);

@@ -1,3 +1,4 @@
+// Hand-written types for release-versions.mjs: keep in sync with its JSDoc signatures by hand.
 type Files = { manifest: { version: string; minAppVersion: string }; versions: Record<string, string> };
 
 export function isPrerelease(version: string): boolean;

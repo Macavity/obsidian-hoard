@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { findDisableIssues, findFallowIgnores } from "./eslint-disables.mjs";
+import { scannedFiles } from "../check-eslint-disables.mjs";
 
 describe("eslint-disable checks", () => {
   it("accepts a directive with a -- description", () => {
@@ -59,5 +60,11 @@ describe("eslint-disable checks", () => {
     expect(findFallowIgnores(["// fallow-ignore-next-line unused-export -- x"])).toHaveLength(1);
     expect(findFallowIgnores(["/* fallow-ignore css-duplicate-block */"])).toHaveLength(1);
     expect(findFallowIgnores([".hoard-a { color: red; }"])).toEqual([]);
+  });
+
+  it("scans the stylesheet and the TypeScript sources", () => {
+    const files = scannedFiles().map((f) => f.replace(/\\/g, "/"));
+    expect(files.some((f) => f.endsWith("/src/styles/index.css"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/src/app/main.ts"))).toBe(true);
   });
 });

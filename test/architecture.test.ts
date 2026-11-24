@@ -52,6 +52,21 @@ describe("architecture lint rules", () => {
 		const m = await lint(`// eslint-disable-next-line no-console -- reason\nconsole.log(1);\nexport {};`, APP);
 		expect(m.some((x) => x.ruleId === "no-console")).toBe(true);
 	});
+
+	it("rejects an empty function body, also in src/app", async () => {
+		expect(await errorsOf(`export function f(): void {}`, APP, "no-empty-function")).toHaveLength(1);
+	});
+
+	it("rejects src importing from test/ and test/ importing src", async () => {
+		expect(await errorsOf(`import { findNewerObsidianApis } from "../../test/helpers/obsidianSince";\nexport const x = findNewerObsidianApis;`, APP, "no-restricted-imports")).toHaveLength(1);
+		expect(await errorsOf(`import HoardPlugin from "../src/app/main";\nexport const x = HoardPlugin;`, "test/setup.ts", "no-restricted-imports")).toHaveLength(1);
+	});
+
+	it("allows @ts-expect-error with a description in test/, rejects it without", async () => {
+		const file = "test/minAppVersion.test.ts";
+		expect(await errorsOf(`// @ts-expect-error -- reason given here\nexport const x: number = "a";`, file, "ban-ts-comment")).toEqual([]);
+		expect(await errorsOf(`// @ts-expect-error\nexport const x: number = "a";`, file, "ban-ts-comment")).toHaveLength(1);
+	});
 });
 
 // Cases that need a path under src/modules, src/shared or src/design-system arrive with the first module:
@@ -59,5 +74,5 @@ describe("architecture lint rules", () => {
 // - `new *Manager|*Service|*Reader|*Writer` outside src/app, allowed in *.test.ts
 // - module barrel: imports past exports.ts rejected (value, type, side-effect, dynamic, re-export, export *)
 // - exports.ts form: named re-exports of the own module only
-// - imports from test/ rejected in non-test files, allowed in *.test.ts; test/ importing src rejected
-// - @ts-expect-error with a description allowed in *.test.ts
+// - imports from test/ allowed in src/**/*.test.ts
+// - @ts-expect-error with a description allowed in src/**/*.test.ts

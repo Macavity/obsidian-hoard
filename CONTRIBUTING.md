@@ -34,6 +34,7 @@ Commands:
 - `pnpm vault:reset` disables `hoard`, removes any modal left open, restores `hoard-test-vault/` to `HEAD`, removes untracked files, writes the seed `scripts/fixtures/hoard-data.json` as `data.json`, waits until Obsidian's index matches the disk and enables `hoard` again.
 - `pnpm vault:theme <name|default>` switches the vault to a theme from `scripts/themes.json` (downloaded on first use into the git-ignored `hoard-test-vault/.obsidian/themes/`). Check any change to `src/styles/` against a few themes, light and dark.
 - `pnpm reload` reloads the plugin in the running vault.
+- `pnpm vault:reset` refuses (exit 1, nothing touched) while untracked notes would be deleted, in this checkout or in the registered vault; move or version them, or pass `--force`.
 
 Windows: the `obsidian` command exists once the command line interface is enabled in Obsidian's settings (General), and only in terminals opened after that. Nothing brings the Obsidian window to the front there, so keep it visible and uncovered yourself.
 

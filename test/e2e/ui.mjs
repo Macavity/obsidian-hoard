@@ -4,7 +4,7 @@ import { evalJs, obs, waitFor } from "../../scripts/lib/cli.mjs";
 
 /**
  * Spike result (Obsidian 1.14.4, Electron 43 / Chrome 150, devicePixelRatio 2): `dev:cdp` accepts
- * Input.dispatchMouseEvent, Input.insertText and Input.dispatchKeyEvent. A mouse click at the centre of a Hoard tab
+ * Input.dispatchMouseEvent, Input.insertText and Input.dispatchKeyEvent. A mouse click at the centre of a tab
  * button switched the active tab, insertText filled a search input, and Escape closed a modal. Hence "cdp".
  * Caveat: `eval` through the CLI may leave document.activeElement on <body> even though the input received the text,
  * so do not assert on activeElement; assert on the input value.

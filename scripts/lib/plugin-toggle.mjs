@@ -1,4 +1,4 @@
-// Runs `fn` with the hoard plugin disabled in a running test vault: the plugin's onunload flushes its LocalStore and would write
+// Runs `fn` with the hoard plugin disabled in a running test vault: the plugin's onunload flushes its stored data and would write
 // stale data.json content back over files `fn` just replaced. Without a reachable vault, `fn` just runs. `fn` receives `live`: true
 // when Obsidian is running the vault (so it can wait for the vault index before the plugin comes back).
 import { ensureVault, evalJs } from "./cli.mjs";

@@ -2,6 +2,7 @@
 import tsparser from "@typescript-eslint/parser";
 import { defineConfig } from "eslint/config";
 import obsidianmd from "eslint-plugin-obsidianmd";
+import { restrictedImportsOptions } from "eslint-plugin-obsidianmd/dist/lib/ruleOptions.js";
 import globals from "globals";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -66,7 +67,7 @@ const NO_THIS_APP = {
 
 const NO_UI_NAMESPACE_IMPORT = {
   selector: "ImportDeclaration[source.value='obsidian'] > :matches(ImportNamespaceSpecifier, ImportDefaultSpecifier)",
-  message: `Services must not use Obsidian UI classes: import only what you need by name, and report a code (ManagerNotice) instead of showing UI. ${ARCH_DOC}`,
+  message: `Services must not use Obsidian UI classes: import only what you need by name, and report a notice code instead of showing UI. ${ARCH_DOC}`,
 };
 
 const SERVICE_FILES = ["src/modules/*/services/**/*.ts", "src/shared/services/**/*.ts", "src/shared/storage/**/*.ts", "src/shared/api/**/*.ts"];
@@ -132,6 +133,7 @@ export default defineConfig([
       "no-console": ["error", { "allow": ["warn", "error", "debug"] }],
       // Require await in async functions (matches Obsidian bot)
       "@typescript-eslint/require-await": "error",
+      "@typescript-eslint/no-empty-function": "error",
     },
   },
   {
@@ -244,7 +246,9 @@ export default defineConfig([
     // UI reaches data and services only through injected dependencies.
     files: ["src/modules/*/ui/**/*.ts"],
     rules: {
+      // Same rule key as obsidianmd recommended, so its bans (axios, moment, ...) are repeated via restrictedImportsOptions.
       "@typescript-eslint/no-restricted-imports": ["error", {
+        paths: restrictedImportsOptions,
         patterns: [
           {
             group: ["**/shared/storage/**"],
@@ -259,16 +263,16 @@ export default defineConfig([
     },
   },
   {
-    // Services report codes (ManagerNotice); they never show UI.
+    // Services report notice codes; they never show UI.
     files: SERVICE_FILES,
     rules: {
       // Named imports are caught below; a namespace or default import would reach the same UI classes.
       "no-restricted-syntax": ["error", ...BASE_SELECTORS, NO_THIS_APP, NO_UI_NAMESPACE_IMPORT, NO_NEW_SERVICE],
       "@typescript-eslint/no-restricted-imports": ["error", {
-        paths: [{
+        paths: [...restrictedImportsOptions, {
           name: "obsidian",
           importNames: ["App", "Modal", "Notice", "Setting", "PluginSettingTab", "ItemView", "Menu"],
-          message: `Services must not use Obsidian UI classes or App: inject Vault, Workspace or a Pick, and report a code (ManagerNotice) for the UI to show. ${ARCH_DOC}`,
+          message: `Services must not use Obsidian UI classes or App: inject Vault, Workspace or a Pick, and report a notice code for the UI to show. ${ARCH_DOC}`,
         }],
         patterns: [{
           group: ["**/ui/**", "**/design-system/**"],

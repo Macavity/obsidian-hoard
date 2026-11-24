@@ -2,5 +2,5 @@
 overrides:
   # obsidian > moment: path traversal
   "moment@<2.31.0": "^2.31.0"
-  # eslint-plugin-obsidianmd > eslint-plugin-n / json-schema-validator > minimatch: denial of service
+  # minimatch 7-10 (transitive, e.g. via eslint-plugin-obsidianmd and @typescript-eslint/typescript-estree) is raised to ^11: denial of service
   "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
