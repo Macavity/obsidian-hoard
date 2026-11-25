@@ -4,6 +4,7 @@
 button.hoard-result-card {
     display: flex;
     flex-direction: column;
+
     /* the host button centres and keeps its label on one line; the text takes the card's width and wraps */
     align-items: stretch;
     gap: 6px;
