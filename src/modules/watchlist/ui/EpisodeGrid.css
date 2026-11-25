@@ -1,0 +1,174 @@
+/* Progress section of the detail view (src/modules/watchlist/ui/progressSection.ts, EpisodeGrid.ts,
+   MarkWatchedButton.ts): one collapsible block per season with a coloured name badge and an episode grid,
+   or the film's "Mark as watched" button. The phone gets larger cells for touch. */
+
+.hoard-episodes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+}
+
+.hoard-episodes__season {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+}
+
+/* season head: badge, episode count (or release date) and a chevron; the whole row toggles the grid */
+.hoard-episodes__header {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    min-width: 0;
+    padding: var(--size-4-1) 0;
+}
+
+button.hoard-episodes__header {
+    justify-content: flex-start;
+    width: 100%;
+    height: auto;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+}
+
+button.hoard-episodes__header:hover {
+    background: none;
+    opacity: 0.85;
+}
+
+.hoard-episodes__badge {
+    overflow: hidden;
+    flex-shrink: 1;
+    min-width: 0;
+    padding: 2px var(--size-4-3);
+    border-radius: var(--radius-l);
+    background-color: var(--hoard-episodes-season-color, var(--background-modifier-border));
+    color: var(--text-on-accent);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-episodes__count {
+    flex: 1;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    text-align: start;
+    white-space: nowrap;
+}
+
+.hoard-episodes__chevron {
+    display: inline-flex;
+    color: var(--text-faint);
+    transition: transform 0.15s ease;
+}
+
+.hoard-episodes__chevron svg {
+    width: 14px;
+    height: 14px;
+}
+
+.hoard-episodes__header[aria-expanded="true"] .hoard-episodes__chevron {
+    transform: rotate(90deg);
+}
+
+/* grid: the fill button, then one cell per episode */
+.hoard-episodes__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+}
+
+button.hoard-episodes__cell,
+button.hoard-episodes__fill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: var(--border-width) solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    cursor: pointer;
+}
+
+button.hoard-episodes__cell:hover {
+    border-color: var(--interactive-accent);
+    color: var(--text-normal);
+}
+
+button.hoard-episodes__cell.is-skipped {
+    border-style: dashed;
+    color: var(--text-faint);
+}
+
+button.hoard-episodes__cell.is-watched {
+    border-color: var(--color-green);
+    background-color: var(--color-green);
+    color: var(--text-on-accent);
+}
+
+/* set apart from the cells, so the fill button does not read as a watched episode */
+button.hoard-episodes__fill {
+    width: 22px;
+    margin-inline-end: var(--size-4-2);
+    border-color: var(--color-green);
+    background-color: var(--color-green);
+    color: var(--text-on-accent);
+    font-weight: var(--font-bold);
+}
+
+button.hoard-episodes__fill--clear {
+    border-color: var(--color-red);
+    background-color: var(--color-red);
+}
+
+button.hoard-episodes__fill:hover {
+    opacity: 0.8;
+}
+
+.hoard-detail--phone button.hoard-episodes__cell,
+.hoard-detail--phone button.hoard-episodes__fill {
+    height: 36px;
+}
+
+.hoard-detail--phone button.hoard-episodes__cell {
+    width: 36px;
+}
+
+/* film: one toggle button, green once watched */
+.hoard-episodes__movie {
+    display: flex;
+    align-items: center;
+}
+
+button.hoard-episodes__mark-watched {
+    border: var(--border-width) solid var(--background-modifier-border);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+
+button.hoard-episodes__mark-watched:hover {
+    background-color: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+button.hoard-episodes__mark-watched.is-watched {
+    border-color: var(--color-green);
+    color: var(--color-green);
+}
+
+button.hoard-episodes__mark-watched.is-watched:hover {
+    background-color: var(--color-green);
+    color: var(--text-on-accent);
+}

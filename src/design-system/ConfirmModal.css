@@ -1,0 +1,6 @@
+/* Confirm dialog (src/design-system/ConfirmModal.ts): the question above Obsidian's button row. */
+
+.hoard-confirm__body {
+    margin-top: 0;
+    overflow-wrap: anywhere;
+}

@@ -1,0 +1,21 @@
+filters:
+  and:
+    - file.inFolder("Hoard")
+    - file.ext == "md"
+properties:
+  file.name:
+    displayName: Title
+hoard:
+  version: 1
+  handAddedKey: keep me
+  autoCompleteOnLastEpisode: true
+  halfStarRatings: false
+  cardTextStyle: under
+views:
+  - type: table
+    name: All
+    order:
+      - file.name
+      - Status
+  - type: cards
+    name: Posters

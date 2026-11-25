@@ -29,8 +29,9 @@ describe("css class check", () => {
     });
 
     it("reports stylesheet partials index.css does not import", () => {
-        const index = '@import "./base.css";\n@import "list.css";\n';
-        expect(unimportedPartials(index, ["base.css", "index.css", "list.css", "orphan.css"])).toEqual(["orphan.css"]);
+        const index = '@import "../ui/Base.css";\n@import "../ui/List.css";\n';
+        const all = ["/src/styles/index.css", "/src/ui/Base.css", "/src/ui/List.css", "/src/ui/Orphan.css"];
+        expect(unimportedPartials("/src/styles/index.css", index, all)).toEqual(["/src/ui/Orphan.css"]);
     });
 
     it("passes on the repository", () => {

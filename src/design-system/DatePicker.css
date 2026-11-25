@@ -1,0 +1,91 @@
+/* Date field with calendar (src/design-system/DatePicker.ts): the calendar is a fixed layer in the body,
+   placed through --hoard-date-picker-top and --hoard-date-picker-left. */
+
+input.hoard-date-picker__input {
+    width: 11ch;
+    cursor: pointer;
+}
+
+input.hoard-date-picker__input--error {
+    border-color: var(--text-error);
+}
+
+.hoard-date-picker__panel {
+    position: fixed;
+    top: var(--hoard-date-picker-top, 0);
+    left: var(--hoard-date-picker-left, 0);
+    z-index: var(--layer-menu);
+    width: 252px;
+    max-width: calc(100vw - 16px);
+    padding: var(--size-4-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background-color: var(--background-primary);
+    box-shadow: var(--shadow-s);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-date-picker__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--size-4-2);
+}
+
+.hoard-date-picker__month {
+    font-weight: var(--font-semibold);
+}
+
+button.hoard-date-picker__nav {
+    width: 24px;
+    height: 24px;
+}
+
+.hoard-date-picker__weekdays,
+.hoard-date-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.hoard-date-picker__weekdays span {
+    color: var(--text-faint);
+    font-size: var(--font-ui-smaller);
+    text-align: center;
+}
+
+.hoard-date-picker__padding {
+    visibility: hidden;
+}
+
+button.hoard-date-picker__day {
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-s);
+    background: none;
+    box-shadow: none;
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+    cursor: pointer;
+}
+
+button.hoard-date-picker__day:hover {
+    background-color: var(--background-modifier-hover);
+}
+
+button.hoard-date-picker__day.is-today {
+    color: var(--text-accent);
+    font-weight: var(--font-bold);
+}
+
+button.hoard-date-picker__day.is-selected {
+    background-color: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+.hoard-date-picker__footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--size-4-2);
+}

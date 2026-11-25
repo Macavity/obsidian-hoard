@@ -1,0 +1,111 @@
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
+import { isRecord } from "../../../shared/util/isRecord";
+import { CARD_SIZE_MAX, CARD_SIZE_MIN, defaultSettings } from "./defaults";
+import type { ColoredName, HoardSettings, RatingTier } from "./model";
+
+const RATING_TIER_COUNT = 5;
+
+/** `#rgb`, `#rrggbb` (what the colour control and the defaults write), or either with alpha; any case. */
+const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+const isHexColor = (v: unknown): v is string => typeof v === "string" && HEX_COLOR.test(v);
+
+/** The stored colour when it is a hex colour, else `fallback`. */
+const readColor = (v: unknown, fallback: string): string => (isHexColor(v) ? v : fallback);
+
+/** Each colour of `fallback` replaced by the stored one when that is a hex colour; unknown names are dropped. */
+function readColorMap<K extends string>(v: unknown, fallback: Record<K, string>): Record<K, string> {
+    const stored = isRecord(v) ? v : {};
+    const out = { ...fallback };
+    const isKnown = (k: string): k is K => k in fallback;
+    for (const name of Object.keys(out).filter(isKnown)) {
+        out[name] = readColor(stored[name], out[name]);
+    }
+    return out;
+}
+
+/** A priority with a name; a colour that is no hex colour becomes that of the default priority of the same name, else neutral. */
+function readColoredName(item: unknown, defaults: readonly ColoredName[]): ColoredName | undefined {
+    if (!isRecord(item)) return undefined;
+    const { name } = item;
+    if (typeof name !== "string" || name === "" || item.color === undefined) return undefined;
+    const fallback = defaults.find((p) => p.name === name)?.color ?? NEUTRAL_COLOR;
+    return { name, color: readColor(item.color, fallback) };
+}
+
+/** A rating tier with a label; a colour that is no hex colour becomes that of the default tier at the same place. */
+function readRatingTier(item: unknown, fallback: string): RatingTier | undefined {
+    if (!isRecord(item)) return undefined;
+    const { label } = item;
+    if (typeof label !== "string" || label === "" || item.color === undefined) return undefined;
+    return { label, color: readColor(item.color, fallback) };
+}
+
+/** The valid priorities of a stored list; the default ones when none is valid. */
+function readPriorities(v: unknown, fallback: ColoredName[]): ColoredName[] {
+    const items: unknown[] = Array.isArray(v) ? v : [];
+    const read = items.flatMap((item) => readColoredName(item, fallback) ?? []);
+    return read.length > 0 ? read : fallback;
+}
+
+function readRatingTiers(v: unknown, fallback: RatingTier[]): RatingTier[] {
+    const items: unknown[] = Array.isArray(v) ? v : [];
+    const read = items.flatMap((item, i) => readRatingTier(item, fallback[i]?.color ?? NEUTRAL_COLOR) ?? []);
+    return read.length === RATING_TIER_COUNT ? read : fallback;
+}
+
+/** The palette; an entry that is no hex colour becomes the default colour at the same place; none valid: the default palette. */
+function readPalette(v: unknown, fallback: string[]): string[] {
+    const items: unknown[] = Array.isArray(v) ? v : [];
+    if (!items.some(isHexColor)) return fallback;
+    return items.map((item, i) => readColor(item, fallback[i % fallback.length] ?? NEUTRAL_COLOR));
+}
+
+function readCardSize(v: unknown, fallback: number): number {
+    const ok = typeof v === "number" && Number.isInteger(v) && v >= CARD_SIZE_MIN && v <= CARD_SIZE_MAX;
+    return ok ? v : fallback;
+}
+
+/** Colours, priorities, rating tiers and the season palette. */
+function validateColors(r: Record<string, unknown>, d: HoardSettings) {
+    return {
+        statusColors: readColorMap(r.statusColors, d.statusColors),
+        typeColors: readColorMap(r.typeColors, d.typeColors),
+        priorities: readPriorities(r.priorities, d.priorities),
+        ratingTiers: readRatingTiers(r.ratingTiers, d.ratingTiers),
+        seasonPalette: readPalette(r.seasonPalette, d.seasonPalette),
+    };
+}
+
+/** Card size, text style and badges of the grid. */
+function validateCards(r: Record<string, unknown>, d: HoardSettings) {
+    return {
+        cardSize: readCardSize(r.cardSize, d.cardSize),
+        cardSizePhone: readCardSize(r.cardSizePhone, d.cardSizePhone),
+        cardTextStyle: r.cardTextStyle === "under" || r.cardTextStyle === "inside" ? r.cardTextStyle : d.cardTextStyle,
+        coloredTypeBadges: typeof r.coloredTypeBadges === "boolean" ? r.coloredTypeBadges : d.coloredTypeBadges,
+    };
+}
+
+/** Rating, progress, dates and folders. */
+function validateBehavior(r: Record<string, unknown>, d: HoardSettings) {
+    return {
+        halfStarRatings: typeof r.halfStarRatings === "boolean" ? r.halfStarRatings : d.halfStarRatings,
+        episodeNumbering:
+            r.episodeNumbering === "absolute" || r.episodeNumbering === "per-season" ? r.episodeNumbering : d.episodeNumbering,
+        autoCompleteOnLastEpisode:
+            typeof r.autoCompleteOnLastEpisode === "boolean" ? r.autoCompleteOnLastEpisode : d.autoCompleteOnLastEpisode,
+        setFinishDateAutomatically:
+            typeof r.setFinishDateAutomatically === "boolean" ? r.setFinishDateAutomatically : d.setFinishDateAutomatically,
+        dateFormat:
+            r.dateFormat === "european" || r.dateFormat === "american" || r.dateFormat === "iso" ? r.dateFormat : d.dateFormat,
+        autoCreateFolders: typeof r.autoCreateFolders === "boolean" ? r.autoCreateFolders : d.autoCreateFolders,
+    };
+}
+
+/** Settings from stored data of unknown shape: a missing or broken value falls back to its default, field by field. */
+export function validateSettings(raw: unknown): HoardSettings {
+    const r = isRecord(raw) ? raw : {};
+    const d = defaultSettings();
+    return { ...validateColors(r, d), ...validateBehavior(r, d), ...validateCards(r, d) };
+}

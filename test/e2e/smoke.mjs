@@ -3,7 +3,12 @@
 import { ensureVault, pnpm, warnIfHidden } from "../../scripts/lib/cli.mjs";
 import { closeModals } from "./ui.mjs";
 import { parseArgs, runSteps } from "./runner.mjs";
+import { addManualStep } from "./steps/addManual.mjs";
+import { detailEditStep } from "./steps/detailEdit.mjs";
+import { gridStep } from "./steps/grid.mjs";
 import { loadStep } from "./steps/load.mjs";
+import { settingsToggleStep } from "./steps/settingsToggle.mjs";
+import { statusEpisodeStep } from "./steps/statusEpisode.mjs";
 
 const cleanup = async () => {
     await closeModals();
@@ -18,7 +23,7 @@ try {
     pnpm("vault:reset");
     pnpm("build");
     pnpm("reload");
-    failures = await runSteps([loadStep], { ...opts, cleanup });
+    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep, statusEpisodeStep, addManualStep], { ...opts, cleanup });
 } catch (e) {
     failures.push(`smoke: ${e instanceof Error ? e.message : String(e)}`);
 } finally {

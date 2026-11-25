@@ -70,6 +70,25 @@ const NO_UI_NAMESPACE_IMPORT = {
   message: `Services must not use Obsidian UI classes: import only what you need by name, and report a notice code instead of showing UI. ${ARCH_DOC}`,
 };
 
+const NO_OBSIDIAN_UI = {
+  name: "obsidian",
+  importNames: ["App", "Modal", "Notice", "Setting", "PluginSettingTab", "ItemView", "Menu"],
+  message: `Services must not use Obsidian UI classes or App: inject Vault, Workspace or a Pick, and report a notice code for the UI to show. ${ARCH_DOC}`,
+};
+const NO_UI_IMPORT = {
+  group: ["**/ui/**", "**/design-system/**"],
+  message: `Services must not import UI: expose data or a code and let the UI call you. ${ARCH_DOC}`,
+};
+const NO_I18N_IMPORT = {
+  group: ["**/i18n", "**/i18n/**"],
+  message: `Services and storage must not import i18n: emit a notice code instead. ${ARCH_DOC}`,
+};
+// One rule key per file: a later block replaces an earlier one, so both blocks below carry all three bans.
+const NO_UI_OR_TEXT_IMPORTS = ["error", {
+  paths: [...restrictedImportsOptions, NO_OBSIDIAN_UI],
+  patterns: [NO_UI_IMPORT, NO_I18N_IMPORT],
+}];
+
 const SERVICE_FILES = ["src/modules/*/services/**/*.ts", "src/shared/services/**/*.ts", "src/shared/storage/**/*.ts", "src/shared/api/**/*.ts"];
 
 const BASE_SELECTORS = [...STYLE_SELECTORS, ...DI_SELECTORS];
@@ -268,17 +287,7 @@ export default defineConfig([
     rules: {
       // Named imports are caught below; a namespace or default import would reach the same UI classes.
       "no-restricted-syntax": ["error", ...BASE_SELECTORS, NO_THIS_APP, NO_UI_NAMESPACE_IMPORT, NO_NEW_SERVICE],
-      "@typescript-eslint/no-restricted-imports": ["error", {
-        paths: [...restrictedImportsOptions, {
-          name: "obsidian",
-          importNames: ["App", "Modal", "Notice", "Setting", "PluginSettingTab", "ItemView", "Menu"],
-          message: `Services must not use Obsidian UI classes or App: inject Vault, Workspace or a Pick, and report a notice code for the UI to show. ${ARCH_DOC}`,
-        }],
-        patterns: [{
-          group: ["**/ui/**", "**/design-system/**"],
-          message: `Services must not import UI: expose data or a code and let the UI call you. ${ARCH_DOC}`,
-        }],
-      }],
+      "@typescript-eslint/no-restricted-imports": NO_UI_OR_TEXT_IMPORTS,
     },
   },
   {
@@ -291,9 +300,20 @@ export default defineConfig([
   {
     // Outside data is read from `unknown`, never asserted (docs/technical-framework.md): the data layer stays assertion-free.
     // Every new file that reads outside data goes into this list.
-    files: ["src/shared/storage/**/*.ts"],
+    files: [
+      "src/shared/storage/**/*.ts",
+      "src/shared/domain/read.ts",
+      "src/modules/watchlist/domain/entryProps.ts",
+      "src/modules/watchlist/domain/seasonsPatch.ts",
+      "src/modules/watchlist/services/WatchlistReader.ts",
+      "src/modules/watchlist/services/WatchlistWriter.ts",
+      "src/modules/settings/domain/validate.ts",
+      "src/app/wiring/seasonFolds.ts",
+    ],
     rules: {
       "@typescript-eslint/no-unsafe-type-assertion": "error",
+      // Storage reports notice codes; the UI layer turns them into text.
+      "@typescript-eslint/no-restricted-imports": NO_UI_OR_TEXT_IMPORTS,
     },
   },
   {

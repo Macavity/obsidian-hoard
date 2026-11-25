@@ -15,7 +15,7 @@ Media library stored as vault notes: one note per entry. TypeScript, esbuild, vi
 2. `src/modules/<x>/` — one folder per module, added with the task that builds it (zone and edges named in that task's spec). Inside: `ui/` (DOM only), `services/` (readers, writers, services), `domain/` (types and pure functions about glossary terms, no Obsidian, no I/O). `exports.ts` is the module's deliberate public surface: only named re-exports of what others need.
 3. `src/design-system/` — reusable UI components. Knows no module and no Type: gets rows, field definitions and callbacks.
 4. `src/shared/` — what at least two modules use: `domain` (Entry base contract, shared vocabulary), `listing` (search, filter, sort, shelves; generic, stateless), `util` (one file per topic, no catch-all).
-5. `src/styles/` — CSS partials, `index.css` `@import`s them in cascade order, bundled to `dist/styles.css`.
+5. Stylesheets sit beside their components (`src/design-system/PosterCard.css`, …); `src/styles/index.css` `@import`s them in cascade order, bundled to `dist/styles.css`.
 6. Tooling and test helpers: `scripts/**`, `test/**`.
 
 Rules:
@@ -57,7 +57,7 @@ The plugin is not desktop-only; `src` uses no desktop-only API. Every feature wo
 
 ## Checks
 
-- `pnpm typecheck`, `pnpm lint` (style plus dead-CSS check: every class in `src/styles/*.css` must appear literally in `src/`, so no template-string class names), `pnpm test`, `pnpm build`.
+- `pnpm typecheck`, `pnpm lint` (style plus dead-CSS check: every class in `src/**/*.css` must appear literally in `src/`, so no template-string class names), `pnpm test`, `pnpm build`.
 - `pnpm quality` / `pnpm quality:audit` — fallow. No exceptions: inline `fallow-ignore` is forbidden; an exception is a reasoned entry in `.fallowrc.json` with the owner's approval.
 - `pnpm smoke` — needs a running Obsidian with `hoard-test-vault/`; not in CI.
 

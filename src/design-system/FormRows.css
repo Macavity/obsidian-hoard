@@ -1,0 +1,48 @@
+/* Forms in a dialog (src/design-system/FormRows.ts, the watchlist edit and add forms): Obsidian's setting rows with
+   the label beside the control on desktop. Stacked rows (the seasons text) and every row on the phone
+   (hoard-form--phone) put the label above a full-width control. */
+
+.hoard-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.hoard-form__row--stacked,
+.hoard-form--phone .hoard-form__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--size-4-2);
+}
+
+.hoard-form__row--stacked .hoard-form__control,
+.hoard-form--phone .hoard-form__control {
+    justify-content: stretch;
+    width: 100%;
+}
+
+.hoard-form--phone .hoard-form__input {
+    flex: 1;
+    width: 100%;
+}
+
+/* a required field left empty (the add form's Type) */
+.hoard-form__input--missing {
+    border-color: var(--text-error);
+    box-shadow: 0 0 0 1px var(--text-error);
+}
+
+/* a row that comes and goes with the type (the add form's episodes) */
+.hoard-form__row--hidden {
+    display: none;
+}
+
+.hoard-form__textarea {
+    width: 100%;
+    min-height: calc(var(--input-height) * 3);
+    font-family: var(--font-monospace);
+    resize: vertical;
+}
+
+.hoard-form__warning:empty {
+    display: none;
+}

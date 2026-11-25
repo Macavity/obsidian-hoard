@@ -1,0 +1,14 @@
+/* The Hoard view (src/app/HoardView.ts): its content fills the leaf, and the tab inside scrolls itself. */
+
+.hoard-view {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.hoard-view__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}

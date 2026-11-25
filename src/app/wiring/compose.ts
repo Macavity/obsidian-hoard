@@ -1,9 +1,89 @@
 import type { Plugin } from "obsidian";
+import { parseYaml, stringifyYaml } from "obsidian";
+import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageNotice } from "../notices";
+import { defaultSettings } from "../../modules/settings/domain/defaults";
+import { LocalStore } from "../../shared/storage/LocalStore";
+import { storedSeasonFolds } from "./seasonFolds";
+import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
+import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+
+/** What the composition hands back to the lifecycle shell. */
+export interface Composition {
+    /** Writes pending episode edits and pending settings saves; call from `onunload`. */
+    unload(): Promise<void>;
+}
+
+interface Started {
+    settings: SettingsWiring;
+    watchlist: WatchlistWiring;
+}
+
+/** Reads the notes; a failure is logged and shown once, and the view stays usable with what was read. */
+function startReading(watchlist: WatchlistWiring): void {
+    try {
+        watchlist.reader.start();
+    } catch (error) {
+        console.error("[Hoard] could not load the notes", error);
+        showLoadFailed();
+    }
+}
+
+/**
+ * After a failed start the view, its ribbon entry and its command still exist: an empty watchlist on the default
+ * settings, whose "+" repeats the notice, instead of a command that leads nowhere.
+ */
+function registerEmptyView(plugin: Plugin): void {
+    const settings = defaultSettings();
+    const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
+    const openers = { openDetail: () => undefined, openEdit: () => undefined, openAdd: showLoadFailed };
+    try {
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers);
+    } catch (error) {
+        console.error("[Hoard] could not register the view", error);
+    }
+}
+
+/**
+ * Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown
+ * once, and leaves an empty view.
+ */
+async function start(plugin: Plugin): Promise<Started | null> {
+    try {
+        const yaml = { parse: parseYaml, stringify: stringifyYaml };
+        const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
+        if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
+        registerSettingsTab(plugin, settings);
+        const local = new LocalStore(plugin);
+        await local.load();
+        if (!local.isWritable) showNewerLocalData();
+        const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local));
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
+        startReading(watchlist);
+        return { settings, watchlist };
+    } catch (error) {
+        console.error("[Hoard] could not load the notes", error);
+        showLoadFailed();
+        registerEmptyView(plugin);
+        return null;
+    }
+}
 
 /**
  * The single composition file: builds the object graph and registers features on the plugin.
- * Module wiring (`wiring/<module>.ts`) is added here together with its module.
+ * Everything that reads the vault starts once the workspace layout is ready, so the vault index is complete.
  */
-export function compose(_plugin: Plugin): void {
-    // Module wiring is called from here.
+export function compose(plugin: Plugin): Composition {
+    let started: Promise<Started | null> = Promise.resolve(null);
+    plugin.app.workspace.onLayoutReady(() => {
+        started = start(plugin);
+    });
+    return {
+        unload: async () => {
+            const parts = await started;
+            if (!parts) return;
+            await parts.watchlist.writer.flush();
+            await parts.settings.unload();
+        },
+    };
 }

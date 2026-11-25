@@ -30,4 +30,4 @@ In scope, not cut into tasks yet, built after the three tasks above:
 
 ## Synchronised settings
 
-Settings that every device needs in order to read and write the same notes are synchronised through the vault: the vocabulary (statuses, tags) and the write behaviour. This is a core value of the plugin, not an extra. Colours, layout, filters and keys stay on the device.
+Settings that every device needs in order to read and write the same notes are synchronised through the vault: the vocabulary (statuses, tags) and the write behaviour. This is a core value of the plugin, not an extra. Keys stay on the device.

@@ -1,0 +1,234 @@
+import type { App, TFile } from "obsidian";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse, stringify } from "yaml";
+import { createFakeApp } from "../../../test/helpers/fakeApp";
+import { Plugin } from "../../../test/__mocks__/obsidian";
+import { movie } from "../../modules/watchlist/domain/entryFakes";
+import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
+import { storedSeasonFolds } from "./seasonFolds";
+import { startSettings } from "./settings";
+import { registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+
+async function wire(files: Record<string, string> = {}) {
+    const fake = createFakeApp(files);
+    const settings = await startSettings(fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
+    const plugin = new Plugin();
+    const notify = vi.fn();
+    const wired = wireWatchlist(Object.assign(plugin, { app: fake.app }), settings, notify);
+    wired.reader.start();
+    return { fake, settings, plugin, notify, ...wired };
+}
+
+describe("wireWatchlist", () => {
+    it("creates the base file with the first entry, not before (settings R3)", async () => {
+        const { fake, writer } = await wire();
+        expect([...fake.files.keys()]).toEqual([]);
+        await writer.create(movie({ name: "Smoke Manual Title", status: "Watching" }));
+        expect([...fake.files.keys()].sort()).toEqual(["Hoard/Hoard.base", "Hoard/Movie/Smoke Manual Title.md"]);
+    });
+
+    it("reads the notes of a synced base's root once it is adopted (settings R4)", async () => {
+        const { fake, reader } = await wire();
+        fake.externalWrite("Media/Series/Dark.md", "---\nName: Dark\n---\n");
+        fake.externalWrite("Media/Hoard.base", 'filters:\n  and:\n    - file.inFolder("Media")\nhoard:\n  version: 1\n');
+        await vi.waitFor(() => expect(reader.get("Series/Dark")?.name).toBe("Dark"));
+        expect(fake.files.has("Hoard/Hoard.base")).toBe(false);
+    });
+
+    it("stops reader and writer through the plugin's cleanups", async () => {
+        const { plugin, fake, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+        for (const cleanup of plugin.cleanups) cleanup();
+        fake.externalDelete("Hoard/Movie/Heat.md");
+        await new Promise((r) => setTimeout(r, 0));
+        expect(reader.get("Movie/Heat")).toBeDefined();
+    });
+});
+
+describe("registerWatchlistView", () => {
+    async function registered(workspace: Record<string, unknown> = {}) {
+        const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+        const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
+        const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
+        registerWatchlistView(host as never, reader, settings.settings, { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() });
+        return { plugin, ws };
+    }
+
+    it("registers the view, the ribbon entry Hoard and the command Open panel (R1)", async () => {
+        const { plugin } = await registered();
+        expect([...plugin.views.keys()]).toEqual([HOARD_VIEW_TYPE]);
+        expect(plugin.ribbonIcons.map((r) => [r.icon, r.title])).toEqual([["tv", "Hoard"]]);
+        expect(plugin.commands.map((c) => [c.id, c.name])).toEqual([["open-panel", "Open panel"]]);
+    });
+
+    it("opens the view from the ribbon and from the command", async () => {
+        const { plugin, ws } = await registered();
+        plugin.ribbonIcons[0]?.callback();
+        plugin.commands[0]?.callback?.();
+        await vi.waitFor(() => expect(ws.revealLeaf).toHaveBeenCalledTimes(2));
+        expect(ws.getLeaf).toHaveBeenCalledWith("tab");
+    });
+
+    it("logs a view that cannot be opened", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { plugin } = await registered({ revealLeaf: vi.fn(() => Promise.reject(new Error("gone"))) });
+        plugin.commands[0]?.callback?.();
+        await vi.waitFor(() => expect(error).toHaveBeenCalledWith("[Hoard] could not open the view", expect.any(Error)));
+        error.mockRestore();
+    });
+
+    it("builds a view that shows the watchlist tab with the vault's entries", async () => {
+        const { plugin } = await registered();
+        const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
+        await view.onOpen();
+        expect(view.contentEl.querySelector(".hoard-watchlist")).not.toBeNull();
+        expect(view.contentEl.querySelector(".hoard-card__title")?.textContent).toBe("Heat");
+        await view.onClose();
+    });
+});
+
+describe("watchlistOpeners", () => {
+    async function openers(files: Record<string, string> = { "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n\n## Notes\n\n" }) {
+        const wired = await wire(files);
+        const openFile = vi.fn(() => Promise.resolve());
+        const workspace = { getLeaf: vi.fn(() => ({ openFile })) };
+        const app = { ...wired.fake.app, workspace } as unknown as App;
+        const local = new Map<string, unknown>();
+        const store = {
+            get: <T>(key: string, read: (v: unknown) => T | undefined) => (local.has(key) ? read(local.get(key)) : undefined),
+            set: vi.fn((key: string, v: unknown) => Promise.resolve(void local.set(key, v))),
+            delete: vi.fn((key: string) => Promise.resolve(void local.delete(key))),
+            renameKey: vi.fn(() => Promise.resolve()),
+        };
+        const folds = storedSeasonFolds(store);
+        return { ...wired, openFile, workspace, local, store, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds) };
+    }
+    const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
+    const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
+
+    afterEach(() => {
+        click(".hoard-detail .hoard-detail__footer .mod-cta");
+        document.body.empty();
+    });
+
+    it("opens the detail view of an entry, nothing for an unknown id", async () => {
+        const { openers: o } = await openers();
+        o.openDetail("Movie/Gone");
+        expect(detail()).toBeNull();
+        o.openDetail("Movie/Heat");
+        expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
+        expect(detail()?.querySelector(".hoard-detail__progress .hoard-episodes__mark-watched")?.textContent).toBe("Mark as watched");
+    });
+
+    it("shows the season grids and remembers a collapsed season on the device", async () => {
+        const note = "---\nName: Dark\nSeasons:\n  - Name: Season 1\n    Episodes: 2\n---\n";
+        const { openers: o, local } = await openers({ "Hoard/Series/Dark.md": note });
+        o.openDetail("Series/Dark");
+        expect(detail()?.querySelectorAll(".hoard-episodes__cell")).toHaveLength(2);
+        click(".hoard-episodes__header");
+        expect(local.get("collapsedSeasons:Series/Dark")).toEqual([0]);
+    });
+
+    it("drops the collapsed seasons of a removed entry", async () => {
+        const { openers: o, store } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-warning");
+        Array.from(document.body.querySelectorAll<HTMLElement>(".modal-button-container .mod-warning")).at(-1)?.click();
+        await vi.waitFor(() => expect(store.delete).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat"));
+    });
+
+    it("opens the note from the detail view in the active tab", async () => {
+        const { openers: o, openFile, workspace } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__open-note");
+        expect(workspace.getLeaf).toHaveBeenCalledWith(false);
+        expect(openFile).toHaveBeenCalledWith(expect.objectContaining({ path: "Hoard/Movie/Heat.md" }));
+        expect(detail()).toBeNull();
+    });
+
+    it("reports a note that is gone and logs one that cannot be opened", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { openers: o, fake, openFile } = await openers();
+        o.openDetail("Movie/Heat");
+        openFile.mockReturnValueOnce(Promise.reject(new Error("busy")));
+        click(".hoard-detail__open-note");
+        await vi.waitFor(() => expect(error).toHaveBeenCalledWith("[Hoard] could not open the note", expect.any(Error)));
+        o.openDetail("Movie/Heat");
+        await fake.app.vault.rename(fake.app.vault.getAbstractFileByPath("Hoard/Movie/Heat.md") as TFile, "Heat.md");
+        click(".hoard-detail__open-note");
+        expect(detail()).not.toBeNull();
+        error.mockRestore();
+    });
+
+    it("asks before removing, with the entry's name", async () => {
+        const { openers: o } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-warning");
+        const question = Array.from(document.body.querySelectorAll(".hoard-confirm__body")).at(-1);
+        expect(question?.textContent).toBe('Move "Heat" to the trash?');
+        Array.from(document.body.querySelectorAll<HTMLElement>(".modal-button-container button")).at(-1)?.click();
+    });
+
+    it("opens the edit form from the card menu and from the detail view", async () => {
+        const { openers: o } = await openers();
+        o.openEdit("Movie/Heat");
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Heat");
+        document.body.empty();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-cta");
+        expect(detail()).toBeNull();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Heat");
+    });
+
+    it("moves the note on a rename in the edit form and takes the collapsed seasons along", async () => {
+        const { openers: o, fake, store } = await openers();
+        o.openEdit("Movie/Heat");
+        const title = document.body.querySelector<HTMLInputElement>('.hoard-form [aria-label="Title"]');
+        if (!title) throw new Error("no title field");
+        title.value = "Heat (1995)";
+        title.dispatchEvent(new Event("input"));
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Heat (1995).md")).toBe(true));
+        expect(store.renameKey).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat", "collapsedSeasons:Movie/Heat (1995)");
+    });
+
+    it("adds an entry by hand behind \"+\" and shows it at once", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.openAdd();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add title");
+        const set = (label: string, value: string, event: string): void => {
+            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
+            if (!el) throw new Error(`no field ${label}`);
+            el.value = value;
+            el.dispatchEvent(new Event(event));
+        };
+        set("Type", "Movie", "change");
+        set("Title", "Smoke Manual Title", "input");
+        set("Status", "Watching", "change");
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Smoke Manual Title.md")).toBe(true));
+        expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
+        expect(document.body.querySelector(".hoard-form")).toBeNull();
+    });
+
+    it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
+        const { openers: o, plugin, fake, reader, settings } = await openers();
+        const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o);
+        const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
+        await view.onOpen();
+        const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
+        expect(titles()).toEqual(["Heat"]);
+        o.openAdd();
+        const set = (label: string, value: string, event: string): void => {
+            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
+            if (!el) throw new Error(`no field ${label}`);
+            el.value = value;
+            el.dispatchEvent(new Event(event));
+        };
+        set("Type", "Movie", "change");
+        set("Title", "Newest Title", "input");
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
+        await view.onClose();
+    });
+});

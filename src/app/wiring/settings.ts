@@ -1,0 +1,87 @@
+import type { EventRef, Plugin, Vault } from "obsidian";
+import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
+import { SettingsService } from "../../modules/settings/services/SettingsService";
+import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
+import { ChangeListeners } from "../../shared/services/changeListeners";
+import { ensureFolder } from "../../shared/storage/noteWrite";
+import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
+import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
+import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectRoot } from "../../shared/storage/VaultLayout";
+
+/** What the rest of the app uses from the settings wiring. */
+export interface SettingsWiring {
+    settings: SettingsService;
+    /** The base store; a module calls `ensureBase()` after its first own write to a note. */
+    store: SharedConfigStore;
+    /** The current layout; the root changes when a synced base is adopted. */
+    layout: () => VaultLayout;
+    /** Called after a synced base was adopted (new root, new settings): entries must be read again. */
+    onRootChanged(cb: () => void): () => void;
+    /** The base exists but has no folder filter; the app shows a notice. */
+    filterMissing: boolean;
+    /** Saves a pending change and stops watching the base; call from `onunload`. */
+    unload(): Promise<void>;
+}
+
+async function createFolders(vault: Vault, layout: VaultLayout): Promise<void> {
+    await ensureFolder(vault, layout.root);
+    for (const type of TYPE_FOLDERS) await ensureFolder(vault, layout.folderFor(type));
+}
+
+/**
+ * Finds the root, loads the settings from its base and watches the base. Without a base, nothing is
+ * created at start: the base is written on the first change, or a base that syncs in is adopted.
+ */
+export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: EventRef) => void, notify: Notify): Promise<SettingsWiring> {
+    const root = await detectRoot(vault);
+    let layout = new VaultLayout(root ?? DEFAULT_ROOT);
+    const store = new SharedConfigStore(vault, () => layout, yaml, SHARED_SETTING_KEYS, register, notify);
+    const settings = new SettingsService(store);
+    const rootChanged = new ChangeListeners();
+
+    const adopt = async (): Promise<void> => {
+        try {
+            const found = await detectRoot(vault);
+            if (found !== null) layout = new VaultLayout(found);
+            await settings.load();
+            await store.ensureFilter();
+            rootChanged.emit();
+        } catch (e) {
+            console.error("[Hoard] could not adopt the synced base", e);
+        }
+    };
+
+    if (root === null) {
+        store.deferBase({
+            create: async () => {
+                await ensureFolder(vault, layout.root);
+                await store.createBase({ ...settings.get() });
+            },
+            appeared: adopt,
+        });
+    }
+    await settings.load();
+    const filterMissing = root !== null && (await store.ensureFilter()) === "missing";
+    if (settings.get().autoCreateFolders) await createFolders(vault, layout);
+    store.start();
+
+    return {
+        settings,
+        store,
+        layout: () => layout,
+        onRootChanged: (cb) => {
+            rootChanged.add(cb);
+            return () => rootChanged.remove(cb);
+        },
+        filterMissing,
+        unload: async () => {
+            store.stop();
+            await settings.flush();
+        },
+    };
+}
+
+/** Registers the settings tab on the started settings; the host removes it on unload. */
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings));
+}

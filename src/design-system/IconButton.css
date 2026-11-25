@@ -1,0 +1,55 @@
+/* Icon-only button (src/design-system/IconButton.ts). Element-qualified so it outranks core's
+   `button:not(.clickable-icon)`; a component's own button rule comes later and wins by order. */
+
+button.hoard-icon-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-s);
+    background: none;
+    box-shadow: none;
+    color: var(--text-muted);
+    line-height: 1;
+    cursor: pointer;
+}
+
+button.hoard-icon-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+button.hoard-icon-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+button.hoard-icon-btn:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+
+button.hoard-icon-btn:disabled {
+    background: none;
+    opacity: 0.4;
+    cursor: default;
+}
+
+button.hoard-icon-btn--framed {
+    border: 1px solid var(--background-modifier-border);
+}
+
+/* 16px inline affordance next to text */
+button.hoard-icon-btn--sm {
+    width: 16px;
+    height: 16px;
+}
+
+button.hoard-icon-btn--sm svg {
+    width: 12px;
+    height: 12px;
+}

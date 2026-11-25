@@ -1,1 +1,17 @@
-/* Stylesheet entry: @import partials from src/styles/ here, in cascade order. */
+/* Stylesheet entry: @import each component's stylesheet here, in cascade order. The files sit beside their components. */
+@import "../design-system/IconButton.css";
+@import "../design-system/TypeBadge.css";
+@import "../design-system/PosterCard.css";
+@import "../design-system/CardGrid.css";
+@import "../design-system/DetailFrame.css";
+@import "../design-system/PillSelect.css";
+@import "../design-system/StarRating.css";
+@import "../design-system/DatePicker.css";
+@import "../design-system/ConfirmModal.css";
+@import "../design-system/FormRows.css";
+@import "../design-system/DuplicateGuard.css";
+@import "../modules/watchlist/ui/EditForm.css";
+@import "../modules/watchlist/ui/DetailModal.css";
+@import "../modules/watchlist/ui/EpisodeGrid.css";
+@import "../app/HoardView.css";
+@import "../modules/watchlist/ui/WatchlistTab.css";

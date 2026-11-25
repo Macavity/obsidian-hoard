@@ -69,10 +69,93 @@ describe("architecture lint rules", () => {
     });
 });
 
-// Cases that need a path under src/modules, src/shared or src/design-system arrive with the first module:
-// - UI / service layer imports (UI must not reach storage, services must not import UI or Notice)
-// - `new *Manager|*Service|*Reader|*Writer` outside src/app, allowed in *.test.ts
-// - module barrel: imports past exports.ts rejected (value, type, side-effect, dynamic, re-export, export *)
-// - exports.ts form: named re-exports of the own module only
-// - imports from test/ allowed in src/**/*.test.ts
-// - @ts-expect-error with a description allowed in src/**/*.test.ts
+const WRITER = "src/modules/watchlist/services/WatchlistWriter.ts";
+const WRITER_TEST = "src/modules/watchlist/services/WatchlistWriter.test.ts";
+const SETTINGS_SERVICE = "../../settings/services/SettingsService";
+
+describe("architecture lint rules in modules and shared", () => {
+    beforeAll(async () => {
+        await lint("export {};", WRITER);
+    }, 60_000);
+
+    it("rejects Obsidian UI classes, UI files and i18n in a service", async () => {
+        expect(await errorsOf(`import { Notice } from "obsidian";\nexport const n = Notice;`, WRITER, "no-restricted-imports")).toHaveLength(1);
+        expect(await errorsOf(`import { Modal } from "../ui/Foo";\nexport const m = Modal;`, WRITER, "no-restricted-imports")).toHaveLength(1);
+        expect(await errorsOf(`import { t } from "../../../shared/i18n";\nexport const x = t;`, WRITER, "no-restricted-imports")).toHaveLength(1);
+        // storage files are in two blocks with this rule key; the later one must not drop the UI ban
+        expect(await errorsOf(`import { Notice } from "obsidian";\nexport const n = Notice;`, "src/shared/storage/noteWrite.ts", "no-restricted-imports")).toHaveLength(1);
+        expect(await errorsOf(`import { t } from "../../../shared/i18n";\nexport const x = t;`, "src/modules/settings/services/SettingsService.ts", "no-restricted-imports")).toHaveLength(1);
+    });
+
+    it("rejects new *Manager / *Service / *Reader / *Writer outside src/app, allows it in a test", async () => {
+        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter"]) {
+            const code = `class ${name} {}\nexport const x = new ${name}();`;
+            expect(await errorsOf(code, WRITER, "no-restricted-syntax")).toHaveLength(1);
+            expect(await errorsOf(code, WRITER_TEST, "no-restricted-syntax")).toEqual([]);
+        }
+    });
+
+    it("rejects imports past another module's exports.ts, in every form", async () => {
+        const forms = [
+            `import { SettingsService } from "${SETTINGS_SERVICE}";\nexport const x = SettingsService;`,
+            `import type { SettingsRead } from "${SETTINGS_SERVICE}";\nexport type X = SettingsRead;`,
+            `import "${SETTINGS_SERVICE}";\nexport {};`,
+            `export const load = () => import("${SETTINGS_SERVICE}");`,
+            `export { SettingsService } from "${SETTINGS_SERVICE}";`,
+            `export * from "${SETTINGS_SERVICE}";`,
+        ];
+        for (const code of forms) expect(await errorsOf(code, WRITER, "no-restricted-paths")).toHaveLength(1);
+        const throughExports = `import type { SettingsRead } from "../../settings/exports";\nexport type X = SettingsRead;`;
+        expect(await errorsOf(throughExports, WRITER, "no-restricted-paths")).toEqual([]);
+        const fromShared = `import type { WatchEntry } from "../../modules/watchlist/domain/model";\nexport type X = WatchEntry;`;
+        expect(await errorsOf(fromShared, "src/shared/storage/noteWrite.ts", "no-restricted-paths")).toHaveLength(1);
+    });
+
+    it("allows test/ imports and a described @ts-expect-error only in src/**/*.test.ts", async () => {
+        const code = `import { createFakeApp } from "../../../../test/helpers/fakeApp";\nexport const x = createFakeApp;`;
+        expect(await errorsOf(code, WRITER_TEST, "no-restricted-imports")).toEqual([]);
+        expect(await errorsOf(code, WRITER, "no-restricted-imports")).toHaveLength(1);
+        expect(await errorsOf(`// @ts-expect-error -- reason given here\nexport const x: number = "a";`, WRITER_TEST, "ban-ts-comment")).toEqual([]);
+    });
+
+    it("rejects a type assertion in a file that reads outside data", async () => {
+        expect(await errorsOf(`export const f = (v: unknown): string => v as string;`, WRITER, "no-unsafe-type-assertion")).toHaveLength(1);
+    });
+});
+
+const UI = "src/modules/watchlist/ui/DetailModal.ts";
+
+describe("architecture lint rules in the UI layer", () => {
+    beforeAll(async () => {
+        await lint("export {};", UI);
+    }, 60_000);
+
+    it("rejects UI importing shared/storage or src/app, in every form", async () => {
+        const forms = [
+            `import { noteFile } from "../../../shared/storage/noteWrite";\nexport const x = noteFile;`,
+            `import type { Notify } from "../../../shared/storage/storageTypes";\nexport type X = Notify;`,
+            `import { showLoadFailed } from "../../../app/notices";\nexport const x = showLoadFailed;`,
+            `import type { WatchlistWiring } from "../../../app/wiring/watchlist";\nexport type X = WatchlistWiring;`,
+        ];
+        for (const code of forms) expect(await errorsOf(code, UI, "no-restricted-imports")).toHaveLength(1);
+    });
+
+    it("allows UI to import i18n, shared domain, the design system and its own services' interfaces", async () => {
+        const code = [
+            `import { t } from "../../../shared/i18n";`,
+            `import { NEUTRAL_COLOR } from "../../../shared/domain/color";`,
+            `import { renderTypeBadge } from "../../../design-system/TypeBadge";`,
+            `import type { WatchlistWrite } from "../services/WatchlistWriter";`,
+            `export const x = [t, NEUTRAL_COLOR, renderTypeBadge];`,
+            `export type W = WatchlistWrite;`,
+        ].join("\n");
+        expect(await errorsOf(code, UI, "no-restricted-imports")).toEqual([]);
+    });
+
+    it("keeps the bans of the obsidianmd config in UI files", async () => {
+        expect(await errorsOf(`import moment from "moment";\nexport const m = moment;`, UI, "no-restricted-imports")).toHaveLength(1);
+    });
+});
+
+// Cases that need a path that does not exist yet arrive with it:
+// - exports.ts form (named re-exports of the own module only), with the first src/modules/*/exports.ts
