@@ -1,7 +1,7 @@
 // The collection button in the footer of a film's detail view: how many parts of its TMDB collection the
 // library lacks, and the way into the collection dialog.
 
-import { setIcon, setTooltip } from "obsidian";
+import { Notice, setIcon, setTooltip } from "obsidian";
 import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { t } from "../../../shared/i18n";
 import { countMissing, matchCollection } from "../domain/collectionMatch";
@@ -11,7 +11,10 @@ import type { DetailCollections } from "./detailContext";
 
 export type CollectionButtonState = { kind: "nokey" } | { kind: "loading" } | { kind: "none" } | { kind: "found"; name: string; missing: number };
 
-/** Draws the button into `host`: disabled with a hint without a TMDB key, nothing while loading or without a collection. */
+/**
+ * Draws the button into `host`; nothing while loading or without a collection. Without a TMDB key it looks disabled
+ * but still takes a click or tap, which tells why in a notice (a phone has no tooltips) and never opens the dialog.
+ */
 export function renderCollectionButton(host: HTMLElement, state: CollectionButtonState, onOpen: () => void): void {
     host.empty();
     if (state.kind === "loading" || state.kind === "none") return;
@@ -23,7 +26,8 @@ export function renderCollectionButton(host: HTMLElement, state: CollectionButto
     let tip: string;
     if (state.kind === "nokey") {
         tip = t("detail.collection.noKey");
-        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+        button.addEventListener("click", () => new Notice(tip));
     } else {
         tip = missing > 0 ? t("detail.collection.tipMissing", { name: state.name, count: missing }) : t("detail.collection.tipComplete", { name: state.name });
         button.addEventListener("click", onOpen);
@@ -43,8 +47,15 @@ const NOTHING: CollectionButton = { recount: () => undefined, destroy: () => und
 /**
  * Films only. Without a TMDB key every film shows the disabled button; with one, a film with a source id asks for
  * its collection and shows the button once one is found. A failed request shows nothing and says nothing.
+ * `closeDetail` closes the detail view the button sits in; the dialog uses it before it opens another one.
  */
-export function mountCollectionButton(host: HTMLElement, entry: WatchEntry, movies: () => readonly WatchEntry[], collections: DetailCollections): CollectionButton {
+export function mountCollectionButton(
+    host: HTMLElement,
+    entry: WatchEntry,
+    movies: () => readonly WatchEntry[],
+    collections: DetailCollections,
+    closeDetail: () => void,
+): CollectionButton {
     if (entry.type !== "Movie") return NOTHING;
     if (!collections.hasKey()) {
         renderCollectionButton(host, { kind: "nokey" }, () => undefined);
@@ -58,7 +69,7 @@ export function mountCollectionButton(host: HTMLElement, entry: WatchEntry, movi
         if (!found) return;
         const collection = found;
         const missing = countMissing(matchCollection(collection.parts, movies()));
-        renderCollectionButton(host, { kind: "found", name: collection.name, missing }, () => collections.open(collection));
+        renderCollectionButton(host, { kind: "found", name: collection.name, missing }, () => collections.open(collection, closeDetail));
     };
     renderCollectionButton(host, { kind: "loading" }, () => undefined);
     collections

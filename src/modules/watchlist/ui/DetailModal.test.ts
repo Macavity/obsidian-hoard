@@ -806,13 +806,13 @@ describe("DetailModal collection", () => {
     const withKey = () => ({
         hasKey: () => true,
         find: () => Promise.resolve({ status: "found" as const, value: matrix }),
-        open: vi.fn<(c: TmdbCollection) => void>(),
+        open: vi.fn<(c: TmdbCollection, closeDetail: () => void) => void>(),
     });
 
     it("sits in the footer of a film, disabled without a TMDB key", () => {
         const { el } = openDetail(movie());
         const button = q<HTMLButtonElement>(el, ".hoard-detail__footer .hoard-collection-button");
-        expect(button.disabled).toBe(true);
+        expect(button.getAttribute("aria-disabled")).toBe("true");
     });
 
     it("is not there on a series", async () => {
@@ -823,13 +823,15 @@ describe("DetailModal collection", () => {
 
     it("counts the missing parts, recounts when the library changes and opens the dialog", async () => {
         const collections = withKey();
-        const { el, store } = openDetail(movie({ id: "Movie/Matrix", name: "The Matrix", tmdbId: 603 }), { collections });
+        const { el, store, modal } = openDetail(movie({ id: "Movie/Matrix", name: "The Matrix", tmdbId: 603 }), { collections });
         await settle();
         expect(text(el, ".hoard-collection-button")).toBe("Collection · 1 missing");
         store.map.set("Movie/Reloaded", movie({ id: "Movie/Reloaded", name: "The Matrix Reloaded", tmdbId: 604 }));
         store.emit();
         expect(text(el, ".hoard-collection-button")).toBe("Collection");
         q(el, ".hoard-collection-button").click();
-        expect(collections.open).toHaveBeenCalledWith(matrix);
+        expect(collections.open).toHaveBeenCalledWith(matrix, expect.any(Function));
+        collections.open.mock.calls[0]?.[1]();
+        expect(modal.containerEl.isConnected).toBe(false);
     });
 });

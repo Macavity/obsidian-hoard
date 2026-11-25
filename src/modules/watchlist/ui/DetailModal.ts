@@ -164,7 +164,7 @@ export class DetailModal extends Modal implements DetailEditor {
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
         const collection = renderFooter(root, () => this.remove(), () => this.openEdit());
-        this.collection = mountCollectionButton(collection, this.current(), () => this.entries.list(), this.collections);
+        this.collection = mountCollectionButton(collection, this.current(), () => this.entries.list(), this.collections, () => this.close());
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
     }

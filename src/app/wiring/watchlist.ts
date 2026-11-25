@@ -94,7 +94,14 @@ function detailCollections(app: App, watchlist: WatchlistWiring, settings: Setti
     return {
         hasKey: () => sources.gateway.hasKey("tmdb"),
         find: (ids) => sources.gateway.collection(ids),
-        open: (collection) => new CollectionModal(app, collection, watchlist.reader, settings, openDetail, addParts, isPhone()).open(),
+        // a part in the library replaces the detail view behind the dialog instead of stacking on it
+        open: (collection, closeDetail) => {
+            const openPart = (id: string): void => {
+                closeDetail();
+                openDetail(id);
+            };
+            new CollectionModal(app, collection, watchlist.reader, settings, openPart, addParts, isPhone()).open();
+        },
     };
 }
 

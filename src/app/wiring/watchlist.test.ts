@@ -290,6 +290,31 @@ describe("watchlistOpeners", () => {
         await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection"));
     });
 
+    it("opens a part in the library in place of the detail view behind the collection dialog", async () => {
+        const files = {
+            "Hoard/Movie/The Matrix.md": "---\nName: The Matrix\nTMDB ID: 603\n---\n",
+            "Hoard/Movie/The Matrix Reloaded.md": "---\nName: The Matrix Reloaded\nTMDB ID: 604\n---\n",
+        };
+        const { openers: o, sources } = await openers(files);
+        const parts = [
+            { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+            { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+        ];
+        sources.gateway.hasKey.mockReturnValue(true);
+        sources.gateway.collection.mockResolvedValue(found({ id: 2344, name: "The Matrix Collection", overview: "", posterUrl: "", parts }));
+        o.openDetail("Movie/The Matrix");
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")).not.toBeNull());
+        click(".hoard-collection-button");
+        const reloaded = Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-collection__grid > .hoard-card__cell")).find(
+            (c) => c.querySelector(".hoard-card__title")?.textContent === "The Matrix Reloaded",
+        );
+        reloaded?.click();
+        expect(document.body.querySelector(".hoard-collection")).toBeNull();
+        const details = document.body.querySelectorAll(".hoard-detail");
+        expect(details).toHaveLength(1);
+        expect(details[0]?.querySelector(".hoard-detail__title")?.textContent).toBe("The Matrix Reloaded");
+    });
+
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };

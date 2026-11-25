@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Notice } from "../../../../test/__mocks__/obsidian";
 import type { LookupResult } from "../../../shared/api/lookup";
 import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { setLanguage } from "../../../shared/i18n";
@@ -37,9 +38,21 @@ describe("renderCollectionButton", () => {
         const host = document.createElement("div");
         renderCollectionButton(host, { kind: "nokey" }, vi.fn());
         const button = host.querySelector("button");
-        expect(button?.disabled).toBe(true);
+        expect(button?.getAttribute("aria-disabled")).toBe("true");
         expect(button?.getAttribute("aria-label")).toMatch(/TMDB/);
         expect(button?.getAttribute("data-tooltip")).toMatch(/settings/);
+    });
+
+    it("says why on a click or tap without a key and never opens the dialog", () => {
+        Notice.shown.length = 0;
+        const host = document.createElement("div");
+        const onOpen = vi.fn();
+        renderCollectionButton(host, { kind: "nokey" }, onOpen);
+        const button = host.querySelector("button");
+        expect(button?.disabled).toBe(false);
+        button?.click();
+        expect(onOpen).not.toHaveBeenCalled();
+        expect(Notice.shown).toEqual([button?.getAttribute("aria-label")]);
     });
 
     it("shows nothing while loading or without a collection", () => {
@@ -77,8 +90,8 @@ describe("mountCollectionButton", () => {
     it("shows the disabled button on every film without a key and asks nothing", () => {
         const host = document.createElement("div");
         const c = collections({ status: "nokey" }, false);
-        mountCollectionButton(host, movie({ name: "No ids" }), () => [], c);
-        expect(host.querySelector("button")?.disabled).toBe(true);
+        mountCollectionButton(host, movie({ name: "No ids" }), () => [], c, vi.fn());
+        expect(host.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
         expect(c.find).not.toHaveBeenCalled();
     });
 
@@ -87,7 +100,7 @@ describe("mountCollectionButton", () => {
             for (const key of [true, false]) {
                 const host = document.createElement("div");
                 const c = collections({ status: "found", value: COLLECTION }, key);
-                mountCollectionButton(host, entry, () => [], c);
+                mountCollectionButton(host, entry, () => [], c, vi.fn());
                 await settle();
                 expect(host.querySelector("button")).toBeNull();
                 expect(c.find).not.toHaveBeenCalled();
@@ -98,7 +111,7 @@ describe("mountCollectionButton", () => {
     it("shows no button for a film without a source id", async () => {
         const host = document.createElement("div");
         const c = collections({ status: "found", value: COLLECTION });
-        mountCollectionButton(host, movie({ url: "" }), () => [], c);
+        mountCollectionButton(host, movie({ url: "" }), () => [], c, vi.fn());
         await settle();
         expect(host.querySelector("button")).toBeNull();
         expect(c.find).not.toHaveBeenCalled();
@@ -108,20 +121,21 @@ describe("mountCollectionButton", () => {
         const host = document.createElement("div");
         const c = collections({ status: "found", value: COLLECTION });
         const owned: WatchEntry[] = [movie({ id: "Movie/M", tmdbId: 603 })];
-        mountCollectionButton(host, owned[0] as WatchEntry, () => owned, c);
+        const closeDetail = vi.fn();
+        mountCollectionButton(host, owned[0] as WatchEntry, () => owned, c, closeDetail);
         expect(host.querySelector("button")).toBeNull();
         await settle();
         expect(c.find).toHaveBeenCalledWith({ imdbId: "", tmdbId: 603, malId: 0 });
         const button = host.querySelector("button");
         expect(button?.textContent).toBe("Collection · 2 missing");
         button?.click();
-        expect(c.open).toHaveBeenCalledWith(COLLECTION);
+        expect(c.open).toHaveBeenCalledWith(COLLECTION, closeDetail);
     });
 
     it("recounts when the library changes", async () => {
         const host = document.createElement("div");
         const owned: WatchEntry[] = [movie({ id: "Movie/M", tmdbId: 603 })];
-        const handle = mountCollectionButton(host, owned[0] as WatchEntry, () => owned, collections({ status: "found", value: COLLECTION }));
+        const handle = mountCollectionButton(host, owned[0] as WatchEntry, () => owned, collections({ status: "found", value: COLLECTION }), vi.fn());
         await settle();
         owned.push(movie({ id: "Movie/R", tmdbId: 604 }));
         handle.recount();
@@ -132,7 +146,7 @@ describe("mountCollectionButton", () => {
         const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
         for (const result of [{ status: "notfound" } as const, { status: "failed" } as const, "throws" as const]) {
             const host = document.createElement("div");
-            mountCollectionButton(host, movie({ tmdbId: 1 }), () => [], collections(result));
+            mountCollectionButton(host, movie({ tmdbId: 1 }), () => [], collections(result), vi.fn());
             await settle();
             expect(host.querySelector("button")).toBeNull();
         }
@@ -141,7 +155,7 @@ describe("mountCollectionButton", () => {
 
     it("paints nothing once destroyed", async () => {
         const host = document.createElement("div");
-        const handle = mountCollectionButton(host, movie({ tmdbId: 603 }), () => [], collections({ status: "found", value: COLLECTION }));
+        const handle = mountCollectionButton(host, movie({ tmdbId: 603 }), () => [], collections({ status: "found", value: COLLECTION }), vi.fn());
         handle.destroy();
         await settle();
         expect(host.querySelector("button")).toBeNull();

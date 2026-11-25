@@ -43,6 +43,6 @@ export interface DetailCollections {
     hasKey(): boolean;
     /** The collection of the movie with these ids; at least two parts when found. */
     find(ids: SourceIds): Promise<LookupResult<TmdbCollection>>;
-    /** Opens the collection dialog. */
-    open(collection: TmdbCollection): void;
+    /** Opens the collection dialog; `closeDetail` closes the detail view it was opened from. */
+    open(collection: TmdbCollection, closeDetail: () => void): void;
 }

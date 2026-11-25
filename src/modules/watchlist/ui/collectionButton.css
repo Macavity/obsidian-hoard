@@ -1,5 +1,5 @@
 /* Collection button in the detail footer (src/modules/watchlist/ui/collectionButton.ts): a stack icon with the
-   label; missing parts turn it to the accent colour. Disabled without a TMDB key. */
+   label; missing parts turn it to the accent colour. Without a TMDB key it looks disabled but still takes a tap. */
 
 button.hoard-collection-button {
     display: inline-flex;
@@ -21,7 +21,7 @@ button.hoard-collection-button.has-missing {
     color: var(--text-accent);
 }
 
-button.hoard-collection-button:disabled {
+button.hoard-collection-button[aria-disabled="true"] {
     opacity: 0.6;
     cursor: not-allowed;
 }
