@@ -16,7 +16,8 @@ export default defineConfig({
             provider: "istanbul",
             reporter: ["json"],
             reportsDirectory: "coverage",
-            include: ["src/**", "test/domPolyfills.ts"],
+            // Only TypeScript: a stylesheet yields no instrumented coverage, which breaks the uncovered-file pass.
+            include: ["src/**/*.ts", "test/domPolyfills.ts"],
             // vitest excludes `test/**` by default; the setup polyfills, test fakes and e2e helpers should count.
             exclude: ["**/*.test.ts", "test/__mocks__/**"],
         },
