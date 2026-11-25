@@ -2,7 +2,6 @@ import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, watch, writeFileSync } from "fs";
-import { dirname } from "node:path";
 import { bundleStyles } from "./scripts/lib/bundle-styles.mjs";
 
 const banner =
@@ -19,7 +18,7 @@ const outdir = "dist";
 const outfile = `${outdir}/main.js`;
 const staticFiles = ["manifest.json"];
 
-// Stylesheet partials live in src/styles/; index.css @imports them in cascade order.
+// Each component's stylesheet sits beside it; src/styles/index.css @imports them in cascade order.
 // Inlined verbatim (no CSS rewriting) so the shipped rules equal the partials byte for byte.
 const stylesEntry = "src/styles/index.css";
 
@@ -120,5 +119,7 @@ if (isOneTimeBuild) {
     for (const f of staticFiles) {
         if (existsSync(f)) watch(f, () => copyStatic(f));
     }
-    watch(dirname(stylesEntry), rebuildStyles);
+    watch("src", { recursive: true }, (_event, file) => {
+        if (file?.endsWith(".css")) rebuildStyles();
+    });
 }

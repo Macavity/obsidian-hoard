@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Fails when the stylesheet (src/styles/*.css) defines a class that no source file references (dead CSS).
+// Fails when the stylesheet (any .css under src/) defines a class that no source file references (dead CSS).
 // Runs from `pnpm lint`; the same check is a unit test in scripts/lib/css-classes.test.mjs.
 
 import { readFileSync, readdirSync } from "fs";
-import { basename, join, dirname } from "path";
+import { join, dirname, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import process from "process";
 import { checkCssClasses, classesInCss, notBem, shortTokens } from "./lib/css-classes.mjs";
@@ -20,17 +20,24 @@ export function sourceFiles(dir = join(root, "src")) {
     });
 }
 
-export function stylesheetFiles(dir = join(root, "src", "styles")) {
-    return readdirSync(dir).filter((f) => f.endsWith(".css")).sort().map((f) => join(dir, f));
+/** Every .css file under `dir` (the stylesheets sit beside their components), sorted by path. */
+export function stylesheetFiles(dir = join(root, "src")) {
+    return readdirSync(dir, { withFileTypes: true })
+        .flatMap((e) => {
+            const p = join(dir, e.name);
+            return e.isDirectory() ? stylesheetFiles(p) : e.name.endsWith(".css") ? [p] : [];
+        })
+        .sort();
 }
 
-/** Partials index.css does not @import: they never reach dist/styles.css, yet the class check would read them. */
-export function unimportedPartials(indexCss, partials) {
-    const imported = new Set([...indexCss.matchAll(/^@import "(?:\.\/)?(.+?)";/gm)].map((m) => m[1]));
-    return partials.filter((f) => f !== "index.css" && !imported.has(f));
+/** Stylesheets (absolute paths) the entry does not @import: they never reach dist/styles.css, yet the class check would read them. */
+export function unimportedPartials(entry, indexCss, partials) {
+    const imported = new Set([...indexCss.matchAll(/^@import "(.+?)";/gm)].map((m) => resolve(dirname(entry), m[1])));
+    return partials.filter((f) => f !== entry && !imported.has(f));
 }
 
 export function runCheck() {
+    const entry = join(root, "src", "styles", "index.css");
     const files = stylesheetFiles();
     const css = files.map((p) => readFileSync(p, "utf8")).join("\n");
     const names = [...classesInCss(css)];
@@ -40,7 +47,7 @@ export function runCheck() {
             sources: sourceFiles().map((p) => readFileSync(p, "utf8")),
             allowlist: OBSIDIAN_CLASSES,
         }),
-        unimported: unimportedPartials(readFileSync(join(root, "src", "styles", "index.css"), "utf8"), files.map((p) => basename(p))),
+        unimported: unimportedPartials(entry, readFileSync(entry, "utf8"), files).map((f) => relative(root, f)),
         shortTokens: shortTokens(names),
         notBem: notBem(names),
     };

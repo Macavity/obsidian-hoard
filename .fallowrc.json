@@ -92,7 +92,11 @@
       },
       {
         "from": "styles",
-        "allow": []
+        "allow": [
+          "app",
+          "design-system",
+          "watchlist"
+        ]
       },
       {
         "from": "app",

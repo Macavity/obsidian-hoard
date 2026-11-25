@@ -1,4 +1,4 @@
-// Stylelint for src/styles. The class pattern is derived from BEM_PATTERN, the one definition the class check uses too.
+// Stylelint for the stylesheets under src/ (beside their components). The class pattern is derived from BEM_PATTERN, the one definition the class check uses too.
 import { BEM_PATTERN } from "./scripts/lib/css-classes.mjs";
 
 const hoardClass = BEM_PATTERN.source.replace(/^\^|\$$/g, "");

@@ -1,4 +1,4 @@
-/* Type badge (src/design-system/typeBadge.ts): plain text, or a pill in the colour the caller passes. */
+/* Type badge (src/design-system/TypeBadge.ts): plain text, or a pill in the colour the caller passes. */
 
 .hoard-badge {
     display: inline-block;

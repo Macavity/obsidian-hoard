@@ -10,7 +10,7 @@ pnpm dev        # watch build
 pnpm build      # typecheck + production build
 ```
 
-Build artifacts (`main.js`, `manifest.json`, `styles.css`) are produced in `dist/`; `manifest.json` is copied there from the repo root and `styles.css` is bundled from the partials in `src/styles/` (`index.css` `@import`s them in cascade order; both are rebuilt on change during `pnpm dev`). To install the build into a real vault, `pnpm vault:link [vault-name]` copies `dist/` into that vault's plugin folder.
+Build artifacts (`main.js`, `manifest.json`, `styles.css`) are produced in `dist/`; `manifest.json` is copied there from the repo root and `styles.css` is bundled from the component stylesheets, each beside its component (`IconButton.css` next to `IconButton.ts`); `src/styles/index.css` `@import`s them in cascade order; both are rebuilt on change during `pnpm dev`). To install the build into a real vault, `pnpm vault:link [vault-name]` copies `dist/` into that vault's plugin folder.
 
 ## Testing
 
@@ -32,7 +32,8 @@ Setup (once):
 Commands:
 
 - `pnpm vault:reset` disables `hoard`, removes any modal left open, restores `hoard-test-vault/` to `HEAD`, removes untracked files, writes the seed `scripts/fixtures/hoard-data.json` as `data.json`, waits until Obsidian's index matches the disk and enables `hoard` again.
-- `pnpm vault:theme <name|default>` switches the vault to a theme from `scripts/themes.json` (downloaded on first use into the git-ignored `hoard-test-vault/.obsidian/themes/`). Check any change to `src/styles/` against a few themes, light and dark.
+- `pnpm ide:css-vars` regenerates `scripts/ide/obsidian-variables.css` from the running test vault: a reference list of Obsidian's own CSS variables so the IDE resolves them; it is never bundled.
+- `pnpm vault:theme <name|default>` switches the vault to a theme from `scripts/themes.json` (downloaded on first use into the git-ignored `hoard-test-vault/.obsidian/themes/`). Check any stylesheet change against a few themes, light and dark.
 - `pnpm reload` reloads the plugin in the running vault.
 - `pnpm vault:reset` refuses (exit 1, nothing touched) while untracked notes would be deleted, in this checkout or in the registered vault; move or version them, or pass `--force`.
 
@@ -61,7 +62,7 @@ Fixtures are hand-written notes. Every feature adds notes for its cases, edge ca
 - `pnpm quality:audit` checks only the files you changed against `main` and fails on findings your change introduces. CI runs the same audit on every PR.
 - `pnpm check` runs typecheck, lint, test and quality in one go; `pnpm typecheck`, `pnpm lint`, `pnpm test` exist for quick iteration.
 - Handle findings by fixing the code. `fallow-ignore` comments are forbidden. An intentional exception is an entry with a reason in `.fallowrc.json` (`entry`, `usedClassMembers`, `ignoreDependencies`, `thresholdOverrides`), needs the maintainer's approval, and is justified only when splitting further would make the code worse and tests cover it. Never raise thresholds to hide a hotspot.
-- `pnpm lint` mirrors the Obsidian review bot: every `eslint-disable` needs a `-- reason`, some rules can never be disabled (`scripts/lib/eslint-disables.mjs`), and every class in `src/styles/*.css` must be referenced from `src/` (`scripts/check-css-classes.mjs`).
+- `pnpm lint` mirrors the Obsidian review bot: every `eslint-disable` needs a `-- reason`, some rules can never be disabled (`scripts/lib/eslint-disables.mjs`), and every class in any `src/**/*.css` must be referenced from `src/` (`scripts/check-css-classes.mjs`).
 - Layer and module-edge rules are enforced by ESLint, `.fallowrc.json` and `test/architecture.test.ts`. Changing a module's `exports.ts`, a module edge or those rule files is a reviewed rule change (CI job `rules-changed`).
 
 ## Community plugin scanner

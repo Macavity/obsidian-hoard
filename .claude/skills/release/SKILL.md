@@ -124,7 +124,7 @@ Check: `git show --stat HEAD` lists only `package.json`; `manifest.json` and `ve
 When promoting a beta, first check what reached `main` after it was tested:
 
 ```bash
-git diff --stat <beta>..origin/main -- src   # stylesheets live in src/styles
+git diff --stat <beta>..origin/main -- src   # stylesheets sit beside their components under src
 ```
 
 Not empty: tell the user which code is untested and ask whether to cut another beta or release stable anyway. Then:
