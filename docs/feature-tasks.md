@@ -17,8 +17,22 @@ How the work after the technical framework is cut, and in which order it is buil
 The tasks follow the packages of the copy list, so each package comes over in one go with the task that first needs it.
 
 1. **Watchlist core.** The Watchlist tab (only this tab), reading notes of `Movie`, `Series` and `Anime`, cards, detail and edit, adding by hand, progress. Settings are synchronised across devices from the start. Brings the storage package, the list windowing and the i18n engine.
-2. **Adding and sources.** The add dialog, Cinemeta, Tenrai, TMDB, OMDb, key management, the ranking per field, refresh. Brings the API package and the add dialog package.
-3. **Library functions.** Search, filter, sorting, shelves, list view, multi-select. Brings the filter package.
+2. **Adding and sources.** The add dialog, Cinemeta, Tenrai, TMDB, OMDb, key management, the ranking per field, refresh. Brings the API package and the add dialog package. Also:
+    - Category is shown in the detail view, edited in the form and set when adding.
+    - Credits can be added and removed by hand.
+    - One "refresh all titles" action replaces the separate bulk actions for images and studios.
+    - The detail view opens after adding, always; there is no setting for it.
+3. **Library functions.** Search, filter, sorting, shelves, list view, multi-select. Brings the filter package. Also:
+    - Favourites, with their shelf.
+    - Filter and shelf by Category.
+    - A click on a credit filters the list.
+    - Maintenance: rewrite all note properties, recreate missing notes. The spec settles what the cache must hold for the second.
+    - Hint banner and the quick info page in the settings.
+
+## Decided against
+
+- The status does not fall back to "Plan to watch" once a release date has passed. "To be released" is set once and then left to the user.
+- "Create folders now" and the subfolder option, the top credits count, the support link.
 
 ## Backlog
 
