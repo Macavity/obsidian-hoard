@@ -140,6 +140,9 @@
           "shared",
           "test-helpers",
           "obsidian-mock"
+        ],
+        "allowTypeOnly": [
+          "settings"
         ]
       }
     ],

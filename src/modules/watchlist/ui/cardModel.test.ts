@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { movie, series } from "../domain/entryFakes";
-import type { WatchEntry } from "../domain/model";
+import type { WatchEntry, WatchStatus } from "../domain/model";
 import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
 
 const TODAY = "2026-11-25";
@@ -104,5 +104,12 @@ describe("orderNewestFirst", () => {
         const list = [entry("Movie/A", "2020-01-01T00:00:00Z"), entry("Movie/B", "2021-01-01T00:00:00Z")];
         orderNewestFirst(list);
         expect(list.map((e) => e.name)).toEqual(["A", "B"]);
+    });
+});
+
+describe("status names", () => {
+    it("are the same in the watchlist rules and in the colour settings", () => {
+        // two literal lists, one per module; a status added to only one of them fails the typecheck here
+        expectTypeOf<keyof CardSettings["statusColors"]>().toEqualTypeOf<WatchStatus>();
     });
 });

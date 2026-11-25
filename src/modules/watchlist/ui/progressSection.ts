@@ -2,26 +2,22 @@
 
 import { setIcon } from "obsidian";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
-import { type DateFormat, formatDate } from "../../../shared/domain/date";
+import { formatDate } from "../../../shared/domain/date";
+import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
 import type { Season, WatchEntry } from "../domain/model";
-import { type ProgressRules, clearSeason, fillSeason, isReleased, toggleEpisode, toggleMovieWatched } from "../domain/progress";
+import { clearSeason, fillSeason, isReleased, toggleEpisode, toggleMovieWatched } from "../domain/progress";
+import type { HoardSettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { MountProgress, ProgressSection, ProgressView } from "./DetailModal";
 import { type EpisodeGrid, renderEpisodeGrid } from "./EpisodeGrid";
 import { renderMarkWatchedButton } from "./MarkWatchedButton";
 
-/** The settings the progress section reads; the settings service provides them. */
-export interface ProgressSettings extends ProgressRules {
-    readonly seasonPalette: readonly string[];
-    readonly episodeNumbering: "absolute" | "per-season";
-    readonly dateFormat: DateFormat;
-}
-
-export interface ProgressSettingsRead {
-    get(): ProgressSettings;
-}
+/** The settings the progress section reads; they include the rules of `domain/progress`. */
+export type ProgressSettings = DeepReadonly<
+    Pick<HoardSettings, "seasonPalette" | "episodeNumbering" | "dateFormat" | "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">
+>;
 
 /** Which seasons are collapsed, per entry: UI state on the device, never in the note. */
 export interface SeasonFolds {
@@ -57,7 +53,7 @@ class EpisodeProgress implements ProgressSection {
         private readonly view: ProgressView,
         private readonly entries: WatchlistRead,
         private readonly writer: WatchlistWrite,
-        private readonly settings: ProgressSettingsRead,
+        private readonly settings: Pick<SettingsRead<ProgressSettings>, "get">,
         private readonly folds: SeasonFolds,
         private readonly today: () => string,
     ) {
@@ -182,7 +178,7 @@ class EpisodeProgress implements ProgressSection {
 export function progressMount(
     entries: WatchlistRead,
     writer: WatchlistWrite,
-    settings: ProgressSettingsRead,
+    settings: Pick<SettingsRead<ProgressSettings>, "get">,
     folds: SeasonFolds,
     today: () => string,
 ): MountProgress {

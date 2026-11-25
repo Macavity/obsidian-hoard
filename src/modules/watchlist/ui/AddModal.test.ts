@@ -11,7 +11,7 @@ const NOW = new Date(2026, 10, 24, 15, 30);
 const TODAY = "2026-11-24";
 
 const SETTINGS: AddSettings = {
-    priorities: [{ name: "Low" }, { name: "Medium" }, { name: "High" }],
+    priorities: [{ name: "Low", color: "#111111" }, { name: "Medium", color: "#222222" }, { name: "High", color: "#333333" }],
     ratingTiers: [
         { label: "Poor", color: "#r1" },
         { label: "Fair", color: "#r2" },
@@ -129,7 +129,7 @@ describe("AddModal: fields (R1, R2)", () => {
     });
 
     it("preselects the first priority when Medium is gone, none without a vocabulary", () => {
-        expect(openAdd({ settings: { priorities: [{ name: "Soon" }, { name: "Later" }] } }).field<HTMLSelectElement>("Priority").value).toBe("Soon");
+        expect(openAdd({ settings: { priorities: [{ name: "Soon", color: "#111111" }, { name: "Later", color: "#222222" }] } }).field<HTMLSelectElement>("Priority").value).toBe("Soon");
         expect(openAdd({ settings: { priorities: [] } }).field<HTMLSelectElement>("Priority").value).toBe("");
     });
 

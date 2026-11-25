@@ -6,9 +6,10 @@ import { markDetailRoot } from "../../../design-system/detailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";
+import type { SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
-import type { DetailEditor, DetailSettings, DetailSettingsRead } from "./detailContext";
+import type { DetailEditor, DetailSettings } from "./detailContext";
 import { type NotesField, paintDates, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
 import { paintBadges, paintTitle, renderCover } from "./detailHeader";
 import { paintStats } from "./detailStatsView";
@@ -71,7 +72,7 @@ export class DetailModal extends Modal implements DetailEditor {
         entry: WatchEntry,
         private readonly entries: WatchlistRead,
         private readonly writer: WatchlistWrite,
-        private readonly settingsRead: DetailSettingsRead,
+        private readonly settingsRead: Pick<SettingsRead<DetailSettings>, "get">,
         private readonly actions: DetailActions,
         private readonly isPhone: () => boolean,
         private readonly mountProgress: MountProgress,

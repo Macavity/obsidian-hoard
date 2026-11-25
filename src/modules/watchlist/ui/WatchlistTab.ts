@@ -5,24 +5,14 @@ import { CardGrid, type CardGridOptions, cardSizeToMinWidth } from "../../../des
 import { createIconButton } from "../../../design-system/IconButton";
 import { CARD_TEXT_UNDER_HEIGHT, renderPosterCard } from "../../../design-system/PosterCard";
 import { toIsoDate } from "../../../shared/domain/date";
+import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
+import type { HoardSettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
 
-/** The settings the tab reads; the settings service provides them. */
-export interface TabSettings extends CardSettings {
-    /** Card size step on desktop and tablet. */
-    readonly cardSize: number;
-    /** Card size step on the phone. */
-    readonly cardSizePhone: number;
-    readonly cardTextStyle: "under" | "inside";
-}
-
-export interface TabSettingsRead {
-    get(): TabSettings;
-    /** The returned function unsubscribes. */
-    onChange(cb: () => void): () => void;
-}
+/** The settings the tab reads. */
+export type TabSettings = CardSettings & DeepReadonly<Pick<HoardSettings, "cardSize" | "cardSizePhone" | "cardTextStyle">>;
 
 /** Where a card and "+" lead: the detail view, the edit form and the add form. */
 export interface WatchlistOpeners {
@@ -41,7 +31,7 @@ export class WatchlistTab {
     constructor(
         private readonly host: HTMLElement,
         private readonly entries: WatchlistRead,
-        private readonly settings: TabSettingsRead,
+        private readonly settings: SettingsRead<TabSettings>,
         private readonly openers: WatchlistOpeners,
         private readonly isPhone: () => boolean,
     ) {

@@ -105,6 +105,8 @@ describe("architecture lint rules in modules and shared", () => {
             `export * from "${SETTINGS_SERVICE}";`,
         ];
         for (const code of forms) expect(await errorsOf(code, WRITER, "no-restricted-paths")).toHaveLength(1);
+        const throughExports = `import type { SettingsRead } from "../../settings/exports";\nexport type X = SettingsRead;`;
+        expect(await errorsOf(throughExports, WRITER, "no-restricted-paths")).toEqual([]);
         const fromShared = `import type { WatchEntry } from "../../modules/watchlist/domain/model";\nexport type X = WatchEntry;`;
         expect(await errorsOf(fromShared, "src/shared/storage/noteWrite.ts", "no-restricted-paths")).toHaveLength(1);
     });

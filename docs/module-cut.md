@@ -36,10 +36,12 @@ Rules for those edges:
 
 ## Zones as built
 
-`settings` (`src/modules/settings/`) and `watchlist` (`src/modules/watchlist/`) are the first module zones (`.fallowrc.json`). Each may import `design-system` and `shared`; neither imports the other, and only `app` imports both.
+`settings` (`src/modules/settings/`) and `watchlist` (`src/modules/watchlist/`) are the first module zones (`.fallowrc.json`). Each may import `design-system` and `shared`.
 
-- **No edge `watchlist -> settings`.** The watchlist UI declares the slice of settings it reads as a module-local type (`TabSettingsRead`, `DetailSettingsRead`, `ProgressSettingsRead`, `AddSettingsRead`). The `SettingsService` satisfies them structurally, and `src/app/wiring/` hands it in. An edge would add a reviewed rule and a public surface for a handful of read-only fields; the slice types keep each consumer's needs visible where they are used.
-- **No `exports.ts` yet.** A module gets its public surface with its first consumer outside `app`; `app` imports module files directly.
+- **Edge `watchlist -> settings`, types only** (`allowTypeOnly`). A module that reads settings says so with this edge; `settings` imports no module, so there is no cycle. This is the pattern for every further module.
+- **`settings/exports.ts`** is the public surface: the model `HoardSettings` and the read role `SettingsRead<S>`. Writing settings (`SettingsWrite`) stays inside `settings` and `app`.
+- **Slices.** A consumer names the settings it reads as `DeepReadonly<Pick<HoardSettings, ...>>` (`CardSettings`, `TabSettings`, `DetailSettings`, `ProgressSettings`, `AddFormSettings`, `AddSettings`) and takes `SettingsRead<ThatSlice>`, or `Pick<SettingsRead<ThatSlice>, "get">` when it does not listen. No consumer takes the whole `HoardSettings`. `src/app/wiring/` hands in the one `SettingsService`.
+- `watchlist` has no `exports.ts`: nothing outside `app` imports it yet.
 - **Wiring.** Instances exist only in `src/app/wiring/`: `settings.ts` (root, base store, settings service, settings tab), `watchlist.ts` (reader, writer, view, openers), `seasonFolds.ts` (collapsed seasons in the device store) and the composition `compose.ts`. Dependencies are separate constructor parameters, never a `*Deps` bag.
 - Settings are read through `SettingsRead` and written through `SettingsWrite`; the watchlist through `WatchlistRead` and `WatchlistWrite`.
-- The Type folders are shared vocabulary (`shared/storage/VaultLayout`). The five status names are typed twice, in `settings` for their colours and in `watchlist/domain` for the rules; without an edge, neither module imports the other's copy, and the colour record is keyed by the same fixed strings.
+- The Type folders are shared vocabulary (`shared/storage/VaultLayout`). The five status names are written twice: in `watchlist/domain` for the rules, which owns them, and in `settings` as the keys of `statusColors`, since `settings` cannot import `watchlist`. A type test in `watchlist/ui/cardModel.test.ts` fails the typecheck when the two lists differ.

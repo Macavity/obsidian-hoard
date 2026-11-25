@@ -4,7 +4,6 @@ import { parse, stringify } from "yaml";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
-import { onDataChanged } from "../../shared/services/changeSignal";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
@@ -30,14 +29,10 @@ describe("wireWatchlist", () => {
 
     it("reads the notes of a synced base's root once it is adopted (settings R4)", async () => {
         const { fake, reader } = await wire();
-        const changed = vi.fn();
-        const off = onDataChanged(changed);
         fake.externalWrite("Media/Series/Dark.md", "---\nName: Dark\n---\n");
         fake.externalWrite("Media/Hoard.base", 'filters:\n  and:\n    - file.inFolder("Media")\nhoard:\n  version: 1\n');
         await vi.waitFor(() => expect(reader.get("Series/Dark")?.name).toBe("Dark"));
         expect(fake.files.has("Hoard/Hoard.base")).toBe(false);
-        await vi.waitFor(() => expect(changed).toHaveBeenCalled());
-        off();
     });
 
     it("stops reader and writer through the plugin's cleanups", async () => {

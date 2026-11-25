@@ -3,21 +3,18 @@
 import { Notice } from "obsidian";
 import { type DatePickerHandle, createDatePicker } from "../../../design-system/DatePicker";
 import { type ChoiceOption, choiceField, formRow, numberField, textField } from "../../../design-system/FormRows";
-import { type RatingTier, renderStarRating } from "../../../design-system/StarRating";
+import { renderStarRating } from "../../../design-system/StarRating";
 import type { DateFormat } from "../../../shared/domain/date";
+import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
+import type { HoardSettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import { type FormHandle, formRoot, submitSection, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
-export interface AddFormSettings {
-    readonly priorities: readonly { readonly name: string }[];
-    readonly ratingTiers: readonly RatingTier[];
-    readonly halfStarRatings: boolean;
-    readonly dateFormat: DateFormat;
-}
+export type AddFormSettings = DeepReadonly<Pick<HoardSettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">>;
 
 export interface AddFormOptions {
     settings: AddFormSettings;

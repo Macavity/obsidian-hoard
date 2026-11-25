@@ -1,17 +1,15 @@
 // Turns watch entries into the type-free card models of the design system, in grid order.
 
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
+import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import type { CardModel } from "../../../design-system/PosterCard";
 import { labelFor } from "../../../shared/i18n/labels";
-import { type WatchEntry, type WatchStatus, type WatchType, isWatchStatus } from "../domain/model";
+import { type WatchEntry, type WatchStatus, isWatchStatus } from "../domain/model";
 import { countingEpisodes, progressPercent } from "../domain/progress";
+import type { HoardSettings } from "../../settings/exports";
 
-/** The settings a card reads; the settings service provides them. */
-export interface CardSettings {
-    readonly typeColors: Readonly<Record<WatchType, string>>;
-    readonly statusColors: Readonly<Record<WatchStatus, string>>;
-    readonly coloredTypeBadges: boolean;
-}
+/** The settings a card reads. */
+export type CardSettings = DeepReadonly<Pick<HoardSettings, "typeColors" | "statusColors" | "coloredTypeBadges">>;
 
 const YEAR = /^(\d{4})/;
 

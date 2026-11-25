@@ -8,8 +8,9 @@ import { validateSettings } from "../domain/validate";
 /** Quiet period before a debounced change (a slider being dragged) is saved. */
 const SAVE_DELAY_MS = 500;
 
-export interface SettingsRead {
-    get(): DeepReadonly<HoardSettings>;
+/** Read access to the settings; a consumer narrows `S` to the slice it reads. */
+export interface SettingsRead<S = DeepReadonly<HoardSettings>> {
+    get(): S;
     /** Called after every change, own or synced in; the returned function unsubscribes. */
     onChange(cb: () => void): () => void;
 }
