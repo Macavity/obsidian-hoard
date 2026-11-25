@@ -1,6 +1,7 @@
 import type { Plugin } from "obsidian";
 import { parseYaml, stringifyYaml } from "obsidian";
 import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageNotice } from "../notices";
+import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
@@ -27,7 +28,25 @@ function startReading(watchlist: WatchlistWiring): void {
     }
 }
 
-/** Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown once. */
+/**
+ * After a failed start the view, its ribbon entry and its command still exist: an empty watchlist on the default
+ * settings, whose "+" repeats the notice, instead of a command that leads nowhere.
+ */
+function registerEmptyView(plugin: Plugin): void {
+    const settings = defaultSettings();
+    const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
+    const openers = { openDetail: () => undefined, openEdit: () => undefined, openAdd: showLoadFailed };
+    try {
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers);
+    } catch (error) {
+        console.error("[Hoard] could not register the view", error);
+    }
+}
+
+/**
+ * Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown
+ * once, and leaves an empty view.
+ */
 async function start(plugin: Plugin): Promise<Started | null> {
     try {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
@@ -45,6 +64,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();
+        registerEmptyView(plugin);
         return null;
     }
 }

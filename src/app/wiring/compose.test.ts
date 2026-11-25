@@ -3,6 +3,7 @@ import type { Plugin as ObsidianPlugin } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import { HOARD_VIEW_TYPE, type HoardView } from "../HoardView";
 import { compose } from "./compose";
 
 function host(files: Record<string, string> = {}) {
@@ -52,6 +53,24 @@ describe("compose", () => {
         await compose(plugin).unload();
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         expect(error).toHaveBeenCalled();
+    });
+
+    it("still registers an empty view, its ribbon entry and command when the settings cannot start", async () => {
+        const { fake, plugin } = host();
+        vi.spyOn(fake.app.vault, "getFiles").mockImplementation(() => { throw new Error("io"); });
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        const p = plugin as unknown as Plugin;
+        expect([...p.views.keys()]).toEqual(["hoard-view"]);
+        expect(p.commands.map((c) => c.id)).toEqual(["open-panel"]);
+        expect(p.ribbonIcons).toHaveLength(1);
+        expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
+        const view = p.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
+        await view.onOpen();
+        expect(view.contentEl.querySelector(".hoard-card")).toBeNull();
+        view.contentEl.querySelector<HTMLElement>(".hoard-watchlist__add")?.click();
+        expect(Notice.shown).toHaveLength(2);
+        await view.onClose();
     });
 
     it("keeps the view and the settings tab when reading the notes fails (entries-from-notes G10)", async () => {

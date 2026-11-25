@@ -26,4 +26,4 @@ The note is the record, so a write changes as little as possible (`WatchlistWrit
 
 ## Reading errors
 
-A failure while reading the notes at start is logged and shown once; the view, its command and the settings tab stay registered and usable.
+A failure while reading the notes at start is logged and shown once; the view, its command and the settings tab stay registered and usable. When the start fails earlier (the settings cannot be loaded), the view, its ribbon entry and its command are still registered: an empty watchlist on the default settings, whose "+" repeats the notice (`registerEmptyView` in `src/app/wiring/compose.ts`).
