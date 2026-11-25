@@ -64,13 +64,13 @@ async function searchSections(ctx) {
     ctx.shot("results");
 }
 
-/** Title and meta of every hit stay inside their card, and a long title wraps (two lines at most) instead of running on. */
+/** Title, meta and "In library" badge of every hit stay inside their card; a long title wraps and the badge is never cut. */
 function checkCardText() {
     const outside = JSON.parse(
         evalJs(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${WIZARD} .hoard-result-card`)})].flatMap((card) => {
     const box = card.getBoundingClientRect();
-    return [...card.querySelectorAll('.hoard-result-card__title, .hoard-result-card__meta')]
-        .filter((el) => { const r = el.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1 || (el.classList.contains('hoard-result-card__title') && el.scrollWidth > el.clientWidth + 1); })
+    return [...card.querySelectorAll('.hoard-result-card__title, .hoard-result-card__meta, .hoard-result-card__badge')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1 || (!el.classList.contains('hoard-result-card__meta') && el.scrollWidth > el.clientWidth + 1); })
         .map((el) => el.textContent);
 }))`),
     );

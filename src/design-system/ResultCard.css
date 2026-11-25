@@ -2,6 +2,7 @@
    list (hoard-result-sections--list, the phone) the cover sits left and the text right. */
 
 button.hoard-result-card {
+    position: relative;
     display: flex;
     flex-direction: column;
 
@@ -68,11 +69,12 @@ button.hoard-result-card:focus-visible {
     color: var(--text-muted);
 }
 
+/* over the top of the cover in a grid */
 .hoard-result-card__badge {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    left: 4px;
+    top: 8px;
+    right: 8px;
+    left: 8px;
     z-index: 1;
     overflow: hidden;
     padding: 2px 5px;
@@ -123,4 +125,12 @@ button.hoard-result-card:focus-visible {
 
 .hoard-result-sections--list .hoard-result-card__text {
     flex: 1;
+}
+
+/* in a list the badge sits above the title, as wide as its words */
+.hoard-result-sections--list .hoard-result-card__badge {
+    position: static;
+    display: inline-block;
+    max-width: 100%;
+    margin-bottom: 2px;
 }

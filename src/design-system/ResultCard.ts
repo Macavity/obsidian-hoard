@@ -25,9 +25,10 @@ export function renderResultCard(host: HTMLElement, spec: ResultCardSpec): HTMLE
     }
     if (spec.marked) {
         card.addClass("is-marked");
-        thumb.createDiv({ cls: "hoard-result-card__badge", text: spec.marked });
     }
     const text = card.createDiv({ cls: "hoard-result-card__text" });
+    // over the cover in a grid, above the title in a list (the cover is too narrow for the words there)
+    if (spec.marked) text.createDiv({ cls: "hoard-result-card__badge", text: spec.marked });
     text.createDiv({ cls: "hoard-result-card__title", text: spec.title });
     text.createDiv({ cls: "hoard-result-card__meta", text: spec.meta });
     card.addEventListener("click", () => spec.onSelect());
