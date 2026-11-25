@@ -3,6 +3,7 @@ import { Platform, stringifyYaml } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import { AddModal, type AddSettingsRead } from "../../modules/watchlist/ui/AddModal";
 import type { DetailSettingsRead } from "../../modules/watchlist/ui/detailContext";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
@@ -61,12 +62,12 @@ function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayo
 /**
  * Where a card and "+" lead: the detail view of the entry, with its progress section and the collapsed seasons
  * kept on the device, and the edit form, from the card menu and the detail view alike; a new id from the edit form
- * takes the collapsed seasons along. The add form is a placeholder until it exists.
+ * takes the collapsed seasons along, and the add form behind "+".
  */
 export function watchlistOpeners(
     app: App,
     watchlist: WatchlistWiring,
-    settings: DetailSettingsRead & ProgressSettingsRead,
+    settings: DetailSettingsRead & ProgressSettingsRead & AddSettingsRead,
     layout: () => VaultLayout,
     folds: StoredSeasonFolds,
 ): WatchlistOpeners {
@@ -88,7 +89,7 @@ export function watchlistOpeners(
             if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress).open();
         },
         openEdit,
-        openAdd: () => undefined,
+        openAdd: () => new AddModal(app, watchlist.writer, settings, isPhone).open(),
     };
     return openers;
 }

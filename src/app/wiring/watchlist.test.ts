@@ -195,8 +195,22 @@ describe("watchlistOpeners", () => {
         expect(store.renameKey).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat", "collapsedSeasons:Movie/Heat (1995)");
     });
 
-    it("keeps add as a placeholder", async () => {
-        const { openers: o } = await openers();
-        expect(o.openAdd()).toBeUndefined();
+    it("adds an entry by hand behind \"+\" and shows it at once", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.openAdd();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add title");
+        const set = (label: string, value: string, event: string): void => {
+            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
+            if (!el) throw new Error(`no field ${label}`);
+            el.value = value;
+            el.dispatchEvent(new Event(event));
+        };
+        set("Type", "Movie", "change");
+        set("Title", "Smoke Manual Title", "input");
+        set("Status", "Watching", "change");
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Smoke Manual Title.md")).toBe(true));
+        expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
+        expect(document.body.querySelector(".hoard-form")).toBeNull();
     });
 });

@@ -26,6 +26,7 @@ export function formRow(host: HTMLElement, opts: RowOptions): Setting {
 export interface TextFieldOptions extends RowOptions {
     value: string;
     placeholder?: string;
+    /** "url" asks for the url keyboard. */
     inputType?: "text" | "url";
     onInput: (value: string) => void;
 }
@@ -33,7 +34,9 @@ export interface TextFieldOptions extends RowOptions {
 export function textField(host: HTMLElement, opts: TextFieldOptions): HTMLInputElement {
     const text = new TextComponent(formRow(host, opts).controlEl).setValue(opts.value).onChange(opts.onInput);
     if (opts.placeholder !== undefined) text.setPlaceholder(opts.placeholder);
-    return labelled(text.inputEl, opts.label, opts.inputType ?? "text");
+    // a url field keeps Obsidian's text field look; the keyboard still offers the url layout
+    if (opts.inputType === "url") text.inputEl.setAttribute("inputmode", "url");
+    return labelled(text.inputEl, opts.label, "text");
 }
 
 export interface NumberFieldOptions extends RowOptions {

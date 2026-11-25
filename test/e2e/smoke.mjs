@@ -3,6 +3,7 @@
 import { ensureVault, pnpm, warnIfHidden } from "../../scripts/lib/cli.mjs";
 import { closeModals } from "./ui.mjs";
 import { parseArgs, runSteps } from "./runner.mjs";
+import { addManualStep } from "./steps/addManual.mjs";
 import { detailEditStep } from "./steps/detailEdit.mjs";
 import { gridStep } from "./steps/grid.mjs";
 import { loadStep } from "./steps/load.mjs";
@@ -22,7 +23,7 @@ try {
     pnpm("vault:reset");
     pnpm("build");
     pnpm("reload");
-    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep, statusEpisodeStep], { ...opts, cleanup });
+    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep, statusEpisodeStep, addManualStep], { ...opts, cleanup });
 } catch (e) {
     failures.push(`smoke: ${e instanceof Error ? e.message : String(e)}`);
 } finally {

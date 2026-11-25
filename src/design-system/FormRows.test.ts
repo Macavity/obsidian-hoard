@@ -31,7 +31,8 @@ describe("textField", () => {
         const onInput = vi.fn();
         const field = textField(el, { label: "Link", value: "https://a", inputType: "url", placeholder: "https://…", onInput });
         expect(field.value).toBe("https://a");
-        expect(field.type).toBe("url");
+        expect(field.type).toBe("text");
+        expect(field.getAttribute("inputmode")).toBe("url");
         expect(field.placeholder).toBe("https://…");
         expect(field.getAttribute("aria-label")).toBe("Link");
         input(el, "https://b");

@@ -25,6 +25,17 @@
     width: 100%;
 }
 
+/* a required field left empty (the add form's Type) */
+.hoard-form__input--missing {
+    border-color: var(--text-error);
+    box-shadow: 0 0 0 1px var(--text-error);
+}
+
+/* a row that comes and goes with the type (the add form's episodes) */
+.hoard-form__row--hidden {
+    display: none;
+}
+
 .hoard-form__textarea {
     width: 100%;
     min-height: calc(var(--input-height) * 3);
@@ -47,6 +58,7 @@
     flex-direction: column;
     gap: var(--size-4-1);
     padding-bottom: var(--size-4-3);
+    border-top: var(--border-width) solid var(--background-modifier-border);
 }
 
 .hoard-form__seasons--hidden {

@@ -3,8 +3,11 @@
 export const WATCH_TYPES = ["Movie", "Series", "Anime"] as const;
 export type WatchType = (typeof WATCH_TYPES)[number];
 
-export const WATCH_STATUSES = ["Watching", "Plan to watch", "Completed", "To be released", "Dropped"] as const;
+const WATCH_STATUSES = ["Watching", "Plan to watch", "Completed", "To be released", "Dropped"] as const;
 export type WatchStatus = (typeof WATCH_STATUSES)[number];
+
+/** To be released is set once by a future release date, never picked by hand. */
+export const PICKABLE_STATUSES: readonly WatchStatus[] = WATCH_STATUSES.filter((s) => s !== "To be released");
 
 export const isWatchStatus = (s: string): s is WatchStatus => WATCH_STATUSES.some((known) => known === s);
 

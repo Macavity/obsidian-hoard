@@ -3,13 +3,11 @@
 import { type PillOption, renderPillSelect } from "../../../design-system/PillSelect";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import { WATCH_STATUSES, type WatchStatus, isWatchStatus } from "../domain/model";
+import { PICKABLE_STATUSES, type WatchStatus, isWatchStatus } from "../domain/model";
 import { withStatus } from "../domain/progress";
 import { type DetailEditor, type DetailSettings, NEUTRAL_COLOR } from "./detailContext";
 
 const COMPLETED: WatchStatus = "Completed";
-/** Set once by a future release date, never picked by hand (R3, R8). */
-const PICKABLE_STATUSES = WATCH_STATUSES.filter((s) => s !== "To be released");
 
 const statusColor = (status: string, settings: DetailSettings): string =>
     isWatchStatus(status) ? settings.statusColors[status] : NEUTRAL_COLOR;
