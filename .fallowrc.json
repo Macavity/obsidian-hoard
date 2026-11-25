@@ -75,6 +75,12 @@
         "patterns": [
           "src/modules/watchlist/**"
         ]
+      },
+      {
+        "name": "add",
+        "patterns": [
+          "src/modules/add/**"
+        ]
       }
     ],
     "rules": [
@@ -95,7 +101,8 @@
         "allow": [
           "app",
           "design-system",
-          "watchlist"
+          "watchlist",
+          "add"
         ]
       },
       {
@@ -103,6 +110,7 @@
         "allow": [
           "settings",
           "watchlist",
+          "add",
           "design-system",
           "shared",
           "test-helpers",
@@ -138,6 +146,15 @@
         ]
       },
       {
+        "from": "add",
+        "allow": [
+          "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
         "from": "watchlist",
         "allow": [
           "design-system",
@@ -146,7 +163,8 @@
           "obsidian-mock"
         ],
         "allowTypeOnly": [
-          "settings"
+          "settings",
+          "add"
         ]
       }
     ],

@@ -31,7 +31,7 @@ function startReading(watchlist: WatchlistWiring): void {
 
 /**
  * After a failed start the view, its ribbon entry and its command still exist: an empty watchlist on the default
- * settings, whose "+" repeats the notice, instead of a command that leads nowhere.
+ * settings, whose "+" and "Add title" repeat the notice, instead of a command that leads nowhere.
  */
 function registerEmptyView(plugin: Plugin): void {
     const settings = defaultSettings();
@@ -58,8 +58,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local));
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => "" });
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();

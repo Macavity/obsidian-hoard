@@ -1,5 +1,4 @@
 export default {
-    heading: "Titel hinzufügen",
     status: "Status",
     priority: "Priorität",
     noPriority: "Keine Priorität",
@@ -10,4 +9,23 @@ export default {
     typeMissing: "Bitte einen Typ wählen.",
     added: "„{name}“ zu Hoard hinzugefügt.",
     addAnyway: "„{name}“ existiert bereits. Trotzdem hinzufügen?",
+    seasons: "Staffeln",
+    category: "Kategorie",
+    categoryPlaceholder: "Kategorie hinzufügen",
+    skipped: "{sources} hat nicht geantwortet; die Treffer stammen aus der nächsten Quelle.",
+    link: {
+        noTmdbKey: "Das ist ein TMDB-Link. Trage in den Einstellungen einen TMDB-Key ein, um ihn zu öffnen.",
+        notFound: "Zu diesem Link wurde nichts gefunden.",
+        failed: "Der Link konnte nicht nachgeschlagen werden. Versuche es später noch einmal.",
+    },
+    wizard: {
+        title: "Titel hinzufügen",
+        placeholder: "Titel suchen oder Link einfügen",
+        back: "Zurück",
+        manualAs: "{kind} von Hand hinzufügen",
+        noMatches: "Keine Treffer.",
+        inLibrary: "In der Bibliothek",
+        kind: { anime: "Anime", series: "Serien", movie: "Filme" },
+        kindOne: { anime: "Anime", series: "Serie", movie: "Film" },
+    },
 } as const;

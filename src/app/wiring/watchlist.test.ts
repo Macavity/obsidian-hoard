@@ -49,15 +49,22 @@ describe("registerWatchlistView", () => {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        registerWatchlistView(host as never, reader, settings.settings, { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() });
-        return { plugin, ws };
+        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() };
+        registerWatchlistView(host as never, reader, settings.settings, openers);
+        return { plugin, ws, openers };
     }
 
-    it("registers the view, the ribbon entry Hoard and the command Open panel (R1)", async () => {
+    it("registers the view, the ribbon entry Hoard and the commands Open panel and Add title (R1)", async () => {
         const { plugin } = await registered();
         expect([...plugin.views.keys()]).toEqual([HOARD_VIEW_TYPE]);
         expect(plugin.ribbonIcons.map((r) => [r.icon, r.title])).toEqual([["tv", "Hoard"]]);
-        expect(plugin.commands.map((c) => [c.id, c.name])).toEqual([["open-panel", "Open panel"]]);
+        expect(plugin.commands.map((c) => [c.id, c.name])).toEqual([["open-panel", "Open panel"], ["add-title", "Add title"]]);
+    });
+
+    it("opens the add dialog from the command Add title", async () => {
+        const { plugin, openers } = await registered();
+        plugin.commands.find((c) => c.id === "add-title")?.callback?.();
+        expect(openers.openAdd).toHaveBeenCalledTimes(1);
     });
 
     it("opens the view from the ribbon and from the command", async () => {
@@ -100,7 +107,11 @@ describe("watchlistOpeners", () => {
             renameKey: vi.fn(() => Promise.resolve()),
         };
         const folds = storedSeasonFolds(store);
-        return { ...wired, openFile, workspace, local, store, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds) };
+        const sources = {
+            gateway: { search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })), details: vi.fn(), resolveLink: vi.fn() },
+            refresh: { adopt: vi.fn(() => Promise.resolve()) },
+        };
+        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources) };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -191,23 +202,29 @@ describe("watchlistOpeners", () => {
         expect(store.renameKey).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat", "collapsedSeasons:Movie/Heat (1995)");
     });
 
-    it("adds an entry by hand behind \"+\" and shows it at once", async () => {
-        const { openers: o, fake, reader } = await openers();
-        o.openAdd();
-        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add title");
+    /** Picks "Add Movie by hand" in the open add dialog and fills the form. */
+    const addByHand = (name: string, status = "Plan to watch"): void => {
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>(".hoard-add-wizard__manual button")).find((b) => b.textContent === "Add Movie by hand")?.click();
         const set = (label: string, value: string, event: string): void => {
             const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
             if (!el) throw new Error(`no field ${label}`);
             el.value = value;
             el.dispatchEvent(new Event(event));
         };
-        set("Type", "Movie", "change");
-        set("Title", "Smoke Manual Title", "input");
-        set("Status", "Watching", "change");
+        set("Title", name, "input");
+        set("Status", status, "change");
         click(".hoard-form .mod-cta");
+    };
+
+    it("adds an entry behind \"+\" through the add dialog and opens its detail view", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.openAdd();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add a title");
+        addByHand("Smoke Manual Title", "Watching");
         await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Smoke Manual Title.md")).toBe(true));
         expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
-        expect(document.body.querySelector(".hoard-form")).toBeNull();
+        expect(document.body.querySelector(".hoard-add-wizard")).toBeNull();
+        await vi.waitFor(() => expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Smoke Manual Title"));
     });
 
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
@@ -219,15 +236,7 @@ describe("watchlistOpeners", () => {
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
         expect(titles()).toEqual(["Heat"]);
         o.openAdd();
-        const set = (label: string, value: string, event: string): void => {
-            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
-            if (!el) throw new Error(`no field ${label}`);
-            el.value = value;
-            el.dispatchEvent(new Event(event));
-        };
-        set("Type", "Movie", "change");
-        set("Title", "Newest Title", "input");
-        click(".hoard-form .mod-cta");
+        addByHand("Newest Title");
         await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
         await view.onClose();
     });

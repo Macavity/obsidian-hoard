@@ -1,0 +1,106 @@
+// ChipsInput: free-text values as chips in a form row, with suggestions from values used elsewhere. It knows no
+// domain: label, values and suggestions come from the caller.
+
+import { setIcon } from "obsidian";
+import { t } from "../shared/i18n";
+import { formRow } from "./FormRows";
+
+export interface ChipsFieldOptions {
+    /** Already translated; also the accessible name of the text field. */
+    label: string;
+    values: readonly string[];
+    /** Read each time the list opens, so it follows the caller's data. */
+    suggestions: () => readonly string[];
+    placeholder?: string;
+    onChange(values: string[]): void;
+}
+
+export interface ChipsHandle {
+    destroy(): void;
+}
+
+const MAX_SUGGESTIONS = 8;
+const ADD_KEYS = new Set(["Enter", ","]);
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * A row with the values as removable chips and a text field: Enter or a comma adds the typed text (trimmed, once
+ * ignoring case), Backspace in the empty field removes the last chip. While the field has focus, unchosen suggestions
+ * that contain the typed text are listed; a pick adds one.
+ */
+export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHandle {
+    const values = [...opts.values];
+    const row = formRow(host, { label: opts.label });
+    const box = row.controlEl.createDiv({ cls: "hoard-chips" });
+    const list = box.createDiv({ cls: "hoard-chips__list" });
+    const input = box.createEl("input", { cls: "hoard-chips__input", attr: { type: "text", "aria-label": opts.label } });
+    if (opts.placeholder !== undefined) input.placeholder = opts.placeholder;
+    const menu = box.createDiv({ cls: "hoard-chips__suggestions" });
+    let open = false;
+
+    const changed = (): void => {
+        renderChips();
+        renderMenu();
+        opts.onChange([...values]);
+    };
+    const add = (raw: string): void => {
+        const name = raw.trim();
+        input.value = "";
+        if (!name || values.some((v) => sameName(v, name))) {
+            renderMenu();
+            return;
+        }
+        values.push(name);
+        changed();
+    };
+    const removeAt = (index: number): void => {
+        values.splice(index, 1);
+        changed();
+    };
+    const renderChips = (): void => {
+        list.empty();
+        values.forEach((value, index) => {
+            const chip = list.createSpan({ cls: "hoard-chips__chip" });
+            chip.createSpan({ cls: "hoard-chips__chip-text", text: value });
+            const remove = chip.createEl("button", { cls: "hoard-chips__remove clickable-icon", attr: { type: "button", "aria-label": t("common.removeItem", { name: value }) } });
+            setIcon(remove, "x");
+            remove.addEventListener("click", () => removeAt(index));
+        });
+    };
+    const renderMenu = (): void => {
+        menu.empty();
+        if (!open) return;
+        const typed = input.value.trim().toLowerCase();
+        const offered = opts
+            .suggestions()
+            .filter((s) => !values.some((v) => sameName(v, s)) && s.toLowerCase().includes(typed))
+            .slice(0, MAX_SUGGESTIONS);
+        for (const suggestion of offered) {
+            const item = menu.createEl("button", { cls: "hoard-chips__suggestion", text: suggestion, attr: { type: "button" } });
+            // mousedown, not click: it runs before the field loses focus and closes the list
+            item.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                add(suggestion);
+            });
+        }
+    };
+    const setOpen = (value: boolean): void => {
+        open = value;
+        renderMenu();
+    };
+
+    input.addEventListener("focus", () => setOpen(true));
+    input.addEventListener("blur", () => setOpen(false));
+    input.addEventListener("input", renderMenu);
+    input.addEventListener("keydown", (e) => {
+        if (ADD_KEYS.has(e.key)) {
+            e.preventDefault();
+            add(input.value);
+        } else if (e.key === "Backspace" && input.value === "" && values.length > 0) {
+            removeAt(values.length - 1);
+        }
+    });
+    renderChips();
+    return { destroy: () => row.settingEl.remove() };
+}

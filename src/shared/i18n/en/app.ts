@@ -3,6 +3,7 @@ const app = {
     viewTitle: "Hoard",
     commands: {
         openPanel: "Open panel",
+        addTitle: "Add title",
     },
 } as const;
 
