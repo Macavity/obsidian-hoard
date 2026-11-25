@@ -3,6 +3,7 @@
 // caller resolves every label and colour into a CardModel.
 
 import { createIconButton } from "./IconButton";
+import { isWebAddress } from "../shared/domain/webAddress";
 import { renderTypeBadge } from "./typeBadge";
 
 export interface CardModel {
@@ -10,7 +11,7 @@ export interface CardModel {
     title: string;
     /** Shown beside the type badge; empty for none. */
     year: string;
-    /** Loaded only when it starts with `http`. */
+    /** Loaded only when it is an http or https address. */
     coverUrl: string;
     badge: { text: string; color: string; colored: boolean };
     status?: { text: string; color: string };
@@ -57,7 +58,7 @@ function renderPoster(card: HTMLElement, model: CardModel): void {
     const placeholder = card.createDiv({ cls: "hoard-card__placeholder" });
     placeholder.setCssProps({ "--hoard-card-placeholder-color": model.placeholderColor });
     placeholder.createSpan({ text: (model.title.trim().charAt(0) || "?").toUpperCase() });
-    if (!model.coverUrl.startsWith("http")) return;
+    if (!isWebAddress(model.coverUrl)) return;
 
     const img = card.createEl("img", { cls: "hoard-card__poster" });
     img.alt = model.title;

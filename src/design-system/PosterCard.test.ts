@@ -109,9 +109,11 @@ describe("renderPosterCard: cover", () => {
     });
 
     it("loads nothing for a cover that is not an http address", () => {
-        const el = renderPosterCard(model({ coverUrl: "none" }), options());
-        expect(el.querySelector("img")).toBeNull();
-        expect(el.classList.contains("has-poster")).toBe(false);
+        for (const coverUrl of ["none", "httpx://x/y.jpg", "javascript:alert(1)", "file:///y.jpg", "obsidian://open"]) {
+            const el = renderPosterCard(model({ coverUrl }), options());
+            expect(el.querySelector("img")).toBeNull();
+            expect(el.classList.contains("has-poster")).toBe(false);
+        }
     });
 });
 

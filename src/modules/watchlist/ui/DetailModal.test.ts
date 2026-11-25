@@ -187,6 +187,15 @@ describe("DetailModal head (R1)", () => {
         expect(el.querySelector(".hoard-detail__link")).toBeNull();
     });
 
+    it("links and loads only web addresses: no link icon and no cover image for other schemes", () => {
+        for (const address of ["javascript:alert(1)", "file:///etc/passwd", "obsidian://open?vault=x", "httpx://example.com"]) {
+            const { el } = openDetail(movie({ url: address, cover: address }));
+            expect(el.querySelector(".hoard-detail__link")).toBeNull();
+            expect(el.querySelector(".hoard-detail__cover-image")).toBeNull();
+        }
+        expect(openDetail(movie({ url: "HTTP://example.com" })).el.querySelector(".hoard-detail__link")).not.toBeNull();
+    });
+
     it("shows the type as a badge that opens nothing, coloured as the settings say", () => {
         const { el } = openDetail(movie());
         const badge = q(el, ".hoard-detail__badges .hoard-badge");

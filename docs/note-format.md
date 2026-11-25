@@ -21,8 +21,8 @@ A new note gets its properties in this order (`entryToProps` in `src/modules/wat
 | `Date Started`, `Date Finished` | always | `YYYY-MM-DD`, empty as `null` |
 | `Date Added`, `Date Modified` | always | `YYYY-MM-DD` |
 | `Release Date` | only with a value | the entry's own release date |
-| `Cover` | only with a value | image address |
-| `URL` | only with a value | |
+| `Cover` | only with a value | image address; loaded only when it is `http(s)://` |
+| `URL` | only with a value | shown as a link only when it is `http(s)://` (`isWebAddress`) |
 | `Seasons` | only with a value, series and anime | list of season objects |
 
 Dates in notes are always `YYYY-MM-DD`; the date format setting changes only display and input. Stored values (status, priority) are always the English or user-written text, never a translation; the UI translates the fixed vocabulary on display.

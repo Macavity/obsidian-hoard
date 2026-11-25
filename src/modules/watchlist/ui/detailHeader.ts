@@ -6,11 +6,10 @@ import { startInlineEdit } from "../../../design-system/inlineEdit";
 import { renderTypeBadge } from "../../../design-system/typeBadge";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
+import { isWebAddress } from "../../../shared/domain/webAddress";
 import type { WatchEntry } from "../domain/model";
 import { type DetailEditor, NEUTRAL_COLOR } from "./detailContext";
 import { renderPriorityPill, renderStatusPill } from "./detailPills";
-
-const WEB_ADDRESS = /^https?:\/\//i;
 
 const typeColor = (editor: DetailEditor): string => editor.settings().typeColors[editor.current().type] ?? NEUTRAL_COLOR;
 
@@ -20,7 +19,7 @@ export function renderCover(host: HTMLElement, editor: DetailEditor): void {
     const cover = host.createDiv({ cls: "hoard-detail__cover" });
     const placeholder = cover.createDiv({ cls: "hoard-detail__cover-placeholder", text: (entry.name.trim().charAt(0) || "?").toUpperCase() });
     placeholder.setCssProps({ "--hoard-detail-cover-color": typeColor(editor) });
-    if (!WEB_ADDRESS.test(entry.cover)) return;
+    if (!isWebAddress(entry.cover)) return;
     const img = cover.createEl("img", { cls: "hoard-detail__cover-image", attr: { src: entry.cover, alt: entry.name } });
     cover.addClass("hoard-detail__cover--image");
     img.addEventListener("error", () => {
@@ -64,13 +63,13 @@ function renderLink(host: HTMLElement, entry: WatchEntry): void {
     setTooltip(link, t("detail.openLink"));
 }
 
-/** Type badge (display only), status and priority pills, the link icon when there is a link, and "Open note". */
+/** Type badge (display only), status and priority pills, the link icon when the link is a web address, and "Open note". */
 export function paintBadges(host: HTMLElement, editor: DetailEditor, openNote: () => void): void {
     host.empty();
     const entry = editor.current();
     host.appendChild(renderTypeBadge(labelFor("type", entry.type), typeColor(editor), editor.settings().coloredTypeBadges));
     renderStatusPill(host, editor);
     renderPriorityPill(host, editor);
-    if (entry.url) renderLink(host, entry);
+    if (isWebAddress(entry.url)) renderLink(host, entry);
     createIconButton(host, { icon: "file-text", label: t("detail.openNote"), cls: "hoard-detail__open-note" }).addEventListener("click", openNote);
 }
