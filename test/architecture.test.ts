@@ -23,8 +23,8 @@ describe("architecture lint rules", () => {
         await lint("export {};", APP);
     }, 60_000);
 
-    it("allows new *Reader / *Writer / *Service / *Manager in src/app", async () => {
-        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter"]) {
+    it("allows new *Reader / *Writer / *Service / *Manager / *Cache / *Gateway in src/app", async () => {
+        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter", "FooCache", "FooGateway"]) {
             expect(await errorsOf(`class ${name} {}\nexport const x = new ${name}();`, APP, "no-restricted-syntax")).toEqual([]);
         }
     });
@@ -87,8 +87,8 @@ describe("architecture lint rules in modules and shared", () => {
         expect(await errorsOf(`import { t } from "../../../shared/i18n";\nexport const x = t;`, "src/modules/settings/services/SettingsService.ts", "no-restricted-imports")).toHaveLength(1);
     });
 
-    it("rejects new *Manager / *Service / *Reader / *Writer outside src/app, allows it in a test", async () => {
-        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter"]) {
+    it("rejects new *Manager / *Service / *Reader / *Writer / *Cache / *Gateway outside src/app, allows it in a test", async () => {
+        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter", "FooCache", "FooGateway"]) {
             const code = `class ${name} {}\nexport const x = new ${name}();`;
             expect(await errorsOf(code, WRITER, "no-restricted-syntax")).toHaveLength(1);
             expect(await errorsOf(code, WRITER_TEST, "no-restricted-syntax")).toEqual([]);
