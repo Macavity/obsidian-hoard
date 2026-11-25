@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { at, readRecord } from "../../../shared/domain/read";
+import { isRecord } from "../../../shared/util/isRecord";
 import { movie, series } from "./entryFakes";
 import { entryFromProps, entryToProps } from "./entryProps";
 
@@ -247,7 +247,9 @@ describe("entryToProps", () => {
             { Name: "Season 1", Episodes: 4, Watched: "1", Skipped: "2", "Release Date": "2020-01-01" },
             { Name: "Season 2", Episodes: 3 },
         ]);
-        expect(Object.keys(readRecord(at(props, "Seasons", 0)))).toEqual(["Name", "Episodes", "Watched", "Skipped", "Release Date"]);
+        const seasons: unknown[] = Array.isArray(props.Seasons) ? props.Seasons : [];
+        const first = seasons[0];
+        expect(isRecord(first) ? Object.keys(first) : []).toEqual(["Name", "Episodes", "Watched", "Skipped", "Release Date"]);
     });
 
     it("writes the movie progress from its status", () => {

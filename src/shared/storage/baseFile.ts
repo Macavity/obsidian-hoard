@@ -1,5 +1,4 @@
 import type { YamlIO } from './storageTypes';
-import { at } from '../domain/read';
 import { isRecord } from '../util/isRecord';
 
 const KEY = 'hoard';
@@ -37,7 +36,8 @@ export function readHoardBlock(src: string, yaml: YamlIO): Record<string, unknow
     const range = blockRange(ls, KEY);
     if (!range) return null;
     const [start, end] = range;
-    const block = at(yaml.parse(ls.slice(start, end).join('\n')), KEY);
+    const parsed: unknown = yaml.parse(ls.slice(start, end).join('\n'));
+    const block = isRecord(parsed) ? parsed[KEY] : undefined;
     return isRecord(block) ? block : null;
 }
 

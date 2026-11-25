@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parse, stringify } from 'yaml';
 import * as base from './baseFile';
-import { at } from '../domain/read';
 
 const yaml = { parse, stringify };
 const src = `improved-bases:
@@ -47,8 +46,7 @@ describe('baseFile', () => {
     it('creates a parseable base', () => {
         const c = base.createBaseFile('Hoard', { version: 1 }, yaml);
         expect(base.findInFolderPath(c)).toBe('Hoard');
-        expect(at(yaml.parse(c), 'views', 0, 'name')).toBe('All');
-        expect(at(yaml.parse(c), 'views', 1)).toBeUndefined();
+        expect(yaml.parse(c)).toMatchObject({ views: [{ name: 'All' }] });
     });
     it('reads a hoard block that is no record as no block', () => {
         expect(base.readHoardBlock('hoard:\n  - a\n  - b\n', yaml)).toBeNull();

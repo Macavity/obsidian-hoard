@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LocalStore } from './LocalStore';
-import { readList } from '../domain/read';
 
 const plugin = (data?: unknown) => {
     const p = {
@@ -10,9 +9,8 @@ const plugin = (data?: unknown) => {
     };
     return p;
 };
-const readString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const readOptionalNumber = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-const numbers = (v: unknown): number[] => readList(v, readOptionalNumber);
+const numbers = (v: unknown): number[] | undefined => (Array.isArray(v) ? v.filter((n) => typeof n === 'number') : undefined);
+const aNumber = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
 describe('LocalStore', () => {
     it('sets, gets and persists a value', async () => {
@@ -32,7 +30,7 @@ describe('LocalStore', () => {
         const store = new LocalStore(plugin({ version: 1, ui: { a: 'text', b: [1, 'x', 2] } }));
         await store.load();
         expect(store.get('missing', numbers)).toBeUndefined();
-        expect(store.get('a', readString)).toBe('text');
+        expect(store.get('a', (v) => (typeof v === 'string' ? v : undefined))).toBe('text');
         expect(store.get('b', numbers)).toEqual([1, 2]);
     });
 
@@ -53,7 +51,7 @@ describe('LocalStore', () => {
         await store.renameKey('missing', 'b');
         await store.renameKey('a', 'a');
         expect(p.saveData).not.toHaveBeenCalled();
-        expect(store.get('a', readOptionalNumber)).toBe(1);
+        expect(store.get('a', aNumber)).toBe(1);
     });
 
     it('deletes a key, and does not save for a missing one', async () => {
@@ -84,12 +82,12 @@ describe('LocalStore', () => {
         const store = new LocalStore(p);
         await store.load();
         expect(store.isWritable).toBe(false);
-        expect(store.get('a', readOptionalNumber)).toBeUndefined();
+        expect(store.get('a', aNumber)).toBeUndefined();
         await store.set('a', 5);
         await store.renameKey('a', 'b');
         await store.delete('b');
         await store.set('c', 1);
-        expect(store.get('c', readOptionalNumber)).toBe(1);
+        expect(store.get('c', aNumber)).toBe(1);
         expect(p.saveData).not.toHaveBeenCalled();
         expect(p.data).toBe(newer);
     });

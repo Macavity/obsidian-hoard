@@ -1,4 +1,4 @@
-import { at, readList, readRecord } from "../../../shared/domain/read";
+import { isRecord } from "../../../shared/util/isRecord";
 import { MAX_EPISODE, formatRange, parseRange } from "./episodeRange";
 import type { Season, WatchEntry, WatchType } from "./model";
 import { progressPercent, totalEpisodes } from "./progress";
@@ -59,15 +59,16 @@ function readRangeField(v: unknown): number[] {
 
 /** One element of the Seasons list; undefined when it lacks a name or a count. */
 export function readSeason(v: unknown): Season | undefined {
-    const name = readText(at(v, SEASON_PROPS.name));
-    const episodes = readCount(at(v, SEASON_PROPS.episodes));
+    if (!isRecord(v)) return undefined;
+    const name = readText(v[SEASON_PROPS.name]);
+    const episodes = readCount(v[SEASON_PROPS.episodes]);
     if (!name || episodes === undefined) return undefined;
     return {
         name,
         episodes,
-        watched: readRangeField(at(v, SEASON_PROPS.watched)),
-        skipped: readRangeField(at(v, SEASON_PROPS.skipped)),
-        releaseDate: readText(at(v, SEASON_PROPS.releaseDate)) ?? "",
+        watched: readRangeField(v[SEASON_PROPS.watched]),
+        skipped: readRangeField(v[SEASON_PROPS.skipped]),
+        releaseDate: readText(v[SEASON_PROPS.releaseDate]) ?? "",
     };
 }
 
@@ -89,7 +90,8 @@ function readSeasons(props: Record<string, unknown>): Season[] {
     if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
         return implicitSeason(props[PROPS.totalEpisodes]);
     }
-    const seasons = readList(raw, readSeason);
+    const items: unknown[] = Array.isArray(raw) ? raw : [];
+    const seasons = items.flatMap((item) => readSeason(item) ?? []);
     return seasons.some(outOfBounds) ? [] : seasons;
 }
 
@@ -101,7 +103,7 @@ const fileNameOf = (id: string): string => id.slice(id.lastIndexOf("/") + 1);
  * which gets its default. The type comes from the folder; the status is read as stored, never re-evaluated.
  */
 export function entryFromProps(id: string, type: WatchType, props: unknown): WatchEntry {
-    const p = readRecord(props);
+    const p = isRecord(props) ? props : {};
     const text = (key: string): string => readText(p[key]) ?? "";
     return {
         id,
