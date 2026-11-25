@@ -6,7 +6,7 @@ Entries are stored in one folder per Type under the root folder (default `Hoard/
 
 ## Watchlist properties
 
-A new note gets its properties in this order (`entryToProps` in `src/modules/watchlist/domain/entryProps.ts`):
+A new note gets its properties in this order:
 
 | Property | Present | Value |
 |---|---|---|
@@ -22,12 +22,12 @@ A new note gets its properties in this order (`entryToProps` in `src/modules/wat
 | `Date Added`, `Date Modified` | always | `YYYY-MM-DD` |
 | `Release Date` | only with a value | the entry's own release date |
 | `Cover` | only with a value | image address; loaded only when it is `http(s)://` |
-| `URL` | only with a value | shown as a link only when it is `http(s)://` (`isWebAddress`) |
+| `URL` | only with a value | shown as a link only when it is `http(s)://` |
 | `Seasons` | only with a value, series and anime | list of season objects |
 
 Dates in notes are always `YYYY-MM-DD`; the date format setting changes only display and input. Stored values (status, priority) are always the English or user-written text, never a translation; the UI translates the fixed vocabulary on display.
 
-A season object holds `Name`, `Episodes`, then `Watched`, `Skipped` and `Release Date` only with a value. `Watched` and `Skipped` are range texts such as `"1-3, 7"`. No episode number or count above `MAX_EPISODE` (10 000) is read; the forms expand a typed range only up to that limit, and their number fields take no negative value. A season whose release date lies in the future does not count.
+A season object holds `Name`, `Episodes`, then `Watched`, `Skipped` and `Release Date` only with a value. `Watched` and `Skipped` are range texts such as `"1-3, 7"`. No episode number or count above 10 000 is read. A season whose release date lies in the future does not count.
 
 `Progress` and `Total Episodes` are derived from the seasons on every write and never read back as input. Counting episodes are those of released seasons minus the skipped ones; progress, statistics and auto-completion use that number. A series note without `Seasons` but with `Total Episodes` reads as one implied "Season 1".
 

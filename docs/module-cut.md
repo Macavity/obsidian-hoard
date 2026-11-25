@@ -34,14 +34,12 @@ Rules for those edges:
 - A module that only reads and is called by nobody depends on the owners (the dashboard). A module that owners call defines the interface itself and the owners implement it (the add dialog).
 - `shared` may import a module through a listed edge, as a rare way out.
 
-## Zones as built
+## Reading another module
 
-`settings` (`src/modules/settings/`) and `watchlist` (`src/modules/watchlist/`) are the first module zones (`.fallowrc.json`). Each may import `design-system` and `shared`.
+`settings` and `watchlist` are the first modules, and the pattern for every further one:
 
-- **Edge `watchlist -> settings`, types only** (`allowTypeOnly`). A module that reads settings says so with this edge; `settings` imports no module, so there is no cycle. This is the pattern for every further module.
-- **`settings/exports.ts`** is the public surface: the read-only model `ReadonlySettings` and the read role `SettingsRead<S>`. The mutable `HoardSettings` and writing (`SettingsWrite`) stay inside `settings` and `app`.
-- **Slices.** A consumer names the settings it reads as `Pick<ReadonlySettings, ...>` (`CardSettings`, `TabSettings`, `DetailSettings`, `ProgressSettings`, `AddFormSettings`, `AddSettings`) and takes `SettingsRead<ThatSlice>`, or `Pick<SettingsRead<ThatSlice>, "get">` when it does not listen. No consumer takes the whole model. `src/app/wiring/` hands in the one `SettingsService`.
-- `watchlist` has no `exports.ts`: nothing outside `app` imports it yet.
-- **Wiring.** Instances exist only in `src/app/wiring/`: `settings.ts` (root, base store, settings service, settings tab), `watchlist.ts` (reader, writer, view, openers), `seasonFolds.ts` (collapsed seasons in the device store) and the composition `compose.ts`. Dependencies are separate constructor parameters, never a `*Deps` bag.
-- Settings are read through `SettingsRead` and written through `SettingsWrite`; the watchlist through `WatchlistRead` and `WatchlistWrite`.
-- The Type folders are shared vocabulary (`shared/storage/VaultLayout`). The five status names are written twice: in `watchlist/domain` for the rules, which owns them, and in `settings` as the keys of `statusColors`, since `settings` cannot import `watchlist`. A type test in `watchlist/ui/cardModel.test.ts` fails the typecheck when the two lists differ.
+- A module that reads another gets a type-only edge to it and imports only from its `exports.ts`. `settings` imports no module, so there is no cycle.
+- `settings` exports its values read-only and a read role; changing settings stays inside `settings` and `app`.
+- A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.
+- A module gets an `exports.ts` with its first consumer outside `app`, not before.
+- The status names are written twice, in `watchlist` (which owns them, for the rules) and in `settings` (as keys of the colours), because `settings` cannot import `watchlist`. A type test keeps the two lists equal.
