@@ -21,6 +21,20 @@ export default {
         episodesShort: "Ep.",
         percent: "{percent} % gesehen",
     },
+    season: {
+        episodes: "{count} F.",
+        episodesSkipped: "{count} F. ({skip} zu überspringen)",
+        releases: "Erscheint am {date}",
+        markAll: "Alle Episoden dieser Staffel als gesehen markieren",
+        clearAll: "Alle Episoden dieser Staffel zurücksetzen",
+    },
+    episode: "Folge {num}",
+    episodeSkipped: "Folge {num} (übersprungen)",
+    markWatched: {
+        mark: "Als gesehen markieren",
+        watched: "Gesehen",
+        unmarkHint: "Klicken, um die Markierung als gesehen zu entfernen",
+    },
     remove: "Entfernen",
     edit: "Bearbeiten",
     removeConfirm: {

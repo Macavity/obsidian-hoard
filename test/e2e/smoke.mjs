@@ -7,6 +7,7 @@ import { detailEditStep } from "./steps/detailEdit.mjs";
 import { gridStep } from "./steps/grid.mjs";
 import { loadStep } from "./steps/load.mjs";
 import { settingsToggleStep } from "./steps/settingsToggle.mjs";
+import { statusEpisodeStep } from "./steps/statusEpisode.mjs";
 
 const cleanup = async () => {
     await closeModals();
@@ -21,7 +22,7 @@ try {
     pnpm("vault:reset");
     pnpm("build");
     pnpm("reload");
-    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep], { ...opts, cleanup });
+    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep, statusEpisodeStep], { ...opts, cleanup });
 } catch (e) {
     failures.push(`smoke: ${e instanceof Error ? e.message : String(e)}`);
 } finally {

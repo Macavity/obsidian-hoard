@@ -33,6 +33,21 @@ afterEach(() => {
 });
 
 describe("date picker field", () => {
+    it("shows a value saved elsewhere without a change, clears the error and keeps a typed error otherwise", () => {
+        const { handle, input, onChange, type } = setup("");
+        handle.setValue("2026-11-25");
+        expect(input.value).toBe("25/11/2026");
+        type("nonsense");
+        handle.setValue("2026-11-25");
+        expect(input.value).toBe("nonsense");
+        handle.setValue("");
+        expect(input.value).toBe("");
+        expect(input.classList.contains("hoard-date-picker__input--error")).toBe(false);
+        handle.setValue("Spring 2020");
+        expect(input.value).toBe("Spring 2020");
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it("shows the stored date in the format of the settings, with the format as placeholder", () => {
         expect(setup("2026-03-05").input.value).toBe("05/03/2026");
         expect(setup("2026-03-05", { format: "american" }).input.value).toBe("03/05/2026");

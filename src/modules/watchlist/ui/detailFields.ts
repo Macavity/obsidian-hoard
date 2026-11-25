@@ -97,6 +97,11 @@ export function renderDates(host: HTMLElement, editor: DetailEditor): DatePicker
     });
 }
 
+/** Shows the dates of `entry` in the fields `renderDates` returned, e.g. after the film's button set the watched date. */
+export function paintDates(fields: readonly DatePickerHandle[], entry: WatchEntry): void {
+    DATE_FIELDS.forEach((f, i) => fields[i]?.setValue(entry[f.key]));
+}
+
 /** Remove and Edit; the footer stays at the bottom of the scrolling dialog (R11, R12, R14). */
 export function renderFooter(host: HTMLElement, onRemove: () => void, onEdit: () => void): void {
     const footer = host.createDiv({ cls: "hoard-detail__footer" });

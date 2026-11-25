@@ -18,6 +18,8 @@ export interface DatePickerOptions {
 
 export interface DatePickerHandle {
     readonly inputEl: HTMLInputElement;
+    /** Shows `iso` (a value saved elsewhere) without calling `onChange`; nothing when it is the committed value. */
+    setValue(iso: string): void;
     /** Closes the calendar; call when the field goes away. */
     destroy(): void;
 }
@@ -197,7 +199,15 @@ export function createDatePicker(parent: HTMLElement, opts: DatePickerOptions): 
         input.dispatchEvent(new Event("change"));
     });
 
-    return { inputEl: input, destroy: close };
+    const setValue = (iso: string): void => {
+        if (iso === value) return;
+        value = ISO_DATE.test(iso) ? iso : "";
+        input.value = value ? formatDate(value, opts.format) : iso;
+        input.removeClass("hoard-date-picker__input--error");
+        input.removeAttribute("title");
+    };
+
+    return { inputEl: input, setValue, destroy: close };
 }
 
 /**

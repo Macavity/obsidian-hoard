@@ -6,6 +6,7 @@ import { Plugin } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
 import { onDataChanged } from "../../shared/services/changeSignal";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
+import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
 import { registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
@@ -95,7 +96,15 @@ describe("watchlistOpeners", () => {
         const openFile = vi.fn(() => Promise.resolve());
         const workspace = { getLeaf: vi.fn(() => ({ openFile })) };
         const app = { ...wired.fake.app, workspace } as unknown as App;
-        return { ...wired, openFile, workspace, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout) };
+        const local = new Map<string, unknown>();
+        const store = {
+            get: <T>(key: string, read: (v: unknown) => T | undefined) => (local.has(key) ? read(local.get(key)) : undefined),
+            set: vi.fn((key: string, v: unknown) => Promise.resolve(void local.set(key, v))),
+            delete: vi.fn((key: string) => Promise.resolve(void local.delete(key))),
+            renameKey: vi.fn(() => Promise.resolve()),
+        };
+        const folds = storedSeasonFolds(store);
+        return { ...wired, openFile, workspace, local, store, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds) };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -111,7 +120,24 @@ describe("watchlistOpeners", () => {
         expect(detail()).toBeNull();
         o.openDetail("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
-        expect(detail()?.querySelector(".hoard-detail__progress")?.childElementCount).toBe(0);
+        expect(detail()?.querySelector(".hoard-detail__progress .hoard-episodes__mark-watched")?.textContent).toBe("Mark as watched");
+    });
+
+    it("shows the season grids and remembers a collapsed season on the device", async () => {
+        const note = "---\nName: Dark\nSeasons:\n  - Name: Season 1\n    Episodes: 2\n---\n";
+        const { openers: o, local } = await openers({ "Hoard/Series/Dark.md": note });
+        o.openDetail("Series/Dark");
+        expect(detail()?.querySelectorAll(".hoard-episodes__cell")).toHaveLength(2);
+        click(".hoard-episodes__header");
+        expect(local.get("collapsedSeasons:Series/Dark")).toEqual([0]);
+    });
+
+    it("drops the collapsed seasons of a removed entry", async () => {
+        const { openers: o, store } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-warning");
+        Array.from(document.body.querySelectorAll<HTMLElement>(".modal-button-container .mod-warning")).at(-1)?.click();
+        await vi.waitFor(() => expect(store.delete).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat"));
     });
 
     it("opens the note from the detail view in the active tab", async () => {

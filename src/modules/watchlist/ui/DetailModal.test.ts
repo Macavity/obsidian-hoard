@@ -6,7 +6,7 @@ import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { DetailSettings } from "./detailContext";
-import { type DetailActions, DetailModal, type ProgressSection } from "./DetailModal";
+import { type DetailActions, DetailModal, type ProgressSection, type ProgressView } from "./DetailModal";
 
 /** A custom property as set through setCssProps. */
 const cssVar = (el: Element | null | undefined, name: string): string => new RegExp(`${name}:\\s*([^;]+)`).exec(el?.getAttribute("style") ?? "")?.[1]?.trim() ?? "";
@@ -83,20 +83,28 @@ function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; 
     const notes = new Map([[entry.id, opts.notes ?? ""]]);
     const writer = fakeWriter(store, notes);
     const progress = { refresh: vi.fn(), destroy: vi.fn() } satisfies ProgressSection;
-    const mountProgress = vi.fn((host: HTMLElement, _id: string) => {
+    let view: ProgressView | null = null;
+    const mountProgress = vi.fn((host: HTMLElement, _id: string, v: ProgressView) => {
         host.createDiv({ cls: "x-progress" });
+        view = v;
         return progress;
     });
     const actions = {
         openEdit: vi.fn(),
         openNote: vi.fn(() => opts.noteExists ?? true),
         confirmRemove: vi.fn(() => Promise.resolve(opts.confirm ?? true)),
+        renamed: vi.fn(),
+        removed: vi.fn(),
     } satisfies DetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
     const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress);
     modals.push(modal);
     modal.open();
-    return { modal, store, writer, notes, actions, progress, mountProgress, el: modal.contentEl };
+    const progressView = (): ProgressView => {
+        if (!view) throw new Error("no progress section mounted");
+        return view;
+    };
+    return { modal, store, writer, notes, actions, progress, mountProgress, progressView, el: modal.contentEl };
 }
 
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -211,13 +219,14 @@ describe("DetailModal title (R2)", () => {
         expect(actions.openNote).toHaveBeenCalledWith("Series/Dark (2017)");
     });
 
-    it("hands the new id to the progress section after a rename", async () => {
-        const { el, mountProgress, progress } = openDetail(dark());
-        expect(mountProgress).toHaveBeenCalledWith(expect.any(HTMLElement), "Series/Dark");
+    it("hands the new id to the progress section after a rename and reports the rename", async () => {
+        const { el, mountProgress, progress, actions } = openDetail(dark());
+        expect(mountProgress).toHaveBeenCalledWith(expect.any(HTMLElement), "Series/Dark", expect.anything());
         await rename(el, "Dark (2017)");
         expect(progress.destroy).toHaveBeenCalledTimes(1);
-        expect(mountProgress).toHaveBeenLastCalledWith(expect.any(HTMLElement), "Series/Dark (2017)");
+        expect(mountProgress).toHaveBeenLastCalledWith(expect.any(HTMLElement), "Series/Dark (2017)", expect.anything());
         expect(el.querySelectorAll(".x-progress")).toHaveLength(1);
+        expect(actions.renamed).toHaveBeenCalledWith("Series/Dark", "Series/Dark (2017)");
     });
 
     it("keeps the title on Escape, an empty or an unchanged text", async () => {
@@ -370,7 +379,7 @@ describe("DetailModal notes (R6)", () => {
         const entry = movie();
         store.map.set(entry.id, entry);
         const writer = { ...fakeWriter(store, new Map()), readNotes: vi.fn(() => Promise.reject(new Error("io"))) };
-        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)) };
+        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn() };
         const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }));
         modals.push(modal);
         modal.open();
@@ -458,6 +467,34 @@ describe("DetailModal statistics (R9)", () => {
     });
 });
 
+describe("DetailModal progress view (progress R6, R9)", () => {
+    it("saves through the view: status pill and watched date follow at once", async () => {
+        const { el, writer, progressView, progress } = openDetail(movie({ priority: "High" }));
+        await progressView().edit((e) => ({ ...e, status: "Completed", priority: "", dateFinished: "2026-11-25" }));
+        expect(writer.flush).toHaveBeenCalled();
+        expect(lastSave(writer).after.status).toBe("Completed");
+        expect(text(el, ".hoard-detail__status")).toBe("Completed");
+        expect(text(el, ".hoard-detail__priority")).toBe("No priority");
+        expect(dateInput(el, 1).value).toBe("25/11/2026");
+        expect(progress.refresh).toHaveBeenCalled();
+        await progressView().edit((e) => ({ ...e, status: "Watching", dateFinished: "" }));
+        expect(dateInput(el, 1).value).toBe("");
+    });
+
+    it("paints the statistics from a queued state, the pills stay", () => {
+        const { el, progressView } = openDetail(series([{ episodes: 10, watched: [1, 2, 3, 4, 5, 6, 7, 8, 9] }], { runtime: 50 }));
+        progressView().showStats(series([{ episodes: 10, watched: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }], { runtime: 50, status: "Completed" }));
+        expect(Array.from(el.querySelectorAll(".hoard-detail__stat-value"), (v) => v.textContent)[2]).toBe("10 / 10");
+        expect(text(el, ".hoard-detail__status")).toBe("Watching");
+    });
+
+    it("paints no statistics once closed", () => {
+        const { modal, progressView } = openDetail(dark());
+        modal.close();
+        expect(() => progressView().showStats(dark())).not.toThrow();
+    });
+});
+
 describe("DetailModal open note, remove, edit (R10–R12)", () => {
     it("opens the note and closes", () => {
         const { el, actions, modal } = openDetail(dark());
@@ -480,10 +517,11 @@ describe("DetailModal open note, remove, edit (R10–R12)", () => {
         expect(actions.confirmRemove).toHaveBeenCalledWith("Dark");
         expect(writer.remove).not.toHaveBeenCalled();
         expect(modal.containerEl.isConnected).toBe(true);
+        expect(actions.removed).not.toHaveBeenCalled();
     });
 
     it("moves the note to the trash after confirmation and closes without saving the notes", async () => {
-        const { el, writer, modal } = openDetail(dark());
+        const { el, writer, modal, actions } = openDetail(dark());
         await settle();
         typeNotes(el, "unsaved");
         q(el, ".hoard-detail__footer .mod-warning").click();
@@ -492,6 +530,7 @@ describe("DetailModal open note, remove, edit (R10–R12)", () => {
         expect(writer.remove).toHaveBeenCalledWith("Series/Dark");
         expect(modal.containerEl.isConnected).toBe(false);
         expect(writer.setNotes).not.toHaveBeenCalled();
+        expect(actions.removed).toHaveBeenCalledWith("Series/Dark");
     });
 
     it("logs a remove that fails", async () => {

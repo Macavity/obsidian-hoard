@@ -308,6 +308,7 @@ export default defineConfig([
       "src/modules/watchlist/services/WatchlistReader.ts",
       "src/modules/watchlist/services/WatchlistWriter.ts",
       "src/modules/settings/domain/validate.ts",
+      "src/app/wiring/seasonFolds.ts",
     ],
     rules: {
       "@typescript-eslint/no-unsafe-type-assertion": "error",

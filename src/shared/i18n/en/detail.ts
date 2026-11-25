@@ -21,6 +21,20 @@ const detail = {
         episodesShort: "eps",
         percent: "{percent}% watched",
     },
+    season: {
+        episodes: "{count} eps",
+        episodesSkipped: "{count} eps ({skip} to skip)",
+        releases: "Releases {date}",
+        markAll: "Mark all episodes in this season as watched",
+        clearAll: "Clear all episodes in this season",
+    },
+    episode: "Episode {num}",
+    episodeSkipped: "Episode {num} (skipped)",
+    markWatched: {
+        mark: "Mark as watched",
+        watched: "Watched",
+        unmarkHint: "Click to unmark as watched",
+    },
     remove: "Remove",
     edit: "Edit",
     removeConfirm: {

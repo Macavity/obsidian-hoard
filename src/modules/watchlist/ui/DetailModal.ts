@@ -9,7 +9,7 @@ import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { DetailEditor, DetailSettings, DetailSettingsRead } from "./detailContext";
-import { type NotesField, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
+import { type NotesField, paintDates, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
 import { paintBadges, paintTitle, renderCover } from "./detailHeader";
 import { paintStats } from "./detailStatsView";
 
@@ -21,8 +21,16 @@ export interface ProgressSection {
     destroy(): void;
 }
 
+/** What the progress section may do with the detail view around it. */
+export interface ProgressView {
+    /** Saves through the detail view (the film's button): pills, dates and statistics follow at once. */
+    edit(change: (e: WatchEntry) => WatchEntry): Promise<void>;
+    /** Repaints the statistics from `entry`, a queued state the reader does not hold yet. */
+    showStats(entry: WatchEntry): void;
+}
+
 /** Builds the progress section of entry `id` into `host`. */
-export type MountProgress = (host: HTMLElement, id: string) => ProgressSection;
+export type MountProgress = (host: HTMLElement, id: string, view: ProgressView) => ProgressSection;
 
 /** What the detail view leads to; the wiring provides it. */
 export interface DetailActions {
@@ -31,6 +39,10 @@ export interface DetailActions {
     openNote(id: string): boolean;
     /** Asks before the entry `name` goes to the trash. */
     confirmRemove(name: string): Promise<boolean>;
+    /** The entry got a new id: UI state kept under the old one follows. */
+    renamed(from: string, to: string): void;
+    /** The entry went to the trash: UI state kept for it is dropped. */
+    removed(id: string): void;
 }
 
 /** The parts that are redrawn after a change. */
@@ -118,8 +130,17 @@ export class DetailModal extends Modal implements DetailEditor {
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
         renderFooter(root, () => this.remove(), () => this.openEdit());
-        this.progress = this.mountProgress(progress, this.id);
+        this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
+    }
+
+    private progressView(): ProgressView {
+        return {
+            edit: (change) => this.edit(change),
+            showStats: (entry) => {
+                if (this.parts) paintStats(this.parts.stats, entry, this.isPhone(), toIsoDate(new Date()));
+            },
+        };
     }
 
     private ratingSection(root: HTMLElement): HTMLElement {
@@ -157,15 +178,17 @@ export class DetailModal extends Modal implements DetailEditor {
         }
         if (!this.parts) return;
         this.paint(this.parts);
+        paintDates(this.dates, this.current());
         this.progress?.refresh();
     }
 
     private moveTo(id: string): void {
+        this.actions.renamed(this.id, id);
         this.id = id;
         if (!this.parts) return;
         this.progress?.destroy();
         this.parts.progress.empty();
-        this.progress = this.mountProgress(this.parts.progress, id);
+        this.progress = this.mountProgress(this.parts.progress, id, this.progressView());
     }
 
     private saveNotes(text: string): void {
@@ -200,6 +223,7 @@ export class DetailModal extends Modal implements DetailEditor {
                 if (!yes) return;
                 this.removed = true;
                 await this.enqueue(() => this.writer.remove(id));
+                this.actions.removed(id);
                 this.close();
             })
             .catch((e: unknown) => console.error("[Hoard] could not remove the entry", e));

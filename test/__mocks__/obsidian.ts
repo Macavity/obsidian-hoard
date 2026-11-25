@@ -65,6 +65,18 @@ export class Plugin {
         this.commands.push(command);
         return command;
     }
+
+    /** The plugin's data file (`data.json`); null until something is saved. */
+    data: unknown = null;
+
+    loadData(): Promise<unknown> {
+        return Promise.resolve(this.data);
+    }
+
+    saveData(data: unknown): Promise<void> {
+        this.data = data;
+        return Promise.resolve();
+    }
 }
 
 /** A workspace view: `contentEl` sits inside `containerEl`, as in Obsidian. */
