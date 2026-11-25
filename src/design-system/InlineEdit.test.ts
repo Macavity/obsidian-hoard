@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startInlineEdit } from "./inlineEdit";
+import { startInlineEdit } from "./InlineEdit";
 
 function setup(value = "Dark") {
     const host = document.body.createDiv();

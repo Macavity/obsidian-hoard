@@ -4,7 +4,7 @@
 
 import { createIconButton } from "./IconButton";
 import { isWebAddress } from "../shared/domain/webAddress";
-import { renderTypeBadge } from "./typeBadge";
+import { renderTypeBadge } from "./TypeBadge";
 
 export interface CardModel {
     id: string;

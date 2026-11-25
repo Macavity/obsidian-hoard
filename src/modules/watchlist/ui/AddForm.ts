@@ -5,16 +5,15 @@ import { type DatePickerHandle, createDatePicker } from "../../../design-system/
 import { type ChoiceOption, choiceField, formRow, numberField, textField } from "../../../design-system/FormRows";
 import { renderStarRating } from "../../../design-system/StarRating";
 import type { DateFormat } from "../../../shared/domain/date";
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import type { HoardSettings } from "../../settings/exports";
+import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import { type FormHandle, formRoot, submitSection, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
-export type AddFormSettings = DeepReadonly<Pick<HoardSettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">>;
+export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">;
 
 export interface AddFormOptions {
     settings: AddFormSettings;

@@ -144,7 +144,7 @@ describe("architecture lint rules in the UI layer", () => {
         const code = [
             `import { t } from "../../../shared/i18n";`,
             `import { NEUTRAL_COLOR } from "../../../shared/domain/color";`,
-            `import { renderTypeBadge } from "../../../design-system/typeBadge";`,
+            `import { renderTypeBadge } from "../../../design-system/TypeBadge";`,
             `import type { WatchlistWrite } from "../services/WatchlistWriter";`,
             `export const x = [t, NEUTRAL_COLOR, renderTypeBadge];`,
             `export type W = WatchlistWrite;`,

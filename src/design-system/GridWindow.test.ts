@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeGridWindow, planWindowChange } from "./gridWindow";
+import { computeGridWindow, planWindowChange } from "./GridWindow";
 
 const m = { cols: 4, rowHeight: 100 };
 

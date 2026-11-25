@@ -1,4 +1,5 @@
 import type { DateFormat } from "../../../shared/domain/date";
+import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import type { TypeFolder } from "../../../shared/storage/VaultLayout";
 
 /** The fixed watch statuses; only their colour is a setting. */
@@ -40,3 +41,6 @@ export interface HoardSettings {
     coloredTypeBadges: boolean;
     autoCreateFolders: boolean;
 }
+
+/** The settings as everyone but the settings service sees them: the live values, not to be changed in place. */
+export type ReadonlySettings = DeepReadonly<HoardSettings>;

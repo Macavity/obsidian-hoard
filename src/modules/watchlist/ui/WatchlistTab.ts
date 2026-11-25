@@ -5,14 +5,13 @@ import { CardGrid, type CardGridOptions, cardSizeToMinWidth } from "../../../des
 import { createIconButton } from "../../../design-system/IconButton";
 import { CARD_TEXT_UNDER_HEIGHT, renderPosterCard } from "../../../design-system/PosterCard";
 import { toIsoDate } from "../../../shared/domain/date";
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
-import type { HoardSettings, SettingsRead } from "../../settings/exports";
+import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
 
 /** The settings the tab reads. */
-export type TabSettings = CardSettings & DeepReadonly<Pick<HoardSettings, "cardSize" | "cardSizePhone" | "cardTextStyle">>;
+export type TabSettings = CardSettings & Pick<ReadonlySettings, "cardSize" | "cardSizePhone" | "cardTextStyle">;
 
 /** Where a card and "+" lead: the detail view, the edit form and the add form. */
 export interface WatchlistOpeners {

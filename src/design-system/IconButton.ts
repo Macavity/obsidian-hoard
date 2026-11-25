@@ -23,7 +23,7 @@ export interface IconButtonOptions {
 }
 
 /**
- * The one way to build an icon-only button: `button.hoard-icon-btn` (src/styles/icon-button.css)
+ * The one way to build an icon-only button: `button.hoard-icon-btn` (IconButton.css)
  * with a Lucide icon. Element-qualified CSS keeps core's `button:not(.clickable-icon)` from
  * restyling it.
  */

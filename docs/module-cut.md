@@ -39,8 +39,8 @@ Rules for those edges:
 `settings` (`src/modules/settings/`) and `watchlist` (`src/modules/watchlist/`) are the first module zones (`.fallowrc.json`). Each may import `design-system` and `shared`.
 
 - **Edge `watchlist -> settings`, types only** (`allowTypeOnly`). A module that reads settings says so with this edge; `settings` imports no module, so there is no cycle. This is the pattern for every further module.
-- **`settings/exports.ts`** is the public surface: the model `HoardSettings` and the read role `SettingsRead<S>`. Writing settings (`SettingsWrite`) stays inside `settings` and `app`.
-- **Slices.** A consumer names the settings it reads as `DeepReadonly<Pick<HoardSettings, ...>>` (`CardSettings`, `TabSettings`, `DetailSettings`, `ProgressSettings`, `AddFormSettings`, `AddSettings`) and takes `SettingsRead<ThatSlice>`, or `Pick<SettingsRead<ThatSlice>, "get">` when it does not listen. No consumer takes the whole `HoardSettings`. `src/app/wiring/` hands in the one `SettingsService`.
+- **`settings/exports.ts`** is the public surface: the read-only model `ReadonlySettings` and the read role `SettingsRead<S>`. The mutable `HoardSettings` and writing (`SettingsWrite`) stay inside `settings` and `app`.
+- **Slices.** A consumer names the settings it reads as `Pick<ReadonlySettings, ...>` (`CardSettings`, `TabSettings`, `DetailSettings`, `ProgressSettings`, `AddFormSettings`, `AddSettings`) and takes `SettingsRead<ThatSlice>`, or `Pick<SettingsRead<ThatSlice>, "get">` when it does not listen. No consumer takes the whole model. `src/app/wiring/` hands in the one `SettingsService`.
 - `watchlist` has no `exports.ts`: nothing outside `app` imports it yet.
 - **Wiring.** Instances exist only in `src/app/wiring/`: `settings.ts` (root, base store, settings service, settings tab), `watchlist.ts` (reader, writer, view, openers), `seasonFolds.ts` (collapsed seasons in the device store) and the composition `compose.ts`. Dependencies are separate constructor parameters, never a `*Deps` bag.
 - Settings are read through `SettingsRead` and written through `SettingsWrite`; the watchlist through `WatchlistRead` and `WatchlistWrite`.

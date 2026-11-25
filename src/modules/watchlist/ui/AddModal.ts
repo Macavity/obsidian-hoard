@@ -1,14 +1,13 @@
 import { type App, Modal, Notice } from "obsidian";
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
 import { type EntryDraft, newEntry } from "../domain/newEntry";
-import type { HoardSettings, SettingsRead } from "../../settings/exports";
+import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import { type AddFormSettings, mountAddForm } from "./AddForm";
 import type { FormHandle } from "./entryFormFields";
 
 /** The settings adding an entry reads: those of the form and the rules for an entry added as Completed. */
-export type AddSettings = AddFormSettings & DeepReadonly<Pick<HoardSettings, "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">>;
+export type AddSettings = AddFormSettings & Pick<ReadonlySettings, "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">;
 
 /** The dialog around the add form: creates the note, says so and closes; the new card follows from the reader (R8). */
 export class AddModal extends Modal {

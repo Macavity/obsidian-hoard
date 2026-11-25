@@ -1,7 +1,6 @@
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
-import type { HoardSettings } from "../domain/model";
+import type { HoardSettings, ReadonlySettings } from "../domain/model";
 
-export type View = DeepReadonly<HoardSettings>;
+export type View = ReadonlySettings;
 export type Mutate = (s: HoardSettings) => void;
 
 /** How one control key reads its value from the settings and writes a new one. */

@@ -2,7 +2,7 @@
 
 import { type App, Modal, Notice } from "obsidian";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
-import { markDetailRoot } from "../../../design-system/detailFrame";
+import { markDetailRoot } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";

@@ -1,5 +1,4 @@
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
-import type { HoardSettings } from "./model";
+import type { HoardSettings, ReadonlySettings } from "./model";
 
 /** Lowest and highest card size step. */
 export const CARD_SIZE_MIN = -3;
@@ -42,7 +41,7 @@ export function defaultSettings(): HoardSettings {
     };
 }
 
-export const DEFAULT_SETTINGS: DeepReadonly<HoardSettings> = defaultSettings();
+export const DEFAULT_SETTINGS: ReadonlySettings = defaultSettings();
 
 const isSettingKey = (k: string): k is keyof HoardSettings => k in DEFAULT_SETTINGS;
 

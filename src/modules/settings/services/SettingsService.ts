@@ -1,15 +1,14 @@
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { ChangeListeners } from "../../../shared/services/changeListeners";
 import type { SharedConfigStore } from "../../../shared/storage/SharedConfigStore";
 import { changedKeys } from "../../../shared/util/changedKeys";
-import type { HoardSettings } from "../domain/model";
+import type { HoardSettings, ReadonlySettings } from "../domain/model";
 import { validateSettings } from "../domain/validate";
 
 /** Quiet period before a debounced change (a slider being dragged) is saved. */
 const SAVE_DELAY_MS = 500;
 
 /** Read access to the settings; a consumer narrows `S` to the slice it reads. */
-export interface SettingsRead<S = DeepReadonly<HoardSettings>> {
+export interface SettingsRead<S = ReadonlySettings> {
     get(): S;
     /** Called after every change, own or synced in; the returned function unsubscribes. */
     onChange(cb: () => void): () => void;
@@ -43,7 +42,7 @@ export class SettingsService implements SettingsRead, SettingsWrite {
         this.apply();
     }
 
-    get(): DeepReadonly<HoardSettings> {
+    get(): ReadonlySettings {
         return this.current;
     }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markDetailRoot } from "./detailFrame";
+import { markDetailRoot } from "./DetailFrame";
 
 describe("detail frame", () => {
     it("marks the content root of a detail modal, without a theme", () => {

@@ -1,8 +1,8 @@
 // CardGrid: a flat poster grid that keeps only the visible rows (plus overscan) in the document.
 // It scrolls at its host: the grid element reserves the full height, its padding-top moves the
-// materialised rows to their place. The window maths lives in gridWindow.ts.
+// materialised rows to their place. The window maths lives in GridWindow.ts.
 
-import { computeGridWindow, planWindowChange, type GridWindow, type WindowChange } from "./gridWindow";
+import { computeGridWindow, planWindowChange, type GridWindow, type WindowChange } from "./GridWindow";
 import type { CardModel } from "./PosterCard";
 
 const GRID_GAP = 12;
@@ -101,7 +101,7 @@ export class CardGrid {
 
     private update(): void {
         const metrics = computeGridMetrics(this.width, this.opts.minCardWidth, this.opts.textHeight ?? 0);
-        // the host is the grid's offset parent (src/styles/grid.css), so offsetTop is its place in the scrolled content
+        // the host is the grid's offset parent (CardGrid.css), so offsetTop is its place in the scrolled content
         const localScrollTop = this.host.scrollTop - this.grid.offsetTop;
         const win = computeGridWindow(localScrollTop, this.host.clientHeight, metrics, this.items.length, OVERSCAN_ROWS);
         this.applyLayout(win, metrics);

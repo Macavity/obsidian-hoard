@@ -3,11 +3,10 @@
 import { setIcon } from "obsidian";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { formatDate } from "../../../shared/domain/date";
-import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import { t } from "../../../shared/i18n";
 import type { Season, WatchEntry } from "../domain/model";
 import { clearSeason, fillSeason, isReleased, toggleEpisode, toggleMovieWatched } from "../domain/progress";
-import type { HoardSettings, SettingsRead } from "../../settings/exports";
+import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { MountProgress, ProgressSection, ProgressView } from "./DetailModal";
@@ -15,9 +14,7 @@ import { type EpisodeGrid, renderEpisodeGrid } from "./EpisodeGrid";
 import { renderMarkWatchedButton } from "./MarkWatchedButton";
 
 /** The settings the progress section reads; they include the rules of `domain/progress`. */
-export type ProgressSettings = DeepReadonly<
-    Pick<HoardSettings, "seasonPalette" | "episodeNumbering" | "dateFormat" | "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">
->;
+export type ProgressSettings = Pick<ReadonlySettings, "seasonPalette" | "episodeNumbering" | "dateFormat" | "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">;
 
 /** Which seasons are collapsed, per entry: UI state on the device, never in the note. */
 export interface SeasonFolds {

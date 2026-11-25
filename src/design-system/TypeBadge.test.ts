@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderTypeBadge } from "./typeBadge";
+import { renderTypeBadge } from "./TypeBadge";
 
 /** A custom property from the inline style attribute (the element is detached, so nothing is computed). */
 const prop = (el: Element, name: string): string => new RegExp(`${name}:\\s*([^;]+)`).exec(el.getAttribute("style") ?? "")?.[1]?.trim() ?? "";

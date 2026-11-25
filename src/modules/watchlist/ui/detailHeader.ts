@@ -2,8 +2,8 @@
 
 import { setIcon, setTooltip } from "obsidian";
 import { createIconButton } from "../../../design-system/IconButton";
-import { startInlineEdit } from "../../../design-system/inlineEdit";
-import { renderTypeBadge } from "../../../design-system/typeBadge";
+import { startInlineEdit } from "../../../design-system/InlineEdit";
+import { renderTypeBadge } from "../../../design-system/TypeBadge";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { isWebAddress } from "../../../shared/domain/webAddress";

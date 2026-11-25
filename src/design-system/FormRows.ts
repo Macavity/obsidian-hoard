@@ -1,5 +1,5 @@
 // Rows of a form in a dialog: Obsidian's setting rows with the standard controls, plus the form's own classes
-// (src/styles/form.css), so the rows stack on the phone. The rows know no Type: labels and values come from the caller.
+// (FormRows.css), so the rows stack on the phone. The rows know no Type: labels and values come from the caller.
 
 import { DropdownComponent, Setting, TextAreaComponent, TextComponent } from "obsidian";
 import { t } from "../shared/i18n";

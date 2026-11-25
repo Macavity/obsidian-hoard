@@ -16,7 +16,7 @@ export const typeOptions = (): ChoiceOption[] => WATCH_TYPES.map((value) => ({ v
 /** The Type a select value names, or undefined for the empty prompt. */
 export const typeOf = (value: string): WatchType | undefined => WATCH_TYPES.find((type) => type === value);
 
-/** The root of a form in `host`; on the phone its rows stack (src/styles/form.css). */
+/** The root of a form in `host`; on the phone its rows stack (src/design-system/FormRows.css). */
 export function formRoot(host: HTMLElement, phone: boolean): HTMLElement {
     return host.createDiv({ cls: phone ? "hoard-form hoard-form--phone" : "hoard-form" });
 }
