@@ -1,7 +1,7 @@
-// Step "addManual": "+" opens the add dialog; type Movie, a name and status Watching are chosen and saved. The note then
-// exists in the Movie folder with exactly the property set of a new note, in order, and a `## Notes` section; its card is
-// in the grid. The edit form, reached from the detail view, then renames it, and the note moves. Both notes are removed
-// at the end, so the phone variant starts clean.
+// Step "addManual": "+" opens the add dialog, whose "Add a film by hand" opens the form with type Movie; a name and
+// status Watching are chosen and saved. The note then exists in the Movie folder with exactly the property set of a new
+// note, in order, and a `## Notes` section; its card is in the grid and its detail view opens. The edit form, reached
+// from there, then renames it, and the note moves. Both notes are removed at the end, so the phone variant starts clean.
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, obs, VAULT_PATH, waitFor } from "../../../scripts/lib/cli.mjs";
@@ -88,11 +88,16 @@ async function openPanel() {
     await waitForSelector(ADD);
 }
 
+/** The last "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies). */
+const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:last-child";
+
 async function add(ctx) {
     await click(ADD);
+    await click(BY_HAND_FILM);
     await waitForSelector(FORM);
     ctx.shot("open");
-    choose("Type", "Movie");
+    const type = evalJs(`document.querySelector(${JSON.stringify(field("Type"))})?.value ?? ''`);
+    assert(type === "Movie", `type preset by the button: ${type}`);
     await append("Title", NAME);
     choose("Status", "Watching");
     ctx.shot("filled");
@@ -100,6 +105,8 @@ async function add(ctx) {
     await until("note created", () => existsSync(fileOf(ID)));
     await waitForSelector(CARD);
     await until("add dialog closed", () => dialogGone());
+    // the detail view of the new entry opens after adding
+    await waitForSelector(DETAIL);
     ctx.shot("added");
 
     const { props, body } = readNote(fileOf(ID));
@@ -109,10 +116,8 @@ async function add(ctx) {
     assert(body.trimStart().startsWith("## Notes"), `body: ${JSON.stringify(body)}`);
 }
 
-/** Detail view → Edit → title renamed → saved: the note moves. */
+/** Detail view (open after adding) → Edit → title renamed → saved: the note moves. */
 async function rename(ctx) {
-    await click(CARD);
-    await waitForSelector(DETAIL);
     await click(`${DETAIL} .hoard-detail__footer .mod-cta`);
     await waitForSelector(FORM);
     await append("Title", RENAMED.slice(NAME.length));

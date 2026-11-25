@@ -31,11 +31,15 @@ const leafCount = () => Number(evalJs(`String(app.workspace.getLeavesOfType('${V
 const runCommand = () => evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
 const closeViews = () => evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
 
-/** Scrolls the grid to `top` and returns the ids of the cards it holds then, plus whether it reached the end. */
+/**
+ * Scrolls the grid to `top` and returns the ids of the cards it holds then, plus whether it reached the end. Chromium
+ * fires the scroll event on the next frame, which a covered window never runs: it is fired here, as that frame would.
+ */
 function cardsAt(top) {
     return JSON.parse(evalJs(`(() => {
     const body = document.querySelector(${JSON.stringify(BODY)});
     body.scrollTop = ${top};
+    body.dispatchEvent(new Event('scroll'));
     const ids = [...body.querySelectorAll('.hoard-card-grid > [data-id]')].map((el) => el.dataset.id);
     return JSON.stringify({ ids, step: Math.max(1, Math.floor(body.clientHeight / 2)), end: body.scrollTop + body.clientHeight >= body.scrollHeight - 1 });
 })()`));
