@@ -52,6 +52,7 @@ export function mountHitForm(
     const start = (prefill: AddPrefill, fetched: MediaDetails | null): void => {
         if (gone) return;
         host.empty();
+        if (ctx.hit?.inLibrary) host.createDiv({ cls: "hoard-add-hint", text: t("add.inLibraryHint") });
         form = mountAddForm(host, { ...base, prefill, onAdd: (draft) => save(draft, fetched) });
     };
     const hit = ctx.hit;

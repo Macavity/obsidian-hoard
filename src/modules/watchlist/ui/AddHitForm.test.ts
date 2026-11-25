@@ -51,6 +51,16 @@ describe("mountHitForm", () => {
         expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: "Frieren", malId: 52991, cover: "https://img.example/f.jpg" }), null);
     });
 
+    it("starts with a hint when the picked hit is in the library, and without one otherwise", async () => {
+        const marked = mount(Promise.resolve(NOT_FOUND), { ...FRIEREN, inLibrary: true });
+        await vi.waitFor(() => expect(marked.host.querySelector(".hoard-form")).not.toBeNull());
+        expect(marked.host.firstElementChild?.textContent).toBe("Already in your library");
+        expect(marked.host.querySelector(".hoard-add-hint")).not.toBeNull();
+        const plain = mount(Promise.resolve(NOT_FOUND));
+        await vi.waitFor(() => expect(plain.host.querySelector(".hoard-form")).not.toBeNull());
+        expect(plain.host.querySelector(".hoard-add-hint")).toBeNull();
+    });
+
     it("logs a request that throws and still opens the form", async () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
         const { host } = mount(Promise.reject(new Error("offline")));

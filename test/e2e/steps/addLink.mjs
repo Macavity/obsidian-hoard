@@ -1,5 +1,5 @@
 // Step "addLink": a link pasted into the add dialog skips the search. An IMDb link and a MAL link open step 2 directly,
-// prefilled with the title and the type; "Back" returns to the search. Without a TMDB key, a TMDB link tells the user so
+// prefilled with the title and the type (both titles are in the test vault, so a hint says so); "Back" returns to the search. Without a TMDB key, a TMDB link tells the user so
 // and opens nothing. Nothing is added.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
 import { closePanel, count, hasKey, openPanel, skipped, until } from "../entries.mjs";
@@ -27,6 +27,7 @@ async function linkOpensForm(ctx, link, title, type, shot) {
     await until(`title ${title}`, () => field(["Title", "Titel"]) === title, 5000);
     assert(field(["Type", "Typ"]) === type, `type: ${field(["Type", "Typ"])}`);
     assert(count(`${WIZARD} .hoard-result-card`) === 0, "a link is not searched as text");
+    assert(count(`${WIZARD} .hoard-add-hint`) === 1, "step 2 says the title is already in the library");
     ctx.shot(shot);
     await click(`${WIZARD} .hoard-add-wizard__back`);
     await waitForSelector(QUERY);

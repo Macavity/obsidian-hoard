@@ -10,6 +10,7 @@ const add = {
     added: '"{name}" added to Hoard.',
     addAnyway: '"{name}" already exists. Add anyway?',
     seasons: "Seasons",
+    inLibraryHint: "Already in your library",
     skipped: "{sources} did not answer; these results come from the next source.",
     link: {
         noTmdbKey: "This is a TMDB link. Add a TMDB key in the settings to open it.",

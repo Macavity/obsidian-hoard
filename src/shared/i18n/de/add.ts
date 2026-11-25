@@ -9,6 +9,7 @@ export default {
     typeMissing: "Bitte einen Typ wählen.",
     added: "„{name}“ zu Hoard hinzugefügt.",
     addAnyway: "„{name}“ existiert bereits. Trotzdem hinzufügen?",
+    inLibraryHint: "Bereits in deiner Bibliothek",
     seasons: "Staffeln",
     skipped: "{sources} hat nicht geantwortet; die Treffer stammen aus der nächsten Quelle.",
     link: {
