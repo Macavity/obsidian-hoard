@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_EPISODE, formatRange, parseRange } from "./episodeRange";
+import { MAX_EPISODE, formatRange, numbersBetween, parseRange } from "./episodeRange";
 
 describe("parseRange", () => {
     it("reads singles and ranges, sorted and without duplicates", () => {
@@ -54,5 +54,19 @@ describe("formatRange", () => {
         for (const text of ["1-4, 7", "1, 3, 7", "1-10", "33-37, 40"]) {
             expect(formatRange(parseRange(text) ?? [])).toBe(text);
         }
+    });
+});
+
+describe("numbersBetween", () => {
+    it("expands a range, and nothing for a backwards one", () => {
+        expect(numbersBetween(3, 5)).toEqual([3, 4, 5]);
+        expect(numbersBetween(5, 3)).toEqual([]);
+    });
+
+    it("stops at MAX_EPISODE, so a huge range cannot freeze the UI", () => {
+        const nums = numbersBetween(1, 999_999_999);
+        expect(nums).toHaveLength(MAX_EPISODE);
+        expect(nums.at(-1)).toBe(MAX_EPISODE);
+        expect(numbersBetween(MAX_EPISODE + 1, MAX_EPISODE + 5)).toEqual([]);
     });
 });

@@ -45,11 +45,11 @@ export interface NumberFieldOptions extends RowOptions {
     onInput: (value: number) => void;
 }
 
-/** A whole number from 0; text that is no number reads as 0. */
+/** A whole number from 0; text that is no number, or a negative one, reads as 0. */
 export function numberField(host: HTMLElement, opts: NumberFieldOptions): HTMLInputElement {
     const text = new TextComponent(formRow(host, opts).controlEl)
         .setValue(String(opts.value))
-        .onChange((v) => opts.onInput(parseInt(v, 10) || 0));
+        .onChange((v) => opts.onInput(Math.max(0, parseInt(v, 10) || 0)));
     if (opts.placeholder !== undefined) text.setPlaceholder(opts.placeholder);
     const input = labelled(text.inputEl, opts.label, "number");
     input.min = "0";

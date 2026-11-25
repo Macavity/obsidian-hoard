@@ -52,6 +52,14 @@ describe("numberField", () => {
         input(el, "abc");
         expect(onInput.mock.calls).toEqual([[24], [0]]);
     });
+
+    it("reads a negative number as 0", () => {
+        const el = host();
+        const onInput = vi.fn();
+        numberField(el, { label: "Episodes", value: 0, onInput });
+        input(el, "-5");
+        expect(onInput.mock.calls).toEqual([[0]]);
+    });
 });
 
 describe("choiceField", () => {

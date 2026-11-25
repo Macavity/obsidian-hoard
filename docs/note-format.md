@@ -27,7 +27,7 @@ A new note gets its properties in this order (`entryToProps` in `src/modules/wat
 
 Dates in notes are always `YYYY-MM-DD`; the date format setting changes only display and input. Stored values (status, priority) are always the English or user-written text, never a translation; the UI translates the fixed vocabulary on display.
 
-A season object holds `Name`, `Episodes`, then `Watched`, `Skipped` and `Release Date` only with a value. `Watched` and `Skipped` are range texts such as `"1-3, 7"`. A season whose release date lies in the future does not count.
+A season object holds `Name`, `Episodes`, then `Watched`, `Skipped` and `Release Date` only with a value. `Watched` and `Skipped` are range texts such as `"1-3, 7"`. No episode number or count above `MAX_EPISODE` (10 000) is read; the forms expand a typed range only up to that limit, and their number fields take no negative value. A season whose release date lies in the future does not count.
 
 `Progress` and `Total Episodes` are derived from the seasons on every write and never read back as input. Counting episodes are those of released seasons minus the skipped ones; progress, statistics and auto-completion use that number. A series note without `Seasons` but with `Total Episodes` reads as one implied "Season 1".
 

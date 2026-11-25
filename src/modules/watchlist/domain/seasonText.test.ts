@@ -141,3 +141,15 @@ describe("applySeasonEdit: fewer episodes than watched (edit-form G6)", () => {
         expect(watchedEpisodes({ ...series(), seasons }, TODAY)).toBe(5);
     });
 });
+
+describe("huge numbers in the seasons text", () => {
+    it("expands a huge skip range only up to the episode limit", () => {
+        const [line] = parseSeasonLines("Season 1: 12 (1-999999999)");
+        expect(line?.skipped).toHaveLength(10_000);
+    });
+
+    it("fills a completed season with a huge episode count only up to the limit", () => {
+        const [s] = applySeasonEdit([season({ episodes: 12 })], parseSeasonLines("Season 1: 999999999"), true, "2026-11-24");
+        expect(s?.watched).toHaveLength(10_000);
+    });
+});

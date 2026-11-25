@@ -3,9 +3,10 @@ export const MAX_EPISODE = 10_000;
 
 const ENTRY = /^(\d+)(?:\s*-\s*(\d+))?$/;
 
-/** Numbers `from..to`; empty for a backwards range. */
+/** Numbers `from..to`, at most up to MAX_EPISODE, so typed input cannot expand without bound; empty for a backwards range. */
 export function numbersBetween(from: number, to: number): number[] {
-    return from <= to ? Array.from({ length: to - from + 1 }, (_, k) => from + k) : [];
+    const end = Math.min(to, MAX_EPISODE);
+    return from <= end ? Array.from({ length: end - from + 1 }, (_, k) => from + k) : [];
 }
 
 /** Sorted and without duplicates. */
