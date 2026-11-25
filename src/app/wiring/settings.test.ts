@@ -161,7 +161,8 @@ describe("registerSettingsTab", () => {
     async function withTab(files: Record<string, string> = {}) {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired);
+        const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources);
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

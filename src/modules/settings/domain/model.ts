@@ -40,6 +40,8 @@ export interface HoardSettings {
     cardTextStyle: CardTextStyle;
     coloredTypeBadges: boolean;
     autoCreateFolders: boolean;
+    /** Own Jikan-compatible endpoint for anime data; '' = Tenrai. Never holds a login: the key is a secret. */
+    tenraiEndpoint: string;
 }
 
 /** The settings as everyone but the settings service sees them: the live values, not to be changed in place. */

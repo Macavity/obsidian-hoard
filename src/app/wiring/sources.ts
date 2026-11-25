@@ -1,9 +1,15 @@
 import { requestUrl } from "obsidian";
+import type { SourcesActions, SourceTestResult, TestedSource } from "../../modules/settings/ui/sourceRows";
 import { SourceCache } from "../../modules/watchlist/services/SourceCache";
 import { SourceGateway } from "../../modules/watchlist/services/SourceGateway";
 import { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { ApiCheckQueue } from "../../shared/api/apiCheckQueue";
+import { ApiError } from "../../shared/api/apiError";
 import type { Http } from "../../shared/api/http";
+import { testOmdbKey } from "../../shared/api/omdbApi";
+import { resolveTenraiEndpoint, testTenrai } from "../../shared/api/tenraiApi";
+import { testTmdbKey } from "../../shared/api/tmdbApi";
+import { apiErrorShort } from "../../shared/i18n/apiErrorText";
 import type { LocalStore } from "../../shared/storage/LocalStore";
 import { type SecretBackend, type SecretKey, SecretStore, type SecretValues } from "../../shared/storage/SecretStore";
 import type { WatchlistWiring } from "./watchlist";
@@ -19,6 +25,8 @@ export interface SourcesWiring {
      * keep; those hold for this session only, never in data.json or the vault.
      */
     setKeys(values: SecretValues): Promise<SecretKey[]>;
+    /** Key access, key tests and the refresh of every title, for the settings tab. */
+    actions: SourcesActions;
 }
 
 export type SourcesHost = { app: { secretStorage?: SecretBackend } };
@@ -34,6 +42,38 @@ const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey"];
 /** An Obsidian without secret storage keeps nothing, so every key is reported and lives for the session. */
 const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null, setSecret: () => undefined };
 
+/** Placeholder until "Refresh all titles" is built: the button does nothing yet. */
+const refreshAllNotBuilt = (): void => undefined;
+
+/** A keyed source without a key fails its test as such, without a request. */
+function keyed(source: "tmdb" | "omdb", key: string, test: (http: Http, key: string) => Promise<void>): Promise<void> {
+    if (!key) return Promise.reject(new ApiError(source, "no-key", `${source} test without a key`));
+    return test(obsidianHttp, key);
+}
+
+/** The settings tab's view of the sources: keys through `setKeys`, tests on the keys in use. */
+function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["setKeys"], endpoint: () => string): SourcesActions {
+    const run = (source: TestedSource): Promise<void> => {
+        const v = current();
+        if (source === "tmdb") return keyed("tmdb", v.tmdbKey ?? "", testTmdbKey);
+        if (source === "omdb") return keyed("omdb", v.omdbKey ?? "", testOmdbKey);
+        return testTenrai(obsidianHttp, resolveTenraiEndpoint(endpoint(), v.tenraiKey ?? ""));
+    };
+    return {
+        key: (name) => current()[name] ?? "",
+        setKey: async (name, value) => (await setKeys({ [name]: value })).length === 0,
+        test: async (source): Promise<SourceTestResult> => {
+            try {
+                await run(source);
+                return { ok: true };
+            } catch (error) {
+                return { ok: false, text: apiErrorShort(error) };
+            }
+        },
+        refreshAll: refreshAllNotBuilt,
+    };
+}
+
 /**
  * Builds the source cache, the gateway and the refresh service on the device store and the watchlist. Keys come
  * from Obsidian's secret storage, a key the device would not keep from the session. `endpoint` is the Tenrai
@@ -42,8 +82,9 @@ const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null, setSecret: () 
 export function wireSources(plugin: SourcesHost, parts: { local: LocalStore; watchlist: WatchlistWiring; endpoint: () => string }): SourcesWiring {
     const secrets = new SecretStore(plugin.app.secretStorage ?? NO_SECRET_STORAGE);
     const session: SecretValues = {};
+    const current = (): SecretValues => ({ ...secrets.read(), ...session });
     const keys = () => {
-        const v = { ...secrets.read(), ...session };
+        const v = current();
         return { tmdb: v.tmdbKey ?? "", omdb: v.omdbKey ?? "", tenrai: v.tenraiKey ?? "" };
     };
     const cache = new SourceCache(parts.local, Date.now);
@@ -61,5 +102,5 @@ export function wireSources(plugin: SourcesHost, parts: { local: LocalStore; wat
         await cache.resetNoKey();
         return failed;
     };
-    return { secrets, cache, gateway, refresh, setKeys };
+    return { secrets, cache, gateway, refresh, setKeys, actions: sourcesActions(current, setKeys, parts.endpoint) };
 }

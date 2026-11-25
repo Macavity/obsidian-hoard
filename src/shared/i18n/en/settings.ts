@@ -8,6 +8,7 @@ const settings = {
         ratingTiers: "Rating tiers",
         seasonColors: "Season colors",
         folders: "Folders",
+        sources: "Sources",
     },
     autoComplete: {
         name: "Auto-complete on last episode",
@@ -75,6 +76,34 @@ const settings = {
         name: "Season {number}",
         add: "Add color",
         keepOne: "Keep at least one season color.",
+    },
+    sources: {
+        tmdb: "Read access token (v4). First in line for search, seasons, posters, cast, director and trailer. Studios and collections come from TMDB only.",
+        omdb: "Adds the IMDb rating with its number of votes and the Rotten Tomatoes score.",
+        cinemeta: "Needs no key. Fills search, seasons, posters, cast, director, trailer and the IMDb rating where TMDB has nothing.",
+        tenraiEndpoint: {
+            name: "Tenrai endpoint",
+            desc: "Anime data from MyAnimeList, through any API in the Jikan v4 schema. Leave empty for Tenrai. Only https addresses without a login are used.",
+        },
+        tenraiKey: "Tenrai key",
+        tenraiKeyDesc: "Optional. Sent as a bearer token to your own endpoint only, never to Tenrai.",
+        test: "Test",
+        notStored: "Hoard could not store the key on this device. It works until Obsidian closes.",
+        status: {
+            noKey: "No key",
+            keySet: "Key set · not tested",
+            notTested: "Not tested",
+            checking: "Checking…",
+            working: "Working",
+            defaultEndpoint: "Using Tenrai (default)",
+            customEndpoint: "Custom endpoint",
+            invalidEndpoint: "Invalid address, using Tenrai",
+        },
+        refreshAll: {
+            name: "Refresh all titles",
+            desc: "Fetch the source data of every title again.",
+            button: "Refresh",
+        },
     },
 } as const;
 

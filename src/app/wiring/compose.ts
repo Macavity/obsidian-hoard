@@ -54,12 +54,12 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
-        registerSettingsTab(plugin, settings);
         const local = new LocalStore(plugin);
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
-        const sources = wireSources(plugin, { local, watchlist, endpoint: () => "" });
+        const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
+        registerSettingsTab(plugin, settings, sources.actions);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
         startReading(watchlist);

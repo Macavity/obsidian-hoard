@@ -1,3 +1,4 @@
+import { resolveTenraiEndpoint } from "../../../shared/api/tenraiApi";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { isRecord } from "../../../shared/util/isRecord";
 import { CARD_SIZE_MAX, CARD_SIZE_MIN, defaultSettings } from "./defaults";
@@ -66,6 +67,13 @@ function readCardSize(v: unknown, fallback: number): number {
     return ok ? v : fallback;
 }
 
+/** The trimmed endpoint when it is an https address without login, query or hash; '' (Tenrai) for anything else. */
+export function storedTenraiEndpoint(v: unknown): string {
+    if (typeof v !== "string") return "";
+    const typed = v.trim();
+    return resolveTenraiEndpoint(typed, "").valid ? typed : "";
+}
+
 /** Colours, priorities, rating tiers and the season palette. */
 function validateColors(r: Record<string, unknown>, d: HoardSettings) {
     return {
@@ -100,6 +108,7 @@ function validateBehavior(r: Record<string, unknown>, d: HoardSettings) {
         dateFormat:
             r.dateFormat === "european" || r.dateFormat === "american" || r.dateFormat === "iso" ? r.dateFormat : d.dateFormat,
         autoCreateFolders: typeof r.autoCreateFolders === "boolean" ? r.autoCreateFolders : d.autoCreateFolders,
+        tenraiEndpoint: storedTenraiEndpoint(r.tenraiEndpoint),
     };
 }
 

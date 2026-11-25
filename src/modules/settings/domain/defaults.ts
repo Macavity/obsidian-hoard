@@ -38,6 +38,7 @@ export function defaultSettings(): HoardSettings {
         cardTextStyle: "under",
         coloredTypeBadges: true,
         autoCreateFolders: false,
+        tenraiEndpoint: "",
     };
 }
 

@@ -8,15 +8,21 @@ import { addPriorityGroup, prioritiesList } from "./priorityRows";
 import { ratingTiersGroup } from "./ratingRows";
 import type { RowContext } from "./rowContext";
 import { seasonPaletteList } from "./seasonRows";
+import { type SourcesActions, sourcesGroup } from "./sourceRows";
 
 /**
  * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
- * the synced settings; nothing lives in the plugin's own data.
+ * the synced settings; API keys go through `sources` into the device's secret storage.
  */
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
 
-    constructor(app: App, plugin: Plugin, private readonly settings: SettingsRead & SettingsWrite) {
+    constructor(
+        app: App,
+        plugin: Plugin,
+        private readonly settings: SettingsRead & SettingsWrite,
+        private readonly sources: SourcesActions,
+    ) {
         super(app, plugin);
     }
 
@@ -38,6 +44,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             ratingTiersGroup(ctx),
             seasonPaletteList(ctx),
             foldersGroup(ctx),
+            sourcesGroup(ctx, this.sources),
         ];
     }
 
