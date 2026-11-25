@@ -162,9 +162,12 @@ export class SourceRefreshService {
         const note = await this.writeNote(id, result.value, false, fields.includes("seasons"));
         if (!note) return false;
         const settled = { entry: note, key: sourceKeyOf(note) ?? target.key };
-        if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : "notfound");
-        if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : "notfound");
-        await this.storeCache(settled, result.value, fields.filter(isCacheField));
+        // one save for the checks and the cached values of this entry
+        await this.cache.batch(async () => {
+            if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : "notfound");
+            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : "notfound");
+            await this.storeCache(settled, result.value, fields.filter(isCacheField));
+        });
         return true;
     }
 
@@ -198,8 +201,10 @@ export class SourceRefreshService {
         const merged: Partial<SourceData> = {};
         for (const { part } of parts) Object.assign(merged, part);
         const kept = parts.some((p) => p.part);
-        if (kept) await this.cache.patch(target.key, merged);
-        for (const { field, part } of parts) await this.cache.recordCheck(target.key, field, part ? "ok" : this.missOf(field, target.entry));
+        await this.cache.batch(async () => {
+            if (kept) await this.cache.patch(target.key, merged);
+            for (const { field, part } of parts) await this.cache.recordCheck(target.key, field, part ? "ok" : this.missOf(field, target.entry));
+        });
         return kept;
     }
 

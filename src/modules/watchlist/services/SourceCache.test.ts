@@ -136,4 +136,32 @@ describe("SourceCache", () => {
         await cache.patch("imdb:tt3", { cast: ["C"] });
         expect(seen.mock.calls.map(([key]: unknown[]) => key)).toEqual(["imdb:tt1", "mal:5", "mal:5", "imdb:tt2", "imdb:tt1", "mal:5"]);
     });
+    it("saves once for a batch of changes and tells listeners each changed key once afterwards", async () => {
+        const { cache, store } = await make();
+        const writes = vi.spyOn(store, "set");
+        const seen = vi.fn();
+        cache.onChange(seen);
+        await cache.batch(async () => {
+            await cache.patch("imdb:tt1", { cast: ["A"] });
+            await cache.recordCheck("imdb:tt1", "credits", "ok");
+            await cache.recordCheck("imdb:tt2", "studio", "notfound");
+            expect(writes).not.toHaveBeenCalled();
+            expect(seen).not.toHaveBeenCalled();
+            expect(cache.get("imdb:tt1")?.cast).toEqual(["A"]);
+        });
+        expect(writes).toHaveBeenCalledTimes(1);
+        expect(seen.mock.calls.map(([key]: unknown[]) => key)).toEqual(["imdb:tt1", "imdb:tt2"]);
+    });
+
+    it("saves what a failing batch changed and writes nothing for an empty one", async () => {
+        const { cache, store } = await make();
+        const writes = vi.spyOn(store, "set");
+        await cache.batch(() => Promise.resolve());
+        expect(writes).not.toHaveBeenCalled();
+        await expect(cache.batch(async () => {
+            await cache.patch("imdb:tt1", { cast: ["A"] });
+            throw new Error("boom");
+        })).rejects.toThrow("boom");
+        expect(writes).toHaveBeenCalledTimes(1);
+    });
 });

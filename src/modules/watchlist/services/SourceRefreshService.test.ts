@@ -52,6 +52,7 @@ async function setup(s: Setup) {
     });
     await store.load();
     const clock = { now: 1_000 * DAY };
+    const writes = vi.spyOn(store, "set");
     const cache = new SourceCache(store, () => clock.now);
     const notes = new Map(s.entries.map((e) => [e.id, e]));
     const entries = { get: (id: string) => notes.get(id), list: () => [...notes.values()] };
@@ -80,7 +81,7 @@ async function setup(s: Setup) {
     const settled = async () => {
         while (tasks.length > 0) await tasks.shift();
     };
-    return { service, cache, gateway, writer, clock, settled, note: (id: string) => notes.get(id) };
+    return { service, cache, gateway, writer, clock, settled, writes, note: (id: string) => notes.get(id) };
 }
 
 describe("SourceRefreshService", () => {
@@ -94,6 +95,14 @@ describe("SourceRefreshService", () => {
         expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
         expect(cache.get("imdb:tt0133093")?.director).toEqual(["Lana Wachowski"]);
         expect(note("Movie/Matrix")?.cover).toBe("https://mine.example/c.jpg");
+    });
+
+    it("saves the device cache once for a full refresh of one entry", async () => {
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], cast: ["Keanu Reeves"], studio: ["Warner"], trailerUrl: "https://t.example/1", ratings: [{ kind: "imdb", value: 8.7, votes: 1 }] });
+        const { service, writes, cache } = await setup({ entries: [matrix()], details });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
+        expect(writes).toHaveBeenCalledTimes(1);
+        expect(cache.get("imdb:tt0133093")?.studio).toEqual(["Warner"]);
     });
 
     it("asks nothing for an entry without a source id", async () => {

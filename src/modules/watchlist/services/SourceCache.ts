@@ -88,6 +88,9 @@ const checkDue = (check: Check, now: number, okHolds: number): boolean =>
 export class SourceCache {
     private entries: Map<SourceKey, CacheEntry> | undefined;
     private readonly listeners = new Set<(key: SourceKey) => void>();
+    /** Open `batch` calls; while any is open, changes wait for the one save at the end. */
+    private batches = 0;
+    private readonly unsaved = new Set<SourceKey>();
 
     constructor(
         private readonly store: Pick<LocalStore, "get" | "set">,
@@ -137,6 +140,17 @@ export class SourceCache {
         await this.save(gone);
     }
 
+    /** Runs `run` with saving suspended and saves once at the end, so a burst of changes is one write. */
+    async batch<T>(run: () => Promise<T>): Promise<T> {
+        this.batches++;
+        try {
+            return await run();
+        } finally {
+            this.batches--;
+            await this.save([]);
+        }
+    }
+
     onChange(cb: (key: SourceKey) => void): () => void {
         this.listeners.add(cb);
         return () => this.listeners.delete(cb);
@@ -166,8 +180,11 @@ export class SourceCache {
     }
 
     private async save(changed: readonly SourceKey[]): Promise<void> {
-        if (changed.length === 0) return;
+        for (const key of changed) this.unsaved.add(key);
+        if (this.batches > 0 || this.unsaved.size === 0) return;
+        const keys = [...this.unsaved];
+        this.unsaved.clear();
         await this.store.set(STORE_KEY, Object.fromEntries(this.all()));
-        for (const key of changed) for (const cb of this.listeners) cb(key);
+        for (const key of keys) for (const cb of this.listeners) cb(key);
     }
 }
