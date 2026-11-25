@@ -5,6 +5,10 @@ import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
 import type { SourceData } from "../../modules/watchlist/domain/sourceData";
+import type { SourceIds } from "../../modules/watchlist/domain/sourceKey";
+import { detailsOf, hitOf } from "../../shared/api/fields";
+import { found, type LookupResult } from "../../shared/api/lookup";
+import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
@@ -119,7 +123,13 @@ describe("watchlistOpeners", () => {
         };
         const folds = storedSeasonFolds(store);
         const sources = {
-            gateway: { search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })), details: vi.fn(), resolveLink: vi.fn() },
+            gateway: {
+                search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })),
+                details: vi.fn(),
+                resolveLink: vi.fn(),
+                collection: vi.fn((_ids: SourceIds): Promise<LookupResult<TmdbCollection>> => Promise.resolve({ status: "notfound" })),
+                hasKey: vi.fn((_source: "tmdb" | "omdb") => false),
+            },
             refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
@@ -250,6 +260,34 @@ describe("watchlistOpeners", () => {
         expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
         expect(document.body.querySelector(".hoard-add-wizard")).toBeNull();
         await vi.waitFor(() => expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Smoke Manual Title"));
+    });
+
+    it("adds a missing part of a film's collection from its detail view as a film to watch", async () => {
+        const { openers: o, sources, fake, reader } = await openers({ "Hoard/Movie/The Matrix.md": "---\nName: The Matrix\nTMDB ID: 603\n---\n" });
+        const matrix: TmdbCollection = {
+            id: 2344,
+            name: "The Matrix Collection",
+            overview: "",
+            posterUrl: "",
+            parts: [
+                { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+                { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+            ],
+        };
+        const reloaded = detailsOf(hitOf("tmdb", "movie", { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15" }), { runtime: 138 });
+        sources.gateway.hasKey.mockReturnValue(true);
+        sources.gateway.collection.mockResolvedValue(found(matrix));
+        sources.gateway.details.mockResolvedValue(found(reloaded));
+        o.openDetail("Movie/The Matrix");
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection · 1 missing"));
+        expect(sources.gateway.collection).toHaveBeenCalledWith({ imdbId: "", tmdbId: 603, malId: 0 });
+        click(".hoard-collection-button");
+        click(".hoard-collection__part--missing");
+        click(".hoard-collection__add");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/The Matrix Reloaded.md")).toBe(true));
+        expect(reader.get("Movie/The Matrix Reloaded")).toMatchObject({ status: "Plan to watch", priority: "Medium", tmdbId: 604, runtime: 138 });
+        expect(sources.refresh.adopt).toHaveBeenCalledWith("Movie/The Matrix Reloaded", reloaded);
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection"));
     });
 
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {

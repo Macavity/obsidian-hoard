@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry, WatchStatus } from "../domain/model";
-import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
+import { type CardSettings, missingPartCard, orderNewestFirst, toCardModel } from "./cardModel";
 
 const TODAY = "2026-11-25";
 
@@ -111,5 +111,20 @@ describe("status names", () => {
     it("are the same in the watchlist rules and in the colour settings", () => {
         // two literal lists, one per module; a status added to only one of them fails the typecheck here
         expectTypeOf<keyof CardSettings["statusColors"]>().toEqualTypeOf<WatchStatus>();
+    });
+});
+
+describe("missingPartCard", () => {
+    it("shows a collection part as a film that is not added yet", () => {
+        const part = { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "https://img/r.jpg", ownedId: null };
+        expect(missingPartCard(part, settings({ coloredTypeBadges: false }))).toEqual({
+            id: "tmdb:604",
+            title: "The Matrix Reloaded",
+            year: "2003",
+            coverUrl: "https://img/r.jpg",
+            badge: { text: "Movie", color: "#378ADD", colored: false },
+            status: { text: "Not added", color: "#888780" },
+            placeholderColor: "#378ADD",
+        });
     });
 });

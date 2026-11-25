@@ -56,7 +56,7 @@ interface Values {
 const DEFAULT_PRIORITY = "Medium";
 
 /** Medium when the vocabulary has it, else its first entry; none without a vocabulary (R2). */
-function defaultPriority(priorities: AddFormSettings["priorities"]): string {
+export function defaultPriority(priorities: AddFormSettings["priorities"]): string {
     return priorities.some((p) => p.name === DEFAULT_PRIORITY) ? DEFAULT_PRIORITY : (priorities[0]?.name ?? "");
 }
 

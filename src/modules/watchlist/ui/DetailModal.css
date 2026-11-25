@@ -256,3 +256,17 @@ textarea.hoard-detail__notes-input {
     border-top: 1px solid var(--background-modifier-border);
     background-color: var(--modal-background, var(--background-primary));
 }
+
+/* Edit with the collection button before it; on a narrow phone the pair wraps instead of squeezing */
+.hoard-detail__footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--size-4-2);
+    min-width: 0;
+}
+
+.hoard-detail__collection:empty {
+    display: none;
+}

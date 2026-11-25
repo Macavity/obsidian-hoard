@@ -1,0 +1,78 @@
+// The collection button in the footer of a film's detail view: how many parts of its TMDB collection the
+// library lacks, and the way into the collection dialog.
+
+import { setIcon, setTooltip } from "obsidian";
+import type { TmdbCollection } from "../../../shared/api/tmdbApi";
+import { t } from "../../../shared/i18n";
+import { countMissing, matchCollection } from "../domain/collectionMatch";
+import type { WatchEntry } from "../domain/model";
+import { idsOf } from "../domain/sourceKey";
+import type { DetailCollections } from "./detailContext";
+
+export type CollectionButtonState = { kind: "nokey" } | { kind: "loading" } | { kind: "none" } | { kind: "found"; name: string; missing: number };
+
+/** Draws the button into `host`: disabled with a hint without a TMDB key, nothing while loading or without a collection. */
+export function renderCollectionButton(host: HTMLElement, state: CollectionButtonState, onOpen: () => void): void {
+    host.empty();
+    if (state.kind === "loading" || state.kind === "none") return;
+    const missing = state.kind === "found" ? state.missing : 0;
+    const button = host.createEl("button", { cls: "hoard-collection-button", attr: { type: "button" } });
+    setIcon(button.createSpan({ cls: "hoard-collection-button__icon" }), "layers");
+    button.createSpan({ text: missing > 0 ? t("detail.collection.buttonMissing", { count: missing }) : t("detail.collection.button") });
+    button.toggleClass("has-missing", missing > 0);
+    let tip: string;
+    if (state.kind === "nokey") {
+        tip = t("detail.collection.noKey");
+        button.disabled = true;
+    } else {
+        tip = missing > 0 ? t("detail.collection.tipMissing", { name: state.name, count: missing }) : t("detail.collection.tipComplete", { name: state.name });
+        button.addEventListener("click", onOpen);
+    }
+    button.setAttribute("aria-label", tip);
+    setTooltip(button, tip);
+}
+
+/** The mounted button; `recount` follows a changed library. */
+export interface CollectionButton {
+    recount(): void;
+    destroy(): void;
+}
+
+const NOTHING: CollectionButton = { recount: () => undefined, destroy: () => undefined };
+
+/**
+ * Films only. Without a TMDB key every film shows the disabled button; with one, a film with a source id asks for
+ * its collection and shows the button once one is found. A failed request shows nothing and says nothing.
+ */
+export function mountCollectionButton(host: HTMLElement, entry: WatchEntry, movies: () => readonly WatchEntry[], collections: DetailCollections): CollectionButton {
+    if (entry.type !== "Movie") return NOTHING;
+    if (!collections.hasKey()) {
+        renderCollectionButton(host, { kind: "nokey" }, () => undefined);
+        return NOTHING;
+    }
+    const ids = idsOf(entry);
+    if (!ids.tmdbId && !ids.imdbId) return NOTHING;
+    let found: TmdbCollection | null = null;
+    let gone = false;
+    const paint = (): void => {
+        if (!found) return;
+        const collection = found;
+        const missing = countMissing(matchCollection(collection.parts, movies()));
+        renderCollectionButton(host, { kind: "found", name: collection.name, missing }, () => collections.open(collection));
+    };
+    renderCollectionButton(host, { kind: "loading" }, () => undefined);
+    collections
+        .find(ids)
+        .then((result) => {
+            if (gone || result.status !== "found") return;
+            found = result.value;
+            paint();
+        })
+        .catch((e: unknown) => console.error("[Hoard] could not look up the collection", e));
+    return {
+        recount: paint,
+        destroy: () => {
+            gone = true;
+        },
+    };
+}

@@ -9,7 +9,8 @@ import type { WatchEntry } from "../domain/model";
 import type { SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
-import type { DetailEditor, DetailSettings, DetailSources } from "./detailContext";
+import { type CollectionButton, mountCollectionButton } from "./collectionButton";
+import type { DetailCollections, DetailEditor, DetailSettings, DetailSources } from "./detailContext";
 import { type CreditField, paintCredits, paintStudio, renderCreditsRefresh } from "./detailCredits";
 import { type NotesField, paintDates, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
 import { paintBadges, paintCover, paintTitle } from "./detailHeader";
@@ -81,6 +82,7 @@ export class DetailModal extends Modal implements DetailEditor {
     private progress: ProgressSection | null = null;
     private offChange: (() => void) | null = null;
     private offSources: (() => void) | null = null;
+    private collection: CollectionButton | null = null;
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
     private removed = false;
@@ -95,6 +97,7 @@ export class DetailModal extends Modal implements DetailEditor {
         private readonly isPhone: () => boolean,
         private readonly mountProgress: MountProgress,
         private readonly sources: DetailSources,
+        private readonly collections: DetailCollections,
     ) {
         super(app);
         this.id = entry.id;
@@ -131,6 +134,8 @@ export class DetailModal extends Modal implements DetailEditor {
         for (const d of this.dates) d.destroy();
         this.progress?.destroy();
         this.progress = null;
+        this.collection?.destroy();
+        this.collection = null;
         this.parts = null;
         this.contentEl.empty();
     }
@@ -158,7 +163,8 @@ export class DetailModal extends Modal implements DetailEditor {
         this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress };
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
-        renderFooter(root, () => this.remove(), () => this.openEdit());
+        const collection = renderFooter(root, () => this.remove(), () => this.openEdit());
+        this.collection = mountCollectionButton(collection, this.current(), () => this.entries.list(), this.collections);
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
     }
@@ -249,13 +255,17 @@ export class DetailModal extends Modal implements DetailEditor {
         void this.enqueue(() => this.writer.setNotes(this.id, text));
     }
 
-    /** Changes elsewhere (episode clicks, the note edited by hand, a fetched cover): cover, source sections, statistics and progress follow (R9). */
+    /**
+     * Changes elsewhere (episode clicks, the note edited by hand, a fetched cover, parts added from the collection):
+     * cover, source sections, statistics, progress and the count of missing parts follow (R9).
+     */
     private onEntriesChanged(): void {
         if (!this.parts) return;
         if (this.current().cover !== this.shownCover) this.paintCover(this.parts.cover);
         this.paintSources();
         paintStats(this.parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
         this.progress?.refresh();
+        this.collection?.recount();
     }
 
     /** Opens the note and closes the view; a note that is gone leaves the view open with a notice (R10). */

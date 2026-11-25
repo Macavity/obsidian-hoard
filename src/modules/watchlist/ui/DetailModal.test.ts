@@ -6,9 +6,10 @@ import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
+import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { type SourceData, emptySourceData } from "../domain/sourceData";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
-import type { DetailSettings, DetailSources } from "./detailContext";
+import type { DetailCollections, DetailSettings, DetailSources } from "./detailContext";
 import { type DetailActions, DetailModal, type ProgressSection, type ProgressView } from "./DetailModal";
 
 /** A custom property as set through setCssProps. */
@@ -82,9 +83,12 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
 /** A cache with nothing in it, for tests that are not about source data. */
 const NO_SOURCES: DetailSources = { data: () => undefined, onChange: () => () => undefined, refreshDue: () => undefined, refresh: () => Promise.resolve("noid") };
 
+/** No TMDB key: films show the collection button disabled, nothing is asked. */
+const NO_COLLECTIONS: DetailCollections = { hasKey: () => false, find: () => Promise.resolve({ status: "nokey" }), open: () => undefined };
+
 const modals: DetailModal[] = [];
 
-function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean; sources?: DetailSources } = {}) {
+function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean; sources?: DetailSources; collections?: DetailCollections } = {}) {
     const store = new Store();
     store.map.set(entry.id, entry);
     const notes = new Map([[entry.id, opts.notes ?? ""]]);
@@ -105,7 +109,7 @@ function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; 
         addCredit: vi.fn(),
     } satisfies DetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
-    const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress, opts.sources ?? NO_SOURCES);
+    const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress, opts.sources ?? NO_SOURCES, opts.collections ?? NO_COLLECTIONS);
     modals.push(modal);
     modal.open();
     const progressView = (): ProgressView => {
@@ -413,7 +417,7 @@ describe("DetailModal notes (R6)", () => {
         store.map.set(entry.id, entry);
         const writer = { ...fakeWriter(store, new Map()), readNotes: vi.fn(() => Promise.reject(new Error("io"))) };
         const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn(), addCredit: vi.fn() };
-        const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }), NO_SOURCES);
+        const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }), NO_SOURCES, NO_COLLECTIONS);
         modals.push(modal);
         modal.open();
         await settle();
@@ -785,5 +789,47 @@ describe("DetailModal source data", () => {
         if (entry) store.map.set("Movie/Heat", { ...entry, cover: "https://img.example/heat.jpg" });
         store.emit();
         expect(q<HTMLImageElement>(el, ".hoard-detail__cover-image").getAttribute("src")).toBe("https://img.example/heat.jpg");
+    });
+});
+
+describe("DetailModal collection", () => {
+    const matrix: TmdbCollection = {
+        id: 2344,
+        name: "The Matrix Collection",
+        overview: "",
+        posterUrl: "",
+        parts: [
+            { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+            { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+        ],
+    };
+    const withKey = () => ({
+        hasKey: () => true,
+        find: () => Promise.resolve({ status: "found" as const, value: matrix }),
+        open: vi.fn<(c: TmdbCollection) => void>(),
+    });
+
+    it("sits in the footer of a film, disabled without a TMDB key", () => {
+        const { el } = openDetail(movie());
+        const button = q<HTMLButtonElement>(el, ".hoard-detail__footer .hoard-collection-button");
+        expect(button.disabled).toBe(true);
+    });
+
+    it("is not there on a series", async () => {
+        const { el } = openDetail(dark(), { collections: withKey() });
+        await settle();
+        expect(el.querySelector(".hoard-collection-button")).toBeNull();
+    });
+
+    it("counts the missing parts, recounts when the library changes and opens the dialog", async () => {
+        const collections = withKey();
+        const { el, store } = openDetail(movie({ id: "Movie/Matrix", name: "The Matrix", tmdbId: 603 }), { collections });
+        await settle();
+        expect(text(el, ".hoard-collection-button")).toBe("Collection · 1 missing");
+        store.map.set("Movie/Reloaded", movie({ id: "Movie/Reloaded", name: "The Matrix Reloaded", tmdbId: 604 }));
+        store.emit();
+        expect(text(el, ".hoard-collection-button")).toBe("Collection");
+        q(el, ".hoard-collection-button").click();
+        expect(collections.open).toHaveBeenCalledWith(matrix);
     });
 });

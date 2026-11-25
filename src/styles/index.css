@@ -19,6 +19,8 @@
 @import "../modules/watchlist/ui/detailSources.css";
 @import "../modules/watchlist/ui/detailCredits.css";
 @import "../modules/watchlist/ui/AddCreditModal.css";
+@import "../modules/watchlist/ui/collectionButton.css";
+@import "../modules/watchlist/ui/CollectionModal.css";
 @import "../modules/watchlist/ui/EpisodeGrid.css";
 @import "../app/HoardView.css";
 @import "../modules/watchlist/ui/WatchlistTab.css";

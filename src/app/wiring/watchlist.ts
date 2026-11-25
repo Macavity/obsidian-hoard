@@ -9,7 +9,9 @@ import type { SourceGateway } from "../../modules/watchlist/services/SourceGatew
 import type { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
-import type { DetailSources } from "../../modules/watchlist/ui/detailContext";
+import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
+import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
+import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
 import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
@@ -65,7 +67,7 @@ function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayo
 
 /** What adding a title and the detail view need from the sources wiring. */
 export interface WatchlistSources {
-    gateway: Pick<SourceGateway, "search" | "details" | "resolveLink">;
+    gateway: Pick<SourceGateway, "search" | "details" | "resolveLink" | "collection" | "hasKey">;
     refresh: Pick<SourceRefreshService, "adopt" | "refreshDue" | "refresh">;
     cache: Pick<SourceCache, "get" | "onChange">;
 }
@@ -84,10 +86,23 @@ function detailSources(sources: WatchlistSources): DetailSources {
 }
 
 /**
+ * The collection button of the detail view and its dialog: films in the library open their detail view, missing
+ * parts are added as films to watch with their source data in the cache.
+ */
+function detailCollections(app: App, watchlist: WatchlistWiring, settings: SettingsRead, sources: WatchlistSources, openDetail: (id: string) => void): DetailCollections {
+    const addParts = createPartAdder(sources.gateway, watchlist.writer, sources.refresh, settings);
+    return {
+        hasKey: () => sources.gateway.hasKey("tmdb"),
+        find: (ids) => sources.gateway.collection(ids),
+        open: (collection) => new CollectionModal(app, collection, watchlist.reader, settings, openDetail, addParts, isPhone()).open(),
+    };
+}
+
+/**
  * Where a card, "+" and the command "Add title" lead: the detail view of the entry, with its progress section and the
  * collapsed seasons kept on the device, and the edit form, from the card menu and the detail view alike; a new id
  * from the edit form takes the collapsed seasons along. "+" and the command open the add dialog; the detail view of
- * a title opens once it is added.
+ * a title opens once it is added. A film's detail view shows its TMDB collection.
  */
 export function watchlistOpeners(
     app: App,
@@ -113,8 +128,9 @@ export function watchlistOpeners(
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
     const openDetail = (id: string): void => {
         const entry = watchlist.reader.get(id);
-        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail).open();
+        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail, collections).open();
     };
+    const collections = detailCollections(app, watchlist, settings, sources, openDetail);
     const provider = createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
     return {
         openDetail,
