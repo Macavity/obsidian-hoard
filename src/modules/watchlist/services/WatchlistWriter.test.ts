@@ -161,6 +161,16 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         expect(f.props("Hoard/Anime/Heat.md")).toMatchObject({ Type: "Anime" });
     });
 
+    it("leaves the Seasons of a series that becomes a film in the note (edit form A2)", async () => {
+        const seasons = [{ Name: "Season 1", Episodes: 3, Watched: "1-2" }];
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Type: "Series", "Total Episodes": 3, Seasons: seasons }) });
+        const before = f.get("Series/Dark");
+        const id = await f.writer.save(before, { ...before, type: "Movie", seasons: [] });
+        expect(id).toBe("Movie/Dark");
+        expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons });
+        expect(f.props("Hoard/Movie/Dark.md")).not.toHaveProperty("Total Episodes");
+    });
+
     it("keeps the old file name when the target exists, but still writes the fields", async () => {
         const city = stringifyNote({ Name: "Dark City" });
         const f = make({ [DARK]: stringifyNote({ Name: "Dark" }), "Hoard/Series/Dark City.md": city });

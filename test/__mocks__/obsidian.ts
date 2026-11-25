@@ -188,6 +188,61 @@ export class SliderComponent extends InputComponent<number> {
     }
 }
 
+export class TextAreaComponent {
+    readonly inputEl: HTMLTextAreaElement;
+
+    constructor(containerEl: HTMLElement) {
+        this.inputEl = containerEl.createEl("textarea");
+    }
+
+    getValue(): string {
+        return this.inputEl.value;
+    }
+
+    setValue(value: string): this {
+        this.inputEl.value = value;
+        return this;
+    }
+
+    setPlaceholder(text: string): this {
+        this.inputEl.placeholder = text;
+        return this;
+    }
+
+    onChange(cb: (value: string) => unknown): this {
+        this.inputEl.addEventListener("input", () => cb(this.inputEl.value));
+        return this;
+    }
+}
+
+/** A real select; `onChange` fires on its `change` event, as a user pick would. */
+export class DropdownComponent {
+    readonly selectEl: HTMLSelectElement;
+
+    constructor(containerEl: HTMLElement) {
+        this.selectEl = containerEl.createEl("select");
+    }
+
+    addOption(value: string, display: string): this {
+        this.selectEl.createEl("option", { text: display, value });
+        return this;
+    }
+
+    getValue(): string {
+        return this.selectEl.value;
+    }
+
+    setValue(value: string): this {
+        this.selectEl.value = value;
+        return this;
+    }
+
+    onChange(cb: (value: string) => unknown): this {
+        this.selectEl.addEventListener("change", () => cb(this.selectEl.value));
+        return this;
+    }
+}
+
 export class ButtonComponent {
     readonly buttonEl: HTMLButtonElement;
 
@@ -237,6 +292,16 @@ export class Setting {
 
     addText(cb: (c: TextComponent) => unknown): this {
         cb(new TextComponent(this.controlEl));
+        return this;
+    }
+
+    addTextArea(cb: (c: TextAreaComponent) => unknown): this {
+        cb(new TextAreaComponent(this.controlEl));
+        return this;
+    }
+
+    addDropdown(cb: (c: DropdownComponent) => unknown): this {
+        cb(new DropdownComponent(this.controlEl));
         return this;
     }
 

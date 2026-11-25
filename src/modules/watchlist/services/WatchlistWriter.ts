@@ -50,6 +50,9 @@ function applyChanges(raw: Fm, keys: readonly string[], to: Fm, before: readonly
     }
 }
 
+/** A film's save never touches `Seasons`: a series that becomes a film keeps them in the note, unread. */
+const filmKeepsSeasons = (after: WatchEntry, keys: string[]): string[] => (after.type === "Movie" ? keys.filter((k) => k !== PROPS.seasons) : keys);
+
 /**
  * Writes the notes of the watchlist entries. Never shows UI: problems go out as notice codes through `notify`.
  * Every own write is handed to the reader's echo hook inside the write, so the vault's echo changes nothing.
@@ -170,7 +173,7 @@ export class WatchlistWriter implements WatchlistWrite {
         if (!file) return before.id;
         const now = this.now();
         const today = toIsoDate(now);
-        const changed = changedKeys(entryToProps(before, today), entryToProps({ ...after, dateModified: before.dateModified }, today));
+        const changed = filmKeepsSeasons(after, changedKeys(entryToProps(before, today), entryToProps({ ...after, dateModified: before.dateModified }, today)));
         if (changed.length === 0) return before.id;
         const to = entryToProps({ ...after, dateModified: now.toISOString() }, today);
         let written: Fm = {};

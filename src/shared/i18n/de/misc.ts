@@ -3,6 +3,9 @@ export default {
         unrated: "Nicht bewertet",
         star: { one: "{count} Stern", other: "{count} Sterne" },
     },
+    duplicate: {
+        continue: "Weiter",
+    },
     datePicker: {
         today: "Heute",
         clear: "Leeren",

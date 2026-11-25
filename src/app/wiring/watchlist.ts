@@ -5,6 +5,7 @@ import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/ser
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
 import type { DetailSettingsRead } from "../../modules/watchlist/ui/detailContext";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
+import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { type ProgressSettingsRead, progressMount } from "../../modules/watchlist/ui/progressSection";
 import { type TabSettingsRead, type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { toIsoDate } from "../../shared/domain/date";
@@ -59,8 +60,8 @@ function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayo
 
 /**
  * Where a card and "+" lead: the detail view of the entry, with its progress section and the collapsed seasons
- * kept on the device. The edit form and the add form are placeholders until they exist; those tasks replace the
- * bodies, the signatures stay.
+ * kept on the device, and the edit form, from the card menu and the detail view alike; a new id from the edit form
+ * takes the collapsed seasons along. The add form is a placeholder until it exists.
  */
 export function watchlistOpeners(
     app: App,
@@ -69,7 +70,9 @@ export function watchlistOpeners(
     layout: () => VaultLayout,
     folds: StoredSeasonFolds,
 ): WatchlistOpeners {
-    const openEdit = (_id: string): void => undefined;
+    const openEdit = (id: string): void => {
+        new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
+    };
     const actions: DetailActions = {
         openEdit,
         openNote: (id) => openNote(app, layout, id),

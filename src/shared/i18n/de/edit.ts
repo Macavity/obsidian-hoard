@@ -1,0 +1,15 @@
+export default {
+    heading: "Bearbeiten: {title}",
+    coverUrl: "Cover-URL",
+    coverHelp: "Wird in den Properties der Notiz gespeichert.",
+    seasons: "Staffeln",
+    totalPreview: "Folgen gesamt: {total}",
+    totalPreviewSkip: "Folgen gesamt: {total} · {skipped} zu überspringen",
+    formatHelp: "Format: „Staffelname: N“ (z. B. „Season 1: 12“)",
+    skipHelp: "Folgen überspringen: „(1,3,5-10)“ hinter die Anzahl setzen (z. B. „Season 1: 48 (33-37)“)",
+    dateHelp: "Erscheinungsdatum einer Staffel: „[JJJJ-MM-TT]“ ans Ende setzen (z. B. „Season 3: 10 [2027-03-01]“)",
+    saveChanges: "Änderungen speichern",
+    emptyName: "Der Titelname darf nicht leer sein.",
+    updated: "„{name}“ aktualisiert.",
+    saveAnyway: "„{name}“ existiert bereits. Trotzdem speichern?",
+} as const;

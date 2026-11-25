@@ -4,6 +4,9 @@ const misc = {
         unrated: "Not rated",
         star: { one: "{count} star", other: "{count} stars" },
     },
+    duplicate: {
+        continue: "Continue",
+    },
     datePicker: {
         today: "Today",
         clear: "Clear",

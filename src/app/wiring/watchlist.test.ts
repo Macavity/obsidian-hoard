@@ -172,8 +172,31 @@ describe("watchlistOpeners", () => {
         Array.from(document.body.querySelectorAll<HTMLElement>(".modal-button-container button")).at(-1)?.click();
     });
 
-    it("keeps edit and add as placeholders", async () => {
+    it("opens the edit form from the card menu and from the detail view", async () => {
         const { openers: o } = await openers();
-        expect([o.openEdit("Movie/Heat"), o.openAdd()]).toEqual([undefined, undefined]);
+        o.openEdit("Movie/Heat");
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Heat");
+        document.body.empty();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-cta");
+        expect(detail()).toBeNull();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Heat");
+    });
+
+    it("moves the note on a rename in the edit form and takes the collapsed seasons along", async () => {
+        const { openers: o, fake, store } = await openers();
+        o.openEdit("Movie/Heat");
+        const title = document.body.querySelector<HTMLInputElement>('.hoard-form [aria-label="Title"]');
+        if (!title) throw new Error("no title field");
+        title.value = "Heat (1995)";
+        title.dispatchEvent(new Event("input"));
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Heat (1995).md")).toBe(true));
+        expect(store.renameKey).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat", "collapsedSeasons:Movie/Heat (1995)");
+    });
+
+    it("keeps add as a placeholder", async () => {
+        const { openers: o } = await openers();
+        expect(o.openAdd()).toBeUndefined();
     });
 });

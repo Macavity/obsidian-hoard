@@ -1,0 +1,81 @@
+/* Forms in a dialog (src/design-system/FormRows.ts, the watchlist edit and add forms): Obsidian's setting rows with
+   the label beside the control on desktop. Stacked rows (the seasons text) and every row on the phone
+   (hoard-form--phone) put the label above a full-width control. */
+
+.hoard-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.hoard-form__row--stacked,
+.hoard-form--phone .hoard-form__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--size-4-2);
+}
+
+.hoard-form__row--stacked .hoard-form__control,
+.hoard-form--phone .hoard-form__control {
+    justify-content: stretch;
+    width: 100%;
+}
+
+.hoard-form--phone .hoard-form__input {
+    flex: 1;
+    width: 100%;
+}
+
+.hoard-form__textarea {
+    width: 100%;
+    min-height: calc(var(--input-height) * 3);
+    font-family: var(--font-monospace);
+    resize: vertical;
+}
+
+.hoard-form__total {
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-form__help {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.hoard-form__seasons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+    padding-bottom: var(--size-4-3);
+}
+
+.hoard-form__seasons--hidden {
+    display: none;
+}
+
+.hoard-form__warning:empty {
+    display: none;
+}
+
+/* Warning before saving under a taken name (src/design-system/DuplicateGuard.ts). */
+.hoard-duplicate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-3);
+    padding: var(--size-4-2) var(--size-4-3);
+    border: var(--border-width) solid var(--text-warning);
+    border-radius: var(--radius-m);
+    background-color: var(--background-secondary);
+}
+
+.hoard-duplicate__text {
+    overflow-wrap: anywhere;
+}
+
+.hoard-duplicate__buttons {
+    display: flex;
+    gap: var(--size-4-2);
+}
