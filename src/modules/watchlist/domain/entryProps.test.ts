@@ -54,6 +54,17 @@ describe("entryFromProps", () => {
             releaseDate: "",
             url: "",
             cover: "",
+            category: [],
+            imdbId: "",
+            tmdbId: 0,
+            malId: 0,
+            director: [],
+            cast: [],
+            studio: [],
+            trailer: "",
+            communityRating: 0,
+            addedDirector: [],
+            addedCast: [],
             seasons: [],
         });
     });
@@ -98,7 +109,7 @@ describe("entryFromProps", () => {
             name: "Heat", status: "Completed", priority: "High", rating: 4.5, runtime: 170,
             dateStarted: "2026-01-01", dateFinished: "2026-01-02", dateAdded: "2025-12-01T10:00:00.000Z",
             dateModified: "2026-01-02T10:00:00.000Z", releaseDate: "1995-12-15", url: "https://example.org",
-            cover: "https://example.org/c.jpg",
+            cover: "https://example.org/c.jpg", category: ["Crime"],
         }));
     });
 
@@ -254,6 +265,35 @@ describe("entryToProps", () => {
 
     it("writes the movie progress from its status", () => {
         expect(entryToProps(movie({ status: "Completed" }), TODAY).Progress).toBe(100);
+    });
+
+    it("round-trips the source ids, overrides and hand-added names", () => {
+        const e = movie({
+            category: ["Sci-Fi", "Rewatch"], imdbId: "tt0113277", tmdbId: 949, malId: 5, director: ["Michael Mann"], cast: ["Al Pacino"],
+            studio: ["Warner"], trailer: "https://t.example/v", communityRating: 8.3, addedDirector: ["Me"], addedCast: ["You"],
+        });
+        const props = entryToProps(e, TODAY);
+        expect(props).toMatchObject({ Category: ["Sci-Fi", "Rewatch"], "IMDb ID": "tt0113277", "TMDB ID": 949, "MAL ID": 5, Director: ["Michael Mann"], Cast: ["Al Pacino"], Studio: ["Warner"], Trailer: "https://t.example/v", "Community Rating": 8.3, "Added Director": ["Me"], "Added Cast": ["You"] });
+        expect(entryFromProps(e.id, e.type, props)).toEqual(e);
+    });
+
+    it("writes no property for empty source fields", () => {
+        const keys = Object.keys(entryToProps(movie(), TODAY));
+        for (const key of ["Category", "IMDb ID", "TMDB ID", "MAL ID", "Director", "Cast", "Studio", "Trailer", "Community Rating", "Added Director", "Added Cast"]) {
+            expect(keys).not.toContain(key);
+        }
+    });
+
+    it("reads a single value as a one-element list and drops what is no text", () => {
+        const e = entryFromProps("Movie/Heat", "Movie", { Category: "Crime", Director: ["A", 7, null, " ", { x: 1 }], Cast: { x: 1 } });
+        expect(e.category).toEqual(["Crime"]);
+        expect(e.director).toEqual(["A", "7"]);
+        expect(e.cast).toEqual([]);
+    });
+
+    it("reads ids tolerantly and costs only the unreadable field", () => {
+        const e = entryFromProps("Movie/Heat", "Movie", { "TMDB ID": "949", "MAL ID": "abc", "IMDb ID": "tt1", "Community Rating": "high" });
+        expect(e).toMatchObject({ tmdbId: 949, malId: 0, imdbId: "tt1", communityRating: 0 });
     });
 
     it("round-trips through entryFromProps", () => {

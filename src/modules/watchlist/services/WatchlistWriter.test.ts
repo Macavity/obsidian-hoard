@@ -125,6 +125,22 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         ]);
     });
 
+    it("saveQuiet writes source data without stamping Date Modified", async () => {
+        const note = { Name: "Heat", Mood: "cozy", "Date Modified": "2026-01-01T00:00:00.000Z" };
+        const f = make({ [HEAT]: stringifyNote(note) });
+        const before = f.get("Movie/Heat");
+        const result = await f.writer.saveQuiet(before, { ...before, cover: "https://img.example/p.jpg", imdbId: "tt1" });
+        expect(result).toEqual({ id: "Movie/Heat", ok: true });
+        expect(f.props(HEAT)).toEqual({ ...note, Cover: "https://img.example/p.jpg", "IMDb ID": "tt1" });
+    });
+
+    it("saveQuiet leaves a note alone when nothing changed", async () => {
+        const f = make({ [HEAT]: "---\nName: Heat\n---\n" });
+        const before = f.get("Movie/Heat");
+        await f.writer.saveQuiet(before, { ...before });
+        expect(f.text(HEAT)).toBe("---\nName: Heat\n---\n");
+    });
+
     it("ticking an episode changes exactly Seasons, Progress and Date Modified", async () => {
         const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Progress: 16, "Total Episodes": 19, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
         const f = make({ [DARK]: stringifyNote(note) });

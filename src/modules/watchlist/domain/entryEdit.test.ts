@@ -16,6 +16,10 @@ describe("applyEdit (edit form R1, R5–R7)", () => {
         expect(applyEdit(e, { name: "Heat (1995)", url: "https://x", cover: "" }, TODAY)).toMatchObject({ name: "Heat (1995)", url: "https://x", cover: "" });
     });
 
+    it("takes category and trailer", () => {
+        expect(applyEdit(movie(), { category: ["Crime"], trailer: "https://t" }, TODAY)).toMatchObject({ category: ["Crime"], trailer: "https://t" });
+    });
+
     it("keeps seasons and progress when a series becomes an anime", () => {
         const e = series([{ episodes: 26, watched: [1, 2, 3] }], { name: "Cowboy Bebop" });
         expect(applyEdit(e, { type: "Anime" }, TODAY)).toEqual({ ...e, type: "Anime" });

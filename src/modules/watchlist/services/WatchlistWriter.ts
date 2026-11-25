@@ -34,6 +34,8 @@ export interface WatchlistWrite {
      * starts from `after` with the returned id, so nothing is sent twice.
      */
     save(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
+    /** Like `save`, without the `Date Modified` stamp: for writes the sources make, which are not the user's edits. */
+    saveQuiet(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -122,10 +124,18 @@ export class WatchlistWriter implements WatchlistWrite {
     }
 
     save(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
-        // a queued edit of the same entry goes out with this one, from the state it started at
+        return this.saveNow(before, after, true);
+    }
+
+    saveQuiet(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
+        return this.saveNow(before, after, false);
+    }
+
+    /** A queued edit of the same entry goes out with this one, from the state it started at. */
+    private saveNow(before: WatchEntry, after: WatchEntry, stamp: boolean): Promise<SaveResult> {
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
-        return this.serial({ before: held?.before ?? before, after }, false);
+        return this.serial({ before: held?.before ?? before, after }, false, stamp);
     }
 
     async setNotes(id: string, text: string): Promise<void> {
@@ -196,11 +206,11 @@ export class WatchlistWriter implements WatchlistWrite {
      * Queues a write behind the running ones. A queued episode edit (`buildable`) stays marked until it is done, so
      * the next click builds on it; a plain save is not, since a click is never made on its result.
      */
-    private serial(edit: Pending, buildable: boolean): Promise<SaveResult> {
+    private serial(edit: Pending, buildable: boolean, stamp = true): Promise<SaveResult> {
         const id = edit.before.id;
         if (buildable) this.inFlight.set(id, edit);
         else this.inFlight.delete(id);
-        const run = this.chain.then(() => this.write(edit.before, edit.after)).finally(() => {
+        const run = this.chain.then(() => this.write(edit.before, edit.after, stamp)).finally(() => {
             if (this.inFlight.get(id) === edit) this.inFlight.delete(id);
         });
         this.chain = run.catch(() => undefined);
@@ -214,17 +224,17 @@ export class WatchlistWriter implements WatchlistWrite {
         return file;
     }
 
-    private async write(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
+    private async write(before: WatchEntry, after: WatchEntry, stamp: boolean): Promise<SaveResult> {
         const file = this.fileOf(before.id);
         if (!file) return { id: before.id, ok: false };
         const now = this.now();
         const today = toIsoDate(now);
         const changed = filmKeepsSeasons(after, changedKeys(entryToProps(before, today), entryToProps({ ...after, dateModified: before.dateModified }, today)));
         if (changed.length === 0) return { id: before.id, ok: true };
-        const to = entryToProps({ ...after, dateModified: now.toISOString() }, today);
+        const to = entryToProps(stamp ? { ...after, dateModified: now.toISOString() } : { ...after, dateModified: before.dateModified }, today);
         let written: Fm = {};
         const ok = await updateFrontMatter(this.fileManager, file, this.notify, (raw) => {
-            applyChanges(raw, [...changed, PROPS.dateModified], to, before.seasons, after.seasons);
+            applyChanges(raw, stamp ? [...changed, PROPS.dateModified] : changed, to, before.seasons, after.seasons);
             written = { ...raw };
             this.entries.noteOwnWrite(before.id, written);
         });

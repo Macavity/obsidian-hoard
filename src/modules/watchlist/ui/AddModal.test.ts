@@ -33,6 +33,7 @@ function fakeWriter(existing: WatchEntry[]) {
         readNotes: vi.fn(),
         remove: vi.fn(),
         queueSave: vi.fn(),
+        saveQuiet: vi.fn(),
         flush: vi.fn(),
         nameTaken: vi.fn((name: string) => existing.some((e) => e.name.toLowerCase() === name.toLowerCase())),
     } satisfies WatchlistWrite;

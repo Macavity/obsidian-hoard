@@ -36,6 +36,7 @@ function fakeWriter(store: Store) {
         readNotes: vi.fn(),
         remove: vi.fn(),
         queueSave: vi.fn(),
+        saveQuiet: vi.fn(),
         flush: vi.fn(() => Promise.resolve()),
         nameTaken: vi.fn((name: string, exceptId?: string) => store.list().some((e) => e.id !== exceptId && e.name.toLowerCase() === name.toLowerCase())),
     } satisfies WatchlistWrite;
