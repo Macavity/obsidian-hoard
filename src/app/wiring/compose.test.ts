@@ -33,6 +33,16 @@ describe("compose", () => {
         expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
     });
 
+    it("keeps the settings tab when wiring the sources fails", async () => {
+        const { fake, plugin } = host();
+        Object.defineProperty(fake.app, "secretStorage", { get: () => { throw new Error("no secrets"); } });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        expect(error).toHaveBeenCalled();
+        expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
+        expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
+    });
+
     it("registers the Hoard view and its command once the notes are read", async () => {
         const { plugin } = host();
         await compose(plugin).unload();

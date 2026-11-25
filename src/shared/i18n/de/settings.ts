@@ -106,6 +106,12 @@ export default {
             name: "Alle Titel auffrischen",
             desc: "Holt die Quelldaten aller Titel neu.",
             button: "Auffrischen",
+            confirmTitle: "Alle Titel auffrischen",
+            confirm: {
+                one: "Die Quellen zu {count} Titel mit Quell-ID nacheinander abfragen? Das kann dauern.",
+                other: "Die Quellen zu {count} Titeln mit Quell-ID nacheinander abfragen? Das kann dauern.",
+            },
+            confirmSkipped: "{skipped} ohne Quell-ID werden übersprungen.",
         },
     },
 } as const satisfies DeepPartial<typeof enSettings>;

@@ -25,8 +25,8 @@ export interface SourcesWiring {
      * keep; those hold for this session only, never in data.json or the vault.
      */
     setKeys(values: SecretValues): Promise<SecretKey[]>;
-    /** Key access, key tests and the refresh of every title, for the settings tab. */
-    actions: SourcesActions;
+    /** Key access and key tests, for the settings tab; "Refresh all titles" is added by the composition, which owns the dialog. */
+    actions: Omit<SourcesActions, "refreshAll">;
 }
 
 export type SourcesHost = { app: { secretStorage?: SecretBackend } };
@@ -42,9 +42,6 @@ const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey"];
 /** An Obsidian without secret storage keeps nothing, so every key is reported and lives for the session. */
 const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null, setSecret: () => undefined };
 
-/** Placeholder until "Refresh all titles" is built: the button does nothing yet. */
-const refreshAllNotBuilt = (): void => undefined;
-
 /** A keyed source without a key fails its test as such, without a request. */
 function keyed(source: "tmdb" | "omdb", key: string, test: (http: Http, key: string) => Promise<void>): Promise<void> {
     if (!key) return Promise.reject(new ApiError(source, "no-key", `${source} test without a key`));
@@ -52,7 +49,7 @@ function keyed(source: "tmdb" | "omdb", key: string, test: (http: Http, key: str
 }
 
 /** The settings tab's view of the sources: keys through `setKeys`, tests on the keys in use. */
-function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["setKeys"], endpoint: () => string): SourcesActions {
+function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["setKeys"], endpoint: () => string): SourcesWiring["actions"] {
     const run = (source: TestedSource): Promise<void> => {
         const v = current();
         if (source === "tmdb") return keyed("tmdb", v.tmdbKey ?? "", testTmdbKey);
@@ -70,7 +67,6 @@ function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["set
                 return { ok: false, text: apiErrorShort(error) };
             }
         },
-        refreshAll: refreshAllNotBuilt,
     };
 }
 

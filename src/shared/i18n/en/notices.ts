@@ -12,6 +12,12 @@ const notices = {
         newerLocalData: "Hoard: data.json was written by a newer plugin version. Device settings are not saved until you update.",
         baseFilterMissing: "Hoard: the folder filter in {file} was not found; the base view may list other notes.",
     },
+    refresh: {
+        nothing: "No title has a source id, so there is nothing to refresh.",
+        progress: "Refreshing titles… {done} / {total}",
+        done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
+        cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
+    },
     api: {
         requestFailed: "The request failed. Check your connection.",
         unknownService: "The service",

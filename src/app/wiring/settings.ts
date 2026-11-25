@@ -3,6 +3,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
+import { t } from "../../shared/i18n";
 import { ChangeListeners } from "../../shared/services/changeListeners";
 import { ensureFolder } from "../../shared/storage/noteWrite";
 import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
@@ -79,6 +80,19 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
             store.stop();
             await settings.flush();
         },
+    };
+}
+
+/**
+ * The sources actions of a wiring that may not exist yet: the settings tab is registered right after the settings
+ * start, the sources are wired later. Until then no key is shown, none is stored, a test fails and refreshing does nothing.
+ */
+export function lazySourcesActions(wired: () => SourcesActions | undefined): SourcesActions {
+    return {
+        key: (name) => wired()?.key(name) ?? "",
+        setKey: (name, value) => wired()?.setKey(name, value) ?? Promise.resolve(false),
+        test: (source) => wired()?.test(source) ?? Promise.resolve({ ok: false, text: t("notices.api.short.failed") }),
+        refreshAll: () => wired()?.refreshAll(),
     };
 }
 

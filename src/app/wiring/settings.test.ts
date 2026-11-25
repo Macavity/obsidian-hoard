@@ -7,7 +7,8 @@ import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { LocalStore } from "../../shared/storage/LocalStore";
-import { registerSettingsTab, startSettings } from "./settings";
+import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
+import { lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -154,6 +155,30 @@ describe("startSettings", () => {
         fake.externalWrite("Hoard/Hoard.base", "hoard:\n  version: 1\n  cardSize: -3\n");
         await vi.advanceTimersByTimeAsync(10);
         expect(cb).not.toHaveBeenCalled();
+    });
+});
+
+describe("lazySourcesActions", () => {
+    const refreshAll = vi.fn();
+    const wired = (): SourcesActions => ({ key: () => "k", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true }), refreshAll });
+
+    it("answers safely before the sources are wired", async () => {
+        const actions = lazySourcesActions(() => undefined);
+        expect(actions.key("tmdbKey")).toBe("");
+        expect(await actions.setKey("tmdbKey", "x")).toBe(false);
+        expect(await actions.test("tmdb")).toEqual({ ok: false, text: "Failed" });
+        expect(() => actions.refreshAll()).not.toThrow();
+    });
+
+    it("hands every call to the wired actions once they exist", async () => {
+        let current: SourcesActions | undefined;
+        const actions = lazySourcesActions(() => current);
+        current = wired();
+        expect(actions.key("tmdbKey")).toBe("k");
+        expect(await actions.setKey("tmdbKey", "x")).toBe(true);
+        expect(await actions.test("omdb")).toEqual({ ok: true });
+        actions.refreshAll();
+        expect(refreshAll).toHaveBeenCalledTimes(1);
     });
 });
 

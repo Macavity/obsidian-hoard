@@ -117,11 +117,6 @@ describe("sources actions", () => {
             headers: { Authorization: "Bearer fake-tenrai" },
         });
     });
-
-    it("wires a placeholder for refreshing all titles", async () => {
-        const { sources } = await wire();
-        expect(() => sources.actions.refreshAll()).not.toThrow();
-    });
 });
 
 describe("obsidianHttp", () => {

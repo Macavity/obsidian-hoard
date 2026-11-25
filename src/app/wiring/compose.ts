@@ -4,7 +4,9 @@ import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageN
 import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
-import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
+import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
+import { refreshAllAction } from "./refreshAllAction";
+import { type SettingsWiring, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
@@ -50,16 +52,20 @@ function registerEmptyView(plugin: Plugin): void {
  * once, and leaves an empty view.
  */
 async function start(plugin: Plugin): Promise<Started | null> {
+    let wiredSources: SourcesActions | undefined;
     try {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
+        // registered at once: a failure in the wiring after this must not leave the user without a settings tab
+        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources));
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
         const local = new LocalStore(plugin);
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
-        registerSettingsTab(plugin, settings, sources.actions);
+        const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
+        wiredSources = { ...sources.actions, refreshAll };
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
         startReading(watchlist);

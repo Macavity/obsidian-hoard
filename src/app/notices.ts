@@ -37,3 +37,33 @@ export function showNewerLocalData(): void {
 export function showBaseFilterMissing(basePath: string): void {
     new Notice(t("notices.app.baseFilterMissing", { file: basePath.slice(basePath.lastIndexOf("/") + 1) }));
 }
+
+/** "Refresh all titles" found no title with a source id. */
+export function showNothingToRefresh(): void {
+    new Notice(t("notices.refresh.nothing"));
+}
+
+export interface RefreshProgressNotice {
+    update(done: number, total: number): void;
+    close(): void;
+}
+
+/** The lasting notice of a running "Refresh all titles": the count so far and a Cancel button. */
+export function showRefreshProgress(onCancel: () => void): RefreshProgressNotice {
+    const label = createSpan({ cls: "hoard-refresh-progress__label" });
+    const cancel = createEl("button", { text: t("common.cancel"), attr: { type: "button" } });
+    cancel.addEventListener("click", () => {
+        cancel.disabled = true;
+        onCancel();
+    });
+    const notice = new Notice(createFragment((frag) => frag.append(label, " ", cancel)), 0);
+    return {
+        update: (done, total) => label.setText(t("notices.refresh.progress", { done, total })),
+        close: () => notice.hide(),
+    };
+}
+
+/** The end of "Refresh all titles": what was done and what was left. */
+export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { refreshed: number; failed: number; skipped: number; cancelled: boolean }): void {
+    new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
+}

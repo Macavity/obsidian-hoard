@@ -12,6 +12,12 @@ export default {
         newerLocalData: "Hoard: data.json stammt von einer neueren Plugin-Version. Geräteeinstellungen werden erst nach einem Update gespeichert.",
         baseFilterMissing: "Hoard: Der Ordnerfilter in {file} wurde nicht gefunden; die Base-Ansicht kann andere Notizen anzeigen.",
     },
+    refresh: {
+        nothing: "Kein Titel hat eine Quell-ID, es gibt nichts aufzufrischen.",
+        progress: "Titel werden aufgefrischt… {done} / {total}",
+        done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
+        cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
+    },
     api: {
         requestFailed: "Die Anfrage ist fehlgeschlagen. Prüfe deine Verbindung.",
         unknownService: "Der Dienst",

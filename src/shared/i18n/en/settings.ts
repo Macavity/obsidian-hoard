@@ -103,6 +103,12 @@ const settings = {
             name: "Refresh all titles",
             desc: "Fetch the source data of every title again.",
             button: "Refresh",
+            confirmTitle: "Refresh all titles",
+            confirm: {
+                one: "Ask the sources about {count} title with a source id, one after the other? This can take a while.",
+                other: "Ask the sources about {count} titles with a source id, one after the other? This can take a while.",
+            },
+            confirmSkipped: "{skipped} without a source id will be skipped.",
         },
     },
 } as const;
