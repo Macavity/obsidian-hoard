@@ -2,7 +2,7 @@
 
 Every setting syncs. They live in the `hoard:` block of the base file `<root>/Hoard.base` (`SHARED_SETTING_KEYS` in `src/modules/settings/domain/defaults.ts` is all keys of `HoardSettings`). Two devices on one vault read and write the same notes, so they need the same vocabulary, colours and behaviour; there is no device-only setting.
 
-Only UI state such as collapsed seasons stays on the device (`data.json` through `LocalStore`). Secrets would go to Obsidian's secret storage (`SecretStore`), but nothing uses a secret yet: `SecretStore` is copied code and not wired.
+Only UI state such as collapsed seasons stays on the device (`data.json` through `LocalStore`). Secrets will go to Obsidian's secret storage; nothing uses a secret yet, so there is no code for it.
 
 ## The settings
 

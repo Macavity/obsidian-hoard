@@ -55,7 +55,6 @@ function dirOf(path: string): string {
 
 export function createFakeApp(initial: Record<string, string> = {}) {
     const files = new Map<string, string>();
-    const adapterFiles = new Map<string, string>();
     const nodes = new Map<string, TAbstractFile>();
     const vaultEvents = new Emitter();
     const cacheEvents = new Emitter();
@@ -175,15 +174,6 @@ export function createFakeApp(initial: Record<string, string> = {}) {
             writeFile(file, next);
             return next;
         }),
-        adapter: {
-            exists: (path: string) => settle(() => adapterFiles.has(path) || nodes.has(path)),
-            read: (path: string) => settle(() => {
-                const v = adapterFiles.get(path) ?? files.get(path);
-                if (v === undefined) throw new Error(`ENOENT: ${path}`);
-                return v;
-            }),
-            write: (path: string, data: string) => settle(() => { adapterFiles.set(path, data); }),
-        },
     };
 
     const metadataCache = {
@@ -212,33 +202,16 @@ export function createFakeApp(initial: Record<string, string> = {}) {
         trashFile: (file: TAbstractFile) => settle(() => deleteFile(file as TFile)),
     };
 
-    const plugin = {
-        manifest: { id: 'hoard', dir: '.obsidian/plugins/hoard' },
-        data: undefined as unknown,
-        loadData: () => settle(() => plugin.data),
-        saveData: (d: unknown) => settle(() => { plugin.data = d; }),
-    };
-
-    const secrets = new Map<string, string>();
-    const secretStorage = {
-        getSecret: (id: string) => secrets.get(id) ?? null,
-        setSecret: (id: string, secret: string) => { secrets.set(id, secret); },
-    };
-
     const app = {
         vault,
         metadataCache,
         fileManager,
-        secretStorage,
         workspace: { onLayoutReady: (cb: () => void) => cb() },
     } as unknown as App;
 
     return {
         app: app as App & { vault: typeof vault; metadataCache: typeof metadataCache; fileManager: typeof fileManager },
         files,
-        adapterFiles,
-        secrets,
-        plugin,
         externalWrite(path: string, content: string): void {
             const f = nodes.get(path);
             if (f instanceof TFile) writeFile(f, content);

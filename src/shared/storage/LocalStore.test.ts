@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LocalStore } from './LocalStore';
-import { readList, readOptionalNumber, readString } from '../domain/read';
+import { readList } from '../domain/read';
 
 const plugin = (data?: unknown) => {
     const p = {
@@ -10,6 +10,8 @@ const plugin = (data?: unknown) => {
     };
     return p;
 };
+const readString = (v: unknown): string => (typeof v === 'string' ? v : '');
+const readOptionalNumber = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const numbers = (v: unknown): number[] => readList(v, readOptionalNumber);
 
 describe('LocalStore', () => {

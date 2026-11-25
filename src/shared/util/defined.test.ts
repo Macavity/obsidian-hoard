@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defined, optional } from './defined';
-
-describe('optional', () => {
-    it('gives the key only for a set value', () => {
-        expect(optional('Rating', 3)).toEqual({ Rating: 3 });
-        expect(optional('Rating', 0)).toEqual({});
-        expect(optional('Review', '')).toEqual({});
-        expect(optional('Review', undefined)).toEqual({});
-    });
-});
+import { defined } from './defined';
 
 describe('defined', () => {
     it('drops undefined values and keeps every other falsy one', () => {

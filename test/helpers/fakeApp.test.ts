@@ -45,22 +45,11 @@ describe('fakeApp', () => {
         f.externalWrite('B/n.md', 'q');
         await Promise.resolve();
         expect(spy).not.toHaveBeenCalled();
-        await f.app.vault.adapter.write('.obsidian/plugins/hoard/data.json', '{}');
-        expect(f.adapterFiles.get('.obsidian/plugins/hoard/data.json')).toBe('{}');
-        expect(await f.app.vault.adapter.exists('.obsidian/plugins/hoard/data.json')).toBe(true);
     });
 
     it('rejects processFrontMatter on invalid yaml and leaves the note alone', async () => {
         const f = createFakeApp({ 'B/bad.md': '---\na: [\n---\nz' });
         await expect(f.app.fileManager.processFrontMatter(fileAt(f, 'B/bad.md'), () => undefined)).rejects.toThrow();
         expect(f.files.get('B/bad.md')).toBe('---\na: [\n---\nz');
-    });
-
-    it('stores plugin data and secrets in memory', async () => {
-        const f = createFakeApp();
-        await f.plugin.saveData({ a: 1 });
-        expect(await f.plugin.loadData()).toEqual({ a: 1 });
-        f.app.secretStorage.setSecret('hoard-x', 'v');
-        expect(f.app.secretStorage.getSecret('hoard-x')).toBe('v');
     });
 });

@@ -2,20 +2,8 @@ import { isRecord } from '../util/isRecord';
 
 /** Tolerant readers for data of unknown shape (API payloads, stored JSON, properties). Pure; never throw. */
 
-export function readString(v: unknown, fallback = ''): string {
-    return typeof v === 'string' ? v : fallback;
-}
-
 export function readOptionalString(v: unknown): string | undefined {
     return typeof v === 'string' && v !== '' ? v : undefined;
-}
-
-export function readNumber(v: unknown, fallback = 0): number {
-    return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
-}
-
-export function readOptionalNumber(v: unknown): number | undefined {
-    return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 }
 
 export function readBoolean(v: unknown, fallback = false): boolean {
@@ -31,10 +19,6 @@ export function readList<T>(v: unknown, readItem: (item: unknown) => T | undefin
         if (read !== undefined) out.push(read);
     }
     return out;
-}
-
-export function readStringList(v: unknown): string[] {
-    return readList(v, (item) => (typeof item === 'string' ? item : undefined));
 }
 
 export function readOneOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
