@@ -29,7 +29,7 @@ export interface WatchlistWrite {
     remove(id: string): Promise<void>;
     /** Like `save`, but waits for a short pause first, so quick episode clicks end up as one write. */
     queueSave(before: WatchEntry, after: WatchEntry): void;
-    /** Writes what `queueSave` holds now (view closed, plugin unloaded). */
+    /** Writes what `queueSave` holds now and waits for writes already running (view closed, plugin unloaded). */
     flush(): Promise<void>;
     /** True when another entry has the same name, ignoring case. */
     nameTaken(name: string, exceptId?: string): boolean;
@@ -38,7 +38,8 @@ export interface WatchlistWrite {
 /** Quiet period after the last episode click before the note is written. */
 const EPISODE_SAVE_DELAY_MS = 500;
 
-type Pending = { before: WatchEntry; after: WatchEntry };
+/** A queued or running write; `origin` is the reader's state the edits were made on, when `before` is newer. */
+type Pending = { before: WatchEntry; after: WatchEntry; origin?: WatchEntry };
 
 export type WriterVault = Pick<Vault, "getAbstractFileByPath" | "createFolder" | "create" | "read" | "cachedRead" | "process" | "on" | "offref">;
 
@@ -59,6 +60,10 @@ const filmKeepsSeasons = (after: WatchEntry, keys: string[]): string[] => (after
  */
 export class WatchlistWriter implements WatchlistWrite {
     private readonly pending = new Map<string, Pending>();
+    /** The queued episode write running or waiting per id; a click on the state it started from builds on what it writes. */
+    private readonly inFlight = new Map<string, Pending>();
+    /** Every write waits for the one before, so each starts from the note the one before left. */
+    private chain: Promise<unknown> = Promise.resolve();
     private timer: number | null = null;
     private renameRef: EventRef | null = null;
 
@@ -106,7 +111,7 @@ export class WatchlistWriter implements WatchlistWrite {
         // a queued edit of the same entry goes out with this one, from the state it started at
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
-        return this.write(held?.before ?? before, after);
+        return this.serial({ before: held?.before ?? before, after }, false);
     }
 
     async setNotes(id: string, text: string): Promise<void> {
@@ -135,8 +140,8 @@ export class WatchlistWriter implements WatchlistWrite {
     }
 
     queueSave(before: WatchEntry, after: WatchEntry): void {
-        const held = this.pending.get(before.id);
-        this.pending.set(before.id, { before: held?.before ?? before, after });
+        const held = this.pending.get(before.id) ?? this.buildingOn(before);
+        this.pending.set(before.id, { ...held, after });
         this.clearTimer();
         this.timer = window.setTimeout(() => {
             this.timer = null;
@@ -148,7 +153,8 @@ export class WatchlistWriter implements WatchlistWrite {
         this.clearTimer();
         const queued = [...this.pending.values()];
         this.pending.clear();
-        for (const { before, after } of queued) await this.write(before, after);
+        for (const edit of queued) await this.serial(edit, true);
+        await this.chain;
     }
 
     nameTaken(name: string, exceptId?: string): boolean {
@@ -159,6 +165,32 @@ export class WatchlistWriter implements WatchlistWrite {
     private clearTimer(): void {
         if (this.timer !== null) window.clearTimeout(this.timer);
         this.timer = null;
+    }
+
+    /**
+     * Where a new queued edit starts: from what the running write of the same entry writes, when the reader still
+     * shows the state that write started from (the click was made on the written state); else from `before`.
+     */
+    private buildingOn(before: WatchEntry): Pending {
+        const flight = this.inFlight.get(before.id);
+        const origin = flight?.origin ?? flight?.before;
+        if (!flight || (flight.before !== before && origin !== before)) return { before, after: before };
+        return { before: flight.after, after: flight.after, origin };
+    }
+
+    /**
+     * Queues a write behind the running ones. A queued episode edit (`buildable`) stays marked until it is done, so
+     * the next click builds on it; a plain save is not, since a click is never made on its result.
+     */
+    private serial(edit: Pending, buildable: boolean): Promise<string> {
+        const id = edit.before.id;
+        if (buildable) this.inFlight.set(id, edit);
+        else this.inFlight.delete(id);
+        const run = this.chain.then(() => this.write(edit.before, edit.after)).finally(() => {
+            if (this.inFlight.get(id) === edit) this.inFlight.delete(id);
+        });
+        this.chain = run.catch(() => undefined);
+        return run;
     }
 
     /** The note of an id; reports a lost edit when it is gone. */

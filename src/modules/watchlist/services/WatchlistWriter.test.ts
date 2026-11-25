@@ -51,6 +51,19 @@ function failNextFrontmatterWrite(f: ReturnType<typeof make>): void {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
 }
 
+/** Holds the next frontmatter update until the returned function is called, like a slow disk. */
+function holdNextFrontmatterWrite(f: ReturnType<typeof make>): () => void {
+    const fileManager = f.fake.app.fileManager;
+    const original = fileManager.processFrontMatter.bind(fileManager);
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    vi.spyOn(fileManager, "processFrontMatter").mockImplementationOnce(async (file, fn) => {
+        await gate;
+        return original(file, fn);
+    });
+    return release;
+}
+
 afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -313,6 +326,82 @@ describe("WatchlistWriter.queueSave: quick episode clicks (R6)", () => {
         expect(f.props(DARK)).toMatchObject({ Status: "Completed", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-6" }] });
         await f.writer.flush();
         expect(await f.modifyCount()).toBe(1);
+    });
+
+    it("keeps a click made while the queued write is still running", async () => {
+        const f = make({ [DARK]: SERIES });
+        const start = f.get("Series/Dark");
+        const on4 = { ...start, seasons: [{ ...start.seasons[0]!, watched: [1, 2, 3, 4] }] };
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, on4);
+        const first = f.writer.flush();
+        await f.settle();
+        // the reader still holds the start state; the click takes episode 4 back off the shown state
+        f.writer.queueSave(start, { ...on4, seasons: [{ ...on4.seasons[0]!, watched: [1, 2, 3] }] });
+        release();
+        await first;
+        await f.writer.flush();
+        expect(f.props(DARK).Seasons).toEqual([{ Name: "Season 1", Episodes: 10, Watched: "1-3" }]);
+    });
+
+    it("keeps clicks made while two queued writes are still running", async () => {
+        const f = make({ [DARK]: SERIES });
+        const start = f.get("Series/Dark");
+        const watched = (list: number[]): WatchEntry => ({ ...start, seasons: [{ ...start.seasons[0]!, watched: list }] });
+        const releaseFirst = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, watched([1, 2, 3, 4]));
+        const first = f.writer.flush();
+        await f.settle();
+        f.writer.queueSave(start, watched([1, 2, 3, 4, 5]));
+        const second = f.writer.flush();
+        // back to the state the reader still shows: only a diff against what is being written sees a change
+        f.writer.queueSave(start, watched([1, 2, 3]));
+        releaseFirst();
+        await Promise.all([first, second, f.writer.flush()]);
+        expect(f.props(DARK).Seasons).toEqual([{ Name: "Season 1", Episodes: 10, Watched: "1-3" }]);
+    });
+
+    it("lets flush wait for a write that is already running, so a save starts from what it wrote", async () => {
+        const f = make({ [DARK]: SERIES });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, { ...start, seasons: [{ ...start.seasons[0]!, watched: [1, 2, 3, 4] }] });
+        void f.writer.flush();
+        await f.settle();
+        let flushed = false;
+        const second = f.writer.flush().then(() => { flushed = true; });
+        await f.settle();
+        expect(flushed).toBe(false);
+        release();
+        await second;
+        const current = f.get("Series/Dark");
+        await f.writer.save(current, { ...current, rating: 4 });
+        expect(f.props(DARK)).toMatchObject({ Rating: 4, Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-4" }] });
+    });
+
+    it("does not build a click on a running save: the click was made on the reader's state", async () => {
+        const f = make({ [DARK]: SERIES });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        const rated = f.writer.save(start, { ...start, rating: 4 });
+        await f.settle();
+        f.writer.queueSave(start, { ...start, seasons: [{ ...start.seasons[0]!, watched: [1, 2, 3, 4] }] });
+        release();
+        await rated;
+        await f.writer.flush();
+        expect(f.props(DARK)).toMatchObject({ Rating: 4, Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-4" }] });
+    });
+
+    it("writes two saves of the same entry one after the other", async () => {
+        const f = make({ [DARK]: SERIES });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        const first = f.writer.save(start, { ...start, rating: 2 });
+        await f.settle();
+        const second = f.writer.save(start, { ...start, status: "Dropped" });
+        release();
+        await Promise.all([first, second]);
+        expect(f.props(DARK)).toMatchObject({ Rating: 2, Status: "Dropped" });
     });
 
     it("follows a note renamed outside while a click is pending", async () => {

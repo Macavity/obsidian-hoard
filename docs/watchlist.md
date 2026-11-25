@@ -10,7 +10,7 @@ The note is the record, so a write changes as little as possible (`WatchlistWrit
 - **Stale copy.** A view that shows an old state writes only what it changed; a field changed from outside in the meantime keeps its new value. The next save from the same view starts from what it wrote, so nothing is sent twice.
 - **Raw `Seasons` patching.** `Seasons` is patched on the note's own objects, field by field: unknown fields, unreadable range texts and elements the reader skipped stay. Only a list that does not match the read state (missing, implied by `Total Episodes`, unreadable) is written as a whole.
 - **Body.** The text under `## Notes` is replaced only when it was changed here; the rest of the body is never touched.
-- **Queued episode writes.** Episode clicks are queued and written once after a short pause; closing the view and unloading the plugin write the queue at once.
+- **Queued episode writes.** Episode clicks are queued and written once after a short pause; closing the view and unloading the plugin write the queue at once. Writes run one after another, each on the note the one before left. A click made while a queued write is still running builds on what that write writes, not on the reader's older state, so taking an episode back right away is not lost. `flush` also waits for writes already running, so a save from the detail view starts from the written state.
 - **Rename.** A changed name or Type moves the note through Obsidian's file manager, so links follow. A taken target keeps the old file name, with a notice. File names are made valid on every system.
 - Invalid YAML: nothing is written, with a notice. The writer shows no UI itself; it reports codes that `src/app/notices.ts` turns into text.
 
