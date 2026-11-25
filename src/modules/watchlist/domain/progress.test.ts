@@ -17,6 +17,37 @@ import {
 const TODAY = "2026-11-24";
 const rules = { autoCompleteOnLastEpisode: true, setFinishDateAutomatically: true };
 
+describe("a later season after Completed", () => {
+    const all = range(1, 10);
+
+    it("lowers the percent but never re-evaluates the status on read (progress G5)", () => {
+        const done = series([{ episodes: 10, watched: all }, { episodes: 10, releaseDate: "2026-12-01" }], { status: "Completed", dateFinished: "2026-11-01" });
+        expect(progressPercent(done, TODAY)).toBe(100);
+        expect(progressPercent(done, "2026-12-02")).toBeLessThan(100);
+        expect(done.status).toBe("Completed");
+        expect(done.dateFinished).toBe("2026-11-01");
+    });
+
+    it("reopens to Watching with an empty end date on the next episode change (progress G5)", () => {
+        const done = series([{ episodes: 10, watched: all }, { episodes: 10, releaseDate: "2026-12-01" }], { status: "Completed", dateFinished: "2026-11-01" });
+        const later = "2026-12-02";
+        const off = toggleEpisode(done, 0, 10, rules, later);
+        expect(off.status).toBe("Watching");
+        expect(off.dateFinished).toBe("");
+        const on = toggleEpisode(off, 0, 10, rules, later);
+        expect(on.status).toBe("Watching");
+        expect(on.dateFinished).toBe("");
+    });
+
+    it("has no counting episodes when all are skipped and does not auto-complete (progress G3)", () => {
+        const e = series([{ episodes: 3, skipped: [1, 2, 3] }], { status: "Watching" });
+        expect(countingEpisodes(e, TODAY)).toBe(0);
+        const watched = toggleEpisode(e, 0, 1, rules, TODAY);
+        expect(watched.status).toBe("Watching");
+        expect(fillSeason(e, 0, rules, TODAY).status).toBe("Watching");
+    });
+});
+
 describe("counting", () => {
     it("ignores unreleased seasons and skipped episodes in the total", () => {
         const e = series([{ episodes: 10, skipped: [9] }, { episodes: 8, releaseDate: "2099-01-01" }]);

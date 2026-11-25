@@ -64,4 +64,13 @@ describe("renderPillSelect", () => {
         shownMenu().items[1]?.trigger();
         expect(onPick).toHaveBeenCalledWith("Dropped");
     });
+
+    it("calls no onPick and keeps the text when the menu is closed without a pick (detail-view R3)", () => {
+        const { pill, onPick } = setup();
+        pill.click();
+        shownMenu().hide();
+        expect(Menu.lastShown).toBeNull();
+        expect(onPick).not.toHaveBeenCalled();
+        expect(pill.textContent).toBe("Watching");
+    });
 });

@@ -47,6 +47,12 @@ describe("toCardModel", () => {
         expect(m.status).toBeUndefined();
     });
 
+    it("shows To be released without a release date in its status colour (entries-from-notes G6)", () => {
+        const m = toCardModel(movie({ status: "To be released", releaseDate: "" }), settings(), TODAY);
+        expect(m.year).toBe("");
+        expect(m.status).toMatchObject({ color: "#E8873A" });
+    });
+
     it("takes the year only from a date that starts with four digits", () => {
         expect(toCardModel(movie({ releaseDate: "1995-12-15" }), settings(), TODAY).year).toBe("1995");
         expect(toCardModel(movie({ releaseDate: "12/15/1995" }), settings(), TODAY).year).toBe("");

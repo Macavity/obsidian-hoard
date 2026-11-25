@@ -98,6 +98,17 @@ function openAdd(opts: { existing?: WatchEntry[]; settings?: Partial<AddSettings
     return { modal, writer, el: modal.contentEl, created, ...driver(modal.contentEl) };
 }
 
+describe("AddModal: closing (add-by-hand G9)", () => {
+    it("creates nothing and shows no notice when closed with filled fields", () => {
+        const { modal, writer, pick, type } = openAdd();
+        pick("Type", "Movie");
+        type("Title", "Heat");
+        modal.close();
+        expect(writer.create).not.toHaveBeenCalled();
+        expect(Notice.shown).toEqual([]);
+    });
+});
+
 describe("AddModal: fields (R1, R2)", () => {
     it("starts with the type, unchosen, then name, episodes, duration, release date, link, status, priority, rating, start", () => {
         const { modal, el, field } = openAdd();

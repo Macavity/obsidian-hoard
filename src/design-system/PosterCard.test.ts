@@ -102,6 +102,12 @@ describe("renderPosterCard: cover", () => {
         expect(el.querySelector(".hoard-card__placeholder")?.textContent).toBe("D");
     });
 
+    it("keeps the placeholder in the DOM next to the img while the image has not loaded (watchlist-tab G7)", () => {
+        const el = renderPosterCard(model({ coverUrl: "https://x/y.jpg" }), options());
+        expect(el.querySelector("img.hoard-card__poster")).not.toBeNull();
+        expect(el.querySelector(".hoard-card__placeholder")).not.toBeNull();
+    });
+
     it("loads nothing for a cover that is not an http address", () => {
         const el = renderPosterCard(model({ coverUrl: "none" }), options());
         expect(el.querySelector("img")).toBeNull();

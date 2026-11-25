@@ -97,6 +97,15 @@ afterEach(() => {
     document.body.empty();
 });
 
+describe("progress section: all episodes skipped", () => {
+    it("still shows the grid and a click there does not set Completed (progress G3)", () => {
+        const { host, writer } = mount(series([{ episodes: 3, skipped: [1, 2, 3] }]));
+        expect(cells(host, 0)).toHaveLength(3);
+        cell(host, 0, 1).click();
+        for (const [, after] of writer.queueSave.mock.calls) expect(after.status).not.toBe("Completed");
+    });
+});
+
 describe("progress section: queue and flush", () => {
     it("toggles one episode through the queue and flushes on destroy", () => {
         const { section, host, writer } = mount(almostDone());

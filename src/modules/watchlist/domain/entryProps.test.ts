@@ -29,6 +29,15 @@ describe("entryFromProps", () => {
         expect(e.status).toBe("To be released");
     });
 
+    it("keeps To be released when the release date is empty or deleted (entries-from-notes G6)", () => {
+        const empty = entryFromProps("Movie/X", "Movie", { Status: "To be released", "Release Date": "" });
+        const deleted = entryFromProps("Movie/X", "Movie", { Status: "To be released" });
+        expect(empty.status).toBe("To be released");
+        expect(empty.releaseDate).toBe("");
+        expect(deleted.status).toBe("To be released");
+        expect(deleted.releaseDate).toBe("");
+    });
+
     it("gives a minimal note its defaults", () => {
         expect(entryFromProps("Series/Minimal Entry", "Series", { Name: "Minimal Entry" })).toEqual({
             id: "Series/Minimal Entry",

@@ -6,7 +6,9 @@ import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
+import { LocalStore } from "../../shared/storage/LocalStore";
 import { registerSettingsTab, startSettings } from "./settings";
+import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
 
@@ -35,6 +37,39 @@ describe("startSettings", () => {
         const block = (parse(src) as { hoard: Record<string, unknown> }).hoard;
         expect(Object.keys(block).sort()).toEqual(["version", ...SHARED_SETTING_KEYS].sort());
         expect(block.version).toBe(1);
+    });
+
+    it("shows a second device the half stars, a priority colour and the date format after the base syncs (settings R1)", async () => {
+        const a = await start({ "Hoard/Hoard.base": "hoard:\n  version: 1\n" });
+        const b = await startSettings(a.fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
+        await a.wired.settings.update((s) => {
+            s.halfStarRatings = true;
+            s.dateFormat = "iso";
+            const high = s.priorities.find((p) => p.name === "High");
+            if (high) high.color = "#123456";
+        });
+        const written = a.fake.files.get("Hoard/Hoard.base") ?? "";
+        // device B only knows the file content that arrived by sync
+        const device = createFakeApp({ "Hoard/Hoard.base": "hoard:\n  version: 1\n" });
+        const other = await startSettings(device.app.vault, { parse, stringify }, () => undefined, vi.fn());
+        device.externalWrite("Hoard/Hoard.base", written);
+        await vi.waitFor(() => expect(other.settings.get().dateFormat).toBe("iso"));
+        expect(other.settings.get().halfStarRatings).toBe(true);
+        expect(other.settings.get().priorities.find((p) => p.name === "High")?.color).toBe("#123456");
+        await vi.waitFor(() => expect(b.settings.get().dateFormat).toBe("iso"));
+        expect(b.settings.get().halfStarRatings).toBe(true);
+        await Promise.all([a.wired.unload(), b.unload(), other.unload()]);
+    });
+
+    it("leaves the base byte-identical when a season is collapsed (settings R1)", async () => {
+        const base = 'filters:\n  and:\n    - file.inFolder("Hoard")\nhoard:\n  version: 1\n  cardSize: 1\n';
+        const { fake } = await start({ "Hoard/Hoard.base": base });
+        const plugin = new Plugin();
+        const local = new LocalStore(plugin);
+        await local.load();
+        storedSeasonFolds(local).set("Hoard/Series/Dark.md", [0]);
+        await vi.waitFor(() => expect(JSON.stringify(plugin.data)).toContain("collapsedSeasons"));
+        expect(fake.files.get("Hoard/Hoard.base")).toBe(base);
     });
 
     it("creates the base on the first write of another module", async () => {
@@ -133,6 +168,13 @@ describe("registerSettingsTab", () => {
         tab.getSettingDefinitions();
         await tab.setControlValue("autoCompleteOnLastEpisode", false);
         expect(fake.files.get("Hoard/Hoard.base")).toBe(base.replace("  version: 1\n", "  version: 1\n  autoCompleteOnLastEpisode: false\n"));
+    });
+
+    it("creates no file and no folder by rendering the tab definitions (settings R3)", async () => {
+        const { fake, tab, paths } = await withTab();
+        tab.getSettingDefinitions();
+        expect(paths()).toEqual([]);
+        expect(fake.app.vault.getAbstractFileByPath("Hoard")).toBeNull();
     });
 
     it("hides a failed base creation from the user and creates it on the next change", async () => {

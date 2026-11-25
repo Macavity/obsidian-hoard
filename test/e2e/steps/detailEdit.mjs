@@ -100,6 +100,24 @@ function checkPinnedFooter() {
     assert(gap >= 0 && gap <= 2, `footer pinned to the bottom of the scrolling dialog (gap ${gap})`);
 }
 
+/**
+ * R13: the dialog does not scroll sideways, and every button and input lies within its left and right edge (the
+ * vertical axis may scroll, so only the horizontal one is checked).
+ */
+function checkNoOverflow() {
+    const result = evalJs(`(() => {
+    const modal = document.querySelector('.modal');
+    const box = modal.getBoundingClientRect();
+    const outside = [...modal.querySelectorAll('.hoard-detail button, .hoard-detail input, .hoard-detail textarea')]
+        .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1); })
+        .map((el) => el.className || el.tagName);
+    return JSON.stringify({ scroll: modal.scrollWidth, client: modal.clientWidth, outside });
+})()`);
+    const { scroll, client, outside } = JSON.parse(result);
+    assert(scroll <= client + 1, `detail dialog overflows horizontally (scrollWidth ${scroll} > clientWidth ${client})`);
+    assert(outside.length === 0, `controls outside the detail dialog: ${outside.join(", ")}`);
+}
+
 async function openDetail() {
     await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
     evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
@@ -148,6 +166,7 @@ async function run(ctx) {
     try {
         await openDetail();
         ctx.shot("open");
+        checkNoOverflow();
         checkPinnedFooter();
         await edit(before, ctx);
     } finally {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { season } from "./entryFakes";
+import { season, series } from "./entryFakes";
+import { watchedEpisodes } from "./progress";
 import { applySeasonEdit, formatSeasonLines, parseSeasonLines } from "./seasonText";
 
 const TODAY = "2026-11-24";
@@ -122,3 +123,21 @@ describe("applySeasonEdit", () => {
 function range(to: number): number[] {
     return Array.from({ length: to }, (_, k) => k + 1);
 }
+
+describe("applySeasonEdit: fewer episodes than watched (edit-form G6)", () => {
+    const prev = [season({ name: "Season 1", episodes: 10, watched: [1, 2, 3, 4, 5, 6, 7, 8] })];
+    const line = parseSeasonLines("Season 1: 5");
+    const eight = [1, 2, 3, 4, 5, 6, 7, 8];
+
+    it("keeps the watched numbers beyond the new count and counts only the real ones", () => {
+        const seasons = applySeasonEdit(prev, line, false, TODAY);
+        expect(seasons[0]?.watched).toEqual(eight);
+        expect(watchedEpisodes({ ...series(), seasons }, TODAY)).toBe(5);
+    });
+
+    it("does the same for a completed entry", () => {
+        const seasons = applySeasonEdit(prev, line, true, TODAY);
+        expect(seasons[0]?.watched).toEqual(eight);
+        expect(watchedEpisodes({ ...series(), seasons }, TODAY)).toBe(5);
+    });
+});

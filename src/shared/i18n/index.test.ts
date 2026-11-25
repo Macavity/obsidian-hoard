@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import de from "./de";
 import en from "./en";
 import { setLanguage, t } from "./index";
@@ -57,6 +57,20 @@ describe("i18n", () => {
         expect(t("common.cancel")).toBe("Cancel");
         setLanguage("");
         expect(t("common.cancel")).toBe("Cancel");
+    });
+
+    it("falls back to the en text for a key the de dictionary lacks (bilingual-ui R2)", async () => {
+        vi.resetModules();
+        vi.doMock("./de", () => ({ default: { common: { cancel: "Abbrechen" } } }));
+        try {
+            const fresh = await import("./index");
+            fresh.setLanguage("de");
+            expect(fresh.t("common.cancel")).toBe("Abbrechen");
+            expect(fresh.t("app.commands.openPanel")).toBe(en.app.commands.openPanel);
+        } finally {
+            vi.doUnmock("./de");
+            vi.resetModules();
+        }
     });
 
     it("interpolates and keeps unknown placeholders visible", () => {

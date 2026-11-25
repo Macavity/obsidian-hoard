@@ -89,6 +89,11 @@ describe("WatchlistTab", () => {
         expect(opened.add).toHaveBeenCalledOnce();
     });
 
+    it("draws the film icon in the empty state (watchlist-tab R7)", () => {
+        const { host } = mountTab([]);
+        expect(host.querySelector(".hoard-watchlist__empty-icon")?.getAttribute("data-icon")).toBe("film");
+    });
+
     it("drops the hint once entries arrive, and shows it again when they are gone", () => {
         const { host, entries } = mountTab([]);
         entries.set([movie()]);
@@ -143,6 +148,15 @@ describe("WatchlistTab", () => {
     it("takes the desktop card size on desktop and tablet, the phone card size on the phone (R10, R12)", () => {
         expect(columns(mountTab([movie()], { settings: { cardSize: 0, cardSizePhone: -3 } }).host)).toBe("4");
         expect(columns(mountTab([movie()], { settings: { cardSize: 0, cardSizePhone: -3 }, phone: true }).host)).toBe("6");
+    });
+
+    it("changes the column count when the card size changes, without remounting (settings R15)", () => {
+        const { host, settings } = mountTab([movie()]);
+        const grid = host.querySelector(".hoard-card-grid");
+        expect(columns(host)).toBe("4");
+        settings.set(tabSettings({ cardSize: -3 }));
+        expect(columns(host)).toBe("6");
+        expect(host.querySelector(".hoard-card-grid")).toBe(grid);
     });
 
     it("stops listening and clears its host on destroy", () => {

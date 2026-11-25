@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Menu, Notice } from "../../../../test/__mocks__/obsidian";
+import { setLanguage } from "../../../shared/i18n";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
@@ -164,6 +165,7 @@ afterEach(() => {
     document.body.empty();
     Menu.lastShown = null;
     Notice.shown.length = 0;
+    setLanguage("en");
 });
 
 describe("DetailModal head (R1)", () => {
@@ -593,5 +595,77 @@ describe("DetailModal phone layout (R13)", () => {
     it("leaves out the episodes of a film on the phone", () => {
         const { el } = openDetail(movie({ runtime: 116 }), { phone: true });
         expect(text(el, ".hoard-detail__stat-line")).toBe("1h 56m left · 0m watched");
+    });
+});
+
+describe("DetailModal bilingual and settings gaps", () => {
+    it("shows pills in German but saves English values; a custom priority stays as written (bilingual-ui R5)", async () => {
+        setLanguage("de");
+        const { el, writer } = openDetail(movie());
+        q(el, ".hoard-detail__status").click();
+        expect(menuTitles()).toContain("Abgeschlossen");
+        await pick(el, ".hoard-detail__status", "Abgeschlossen");
+        expect(lastSave(writer).after.status).toBe("Completed");
+        expect(text(el, ".hoard-detail__status")).toBe("Abgeschlossen");
+        const custom = openDetail(movie({ priority: "Urgent" })).el;
+        expect(text(custom, ".hoard-detail__priority")).toBe("Urgent");
+    });
+
+    it("leaves a user rating tier label untranslated in German (bilingual-ui G5)", () => {
+        setLanguage("de");
+        const { el } = openDetail(movie({ rating: 3 }));
+        expect(text(el, ".hoard-star-rating__label")).toBe("Good");
+    });
+
+    it("colours the letter placeholder with the type colour and follows a changed colour on reopen (settings R11)", () => {
+        const typeColors = { ...SETTINGS.typeColors };
+        const first = openDetail(movie(), { settings: { typeColors } });
+        expect(cssVar(q(first.el, ".hoard-detail__cover-placeholder"), "--hoard-detail-cover-color")).toBe("#378ADD");
+        first.modal.close();
+        typeColors.Movie = "#123456";
+        const again = openDetail(movie(), { settings: { typeColors } });
+        expect(cssVar(q(again.el, ".hoard-detail__cover-placeholder"), "--hoard-detail-cover-color")).toBe("#123456");
+    });
+
+    it("shows a stored date in the chosen format and saves nothing (settings R14)", () => {
+        const american = openDetail(movie({ dateStarted: "2026-03-05" }), { settings: { dateFormat: "american" } });
+        expect(dateInput(american.el, 0).value).toBe("03/05/2026");
+        expect(american.writer.save).not.toHaveBeenCalled();
+        const iso = openDetail(movie({ dateStarted: "2026-03-05" }), { settings: { dateFormat: "iso" } });
+        expect(dateInput(iso.el, 0).value).toBe("2026-03-05");
+    });
+
+    it("grows the notes field to its scroll height (detail-view R6)", () => {
+        const { el } = openDetail(movie());
+        const field = q<HTMLTextAreaElement>(el, ".hoard-detail__notes-input");
+        Object.defineProperty(field, "scrollHeight", { configurable: true, value: 137 });
+        field.dispatchEvent(new Event("input"));
+        expect(cssVar(field, "--hoard-detail-notes-height")).toBe("137px");
+    });
+
+    it("renames to a name another entry has without asking (detail-view G2)", async () => {
+        const { el, writer, actions } = openDetail(dark());
+        writer.nameTaken.mockReturnValue(true);
+        await rename(el, "Taken");
+        expect(actions.confirmRemove).not.toHaveBeenCalled();
+        expect(lastSave(writer).after.name).toBe("Taken");
+        expect(text(el, ".hoard-detail__title")).toBe("Taken");
+    });
+
+    it("replaces the shown notes with the file text unless the user typed (detail-view G5)", async () => {
+        const read = openDetail(movie(), { notes: "from file" });
+        await settle();
+        expect(q<HTMLTextAreaElement>(read.el, ".hoard-detail__notes-input").value).toBe("from file");
+        const typedFirst = openDetail(movie(), { notes: "from file" });
+        typeNotes(typedFirst.el, "mine");
+        await settle();
+        expect(q<HTMLTextAreaElement>(typedFirst.el, ".hoard-detail__notes-input").value).toBe("mine");
+    });
+
+    it("shows To be released without a release date and still offers four statuses (detail-view G13)", () => {
+        const { el } = openDetail(movie({ status: "To be released", releaseDate: "" }));
+        expect(text(el, ".hoard-detail__status")).toBe("To be released");
+        q(el, ".hoard-detail__status").click();
+        expect(menuTitles()).toEqual(["Watching", "Plan to watch", "Completed", "Dropped"]);
     });
 });

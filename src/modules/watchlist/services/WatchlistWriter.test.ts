@@ -71,6 +71,21 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(HEAT)).toEqual({ Name: "Heat", Category: ["Sci-Fi", "Rewatch"], Rating: 4, "Date Modified": STAMP });
     });
 
+    it("removes Priority when a completed entry loses its priority (progress R8)", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Status: "Watching", Priority: "High" }) });
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, status: "Completed", priority: "" });
+        expect(f.props(HEAT)).not.toHaveProperty("Priority");
+        expect(f.props(HEAT).Status).toBe("Completed");
+    });
+
+    it("removes Cover when the cover is emptied (edit-form R5)", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Cover: "https://example.com/heat.jpg" }) });
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, cover: "" });
+        expect(f.props(HEAT)).not.toHaveProperty("Cover");
+    });
+
     it("keeps an unreadable range text of a season the edit did not touch", async () => {
         const f = make({
             [DARK]: stringifyNote({
@@ -151,6 +166,17 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         expect(f.text("Hoard/Series/Dark (2017).md")).toContain("keep");
         expect(f.reader.get("Series/Dark")).toBeUndefined();
         expect(f.reader.get("Series/Dark (2017)")?.rating).toBe(4);
+    });
+
+    it("renames through the file manager so Obsidian updates links (careful-writing R4)", async () => {
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark" }) });
+        const viaManager = vi.spyOn(f.fake.app.fileManager, "renameFile");
+        const viaVault = vi.spyOn(f.fake.app.vault, "rename");
+        const before = f.get("Series/Dark");
+        await f.writer.save(before, { ...before, name: "Dark (2017)" });
+        expect(viaManager).toHaveBeenCalledTimes(1);
+        expect(viaManager.mock.calls[0]?.[1]).toBe("Hoard/Series/Dark (2017).md");
+        expect(viaVault).not.toHaveBeenCalled();
     });
 
     it("moves the note into the folder of a new type and creates it", async () => {

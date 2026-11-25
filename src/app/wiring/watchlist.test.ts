@@ -16,6 +16,7 @@ async function wire(files: Record<string, string> = {}) {
     const plugin = new Plugin();
     const notify = vi.fn();
     const wired = wireWatchlist(Object.assign(plugin, { app: fake.app }), settings, notify);
+    wired.reader.start();
     return { fake, settings, plugin, notify, ...wired };
 }
 
@@ -212,5 +213,27 @@ describe("watchlistOpeners", () => {
         await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Smoke Manual Title.md")).toBe(true));
         expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
         expect(document.body.querySelector(".hoard-form")).toBeNull();
+    });
+
+    it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
+        const { openers: o, plugin, fake, reader, settings } = await openers();
+        const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o);
+        const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
+        await view.onOpen();
+        const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
+        expect(titles()).toEqual(["Heat"]);
+        o.openAdd();
+        const set = (label: string, value: string, event: string): void => {
+            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
+            if (!el) throw new Error(`no field ${label}`);
+            el.value = value;
+            el.dispatchEvent(new Event(event));
+        };
+        set("Type", "Movie", "change");
+        set("Title", "Newest Title", "input");
+        click(".hoard-form .mod-cta");
+        await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
+        await view.onClose();
     });
 });
