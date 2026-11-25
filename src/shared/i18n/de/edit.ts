@@ -2,6 +2,8 @@ export default {
     heading: "Bearbeiten: {title}",
     coverUrl: "Cover-URL",
     coverHelp: "Wird in den Properties der Notiz gespeichert.",
+    trailerUrl: "Trailer-Adresse",
+    trailerHelp: "Leer lassen, um den abgerufenen Trailer zu nutzen.",
     seasons: "Staffeln",
     totalPreview: "Folgen gesamt: {total}",
     totalPreviewSkip: "Folgen gesamt: {total} · {skipped} zu überspringen",

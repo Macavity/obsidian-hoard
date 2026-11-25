@@ -4,6 +4,8 @@ const list = {
     card: {
         moreActions: "More actions",
         edit: "Edit",
+        refreshPoster: "Refresh poster",
+        refreshRating: "Refresh rating",
     },
 } as const;
 

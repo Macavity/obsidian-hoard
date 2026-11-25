@@ -104,10 +104,10 @@ describe("EditModal: fields (R1)", () => {
         expect(field<HTMLTextAreaElement>("Seasons").value).toBe("Season 1: 12");
     });
 
-    it("has no status, priority, rating, dates, trailer or group fields, and no total input", () => {
+    it("has no status, priority, rating, dates or group fields, and no total input", () => {
         const { el } = openEdit(series([{ episodes: 12 }]));
-        const labels = Array.from(el.querySelectorAll("[aria-label]")).map((f) => f.getAttribute("aria-label"));
-        expect(labels).toEqual(["Title", "Type", "Duration (min)", "External link", "Cover URL", "Seasons"]);
+        const labels = Array.from(el.querySelectorAll("input[aria-label], select[aria-label], textarea[aria-label]")).map((f) => f.getAttribute("aria-label"));
+        expect(labels).toEqual(["Title", "Type", "Category", "Duration (min)", "External link", "Cover URL", "Trailer URL", "Seasons"]);
         expect(el.querySelector('input[name="totalEpisodes"]')).toBeNull();
     });
 

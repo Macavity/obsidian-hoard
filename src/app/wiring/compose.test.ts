@@ -71,7 +71,7 @@ describe("compose", () => {
         view.contentEl.querySelector<HTMLElement>(".hoard-watchlist__add")?.click();
         expect(Notice.shown).toHaveLength(2);
         p.commands.find((c) => c.id === "add-title")?.callback?.();
-        expect(Notice.shown).toHaveLength(3);
+        await vi.waitFor(() => expect(Notice.shown).toHaveLength(3));
         await view.onClose();
     });
 

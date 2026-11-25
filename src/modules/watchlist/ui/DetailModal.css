@@ -95,6 +95,16 @@ input.hoard-detail__title-input {
     gap: var(--size-4-2);
 }
 
+/* categories: plain neutral pills */
+.hoard-detail__category {
+    padding: 1px var(--size-4-2);
+    border-radius: var(--radius-s);
+    background-color: var(--background-modifier-border);
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    white-space: nowrap;
+}
+
 /* a long status or priority name stays inside the row */
 button.hoard-detail__status,
 button.hoard-detail__priority {
@@ -195,6 +205,14 @@ button.hoard-detail__open-note svg {
 
 .hoard-detail__rating {
     min-width: 0;
+}
+
+/* desktop: stars, then the community rating and the trailer */
+.hoard-detail__rating-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2) var(--size-4-4);
 }
 
 textarea.hoard-detail__notes-input {

@@ -16,6 +16,8 @@
 @import "../modules/add/ui/AddWizardModal.css";
 @import "../modules/watchlist/ui/EditForm.css";
 @import "../modules/watchlist/ui/DetailModal.css";
+@import "../modules/watchlist/ui/detailSources.css";
+@import "../modules/watchlist/ui/detailCredits.css";
 @import "../modules/watchlist/ui/EpisodeGrid.css";
 @import "../app/HoardView.css";
 @import "../modules/watchlist/ui/WatchlistTab.css";

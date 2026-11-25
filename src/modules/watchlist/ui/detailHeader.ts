@@ -15,9 +15,10 @@ import { renderPriorityPill, renderStatusPill } from "./detailPills";
 const typeColor = (editor: DetailEditor): string => editor.settings().typeColors[editor.current().type] ?? NEUTRAL_COLOR;
 
 /** The cover from the note's address, or the first letter in the type colour when there is none or it fails to load. */
-export function renderCover(host: HTMLElement, editor: DetailEditor): void {
+export function paintCover(cover: HTMLElement, editor: DetailEditor): void {
+    cover.empty();
+    cover.removeClass("hoard-detail__cover--image");
     const entry = editor.current();
-    const cover = host.createDiv({ cls: "hoard-detail__cover" });
     const placeholder = cover.createDiv({ cls: "hoard-detail__cover-placeholder", text: (entry.name.trim().charAt(0) || "?").toUpperCase() });
     placeholder.setCssProps({ "--hoard-detail-cover-color": typeColor(editor) });
     if (!isWebAddress(entry.cover)) return;
@@ -64,13 +65,14 @@ function renderLink(host: HTMLElement, entry: WatchEntry): void {
     setTooltip(link, t("detail.openLink"));
 }
 
-/** Type badge (display only), status and priority pills, the link icon when the link is a web address, and "Open note". */
+/** Type badge (display only), status and priority pills, the categories, the link icon when the link is a web address, and "Open note". */
 export function paintBadges(host: HTMLElement, editor: DetailEditor, openNote: () => void): void {
     host.empty();
     const entry = editor.current();
     host.appendChild(renderTypeBadge(labelFor("type", entry.type), typeColor(editor), editor.settings().coloredTypeBadges));
     renderStatusPill(host, editor);
     renderPriorityPill(host, editor);
+    for (const category of entry.category) host.createSpan({ cls: "hoard-detail__category", text: category });
     if (isWebAddress(entry.url)) renderLink(host, entry);
     createIconButton(host, { icon: "file-text", label: t("detail.openNote"), cls: "hoard-detail__open-note" }).addEventListener("click", openNote);
 }

@@ -207,10 +207,10 @@ function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): Date
     renderRating(form, v, settings);
     const started = dateField(form, { label: t("add.dateStarted"), value: "", format: settings.dateFormat, lenient: false, onChange: (iso) => { v.dateStarted = iso; } });
     chipsField(form, {
-        label: t("add.category"),
+        label: t("form.category"),
         values: v.category,
         suggestions: opts.categories,
-        placeholder: t("add.categoryPlaceholder"),
+        placeholder: t("form.categoryPlaceholder"),
         onChange: (values) => { v.category = values; },
     });
     return started;

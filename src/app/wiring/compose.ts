@@ -37,8 +37,9 @@ function registerEmptyView(plugin: Plugin): void {
     const settings = defaultSettings();
     const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
     const openers = { openDetail: () => undefined, openEdit: () => undefined, openAdd: showLoadFailed };
+    const cards = { queueCover: () => undefined, refresh: () => Promise.resolve("noid" as const) };
     try {
-        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers);
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers, cards);
     } catch (error) {
         console.error("[Hoard] could not register the view", error);
     }
@@ -60,7 +61,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => "" });
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
-        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();
         return { settings, watchlist };

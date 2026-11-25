@@ -10,8 +10,6 @@ export default {
     added: "„{name}“ zu Hoard hinzugefügt.",
     addAnyway: "„{name}“ existiert bereits. Trotzdem hinzufügen?",
     seasons: "Staffeln",
-    category: "Kategorie",
-    categoryPlaceholder: "Kategorie hinzufügen",
     skipped: "{sources} hat nicht geantwortet; die Treffer stammen aus der nächsten Quelle.",
     link: {
         noTmdbKey: "Das ist ein TMDB-Link. Trage in den Einstellungen einen TMDB-Key ein, um ihn zu öffnen.",

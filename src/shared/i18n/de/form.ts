@@ -7,4 +7,6 @@ export default {
     runtime: "Dauer (Min.)",
     externalLink: "Externer Link",
     releaseDate: "Erscheinungsdatum",
+    category: "Kategorie",
+    categoryPlaceholder: "Kategorie hinzufügen",
 } as const;

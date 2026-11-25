@@ -3,15 +3,18 @@ import { Platform, stringifyYaml } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { AddWizardModal } from "../../modules/add/ui/AddWizardModal";
 import type { SettingsRead } from "../../modules/settings/exports";
+import { sourceKeyOf } from "../../modules/watchlist/domain/sourceKey";
+import type { SourceCache } from "../../modules/watchlist/services/SourceCache";
 import type { SourceGateway } from "../../modules/watchlist/services/SourceGateway";
 import type { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import type { DetailSources } from "../../modules/watchlist/ui/detailContext";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
 import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
-import { type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
+import { type CardSources, type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { toIsoDate } from "../../shared/domain/date";
 import { t } from "../../shared/i18n";
 import { noteFile } from "../../shared/storage/noteWrite";
@@ -59,11 +62,28 @@ function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayo
     return true;
 }
 
-/** What adding a title needs from the sources wiring. */
-export interface AddSources {
+/** What adding a title and the detail view need from the sources wiring. */
+export interface WatchlistSources {
     gateway: Pick<SourceGateway, "search" | "details" | "resolveLink">;
-    refresh: Pick<SourceRefreshService, "adopt">;
+    refresh: Pick<SourceRefreshService, "adopt" | "refreshDue" | "refresh">;
+    cache: Pick<SourceCache, "get" | "onChange">;
 }
+
+/** The detail view's view of the cache (looked up by the entry's source key) and of the refresh service. */
+function detailSources(sources: WatchlistSources): DetailSources {
+    return {
+        data: (e) => {
+            const key = sourceKeyOf(e);
+            return key ? sources.cache.get(key) : undefined;
+        },
+        onChange: (cb) => sources.cache.onChange(() => cb()),
+        refreshDue: (id) => sources.refresh.refreshDue(id),
+        refresh: (id, what) => sources.refresh.refresh(id, what),
+    };
+}
+
+/** The "+" before director and cast; the dialog that adds a name by hand is not built yet. */
+const addCreditNotBuilt = (): void => undefined;
 
 /**
  * Where a card, "+" and the command "Add title" lead: the detail view of the entry, with its progress section and the
@@ -77,7 +97,7 @@ export function watchlistOpeners(
     settings: SettingsRead,
     layout: () => VaultLayout,
     folds: StoredSeasonFolds,
-    sources: AddSources,
+    sources: WatchlistSources,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
@@ -89,11 +109,13 @@ export function watchlistOpeners(
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         renamed: (from, to) => folds.renamed(from, to),
         removed: (id) => folds.removed(id),
+        addCredit: addCreditNotBuilt,
     };
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
+    const detail = detailSources(sources);
     const openDetail = (id: string): void => {
         const entry = watchlist.reader.get(id);
-        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress).open();
+        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail).open();
     };
     const provider = createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
     return {
@@ -108,14 +130,14 @@ export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addComma
 /**
  * Registers the Hoard view with the watchlist tab, the ribbon entry and the commands "Open panel" and "Add title";
  * the host removes them on unload. Ribbon and "Open panel" bring an open view to the front instead of opening a
- * second one; "Add title" opens the add dialog.
+ * second one; "Add title" does the same, then opens the add dialog (also when the view could not be opened).
  */
-export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: SettingsRead, openers: WatchlistOpeners): void {
-    plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone)));
-    const open = (): void => {
+export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: SettingsRead, openers: WatchlistOpeners, cards: CardSources): void {
+    plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards)));
+    const show = (): Promise<void> =>
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));
-    };
+    const open = (): void => void show();
     plugin.addRibbonIcon(HOARD_ICON, t("app.ribbon"), open);
     plugin.addCommand({ id: "open-panel", name: t("app.commands.openPanel"), callback: open });
-    plugin.addCommand({ id: "add-title", name: t("app.commands.addTitle"), callback: () => openers.openAdd() });
+    plugin.addCommand({ id: "add-title", name: t("app.commands.addTitle"), callback: () => void show().then(() => openers.openAdd()) });
 }

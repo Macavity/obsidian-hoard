@@ -2,6 +2,8 @@
 
 import type { ReadonlySettings } from "../../settings/exports";
 import type { WatchEntry } from "../domain/model";
+import type { SourceData } from "../domain/sourceData";
+import type { RefreshField, RefreshOutcome } from "../services/SourceRefreshService";
 
 /** The settings the detail view reads. */
 export type DetailSettings = Pick<ReadonlySettings, "typeColors" | "statusColors" | "coloredTypeBadges" | "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">;
@@ -16,4 +18,18 @@ export interface DetailEditor {
      * view is redrawn after each.
      */
     edit(change: (e: WatchEntry) => WatchEntry): Promise<void>;
+}
+
+/**
+ * The source data of the detail view: what the device cache holds for an entry, and the fetches the user or the
+ * view asks for. The view only reads it; nothing here writes API data into the note.
+ */
+export interface DetailSources {
+    /** The cached source data of `e`; undefined without a source id or before the first fetch. */
+    data(e: WatchEntry): SourceData | undefined;
+    /** Calls `cb` whenever the cache changes; returns the unsubscribe. */
+    onChange(cb: () => void): () => void;
+    /** Fetches in the background what is due for entry `id`. */
+    refreshDue(id: string): void;
+    refresh(id: string, what: RefreshField): Promise<RefreshOutcome>;
 }

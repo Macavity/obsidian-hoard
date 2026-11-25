@@ -4,5 +4,7 @@ export default {
     card: {
         moreActions: "Weitere Aktionen",
         edit: "Bearbeiten",
+        refreshPoster: "Poster auffrischen",
+        refreshRating: "Bewertung auffrischen",
     },
 } as const;
