@@ -4,6 +4,8 @@
 button.hoard-result-card {
     display: flex;
     flex-direction: column;
+    /* the host button centres and keeps its label on one line; the text takes the card's width and wraps */
+    align-items: stretch;
     gap: 6px;
     height: auto;
     min-width: 0;
@@ -93,6 +95,8 @@ button.hoard-result-card:focus-visible {
     font-size: var(--font-ui-small);
     font-weight: var(--font-medium);
     line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
