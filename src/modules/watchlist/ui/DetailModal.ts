@@ -6,6 +6,7 @@ import { markDetailRoot } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";
+import { sourceKeyOf } from "../domain/sourceKey";
 import type { SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
@@ -122,7 +123,9 @@ export class DetailModal extends Modal implements DetailEditor {
         this.contentEl.toggleClass("hoard-detail--phone", phone);
         this.build(phone);
         this.offChange = this.entries.onChange(() => this.onEntriesChanged());
-        this.offSources = this.sources.onChange(() => this.paintSources());
+        this.offSources = this.sources.onChange((key) => {
+            if (key === sourceKeyOf(this.current())) this.paintSources();
+        });
         this.sources.refreshDue(this.id);
     }
 

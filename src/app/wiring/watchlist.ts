@@ -79,7 +79,7 @@ function detailSources(sources: WatchlistSources): DetailSources {
             const key = sourceKeyOf(e);
             return key ? sources.cache.get(key) : undefined;
         },
-        onChange: (cb) => sources.cache.onChange(() => cb()),
+        onChange: (cb) => sources.cache.onChange(cb),
         refreshDue: (id) => sources.refresh.refreshDue(id),
         refresh: (id, what) => sources.refresh.refresh(id, what),
     };

@@ -707,17 +707,17 @@ describe("DetailModal bilingual and settings gaps", () => {
 
 /** A cache the test fills; `emit` notifies like a cache write. */
 function fakeSources(data?: SourceData) {
-    const listeners = new Set<() => void>();
+    const listeners = new Set<(key: string) => void>();
     const sources = {
         data: vi.fn((_e: WatchEntry) => data),
-        onChange: vi.fn((cb: () => void) => {
+        onChange: vi.fn((cb: (key: string) => void) => {
             listeners.add(cb);
             return () => listeners.delete(cb);
         }),
         refreshDue: vi.fn(),
         refresh: vi.fn(() => Promise.resolve<RefreshOutcome>("found")),
     } satisfies DetailSources;
-    return { sources, listeners, emit: () => listeners.forEach((cb) => cb()) };
+    return { sources, listeners, emit: (key: string) => listeners.forEach((cb) => cb(key)) };
 }
 
 describe("DetailModal source data", () => {
@@ -735,13 +735,24 @@ describe("DetailModal source data", () => {
     it("repaints rating and credits when the cache changes", () => {
         const data = withCast(["Al Pacino"]);
         const { sources, emit } = fakeSources(data);
-        const { el } = openDetail(movie(), { sources });
+        const { el } = openDetail(movie({ imdbId: "tt1" }), { sources });
         expect(text(el, ".hoard-detail__community .hoard-rating-badge")).toBe("IMDb8.7");
         data.cast = ["Al Pacino", "Robert De Niro"];
         data.ratings = [];
-        emit();
+        emit("imdb:tt1");
         expect(text(el, ".hoard-detail__community .hoard-community__empty")).toBe("No community rating");
         expect(el.querySelectorAll(".hoard-detail__credits .hoard-credits__name")).toHaveLength(2);
+    });
+
+    it("ignores a cache change of another title", () => {
+        const data = withCast(["Al Pacino"]);
+        const { sources, emit } = fakeSources(data);
+        const { el } = openDetail(movie({ imdbId: "tt1" }), { sources });
+        const reads = sources.data.mock.calls.length;
+        data.ratings = [];
+        emit("imdb:tt2");
+        expect(sources.data.mock.calls.length).toBe(reads);
+        expect(text(el, ".hoard-detail__community .hoard-rating-badge")).toBe("IMDb8.7");
     });
 
     it("desktop: studio under the title, credits under the statistics, community beside the stars", () => {

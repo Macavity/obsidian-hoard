@@ -98,7 +98,7 @@ describe("SourceRefreshService", () => {
     });
 
     it("saves the device cache once for a full refresh of one entry", async () => {
-        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], cast: ["Keanu Reeves"], studio: ["Warner"], trailerUrl: "https://t.example/1", ratings: [{ kind: "imdb", value: 8.7, votes: 1 }] });
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], cast: ["Keanu Reeves"], studio: ["Warner"], trailerUrl: "https://t.example/1", ratings: [{ kind: "imdb" as const, value: 8.7, votes: 1 }] });
         const { service, writes, cache } = await setup({ entries: [matrix()], details });
         expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
         expect(writes).toHaveBeenCalledTimes(1);

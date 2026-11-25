@@ -5,7 +5,7 @@ import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import type { ReadonlySettings } from "../../settings/exports";
 import type { WatchEntry } from "../domain/model";
 import type { SourceData } from "../domain/sourceData";
-import type { SourceIds } from "../domain/sourceKey";
+import type { SourceIds, SourceKey } from "../domain/sourceKey";
 import type { RefreshField, RefreshOutcome } from "../services/SourceRefreshService";
 
 /** The settings the detail view reads. */
@@ -30,8 +30,8 @@ export interface DetailEditor {
 export interface DetailSources {
     /** The cached source data of `e`; undefined without a source id or before the first fetch. */
     data(e: WatchEntry): SourceData | undefined;
-    /** Calls `cb` whenever the cache changes; returns the unsubscribe. */
-    onChange(cb: () => void): () => void;
+    /** Calls `cb` with the source key of every cache entry that changes; returns the unsubscribe. */
+    onChange(cb: (key: SourceKey) => void): () => void;
     /** Fetches in the background what is due for entry `id`. */
     refreshDue(id: string): void;
     refresh(id: string, what: RefreshField): Promise<RefreshOutcome>;
