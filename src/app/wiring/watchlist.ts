@@ -10,6 +10,7 @@ import type { SourceRefreshService } from "../../modules/watchlist/services/Sour
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
 import type { DetailSources } from "../../modules/watchlist/ui/detailContext";
+import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
@@ -82,9 +83,6 @@ function detailSources(sources: WatchlistSources): DetailSources {
     };
 }
 
-/** The "+" before director and cast; the dialog that adds a name by hand is not built yet. */
-const addCreditNotBuilt = (): void => undefined;
-
 /**
  * Where a card, "+" and the command "Add title" lead: the detail view of the entry, with its progress section and the
  * collapsed seasons kept on the device, and the edit form, from the card menu and the detail view alike; a new id
@@ -102,6 +100,7 @@ export function watchlistOpeners(
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
     };
+    const detail = detailSources(sources);
     const actions: DetailActions = {
         openEdit,
         openNote: (id) => openNote(app, layout, id),
@@ -109,10 +108,9 @@ export function watchlistOpeners(
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         renamed: (from, to) => folds.renamed(from, to),
         removed: (id) => folds.removed(id),
-        addCredit: addCreditNotBuilt,
+        addCredit: (id, field) => openAddCredit(app, id, field, watchlist.reader, watchlist.writer, detail, isPhone()),
     };
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
-    const detail = detailSources(sources);
     const openDetail = (id: string): void => {
         const entry = watchlist.reader.get(id);
         if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail).open();

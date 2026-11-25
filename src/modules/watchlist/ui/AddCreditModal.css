@@ -1,0 +1,100 @@
+/* Dialog that adds director or cast names by hand (src/modules/watchlist/ui/AddCreditModal.ts): search left, the
+   names to add right; on the phone the panes stack. */
+
+.hoard-credit-dialog__info {
+    margin-bottom: var(--size-4-3);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-credit-dialog__panes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--size-4-4);
+}
+
+.hoard-credit-dialog--phone .hoard-credit-dialog__panes {
+    grid-template-columns: 1fr;
+}
+
+.hoard-credit-dialog__pane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    min-width: 0;
+}
+
+.hoard-credit-dialog__pane-title {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-credit-dialog__input {
+    width: 100%;
+}
+
+.hoard-credit-dialog__results,
+.hoard-credit-dialog__chips {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2-1);
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.hoard-credit-dialog__hint {
+    color: var(--text-faint);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-credit-dialog__result {
+    padding: var(--size-4-1) var(--size-4-2);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+}
+
+.hoard-credit-dialog__result:hover:not(.is-disabled),
+.hoard-credit-dialog__result--focused {
+    background-color: var(--background-modifier-hover);
+}
+
+.hoard-credit-dialog__result.is-disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.hoard-credit-dialog__result-name {
+    overflow-wrap: anywhere;
+}
+
+.hoard-credit-dialog__result-meta {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.hoard-credit-dialog__result--new .hoard-credit-dialog__result-meta {
+    color: var(--text-accent);
+}
+
+.hoard-credit-dialog__chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    padding: var(--size-2-1) var(--size-4-2);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+}
+
+.hoard-credit-dialog__chip-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hoard-credit-dialog__buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-4);
+}
