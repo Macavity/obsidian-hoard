@@ -76,6 +76,33 @@ describe("validateSettings", () => {
         expect(s.halfStarRatings).toBe(true);
     });
 
+    it("keeps hex colours as the colour control and the defaults write them: #rgb, #rrggbb, with alpha, any case", () => {
+        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" }, statusColors: { Watching: "#abcd" } });
+        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" });
+        expect(s.statusColors.Watching).toBe("#abcd");
+    });
+
+    it("takes the default colour of an entry whose stored colour is not a hex colour", () => {
+        const d = defaultSettings();
+        const s = validateSettings({
+            typeColors: { Movie: "red", Series: "#12345", Anime: "#1D9E75; x" },
+            statusColors: { Watching: "", Dropped: "#GGGGGG" },
+            priorities: [{ name: "High", color: "blue" }, { name: "Urgent", color: "url(x)" }, { name: "Mine", color: "#010203" }],
+            ratingTiers: d.ratingTiers.map((tier, i) => ({ label: `L${i}`, color: i === 2 ? "green" : tier.color })),
+            seasonPalette: ["#ABCDEF", "nope", 3],
+        });
+        expect(s.typeColors).toEqual(d.typeColors);
+        expect(s.statusColors.Watching).toBe(d.statusColors.Watching);
+        expect(s.statusColors.Dropped).toBe(d.statusColors.Dropped);
+        expect(s.priorities).toEqual([
+            { name: "High", color: "#E24B4A" },
+            { name: "Urgent", color: d.priorities[0]!.color },
+            { name: "Mine", color: "#010203" },
+        ]);
+        expect(s.ratingTiers[2]).toEqual({ label: "L2", color: d.ratingTiers[2]!.color });
+        expect(s.seasonPalette).toEqual(["#ABCDEF", d.seasonPalette[1], d.seasonPalette[2]]);
+    });
+
     it("keeps the valid priorities and drops the broken one", () => {
         const s = validateSettings({ priorities: [{ name: "A", color: "#111111" }, "B", { name: "C", color: "#333333" }] });
         expect(s.priorities).toEqual([{ name: "A", color: "#111111" }, { name: "C", color: "#333333" }]);

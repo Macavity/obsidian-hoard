@@ -1,5 +1,5 @@
 import { Notice, type SettingDefinitionGroup, type SettingDefinitionList, type SettingDefinitionRender } from "obsidian";
-import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { labelFor } from "../../../shared/i18n/labels";
 import { t } from "../../../shared/i18n";
 import type { ColoredName } from "../domain/model";

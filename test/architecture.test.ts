@@ -138,12 +138,13 @@ describe("architecture lint rules in the UI layer", () => {
         for (const code of forms) expect(await errorsOf(code, UI, "no-restricted-imports")).toHaveLength(1);
     });
 
-    it("allows UI to import i18n, the design system and its own services' interfaces", async () => {
+    it("allows UI to import i18n, shared domain, the design system and its own services' interfaces", async () => {
         const code = [
             `import { t } from "../../../shared/i18n";`,
-            `import { NEUTRAL_COLOR } from "../../../design-system/colors";`,
+            `import { NEUTRAL_COLOR } from "../../../shared/domain/color";`,
+            `import { renderTypeBadge } from "../../../design-system/typeBadge";`,
             `import type { WatchlistWrite } from "../services/WatchlistWriter";`,
-            `export const x = [t, NEUTRAL_COLOR];`,
+            `export const x = [t, NEUTRAL_COLOR, renderTypeBadge];`,
             `export type W = WatchlistWrite;`,
         ].join("\n");
         expect(await errorsOf(code, UI, "no-restricted-imports")).toEqual([]);

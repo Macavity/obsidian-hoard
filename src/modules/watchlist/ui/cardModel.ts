@@ -1,6 +1,6 @@
 // Turns watch entries into the type-free card models of the design system, in grid order.
 
-import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import type { CardModel } from "../../../design-system/PosterCard";
 import { labelFor } from "../../../shared/i18n/labels";
 import { type WatchEntry, type WatchStatus, type WatchType, isWatchStatus } from "../domain/model";

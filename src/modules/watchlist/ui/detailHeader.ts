@@ -8,7 +8,7 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { isWebAddress } from "../../../shared/domain/webAddress";
 import type { WatchEntry } from "../domain/model";
-import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import type { DetailEditor } from "./detailContext";
 import { renderPriorityPill, renderStatusPill } from "./detailPills";
 

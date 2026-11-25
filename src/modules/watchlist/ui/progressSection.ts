@@ -1,7 +1,7 @@
 // The progress section of the detail view: episode grids per season, or the film's button (progress R1–R4, R9–R11).
 
 import { setIcon } from "obsidian";
-import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { type DateFormat, formatDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { Season, WatchEntry } from "../domain/model";
