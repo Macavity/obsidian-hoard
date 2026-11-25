@@ -13,6 +13,16 @@ export function stringifyYaml(obj: unknown): string {
     return stringify(obj);
 }
 
+/** The requests made through `requestUrl`; `requestUrl.reply` is what each one gets. Tests never reach the network. */
+const requestCalls: { url: string; method?: string; headers?: Record<string, string>; body?: string; throw?: boolean }[] = [];
+export const requestUrl = Object.assign(
+    (req: (typeof requestCalls)[number]) => {
+        requestCalls.push(req);
+        return Promise.resolve(requestUrl.reply);
+    },
+    { calls: requestCalls, reply: { status: 404, text: "" } },
+);
+
 /** Records every message shown, so tests can read what the user saw. */
 export class Notice {
     static readonly shown: string[] = [];

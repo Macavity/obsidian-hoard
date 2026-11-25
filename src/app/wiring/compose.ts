@@ -5,6 +5,7 @@ import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
+import { wireSources } from "./sources";
 import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
@@ -58,8 +59,10 @@ async function start(plugin: Plugin): Promise<Started | null> {
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local));
+        const sources = wireSources(plugin, { local, watchlist, endpoint: () => "" });
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
         startReading(watchlist);
+        sources.refresh.fillMissingSeasons();
         return { settings, watchlist };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
