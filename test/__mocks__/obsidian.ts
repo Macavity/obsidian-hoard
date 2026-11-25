@@ -102,12 +102,15 @@ export class ItemView {
     }
 }
 
-/** Vault paths as Obsidian normalizes them: forward slashes, no doubled, leading or trailing slash. */
+/**
+ * Vault paths as Obsidian normalizes them: forward slashes, no doubled, leading or trailing slash; the empty path
+ * (the vault root) becomes "/", as in the real function.
+ */
 export function normalizePath(path: string): string {
-    return path
-        .replace(/\\/g, "/")
-        .replace(/\/+/g, "/")
-        .replace(/^\/|\/$/g, "");
+    const p = path
+        .replace(/[\\/]+/g, "/")
+        .replace(/^\/+|\/+$/g, "");
+    return (p === "" ? "/" : p).normalize("NFC");
 }
 
 export class TAbstractFile {

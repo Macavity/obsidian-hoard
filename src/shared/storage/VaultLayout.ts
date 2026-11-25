@@ -12,12 +12,25 @@ const BASE_FILE = 'Hoard.base';
 
 const isTypeFolder = (folder: string): folder is TypeFolder => TYPE_FOLDERS.some((t) => t === folder);
 
+/** The vault root as Obsidian's `normalizePath` returns it. */
+const VAULT_ROOT = '/';
+
 /** Folder structure below the vault root; entry id = note path relative to root, without `.md`. */
 export class VaultLayout {
+    /** The root folder; `''` for the vault root itself. */
     readonly root: string;
 
     constructor(root: string) {
-        this.root = normalizePath(root);
+        const normalized = normalizePath(root);
+        this.root = normalized === VAULT_ROOT ? '' : normalized;
+    }
+
+    /** The folder of the base's `file.inFolder` filter: the root, or `/` (the whole vault) for the vault root. */
+    get filterFolder(): string { return this.root || VAULT_ROOT; }
+
+    /** Whether a `file.inFolder` value names the root; `''` and `/` both name the vault root. */
+    isFilterFolder(folder: string): boolean {
+        return new VaultLayout(folder).root === this.root;
     }
 
     /** Root = folder of the first (path-sorted) `.base` with a `hoard:` key. */

@@ -51,6 +51,16 @@ describe("WatchlistReader", () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    it("reads the type folders in the vault root when the base lies there", async () => {
+        const { reader } = await makeReader({
+            "Hoard.base": "hoard:\n  version: 1\n",
+            "Series/Dark.md": note({ Name: "Dark" }),
+            "Movie/Heat.md": note({ Name: "Heat" }),
+            "Recipes/Soup.md": note({ Name: "Soup" }),
+        }, () => new VaultLayout(""));
+        expect(ids(reader)).toEqual(["Movie/Heat", "Series/Dark"]);
+    });
+
     it("takes only notes with a property directly inside a type folder (R1)", async () => {
         const { reader } = await makeReader({
             "Hoard/Series/Severance.md": note({ Name: "Severance" }),

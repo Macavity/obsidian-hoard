@@ -12,9 +12,9 @@ const STAMP = NOW.toISOString();
 const HEAT = "Hoard/Movie/Heat.md";
 const DARK = "Hoard/Series/Dark.md";
 
-function make(files: Record<string, string> = {}) {
+function make(files: Record<string, string> = {}, root = "Hoard") {
     const fake = createFakeApp(files);
-    const layout = new VaultLayout("Hoard");
+    const layout = new VaultLayout(root);
     const reader = new WatchlistReader(fake.app.vault, fake.app.metadataCache, () => layout);
     reader.start();
     const notify = vi.fn();
@@ -371,6 +371,16 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         const id = await f.writer.create(series([], { name: "Fate/Zero: Part 1?" }));
         expect(id).toBe("Series/Fate-Zero- Part 1-");
         expect(f.props("Hoard/Series/Fate-Zero- Part 1-.md").Name).toBe("Fate/Zero: Part 1?");
+    });
+
+    it("creates and edits entries in the vault root when the base lies there", async () => {
+        const f = make({ "Hoard.base": "hoard:\n  version: 1\n" }, "");
+        const id = await f.writer.create(movie({ name: "Heat", dateAdded: STAMP, dateModified: STAMP }));
+        expect(id).toBe("Movie/Heat");
+        expect(f.props("Movie/Heat.md").Name).toBe("Heat");
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, rating: 4 });
+        expect(f.props("Movie/Heat.md").Rating).toBe(4);
     });
 
     it("leaves no entry behind when the note cannot be created", async () => {

@@ -209,6 +209,20 @@ describe('SharedConfigStore', () => {
         expect(s.get().settings.halfStarRatings).toBe(true);
         warn.mockRestore();
     });
+    it('filters on the whole vault for a base in the vault root', async () => {
+        const root = (files: Record<string, string>) => {
+            const f = createFakeApp(files);
+            return { f, s: new SharedConfigStore(f.app.vault, () => new VaultLayout(''), yaml, KEYS) };
+        };
+        const created = root({});
+        await created.s.createBase({ halfStarRatings: true });
+        expect(created.f.files.get('Hoard.base')).toContain('file.inFolder("/")');
+        expect(await created.s.ensureFilter()).toBe('ok');
+        expect(await root({ 'Hoard.base': 'filters:\n  and:\n    - file.inFolder("")\n' }).s.ensureFilter()).toBe('ok');
+        const stale = root({ 'Hoard.base': 'filters:\n  and:\n    - file.inFolder("Old")\n' });
+        expect(await stale.s.ensureFilter()).toBe('fixed');
+        expect(stale.f.files.get('Hoard.base')).toContain('file.inFolder("/")');
+    });
     it('reads only Hoard.base at the root', async () => {
         const { s } = mk({ 'W/Other.base': 'hoard:\n  version: 1\n  halfStarRatings: true\n' });
         await s.load();

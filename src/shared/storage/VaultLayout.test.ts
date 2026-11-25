@@ -43,6 +43,17 @@ describe('VaultLayout', () => {
         expect(top.pathOf('Series/Dark')).toBe('Series/Dark.md');
         expect(top.idFromPath('Series/Dark.md')).toBe('Series/Dark');
         expect(top.basePath).toBe('Hoard.base');
+        expect(top.folderFor('Movie')).toBe('Movie');
+        expect(top.classify('Anime/Frieren.md')).toEqual({ id: 'Anime/Frieren', type: 'Anime' });
+        expect(top.classify('Notes/Frieren.md')).toBeNull();
+        expect(top.classify('Hoard.base')).toBeNull();
+    });
+
+    it('takes "/" (what normalizePath makes of the vault root) as the vault root', () => {
+        const top = makeLayout({ root: '/' });
+        expect(top.root).toBe('');
+        expect(top.idOf('Series/Dark.md')).toBe('Series/Dark');
+        expect(top.pathOf('Movie/Heat')).toBe('Movie/Heat.md');
     });
 
     it('finds the first hoard base', () => {

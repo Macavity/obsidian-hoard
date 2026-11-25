@@ -16,6 +16,7 @@ Status colours, type colours, priorities (name and colour), five rating tiers (l
 
 - **Deferred creation.** A fresh install writes nothing at start, not even when the view or the settings tab is opened. The base file (and the root folder) is created by the first real write: a changed setting or a first note.
 - **Adoption on a second device.** Until its own base exists, the plugin watches for a base with a `hoard:` block to sync in. When one appears, also in the moment the plugin was about to write its own, it takes over that root folder and those settings and reads the entries again; no second base is created.
+- **Base in the vault root.** The root is then the vault root itself: entries lie in `Movie/`, `Series/`, `Anime/` at the top of the vault, and the folder filter is `file.inFolder("/")` (the whole vault; `""` counts as the same). Obsidian's `normalizePath` returns `/` for the vault root; `VaultLayout` stores it as `''`.
 - **Only its own block.** A settings change rewrites only the `hoard:` block; the rest of the file (filters, views) stays byte-identical. A base without a folder filter gets a notice.
 - **The file wins.** Changes from outside apply at once. A broken value falls back to its default per key. An unreadable block is never overwritten; a save is refused with a notice.
 - An open settings tab does not redraw for a change synced in while it is open.

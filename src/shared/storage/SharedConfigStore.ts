@@ -161,8 +161,9 @@ export class SharedConfigStore {
         const src = await this.vault.read(f);
         const current = findInFolderPath(src);
         if (current === null) return 'missing';
-        const root = this.layout().root;
-        if (current === root) return 'ok';
+        const layout = this.layout();
+        if (layout.isFilterFolder(current)) return 'ok';
+        const root = layout.filterFolder;
         let result: 'fixed' | 'missing' = 'fixed';
         await this.vault.process(f, (s) => {
             const next = replaceInFolderPath(s, root);
@@ -175,7 +176,7 @@ export class SharedConfigStore {
     async createBase(initial: Record<string, unknown>): Promise<void> {
         const layout = this.layout();
         const settings = pick(initial, this.sharedKeys);
-        const content = createBaseFile(layout.root, { version: VERSION, ...settings }, this.yaml);
+        const content = createBaseFile(layout.filterFolder, { version: VERSION, ...settings }, this.yaml);
         this.config = { version: VERSION, settings };
         await this.vault.create(layout.basePath, content);
     }
