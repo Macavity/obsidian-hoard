@@ -49,7 +49,7 @@ export interface DetailActions {
     /** The entry went to the trash: UI state kept for it is dropped. */
     removed(id: string): void;
     /** Adds a director or cast name to entry `id` by hand. */
-    addCredit(id: string, field: CreditField): void;
+    addCredit(id: string, field: CreditField, saved: () => void): void;
 }
 
 /** The parts that are redrawn after a change. */
@@ -214,7 +214,7 @@ export class DetailModal extends Modal implements DetailEditor {
         const phone = this.isPhone();
         if (parts.studio) paintStudio(parts.studio, this, this.sources);
         paintRatings(parts.community, this, this.sources, phone);
-        paintCredits(parts.credits, this, this.sources, (field) => this.actions.addCredit(this.id, field), phone);
+        paintCredits(parts.credits, this, this.sources, (field, saved) => this.actions.addCredit(this.id, field, saved), phone);
     }
 
     /** Runs `task` after every earlier save, so each starts from the state the one before left. */

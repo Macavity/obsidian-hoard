@@ -68,7 +68,8 @@ describe("renderCollectionButton", () => {
         const onOpen = vi.fn();
         renderCollectionButton(host, { kind: "found", name: "Matrix", missing: 2 }, onOpen);
         const button = host.querySelector("button");
-        expect(button?.textContent).toBe("Collection · 2 missing");
+        expect(button?.querySelector(".hoard-collection-button__label")?.textContent).toBe("Collection · 2 missing");
+        expect(button?.getAttribute("data-missing")).toBe("2");
         expect(button?.classList.contains("has-missing")).toBe(true);
         expect(button?.getAttribute("aria-label")).toBe("Matrix: 2 not in your library");
         expect(button?.querySelector("[data-icon='layers']")).not.toBeNull();
@@ -80,7 +81,8 @@ describe("renderCollectionButton", () => {
         const host = document.createElement("div");
         renderCollectionButton(host, { kind: "found", name: "Matrix", missing: 0 }, vi.fn());
         const button = host.querySelector("button");
-        expect(button?.textContent).toBe("Collection");
+        expect(button?.querySelector(".hoard-collection-button__label")?.textContent).toBe("Collection");
+        expect(button?.hasAttribute("data-missing")).toBe(false);
         expect(button?.classList.contains("has-missing")).toBe(false);
         expect(button?.getAttribute("aria-label")).toBe("Matrix: all in your library");
     });

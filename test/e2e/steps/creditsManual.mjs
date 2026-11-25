@@ -3,7 +3,7 @@
 // name with its "x". Removing it there puts `Added Cast` back as it was: the note differs from the start in the stamp
 // alone. The note is written back at the end, so the phone variant starts from the same state.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
-import { DETAIL, changedKeys, closePanel, gone, listOf, mark, openDetail, readNote, restoreNote, sleep, until } from "../entries.mjs";
+import { DETAIL, changedKeys, closePanel, gone, listOf, mark, openDetail, readNote, restoreNote, sleep, texts, until } from "../entries.mjs";
 import { click, closeModals, press, type, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Alien";
@@ -63,10 +63,10 @@ async function add(before, ctx) {
 }
 
 async function remove(before, ctx) {
-    // the cast shows four names; the new fifth one is behind "+1 more"
-    await until("cast row offers more", () => mark(`${DETAIL} .hoard-credits__row:has(.hoard-credits__add) .hoard-credits__more`, ["+1"], "more", true));
-    await click("[data-hoard-smoke='more']");
+    // the cast has five names now; saving opened its row, so the new one is not behind "+1 more"
     await until("hand-added name in the detail view", markRemove);
+    const more = texts(`${DETAIL} .hoard-credits__row:has(.hoard-credits__add) .hoard-credits__more`);
+    assert(!more.some((m) => m.startsWith("+")), `the cast row stays closed: ${more.join(", ")}`);
     await sleep(300);
     ctx.shot("added");
     await click(REMOVE);

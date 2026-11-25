@@ -35,26 +35,30 @@
 }
 
 .hoard-credits__name {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 0;
 }
 
 .hoard-credits__none {
     color: var(--text-faint);
 }
 
-.hoard-credits__remove {
-    opacity: 0;
-}
+/* mouse: the "x" floats at the name's top right corner, takes no room and shows on hover or focus; touch: it stays
+   in the line behind the separator, always visible */
+@media (hover: hover) {
+    button.hoard-credits__remove {
+        position: absolute;
+        top: -10px;
+        right: -8px;
+        z-index: 1;
+        opacity: 0;
+    }
 
-.hoard-credits__name:hover .hoard-credits__remove,
-.hoard-credits__remove:focus-visible {
-    opacity: 1;
-}
-
-@media (hover: none) {
-    .hoard-credits__remove {
+    .hoard-credits__name:hover button.hoard-credits__remove,
+    button.hoard-credits__remove:focus-visible {
+        background-color: var(--background-primary);
         opacity: 1;
     }
 }

@@ -83,7 +83,17 @@ describe("paintCredits", () => {
         const adds = host.querySelectorAll<HTMLButtonElement>(".hoard-credits__add");
         expect(Array.from(adds, (b) => b.getAttribute("aria-label"))).toEqual(["Add director", "Add cast member"]);
         adds[1]?.click();
-        expect(onAdd).toHaveBeenCalledWith("cast");
+        expect(onAdd).toHaveBeenCalledWith("cast", expect.any(Function));
+    });
+
+    it("shows the row open once the add action reports the name saved", () => {
+        const { host, onAdd } = credits(movie({ cast: CAST.slice(0, 4), addedCast: ["Hand Added"] }));
+        const cast = (): HTMLElement | undefined => rows(host)[1];
+        expect(names(cast())).toEqual(CAST.slice(0, 4));
+        host.querySelectorAll<HTMLButtonElement>(".hoard-credits__add")[1]?.click();
+        const saved = onAdd.mock.calls[0]![1] as () => void;
+        saved();
+        expect(names(cast())).toContain("Hand Added");
     });
 
     it("desktop: refresh button first, then director and cast", async () => {
@@ -94,6 +104,11 @@ describe("paintCredits", () => {
         expect(sources.refresh).toHaveBeenCalledWith("Movie/Heat", "credits");
         await new Promise((r) => setTimeout(r, 0));
         expect(Notice.shown).toEqual(["No director or cast found for this title."]);
+    });
+
+    it("phone: no studio row without a studio", () => {
+        const { host } = credits(movie(), undefined, { phone: true });
+        expect(labels(host)).toEqual(["Director", "Cast"]);
     });
 
     it("phone: the studio is the first row, no refresh button here", () => {

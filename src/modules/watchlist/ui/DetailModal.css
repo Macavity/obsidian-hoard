@@ -95,13 +95,16 @@ input.hoard-detail__title-input {
     gap: var(--size-4-2);
 }
 
-/* categories: plain neutral pills */
+/* categories: tags in the theme's tag look, so they do not read as a status or priority pill */
 .hoard-detail__category {
-    padding: 1px var(--size-4-2);
-    border-radius: var(--radius-s);
-    background-color: var(--background-modifier-border);
-    color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
+    padding: var(--tag-padding-y) var(--tag-padding-x);
+    border: var(--tag-border-width) solid var(--tag-border-color);
+    border-radius: var(--tag-radius);
+    background-color: var(--tag-background);
+    color: var(--tag-color);
+    font-size: var(--tag-size);
+    font-weight: var(--tag-weight);
+    line-height: 1.2;
     white-space: nowrap;
 }
 
@@ -257,10 +260,10 @@ textarea.hoard-detail__notes-input {
     background-color: var(--modal-background, var(--background-primary));
 }
 
-/* Edit with the collection button before it; on a narrow phone the pair wraps instead of squeezing */
+/* Edit with the collection button before it; the buttons stay in one row */
 .hoard-detail__footer-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     align-items: center;
     gap: var(--size-4-2);

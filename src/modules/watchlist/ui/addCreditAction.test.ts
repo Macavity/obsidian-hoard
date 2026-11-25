@@ -64,6 +64,17 @@ describe("openAddCredit", () => {
         expect(after).toEqual({ ...heat, addedCast: ["Old Hand", "Robert De Niro"] });
     });
 
+    it("reports a saved list", async () => {
+        const onSaved = vi.fn();
+        const s = setup();
+        openAddCredit({} as App, heat.id, "cast", s.store, s.writer, s.sources, false, onSaved);
+        const dlg = document.querySelector<HTMLElement>(".hoard-credit-dialog")!;
+        type(dlg, "Al");
+        dlg.querySelector<HTMLInputElement>("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
+        dlg.querySelector<HTMLButtonElement>(".mod-cta")!.click();
+        await vi.waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    });
+
     it("writes the director list for the director field", async () => {
         const { dialog, save } = open("director");
         type(dialog, "Lana");

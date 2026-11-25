@@ -130,7 +130,7 @@ export function watchlistOpeners(
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         renamed: (from, to) => folds.renamed(from, to),
         removed: (id) => folds.removed(id),
-        addCredit: (id, field) => openAddCredit(app, id, field, watchlist.reader, watchlist.writer, detail, isPhone()),
+        addCredit: (id, field, saved) => openAddCredit(app, id, field, watchlist.reader, watchlist.writer, detail, isPhone(), saved),
     };
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
     const openDetail = (id: string): void => {

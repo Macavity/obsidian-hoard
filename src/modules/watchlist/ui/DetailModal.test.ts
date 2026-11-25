@@ -782,7 +782,7 @@ describe("DetailModal source data", () => {
     it("hands \"+\" before director and cast to the add action", () => {
         const { el, actions } = openDetail(movie({ id: "Movie/Heat" }));
         el.querySelectorAll<HTMLButtonElement>(".hoard-credits__add")[0]?.click();
-        expect(actions.addCredit).toHaveBeenCalledWith("Movie/Heat", "director");
+        expect(actions.addCredit).toHaveBeenCalledWith("Movie/Heat", "director", expect.any(Function));
     });
 
     it("removes a hand-added name through the normal save", async () => {

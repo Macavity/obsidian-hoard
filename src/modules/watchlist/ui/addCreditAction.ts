@@ -26,6 +26,7 @@ export function openAddCredit(
     writer: Pick<WatchlistWrite, "flush" | "save">,
     sources: Pick<DetailSources, "data">,
     phone: boolean,
+    onSaved: () => void = () => undefined,
 ): void {
     const entry = entries.get(id);
     if (!entry) return;
@@ -40,7 +41,9 @@ export function openAddCredit(
         const before = entries.get(id);
         if (!before) return false;
         const after = { ...before, [ADDED[field]]: normalizeAddedCredits(names, fetchedNames(before, field, sources)) };
-        return (await writer.save(before, after)).ok;
+        const ok = (await writer.save(before, after)).ok;
+        if (ok) onSaved();
+        return ok;
     };
     new AddCreditModal(app, {
         field,

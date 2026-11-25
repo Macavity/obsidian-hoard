@@ -25,3 +25,13 @@ button.hoard-collection-button[aria-disabled="true"] {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+/* phone: icon and count only, so the footer buttons fit one row */
+.hoard-detail--phone .hoard-collection-button__label {
+    display: none;
+}
+
+.hoard-detail--phone button.hoard-collection-button[data-missing]::after {
+    content: attr(data-missing);
+    font-size: var(--font-ui-smaller);
+}

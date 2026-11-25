@@ -41,16 +41,17 @@ function withoutAdded(e: WatchEntry, field: CreditField, name: string): WatchEnt
     return { ...e, [key]: e[key].filter((n) => n.trim().toLowerCase() !== name.toLowerCase()) };
 }
 
-/** One name, its "x" when hand-added, then `separator` ('' after the last). */
+/** One name, then `separator` ('' after the last), then its "x" when hand-added. */
 function renderName(list: HTMLElement, credit: Credit, remove: (() => void) | null, separator: string): void {
     const item = list.createSpan({ cls: "hoard-credits__name" });
     item.createSpan({ cls: "hoard-credits__name-text", text: credit.name });
+    // the separator sits right behind the name; the "x" comes after it
+    if (separator) item.appendText(separator);
     if (remove) {
         item.addClass("hoard-credits__name--manual");
         const btn = createIconButton(item, { icon: "x", label: t("common.removeItem", { name: credit.name }), cls: "hoard-credits__remove", variant: "sm" });
         btn.addEventListener("click", remove);
     }
-    if (separator) item.appendText(separator);
 }
 
 /** "+N more" shows every name; a row that may close again then offers "Show less". */
@@ -120,17 +121,30 @@ export function paintStudio(host: HTMLElement, editor: DetailEditor, sources: De
  * removes a hand-added one at once. Desktop starts with the refresh button; the phone starts with the studio row
  * and has the refresh button in the badge row.
  */
-export function paintCredits(host: HTMLElement, editor: DetailEditor, sources: DetailSources, onAdd: (field: CreditField) => void, phone: boolean): void {
+export function paintCredits(
+    host: HTMLElement,
+    editor: DetailEditor,
+    sources: DetailSources,
+    onAdd: (field: CreditField, saved: () => void) => void,
+    phone: boolean,
+): void {
     host.empty();
     const repaint = (): void => paintCredits(host, editor, sources, onAdd, phone);
+    // after a name was saved, its row shows every name, so the new one is not hidden behind "+N more"
+    const showOpen = (key: CreditField): void => {
+        expanded(host).add(key);
+        repaint();
+    };
     const entry = editor.current();
     const shown = shownCredits(entry, sources.data(entry));
     if (phone) {
-        const label = t("detail.credits.studio", { count: shown.studio.length });
-        renderRow(host, { key: "studio", label, names: asCredits(shown.studio), limit: STUDIO_LIMIT }, editor, repaint);
+        if (shown.studio.length > 0) {
+            const label = t("detail.credits.studio", { count: shown.studio.length });
+            renderRow(host, { key: "studio", label, names: asCredits(shown.studio), limit: STUDIO_LIMIT }, editor, repaint);
+        }
     } else {
         renderCreditsRefresh(host, editor, sources, repaint);
     }
-    renderRow(host, { key: "director", label: t("detail.credits.director"), names: shown.director, limit: CREDITS_LIMIT, onAdd: () => onAdd("director") }, editor, repaint);
-    renderRow(host, { key: "cast", label: t("detail.credits.cast"), names: shown.cast, limit: CREDITS_LIMIT, onAdd: () => onAdd("cast") }, editor, repaint);
+    renderRow(host, { key: "director", label: t("detail.credits.director"), names: shown.director, limit: CREDITS_LIMIT, onAdd: () => onAdd("director", () => showOpen("director")) }, editor, repaint);
+    renderRow(host, { key: "cast", label: t("detail.credits.cast"), names: shown.cast, limit: CREDITS_LIMIT, onAdd: () => onAdd("cast", () => showOpen("cast")) }, editor, repaint);
 }

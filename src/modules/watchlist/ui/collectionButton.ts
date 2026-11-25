@@ -21,7 +21,9 @@ export function renderCollectionButton(host: HTMLElement, state: CollectionButto
     const missing = state.kind === "found" ? state.missing : 0;
     const button = host.createEl("button", { cls: "hoard-collection-button", attr: { type: "button" } });
     setIcon(button.createSpan({ cls: "hoard-collection-button__icon" }), "layers");
-    button.createSpan({ text: missing > 0 ? t("detail.collection.buttonMissing", { count: missing }) : t("detail.collection.button") });
+    button.createSpan({ cls: "hoard-collection-button__label", text: missing > 0 ? t("detail.collection.buttonMissing", { count: missing }) : t("detail.collection.button") });
+    // phone: the label gives way to the icon, the count (read from this attribute by the stylesheet) stays beside it
+    if (missing > 0) button.setAttribute("data-missing", String(missing));
     button.toggleClass("has-missing", missing > 0);
     let tip: string;
     if (state.kind === "nokey") {
