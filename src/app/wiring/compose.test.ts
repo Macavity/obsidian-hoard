@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Plugin as ObsidianPlugin } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
+import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
 import { compose } from "./compose";
 
 function host(files: Record<string, string> = {}) {
@@ -12,6 +13,7 @@ function host(files: Record<string, string> = {}) {
 
 afterEach(() => {
     Notice.shown.length = 0;
+    Notice.durations.length = 0;
     vi.restoreAllMocks();
 });
 
@@ -50,5 +52,34 @@ describe("compose", () => {
         await compose(plugin).unload();
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         expect(error).toHaveBeenCalled();
+    });
+
+    it("keeps the view and the settings tab when reading the notes fails (entries-from-notes G10)", async () => {
+        const { fake, plugin } = host();
+        vi.spyOn(fake.app.vault, "getMarkdownFiles").mockImplementation(() => { throw new Error("io"); });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
+        expect(error).toHaveBeenCalledTimes(1);
+        expect([...(plugin as unknown as Plugin).views.keys()]).toEqual(["hoard-view"]);
+        expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
+    });
+
+    it("shows a lasting notice when the device data comes from a newer plugin version (settings G12)", async () => {
+        const { plugin } = host();
+        (plugin as unknown as Plugin).data = { version: 2, ui: {} };
+        await compose(plugin).unload();
+        expect(Notice.shown).toEqual(["Hoard: data.json was written by a newer plugin version. Device settings are not saved until you update."]);
+        expect(Notice.durations).toEqual([0]);
+    });
+
+    it("writes pending episode edits on unload (careful-writing R6)", async () => {
+        const { plugin } = host();
+        const flush = vi.spyOn(WatchlistWriter.prototype, "flush");
+        const composition = compose(plugin);
+        await vi.waitFor(() => expect((plugin as unknown as Plugin).views.size).toBe(1));
+        expect(flush).not.toHaveBeenCalled();
+        await composition.unload();
+        expect(flush).toHaveBeenCalledTimes(1);
     });
 });

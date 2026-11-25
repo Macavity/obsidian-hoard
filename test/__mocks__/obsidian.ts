@@ -16,9 +16,12 @@ export function stringifyYaml(obj: unknown): string {
 /** Records every message shown, so tests can read what the user saw. */
 export class Notice {
     static readonly shown: string[] = [];
+    /** The duration handed with each notice, in order; undefined for the host default. */
+    static readonly durations: Array<number | undefined> = [];
 
-    constructor(message: string) {
+    constructor(message: string, duration?: number) {
         Notice.shown.push(message);
+        Notice.durations.push(duration);
     }
 }
 

@@ -7,6 +7,7 @@ const notices = {
     },
     app: {
         loadFailed: "Hoard could not load its notes. See the developer console for details.",
+        newerLocalData: "Hoard: data.json was written by a newer plugin version. Device settings are not saved until you update.",
         baseFilterMissing: "Hoard: the folder filter in {file} was not found; the base view may list other notes.",
     },
 } as const;

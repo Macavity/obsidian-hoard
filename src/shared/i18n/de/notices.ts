@@ -7,6 +7,7 @@ export default {
     },
     app: {
         loadFailed: "Hoard konnte seine Notizen nicht laden. Details stehen in der Entwicklerkonsole.",
+        newerLocalData: "Hoard: data.json stammt von einer neueren Plugin-Version. Geräteeinstellungen werden erst nach einem Update gespeichert.",
         baseFilterMissing: "Hoard: Der Ordnerfilter in {file} wurde nicht gefunden; die Base-Ansicht kann andere Notizen anzeigen.",
     },
 } as const;

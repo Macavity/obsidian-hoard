@@ -1,6 +1,6 @@
 import type { Plugin } from "obsidian";
 import { parseYaml, stringifyYaml } from "obsidian";
-import { showBaseFilterMissing, showLoadFailed, showStorageNotice } from "../notices";
+import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageNotice } from "../notices";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
@@ -17,6 +17,16 @@ interface Started {
     watchlist: WatchlistWiring;
 }
 
+/** Reads the notes; a failure is logged and shown once, and the view stays usable with what was read. */
+function startReading(watchlist: WatchlistWiring): void {
+    try {
+        watchlist.reader.start();
+    } catch (error) {
+        console.error("[Hoard] could not load the notes", error);
+        showLoadFailed();
+    }
+}
+
 /** Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown once. */
 async function start(plugin: Plugin): Promise<Started | null> {
     try {
@@ -26,9 +36,11 @@ async function start(plugin: Plugin): Promise<Started | null> {
         registerSettingsTab(plugin, settings);
         const local = new LocalStore(plugin);
         await local.load();
+        if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local));
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
+        startReading(watchlist);
         return { settings, watchlist };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);

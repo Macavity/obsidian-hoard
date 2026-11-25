@@ -26,6 +26,11 @@ export function showLoadFailed(): void {
     new Notice(t("notices.app.loadFailed"));
 }
 
+/** The device data file belongs to a newer plugin version; stays until dismissed, since nothing is saved meanwhile. */
+export function showNewerLocalData(): void {
+    new Notice(t("notices.app.newerLocalData"), 0);
+}
+
 /** The base has no folder filter, so its view may list notes outside the root. */
 export function showBaseFilterMissing(basePath: string): void {
     new Notice(t("notices.app.baseFilterMissing", { file: basePath.slice(basePath.lastIndexOf("/") + 1) }));
