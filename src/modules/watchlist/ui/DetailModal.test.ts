@@ -59,7 +59,7 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
             const id = after.name === before.name ? before.id : `${after.type}/${after.name}`;
             store.map.delete(before.id);
             store.map.set(id, { ...after, id });
-            return Promise.resolve(id);
+            return Promise.resolve({ id, ok: true });
         }),
         setNotes: vi.fn((id: string, text: string) => {
             notes.set(id, text);
@@ -249,11 +249,13 @@ describe("DetailModal title (R2)", () => {
         expect(text(el, ".hoard-detail__title")).toBe("Dark");
     });
 
-    it("writes nothing when the entry was removed while the title was edited", async () => {
+    it("hands an edit of an entry removed meanwhile to the writer, which reports it, and keeps the old title", async () => {
         const { el, store, writer } = openDetail(dark());
         store.map.clear();
+        writer.save.mockResolvedValueOnce({ id: "Series/Dark", ok: false });
         await rename(el, "Gone");
-        expect(writer.save).not.toHaveBeenCalled();
+        expect(lastSave(writer).before.name).toBe("Dark");
+        expect(lastSave(writer).after.name).toBe("Gone");
         expect(text(el, ".hoard-detail__title")).toBe("Dark");
     });
 });
@@ -338,6 +340,19 @@ describe("DetailModal rating (R5)", () => {
         await settle();
         expect(lastSave(writer).after.rating).toBe(3);
         expect(text(el, ".hoard-star-rating__label")).toBe("Good");
+    });
+
+    it("hands a rating to the writer when the reader dropped the entry (invalid YAML, careful-writing R5) and keeps the old one", async () => {
+        const { el, store, writer } = openDetail(dark());
+        store.map.clear();
+        writer.save.mockResolvedValueOnce({ id: "Series/Dark", ok: false });
+        el.querySelectorAll<HTMLElement>(".hoard-detail__rating .hoard-star-rating__star")[2]?.click();
+        await settle();
+        expect(lastSave(writer).after.rating).toBe(3);
+        expect(text(el, ".hoard-star-rating__label")).not.toBe("Good");
+        writer.save.mockResolvedValueOnce({ id: "Series/Dark", ok: false });
+        await rename(el, "Other");
+        expect(lastSave(writer).before.rating).toBe(0);
     });
 
     it("shows a labelled rating section on desktop", () => {

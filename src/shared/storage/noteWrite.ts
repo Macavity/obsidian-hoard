@@ -5,7 +5,13 @@ import type { VaultLayout } from './VaultLayout';
 import { setBaseline } from './baseline';
 import { changedKeys } from '../util/changedKeys';
 
-/** processFrontMatter that reports unreadable YAML as a notice and returns false instead of throwing. */
+/** The error Obsidian's `processFrontMatter` throws for properties that are not valid YAML. */
+const isYamlError = (e: unknown): boolean => e instanceof Error && e.name === 'YAMLParseError';
+
+/**
+ * processFrontMatter that returns false instead of throwing and reports why: unreadable YAML as `invalid-yaml`,
+ * any other failure as `write-failed`.
+ */
 export async function updateFrontMatter(
     fileManager: Pick<FileManager, 'processFrontMatter'>,
     file: TFile,
@@ -17,7 +23,7 @@ export async function updateFrontMatter(
         return true;
     } catch (e) {
         console.warn(`Hoard: could not update frontmatter of ${file.path}`, e);
-        notify('invalid-yaml', file.basename);
+        notify(isYamlError(e) ? 'invalid-yaml' : 'write-failed', file.basename);
         return false;
     }
 }

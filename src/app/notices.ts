@@ -7,6 +7,8 @@ const STORAGE_TEXT: Record<StorageNotice, { key: TranslationKey; param: string }
     "invalid-yaml": { key: "notices.manager.invalidYaml", param: "file" },
     "target-exists": { key: "notices.manager.renameTargetExists", param: "target" },
     "edit-lost": { key: "notices.manager.editLost", param: "id" },
+    "write-failed": { key: "notices.manager.writeFailed", param: "name" },
+    "create-failed": { key: "notices.manager.createFailed", param: "name" },
     "config-unreadable": { key: "notices.manager.sharedConfigUnreadable", param: "file" },
 };
 

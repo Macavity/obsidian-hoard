@@ -27,7 +27,7 @@ const SETTINGS: AddSettings = {
 
 function fakeWriter(existing: WatchEntry[]) {
     return {
-        create: vi.fn((entry: WatchEntry) => Promise.resolve(entry.id)),
+        create: vi.fn((entry: WatchEntry): Promise<string | null> => Promise.resolve(entry.id)),
         save: vi.fn(),
         setNotes: vi.fn(),
         readNotes: vi.fn(),
@@ -251,6 +251,16 @@ describe("AddModal: creating (R5, R8)", () => {
         finish();
         await new Promise((r) => setTimeout(r, 0));
         expect(writer.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows no success and stays open when the writer could not create the note", async () => {
+        const { modal, pick, type, submit, writer } = openAdd();
+        writer.create.mockResolvedValueOnce(null);
+        pick("Type", "Movie");
+        type("Title", "Heat");
+        await submit();
+        expect(Notice.shown).toEqual([]);
+        expect(modal.containerEl.isConnected).toBe(true);
     });
 
     it("keeps the dialog open and logs when the note cannot be created", async () => {

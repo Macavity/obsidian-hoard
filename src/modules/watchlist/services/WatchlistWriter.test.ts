@@ -45,9 +45,16 @@ async function outside(f: ReturnType<typeof make>, path: string, from: string, t
     await f.settle();
 }
 
-/** The next frontmatter update fails the way a note with unreadable YAML does. */
-function failNextFrontmatterWrite(f: ReturnType<typeof make>): void {
-    vi.spyOn(f.fake.app.fileManager, "processFrontMatter").mockRejectedValueOnce(new Error("bad yaml"));
+/** An error named as the one Obsidian's `processFrontMatter` throws for unreadable YAML. */
+function yamlError(): Error {
+    const error = new Error("bad yaml");
+    error.name = "YAMLParseError";
+    return error;
+}
+
+/** The next frontmatter update fails the way a note with unreadable YAML does, or with `error`. */
+function failNextFrontmatterWrite(f: ReturnType<typeof make>, error: Error = yamlError()): void {
+    vi.spyOn(f.fake.app.fileManager, "processFrontMatter").mockRejectedValueOnce(error);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
 }
 
@@ -129,7 +136,7 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
     it("writes the implicit season of Total Episodes only with the first progress write", async () => {
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", "Total Episodes": 24 }) });
         const before = f.get("Series/Dark");
-        const id = await f.writer.save(before, { ...before, rating: 3 });
+        const { id } = await f.writer.save(before, { ...before, rating: 3 });
         expect(f.props(DARK).Seasons).toBeUndefined();
         const next = { ...before, rating: 3, id };
         await f.writer.save(next, { ...next, seasons: [season({ episodes: 24, watched: [1] })] });
@@ -140,7 +147,7 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }) });
         const before = f.get("Movie/Heat");
         const original = f.text(HEAT);
-        expect(await f.writer.save(before, { ...before, dateModified: "ignored" })).toBe("Movie/Heat");
+        expect(await f.writer.save(before, { ...before, dateModified: "ignored" })).toEqual({ id: "Movie/Heat", ok: true });
         expect(f.text(HEAT)).toBe(original);
         expect(await f.modifyCount()).toBe(0);
         expect(f.ensureBase).not.toHaveBeenCalled();
@@ -172,7 +179,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
     it("moves the note and writes a field changed in the same edit to it", async () => {
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", Rating: 1 }, "\n## Notes\n\nkeep\n") });
         const before = f.get("Series/Dark");
-        const id = await f.writer.save(before, { ...before, name: "Dark (2017)", rating: 4 });
+        const { id } = await f.writer.save(before, { ...before, name: "Dark (2017)", rating: 4 });
         expect(id).toBe("Series/Dark (2017)");
         expect(f.fake.files.has(DARK)).toBe(false);
         expect(f.props("Hoard/Series/Dark (2017).md")).toMatchObject({ Name: "Dark (2017)", Rating: 4 });
@@ -195,7 +202,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
     it("moves the note into the folder of a new type and creates it", async () => {
         const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Type: "Movie" }) });
         const before = f.get("Movie/Heat");
-        const id = await f.writer.save(before, { ...before, type: "Anime" });
+        const { id } = await f.writer.save(before, { ...before, type: "Anime" });
         expect(id).toBe("Anime/Heat");
         expect(f.props("Hoard/Anime/Heat.md")).toMatchObject({ Type: "Anime" });
     });
@@ -204,7 +211,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         const seasons = [{ Name: "Season 1", Episodes: 3, Watched: "1-2" }];
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", Type: "Series", "Total Episodes": 3, Seasons: seasons }) });
         const before = f.get("Series/Dark");
-        const id = await f.writer.save(before, { ...before, type: "Movie", seasons: [] });
+        const { id } = await f.writer.save(before, { ...before, type: "Movie", seasons: [] });
         expect(id).toBe("Movie/Dark");
         expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons });
         expect(f.props("Hoard/Movie/Dark.md")).not.toHaveProperty("Total Episodes");
@@ -214,7 +221,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         const city = stringifyNote({ Name: "Dark City" });
         const f = make({ [DARK]: stringifyNote({ Name: "Dark" }), "Hoard/Series/Dark City.md": city });
         const before = f.get("Series/Dark");
-        const id = await f.writer.save(before, { ...before, name: "Dark City", rating: 5 });
+        const { id } = await f.writer.save(before, { ...before, name: "Dark City", rating: 5 });
         expect(id).toBe("Series/Dark");
         expect(f.props(DARK)).toMatchObject({ Name: "Dark City", Rating: 5 });
         expect(f.text("Hoard/Series/Dark City.md")).toBe(city);
@@ -224,7 +231,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
     it("does not move when the new name maps to the same file name", async () => {
         const f = make({ "Hoard/Series/A-.md": stringifyNote({ Name: "A?" }) });
         const before = f.get("Series/A-");
-        expect(await f.writer.save(before, { ...before, name: "A*" })).toBe("Series/A-");
+        expect(await f.writer.save(before, { ...before, name: "A*" })).toEqual({ id: "Series/A-", ok: true });
         expect(f.props("Hoard/Series/A-.md").Name).toBe("A*");
     });
 });
@@ -236,7 +243,7 @@ describe("WatchlistWriter: a note that cannot be updated (R5)", () => {
         const before = f.get("Movie/Heat");
         const after = { ...before, rating: 3, name: "Heat 2" };
         failNextFrontmatterWrite(f);
-        expect(await f.writer.save(before, after)).toBe("Movie/Heat");
+        expect(await f.writer.save(before, after)).toEqual({ id: "Movie/Heat", ok: false });
         expect(f.text(HEAT)).toBe(original);
         expect(await f.modifyCount()).toBe(0);
         expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
@@ -254,11 +261,20 @@ describe("WatchlistWriter: a note that cannot be updated (R5)", () => {
         expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
     });
 
+    it("reports a failed write that is not about YAML as such, and says nothing was written", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }) });
+        const before = f.get("Movie/Heat");
+        failNextFrontmatterWrite(f, new Error("EACCES"));
+        expect(await f.writer.save(before, { ...before, rating: 3 })).toEqual({ id: "Movie/Heat", ok: false });
+        expect(f.notify).toHaveBeenCalledWith("write-failed", "Heat");
+        expect(f.notify).not.toHaveBeenCalledWith("invalid-yaml", "Heat");
+    });
+
     it("reports an edit of a note that is gone", async () => {
         const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
         const before = f.get("Movie/Heat");
         f.fake.externalDelete(HEAT);
-        expect(await f.writer.save(before, { ...before, rating: 2 })).toBe("Movie/Heat");
+        expect(await f.writer.save(before, { ...before, rating: 2 })).toEqual({ id: "Movie/Heat", ok: false });
         expect(f.notify).toHaveBeenCalledWith("edit-lost", "Movie/Heat");
         expect(f.fake.files.has(HEAT)).toBe(false);
     });
@@ -475,7 +491,9 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
     it("leaves no entry behind when the note cannot be created", async () => {
         const f = make();
         vi.spyOn(f.fake.app.vault, "create").mockRejectedValueOnce(new Error("disk full"));
-        await expect(f.writer.create(movie({ name: "New" }))).rejects.toThrow("disk full");
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        expect(await f.writer.create(movie({ name: "New" }))).toBeNull();
+        expect(f.notify).toHaveBeenCalledWith("create-failed", "New");
         expect(f.reader.list()).toEqual([]);
         expect(f.fake.files.has("Hoard/Movie/New.md")).toBe(false);
     });

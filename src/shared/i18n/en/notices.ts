@@ -2,6 +2,8 @@ const notices = {
     manager: {
         editLost: 'An edit of "{id}" was not saved: its note can no longer be read.',
         invalidYaml: 'Could not update "{file}": its properties are not valid YAML.',
+        writeFailed: 'Could not save "{name}". See the developer console for details.',
+        createFailed: 'Could not add "{name}". See the developer console for details.',
         renameTargetExists: '"{target}" already exists; the note keeps its old file name.',
         sharedConfigUnreadable: "Hoard: the settings block in {file} is unreadable; settings were not saved.",
     },

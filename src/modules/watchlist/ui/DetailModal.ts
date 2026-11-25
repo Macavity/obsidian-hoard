@@ -165,14 +165,16 @@ export class DetailModal extends Modal implements DetailEditor {
 
     /**
      * Queued episode edits go out first; the change then applies to the reader's entry, so nothing they wrote is
-     * undone. A rename hands the new id to the progress section. Gone meanwhile: nothing is written.
+     * undone. A rename hands the new id to the progress section. When the reader has no entry (note gone, or its
+     * properties are not valid YAML), the change applies to the last state shown and the writer reports why it
+     * cannot write it; the view keeps showing what the note holds.
      */
     private async save(change: (e: WatchEntry) => WatchEntry): Promise<void> {
         await this.writer.flush();
-        const before = this.entries.get(this.id);
-        if (before) {
-            const after = change(before);
-            const id = await this.writer.save(before, after);
+        const before = this.current();
+        const after = change(before);
+        const { id, ok } = await this.writer.save(before, after);
+        if (ok) {
             this.entry = { ...after, id };
             if (id !== this.id) this.moveTo(id);
         }

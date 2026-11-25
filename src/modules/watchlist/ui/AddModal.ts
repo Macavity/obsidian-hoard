@@ -42,8 +42,10 @@ export class AddModal extends Modal {
         this.form = null;
     }
 
+    /** Says so and closes only when the note was created; the writer reports a failure. */
     private async add(draft: EntryDraft): Promise<void> {
-        await this.writer.create(newEntry(draft, this.settings.get(), this.now()));
+        const id = await this.writer.create(newEntry(draft, this.settings.get(), this.now()));
+        if (id === null) return;
         new Notice(t("add.added", { name: draft.name }));
         this.close();
     }

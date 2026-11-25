@@ -2,14 +2,17 @@ import { type App, Modal, Notice } from "obsidian";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import { type EntryEdit, applyEdit } from "../domain/entryEdit";
+import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import { mountEditForm } from "./EditForm";
 import type { FormHandle } from "./entryFormFields";
 
-/** The dialog around the edit form: saves the changed fields, says so and closes (R5). */
+/** The dialog around the edit form: saves the changed fields, says so and closes (R5); a failed write keeps it open. */
 export class EditModal extends Modal {
     private form: FormHandle | null = null;
+    /** The entry as the form opened with it; stands in when the reader drops it meanwhile. */
+    private opened: WatchEntry | null = null;
 
     constructor(
         app: App,
@@ -31,6 +34,7 @@ export class EditModal extends Modal {
             this.close();
             return;
         }
+        this.opened = entry;
         this.setTitle(t("edit.heading", { title: entry.name }));
         this.form = mountEditForm(this.contentEl, {
             entry,
@@ -46,16 +50,18 @@ export class EditModal extends Modal {
         this.form = null;
     }
 
-    /** Queued episode edits go out first; the edit then applies to the entry as the reader holds it now. */
+    /**
+     * Queued episode edits go out first; the edit then applies to the entry as the reader holds it now, or as the
+     * form opened with it when the reader dropped it (the writer then reports why it cannot write). Says so and
+     * closes only when the note was written.
+     */
     private async save(edit: EntryEdit): Promise<void> {
         await this.writer.flush();
-        const before = this.entries.get(this.id);
-        if (!before) {
-            new Notice(t("detail.noteNotFound"));
-            return;
-        }
+        const before = this.entries.get(this.id) ?? this.opened;
+        if (!before) return;
         const after = applyEdit(before, edit, this.today());
-        const id = await this.writer.save(before, after);
+        const { id, ok } = await this.writer.save(before, after);
+        if (!ok) return;
         if (id !== this.id) this.renamed(this.id, id);
         new Notice(t("edit.updated", { name: after.name }));
         this.close();

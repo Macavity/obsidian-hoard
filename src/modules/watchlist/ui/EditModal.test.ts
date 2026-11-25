@@ -30,7 +30,7 @@ function fakeWriter(store: Store) {
             const id = after.name === before.name && after.type === before.type ? before.id : `${after.type}/${after.name}`;
             store.map.delete(before.id);
             store.map.set(id, { ...after, id });
-            return Promise.resolve(id);
+            return Promise.resolve({ id, ok: true });
         }),
         setNotes: vi.fn(),
         readNotes: vi.fn(),
@@ -282,11 +282,24 @@ describe("EditModal: an entry that is gone", () => {
         expect(Notice.shown).toContain("The note of this entry no longer exists.");
     });
 
-    it("writes nothing when the entry vanished before the save", async () => {
-        const { store, submit, writer, modal } = openEdit(movie());
+    it("hands the save of an entry that vanished meanwhile to the writer, which reports it, and stays open", async () => {
+        const { store, submit, writer, modal, type, lastSave } = openEdit(movie());
         store.map.clear();
+        writer.save.mockResolvedValueOnce({ id: "Movie/Heat", ok: false });
+        type("Duration (min)", "99");
         await submit();
-        expect(writer.save).not.toHaveBeenCalled();
+        expect(lastSave().before.name).toBe("Heat");
+        expect(Notice.shown).toEqual([]);
+        expect(modal.containerEl.isConnected).toBe(true);
+    });
+
+    it("shows no success and stays open when the writer could not write", async () => {
+        const { submit, writer, modal, renamed, type } = openEdit(movie());
+        writer.save.mockResolvedValueOnce({ id: "Movie/Heat", ok: false });
+        type("Title", "Heat 2");
+        await submit();
+        expect(Notice.shown).toEqual([]);
+        expect(renamed).not.toHaveBeenCalled();
         expect(modal.containerEl.isConnected).toBe(true);
     });
 });

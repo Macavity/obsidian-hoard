@@ -176,7 +176,7 @@ describe('writeEntry', () => {
 
     it('reports a note it cannot update and leaves the copy without a baseline', async () => {
         const h = harness({ 'W/Books/A.md': A }, { baseline: stored() });
-        vi.spyOn(h.f.app.fileManager, 'processFrontMatter').mockRejectedValueOnce(new Error('bad yaml'));
+        vi.spyOn(h.f.app.fileManager, 'processFrontMatter').mockRejectedValueOnce(Object.assign(new Error('bad yaml'), { name: 'YAMLParseError' }));
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const entry = { id: 'Books/A', title: 'A', rating: 3 };
         expect(await h.write(entry)).toBe('unreadable');
@@ -390,5 +390,16 @@ describe('updateFrontMatter', () => {
         expect(await updateFrontMatter(f.app.fileManager, file, (...n) => { notices.push(n); }, (fm) => { fm.b = 2; })).toBe(false);
         expect(f.files.get('W/Movie/Bad.md')).toBe(bad);
         expect(notices).toEqual([['invalid-yaml', 'Bad']]);
+    });
+
+    it('reports any other failure as a failed write, not as invalid YAML', async () => {
+        const f = createFakeApp({ 'W/Movie/A.md': '---\na: 1\n---\n' });
+        const file = noteFile(f.app.vault, 'W/Movie/A.md');
+        if (!file) throw new Error('missing note');
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.spyOn(f.app.fileManager, 'processFrontMatter').mockRejectedValueOnce(new Error('EBUSY'));
+        const notices: unknown[] = [];
+        expect(await updateFrontMatter(f.app.fileManager, file, (...n) => { notices.push(n); }, () => undefined)).toBe(false);
+        expect(notices).toEqual([['write-failed', 'A']]);
     });
 });

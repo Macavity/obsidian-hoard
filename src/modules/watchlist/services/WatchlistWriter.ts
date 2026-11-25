@@ -12,16 +12,28 @@ import type { Season, WatchEntry } from "../domain/model";
 import { patchSeasons } from "../domain/seasonsPatch";
 import type { WatchlistReader } from "./WatchlistReader";
 
+/**
+ * What a save did: `id` is the entry's id afterwards; `ok` is false when nothing was written because the note was
+ * gone or could not be updated (the writer has reported it). An edit that changes nothing is `ok`.
+ */
+export interface SaveResult {
+    id: string;
+    ok: boolean;
+}
+
 /** Write access to the watchlist notes; every write changes only what the edit changed. */
 export interface WatchlistWrite {
-    /** Creates the note of a new entry in its type folder; returns its id (` 2`, ` 3` … when the name is taken). */
-    create(entry: WatchEntry): Promise<string>;
+    /**
+     * Creates the note of a new entry in its type folder; returns its id (` 2`, ` 3` … when the name is taken), or
+     * null when the note could not be created (reported, nothing left behind).
+     */
+    create(entry: WatchEntry): Promise<string | null>;
     /**
      * Writes the properties that differ between `before` (the state the edit started from) and `after`, stamps
-     * `Date Modified`, and moves the note when name or type changed. Returns the id the entry has afterwards.
-     * The next edit of the same copy starts from `after` with that id, so nothing is sent twice.
+     * `Date Modified`, and moves the note when name or type changed. On success, the next edit of the same copy
+     * starts from `after` with the returned id, so nothing is sent twice.
      */
-    save(before: WatchEntry, after: WatchEntry): Promise<string>;
+    save(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -90,7 +102,7 @@ export class WatchlistWriter implements WatchlistWrite {
         this.clearTimer();
     }
 
-    async create(entry: WatchEntry): Promise<string> {
+    async create(entry: WatchEntry): Promise<string | null> {
         const path = freeNotePath(this.vault, this.layout().pathOf(`${entry.type}/${safeName(entry.name)}`));
         await ensureFolder(this.vault, parentOf(path));
         const id = this.layout().idFromPath(path);
@@ -100,14 +112,16 @@ export class WatchlistWriter implements WatchlistWrite {
         try {
             await this.vault.create(path, `---\n${this.yaml.stringify(props)}---\n\n## Notes\n\n\n`);
         } catch (e) {
+            console.error("[Hoard] could not create the note", e);
             this.entries.noteOwnWrite(id, {});
-            throw e;
+            this.notify("create-failed", entry.name);
+            return null;
         }
         await this.baseReady();
         return id;
     }
 
-    save(before: WatchEntry, after: WatchEntry): Promise<string> {
+    save(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
         // a queued edit of the same entry goes out with this one, from the state it started at
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
@@ -182,7 +196,7 @@ export class WatchlistWriter implements WatchlistWrite {
      * Queues a write behind the running ones. A queued episode edit (`buildable`) stays marked until it is done, so
      * the next click builds on it; a plain save is not, since a click is never made on its result.
      */
-    private serial(edit: Pending, buildable: boolean): Promise<string> {
+    private serial(edit: Pending, buildable: boolean): Promise<SaveResult> {
         const id = edit.before.id;
         if (buildable) this.inFlight.set(id, edit);
         else this.inFlight.delete(id);
@@ -200,13 +214,13 @@ export class WatchlistWriter implements WatchlistWrite {
         return file;
     }
 
-    private async write(before: WatchEntry, after: WatchEntry): Promise<string> {
+    private async write(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
         const file = this.fileOf(before.id);
-        if (!file) return before.id;
+        if (!file) return { id: before.id, ok: false };
         const now = this.now();
         const today = toIsoDate(now);
         const changed = filmKeepsSeasons(after, changedKeys(entryToProps(before, today), entryToProps({ ...after, dateModified: before.dateModified }, today)));
-        if (changed.length === 0) return before.id;
+        if (changed.length === 0) return { id: before.id, ok: true };
         const to = entryToProps({ ...after, dateModified: now.toISOString() }, today);
         let written: Fm = {};
         const ok = await updateFrontMatter(this.fileManager, file, this.notify, (raw) => {
@@ -214,9 +228,9 @@ export class WatchlistWriter implements WatchlistWrite {
             written = { ...raw };
             this.entries.noteOwnWrite(before.id, written);
         });
-        if (!ok) return before.id;
+        if (!ok) return { id: before.id, ok: false };
         await this.baseReady();
-        return this.moveIfRenamed(file, before, after, written);
+        return { id: await this.moveIfRenamed(file, before, after, written), ok: true };
     }
 
     /** Moves the note to the path of its new name or type; a taken target keeps the old name and is reported. */

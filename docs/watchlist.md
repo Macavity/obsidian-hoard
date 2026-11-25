@@ -12,7 +12,9 @@ The note is the record, so a write changes as little as possible (`WatchlistWrit
 - **Body.** The text under `## Notes` is replaced only when it was changed here; the rest of the body is never touched.
 - **Queued episode writes.** Episode clicks are queued and written once after a short pause; closing the view and unloading the plugin write the queue at once. Writes run one after another, each on the note the one before left. A click made while a queued write is still running builds on what that write writes, not on the reader's older state, so taking an episode back right away is not lost. `flush` also waits for writes already running, so a save from the detail view starts from the written state.
 - **Rename.** A changed name or Type moves the note through Obsidian's file manager, so links follow. A taken target keeps the old file name, with a notice. File names are made valid on every system.
-- Invalid YAML: nothing is written, with a notice. The writer shows no UI itself; it reports codes that `src/app/notices.ts` turns into text.
+- **Failed writes are visible.** Invalid YAML (Obsidian throws a `YAMLParseError`): nothing is written, notice `invalid-yaml`. Any other failure of the frontmatter update: notice `write-failed`. A note that is gone: `edit-lost`. A note that cannot be created: `create-failed`, nothing left behind. `save` returns `{ id, ok }`; `ok` is false when nothing was written, and `create` returns null. The views then show no success notice, the edit and add dialogs stay open, and the detail view keeps showing what the note holds.
+- **An entry the reader dropped** (its properties became invalid YAML, or it was renamed or deleted outside) is still edited from the detail view, the edit form and the episode grid on the last state shown, so the writer can report why it cannot write.
+- The writer shows no UI itself; it reports codes that `src/app/notices.ts` turns into text.
 
 ## Status rules
 

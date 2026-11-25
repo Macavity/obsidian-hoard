@@ -46,6 +46,8 @@ class EpisodeProgress implements ProgressSection {
     /** The state after the last click, shown while the reader still holds `base`. */
     private local: WatchEntry | null = null;
     private base: WatchEntry | undefined;
+    /** The entry the grids were last drawn from. */
+    private drawn: WatchEntry | undefined;
     private readonly grids = new Map<number, EpisodeGrid>();
     private readonly collapsed: Set<number>;
 
@@ -80,11 +82,18 @@ class EpisodeProgress implements ProgressSection {
         return current;
     }
 
-    /** Applies a click to the shown state and queues it; nothing when the entry is gone. */
+    /**
+     * Applies a click to the shown state and queues it. When the reader dropped the entry meanwhile (note gone, or
+     * its properties are not valid YAML), the click still goes to the writer, which reports why it cannot write it;
+     * the grids stay as drawn.
+     */
     private change(apply: (e: WatchEntry) => WatchEntry): void {
         const current = this.entries.get(this.id);
         const shown = this.shown();
-        if (!current || !shown) return;
+        if (!current || !shown) {
+            if (this.drawn) this.writer.queueSave(this.drawn, apply(this.drawn));
+            return;
+        }
         const after = apply(shown);
         this.writer.queueSave(current, after);
         this.local = after;
@@ -98,6 +107,7 @@ class EpisodeProgress implements ProgressSection {
         this.grids.clear();
         const entry = this.shown();
         if (!entry) return;
+        this.drawn = entry;
         if (entry.type === "Movie") {
             this.renderMovie();
             return;

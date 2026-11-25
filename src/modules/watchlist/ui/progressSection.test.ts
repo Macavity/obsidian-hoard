@@ -152,12 +152,14 @@ describe("progress section: queue and flush", () => {
         expect(cell(host, 1, 1).textContent).toBe("✓");
     });
 
-    it("does nothing once the entry is gone", () => {
-        const { host, store, writer } = mount(almostDone());
+    it("hands a click on an entry the reader dropped to the writer, which reports it, and keeps the grid as drawn", () => {
+        const entry = almostDone();
+        const { host, store, writer } = mount(entry);
         store.map.clear();
         cell(host, 0, 10).click();
-        fill(host, 0).click();
-        expect(writer.queueSave).not.toHaveBeenCalled();
+        expect(writer.queueSave).toHaveBeenCalledTimes(1);
+        expect(writer.queueSave.mock.calls[0]?.[0]).toBe(entry);
+        expect(cell(host, 0, 10).textContent).toBe("10");
     });
 });
 
