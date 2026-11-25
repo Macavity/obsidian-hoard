@@ -121,6 +121,38 @@ describe("architecture lint rules in modules and shared", () => {
     });
 });
 
+const UI = "src/modules/watchlist/ui/DetailModal.ts";
+
+describe("architecture lint rules in the UI layer", () => {
+    beforeAll(async () => {
+        await lint("export {};", UI);
+    }, 60_000);
+
+    it("rejects UI importing shared/storage or src/app, in every form", async () => {
+        const forms = [
+            `import { noteFile } from "../../../shared/storage/noteWrite";\nexport const x = noteFile;`,
+            `import type { Notify } from "../../../shared/storage/storageTypes";\nexport type X = Notify;`,
+            `import { showLoadFailed } from "../../../app/notices";\nexport const x = showLoadFailed;`,
+            `import type { WatchlistWiring } from "../../../app/wiring/watchlist";\nexport type X = WatchlistWiring;`,
+        ];
+        for (const code of forms) expect(await errorsOf(code, UI, "no-restricted-imports")).toHaveLength(1);
+    });
+
+    it("allows UI to import i18n, the design system and its own services' interfaces", async () => {
+        const code = [
+            `import { t } from "../../../shared/i18n";`,
+            `import { NEUTRAL_COLOR } from "../../../design-system/colors";`,
+            `import type { WatchlistWrite } from "../services/WatchlistWriter";`,
+            `export const x = [t, NEUTRAL_COLOR];`,
+            `export type W = WatchlistWrite;`,
+        ].join("\n");
+        expect(await errorsOf(code, UI, "no-restricted-imports")).toEqual([]);
+    });
+
+    it("keeps the bans of the obsidianmd config in UI files", async () => {
+        expect(await errorsOf(`import moment from "moment";\nexport const m = moment;`, UI, "no-restricted-imports")).toHaveLength(1);
+    });
+});
+
 // Cases that need a path that does not exist yet arrive with it:
-// - UI layer imports (UI must not reach shared/storage or src/app), with the first src/modules/*/ui file
 // - exports.ts form (named re-exports of the own module only), with the first src/modules/*/exports.ts
