@@ -23,7 +23,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
         registerSettingsTab(plugin, settings);
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
-        registerWatchlistView(plugin, watchlist.reader, settings.settings, watchlistOpeners());
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout));
         return { settings, watchlist };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);

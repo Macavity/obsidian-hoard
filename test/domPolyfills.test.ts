@@ -17,4 +17,12 @@ describe("domPolyfills", () => {
         expect(root.createDiv().tagName).toBe("DIV");
         expect(root.createSpan().tagName).toBe("SPAN");
     });
+
+    it("builds fragments, appends text and knows the active document", () => {
+        const f = createFragment((frag) => frag.createSpan({ text: "a" }));
+        f.appendText("b");
+        expect(f.textContent).toBe("ab");
+        expect(createFragment().childNodes).toHaveLength(0);
+        expect(activeDocument).toBe(document);
+    });
 });

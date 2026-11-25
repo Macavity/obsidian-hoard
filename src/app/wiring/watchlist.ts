@@ -1,11 +1,16 @@
-import type { FileManager, MetadataCache, Plugin, Vault, Workspace } from "obsidian";
+import type { App, FileManager, MetadataCache, Plugin, Vault, Workspace } from "obsidian";
 import { Platform, stringifyYaml } from "obsidian";
+import { confirmAction } from "../../design-system/ConfirmModal";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import type { DetailSettingsRead } from "../../modules/watchlist/ui/detailContext";
+import { type DetailActions, DetailModal, type MountProgress } from "../../modules/watchlist/ui/DetailModal";
 import { type TabSettingsRead, type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { t } from "../../shared/i18n";
 import { emitDataChanged } from "../../shared/services/changeSignal";
+import { noteFile } from "../../shared/storage/noteWrite";
 import type { Notify } from "../../shared/storage/storageTypes";
+import type { VaultLayout } from "../../shared/storage/VaultLayout";
 import { HOARD_ICON, HOARD_VIEW_TYPE, HoardView, openHoardView } from "../HoardView";
 import type { SettingsWiring } from "./settings";
 
@@ -36,16 +41,43 @@ export function wireWatchlist(plugin: WatchlistHost, settings: Pick<SettingsWiri
     return { reader, writer };
 }
 
+/** Placeholder until the progress section exists: the detail view hosts an empty section. */
+const noProgress: MountProgress = () => ({ refresh: () => undefined, destroy: () => undefined });
+
+const isPhone = (): boolean => Platform.isPhone;
+
+/** Opens the note of `id` in the active tab; false when it is gone. */
+function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayout, id: string): boolean {
+    const file = noteFile(app.vault, layout().pathOf(id));
+    if (!file) return false;
+    app.workspace
+        .getLeaf(false)
+        .openFile(file)
+        .catch((e: unknown) => console.error("[Hoard] could not open the note", e));
+    return true;
+}
+
 /**
- * Where a card and "+" lead. Placeholders until the detail view, the edit form and the add form exist;
- * those tasks replace the bodies, the signatures stay.
+ * Where a card and "+" lead: the detail view of the entry. The edit form and the add form are placeholders until
+ * they exist; those tasks replace the bodies, the signatures stay.
  */
-export function watchlistOpeners(): WatchlistOpeners {
-    return {
-        openDetail: (_id: string) => undefined,
-        openEdit: (_id: string) => undefined,
+export function watchlistOpeners(app: App, watchlist: WatchlistWiring, settings: DetailSettingsRead, layout: () => VaultLayout): WatchlistOpeners {
+    const openEdit = (_id: string): void => undefined;
+    const actions: DetailActions = {
+        openEdit,
+        openNote: (id) => openNote(app, layout, id),
+        confirmRemove: (name) =>
+            confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
+    };
+    const openers: WatchlistOpeners = {
+        openDetail: (id: string) => {
+            const entry = watchlist.reader.get(id);
+            if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, noProgress).open();
+        },
+        openEdit,
         openAdd: () => undefined,
     };
+    return openers;
 }
 
 export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addCommand"> & { app: { workspace: Workspace } };
@@ -55,7 +87,6 @@ export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addComma
  * removes them on unload. Both entries bring an open view to the front instead of opening a second one.
  */
 export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: TabSettingsRead, openers: WatchlistOpeners): void {
-    const isPhone = (): boolean => Platform.isPhone;
     plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone)));
     const open = (): void => {
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));

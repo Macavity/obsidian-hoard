@@ -266,3 +266,99 @@ export function setTooltip(el: HTMLElement, tooltip: string, _options?: unknown)
 
 /** Mutable so a test can switch the device. */
 export const Platform = { isDesktop: true, isMobile: false, isPhone: false, isTablet: false };
+
+/** A modal with Obsidian's elements; `open` attaches it and runs `onOpen`, `close` runs `onClose` once and detaches it. */
+export class Modal {
+    readonly containerEl: HTMLElement = document.createElement("div");
+    readonly modalEl: HTMLElement = this.containerEl.createDiv("modal");
+    readonly titleEl: HTMLElement = this.modalEl.createDiv("modal-title");
+    readonly contentEl: HTMLElement = this.modalEl.createDiv("modal-content");
+    isOpen = false;
+
+    constructor(readonly app: unknown) {}
+
+    open(): void {
+        document.body.appendChild(this.containerEl);
+        this.isOpen = true;
+        void this.onOpen();
+    }
+
+    close(): void {
+        if (!this.isOpen) return;
+        this.isOpen = false;
+        this.onClose();
+        this.containerEl.remove();
+    }
+
+    onOpen(): Promise<void> | void {
+        // subclasses build their content
+    }
+
+    onClose(): void {
+        // subclasses clean up
+    }
+
+    setTitle(title: string): this {
+        this.titleEl.textContent = title;
+        return this;
+    }
+}
+
+/** One menu entry; `trigger()` runs its click handler as a user pick would. */
+export class MenuItem {
+    title = "";
+    titleEl: HTMLElement = document.createElement("div");
+    checked: boolean | null = null;
+    private handler: ((evt: MouseEvent | KeyboardEvent) => unknown) | null = null;
+
+    setTitle(title: string | DocumentFragment): this {
+        this.titleEl.replaceChildren(title);
+        this.title = this.titleEl.textContent ?? "";
+        return this;
+    }
+
+    setChecked(checked: boolean | null): this {
+        this.checked = checked;
+        return this;
+    }
+
+    onClick(cb: (evt: MouseEvent | KeyboardEvent) => unknown): this {
+        this.handler = cb;
+        return this;
+    }
+
+    trigger(): void {
+        this.handler?.(new MouseEvent("click"));
+    }
+}
+
+/** Records its items and where it was shown; `Menu.lastShown` is the menu a test interacts with. */
+export class Menu {
+    static lastShown: Menu | null = null;
+    readonly items: MenuItem[] = [];
+    position: { x: number; y: number } | null = null;
+    native = true;
+
+    setUseNativeMenu(native: boolean): this {
+        this.native = native;
+        return this;
+    }
+
+    addItem(cb: (item: MenuItem) => unknown): this {
+        const item = new MenuItem();
+        this.items.push(item);
+        cb(item);
+        return this;
+    }
+
+    showAtPosition(position: { x: number; y: number }): this {
+        this.position = position;
+        Menu.lastShown = this;
+        return this;
+    }
+
+    hide(): this {
+        if (Menu.lastShown === this) Menu.lastShown = null;
+        return this;
+    }
+}

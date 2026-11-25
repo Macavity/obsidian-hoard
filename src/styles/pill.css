@@ -1,0 +1,38 @@
+/* Pill with a choice (src/design-system/PillSelect.ts): a button in the colour the caller passes, muted without one.
+   The options open in Obsidian's menu, each with a dot in its colour. Element-qualified so core's button rule loses. */
+
+button.hoard-pill {
+    display: inline-flex;
+    align-items: center;
+    height: auto;
+    padding: 2px 10px;
+    border: none;
+    border-radius: var(--radius-l);
+    background-color: var(--hoard-pill-color, var(--background-modifier-hover));
+    box-shadow: none;
+    color: var(--text-on-accent);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    line-height: var(--line-height-normal);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+button.hoard-pill:hover {
+    filter: brightness(1.08);
+}
+
+button.hoard-pill--muted {
+    background-color: var(--background-modifier-hover);
+    color: var(--text-muted);
+}
+
+.hoard-pill__dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-right: var(--size-4-2);
+    border-radius: 50%;
+    background-color: var(--hoard-pill-color, var(--background-modifier-border));
+}

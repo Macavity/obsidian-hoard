@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import type { App, TFile } from "obsidian";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
@@ -51,7 +52,7 @@ describe("registerWatchlistView", () => {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        registerWatchlistView(host as never, reader, settings.settings, watchlistOpeners());
+        registerWatchlistView(host as never, reader, settings.settings, { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() });
         return { plugin, ws };
     }
 
@@ -89,8 +90,64 @@ describe("registerWatchlistView", () => {
 });
 
 describe("watchlistOpeners", () => {
-    it("are placeholders with the fixed signatures until the dialogs exist", () => {
-        const openers = watchlistOpeners();
-        expect([openers.openDetail("Movie/Heat"), openers.openEdit("Movie/Heat"), openers.openAdd()]).toEqual([undefined, undefined, undefined]);
+    async function openers(files: Record<string, string> = { "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n\n## Notes\n\n" }) {
+        const wired = await wire(files);
+        const openFile = vi.fn(() => Promise.resolve());
+        const workspace = { getLeaf: vi.fn(() => ({ openFile })) };
+        const app = { ...wired.fake.app, workspace } as unknown as App;
+        return { ...wired, openFile, workspace, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout) };
+    }
+    const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
+    const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
+
+    afterEach(() => {
+        click(".hoard-detail .hoard-detail__footer .mod-cta");
+        document.body.empty();
+    });
+
+    it("opens the detail view of an entry, nothing for an unknown id", async () => {
+        const { openers: o } = await openers();
+        o.openDetail("Movie/Gone");
+        expect(detail()).toBeNull();
+        o.openDetail("Movie/Heat");
+        expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
+        expect(detail()?.querySelector(".hoard-detail__progress")?.childElementCount).toBe(0);
+    });
+
+    it("opens the note from the detail view in the active tab", async () => {
+        const { openers: o, openFile, workspace } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__open-note");
+        expect(workspace.getLeaf).toHaveBeenCalledWith(false);
+        expect(openFile).toHaveBeenCalledWith(expect.objectContaining({ path: "Hoard/Movie/Heat.md" }));
+        expect(detail()).toBeNull();
+    });
+
+    it("reports a note that is gone and logs one that cannot be opened", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { openers: o, fake, openFile } = await openers();
+        o.openDetail("Movie/Heat");
+        openFile.mockReturnValueOnce(Promise.reject(new Error("busy")));
+        click(".hoard-detail__open-note");
+        await vi.waitFor(() => expect(error).toHaveBeenCalledWith("[Hoard] could not open the note", expect.any(Error)));
+        o.openDetail("Movie/Heat");
+        await fake.app.vault.rename(fake.app.vault.getAbstractFileByPath("Hoard/Movie/Heat.md") as TFile, "Heat.md");
+        click(".hoard-detail__open-note");
+        expect(detail()).not.toBeNull();
+        error.mockRestore();
+    });
+
+    it("asks before removing, with the entry's name", async () => {
+        const { openers: o } = await openers();
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail__footer .mod-warning");
+        const question = Array.from(document.body.querySelectorAll(".hoard-confirm__body")).at(-1);
+        expect(question?.textContent).toBe('Move "Heat" to the trash?');
+        Array.from(document.body.querySelectorAll<HTMLElement>(".modal-button-container button")).at(-1)?.click();
+    });
+
+    it("keeps edit and add as placeholders", async () => {
+        const { openers: o } = await openers();
+        expect([o.openEdit("Movie/Heat"), o.openAdd()]).toEqual([undefined, undefined]);
     });
 });

@@ -1,0 +1,51 @@
+/* Star rating (src/design-system/StarRating.ts): five star buttons and the tier label, all in the tier colour
+   (--hoard-star-rating-color); a half star fills its left half. */
+
+.hoard-star-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+.hoard-star-rating__stars {
+    display: inline-flex;
+}
+
+button.hoard-star-rating__star {
+    position: relative;
+    height: auto;
+    padding: 0 1px;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: var(--background-modifier-border);
+    font-size: var(--font-ui-large);
+    line-height: var(--line-height-tight);
+    cursor: pointer;
+}
+
+button.hoard-star-rating__star:hover {
+    background: none;
+}
+
+button.hoard-star-rating__star.is-active {
+    color: var(--hoard-star-rating-color);
+}
+
+/* the left half in the tier colour over the empty star */
+button.hoard-star-rating__star.is-half {
+    background: linear-gradient(90deg, var(--hoard-star-rating-color) 50%, var(--background-modifier-border) 50%);
+    background-clip: text;
+    color: transparent;
+}
+
+.hoard-star-rating__label {
+    color: var(--hoard-star-rating-color);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-star-rating__label.is-unrated {
+    color: var(--text-faint);
+    font-weight: var(--font-normal);
+}

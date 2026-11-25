@@ -22,6 +22,13 @@ const g = globalThis as unknown as Record<string, unknown>;
 g.createEl ??= build;
 g.createDiv ??= (o?: Opts) => build("div", o);
 g.createSpan ??= (o?: Opts) => build("span", o);
+g.createFragment ??= (cb?: (f: DocumentFragment) => void) => {
+    const f = document.createDocumentFragment();
+    cb?.(f);
+    return f;
+};
+// the document of the focused window; a test has only one
+g.activeDocument ??= document;
 
 const arr = Array.prototype as unknown as Record<string, unknown>;
 arr.remove ??= function (this: unknown[], item: unknown) {
@@ -33,6 +40,7 @@ const proto = Node.prototype as unknown as Record<string, unknown>;
 proto.createEl ??= createEl;
 proto.createDiv ??= function (this: Node, o?: Opts) { return createEl.call(this, "div", o); };
 proto.createSpan ??= function (this: Node, o?: Opts) { return createEl.call(this, "span", o); };
+proto.appendText ??= function (this: Node, text: string) { this.appendChild(document.createTextNode(text)); };
 proto.instanceOf ??= function (this: Node, type: abstract new (...a: never[]) => unknown) { return this instanceof type; };
 // Obsidian's `node.win`: the window the node lives in
 if (!("win" in proto)) {
