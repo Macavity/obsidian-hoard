@@ -17,10 +17,10 @@ How the work after the technical framework is cut, and in which order it is buil
 The tasks follow the packages of the copy list, so each package comes over in one go with the task that first needs it.
 
 1. **Watchlist core.** The Watchlist tab (only this tab), reading notes of `Movie`, `Series` and `Anime`, cards, detail and edit, adding by hand, progress. Settings are synchronised across devices from the start. Brings the storage package, the list windowing and the i18n engine.
-2. **Adding and sources.** The add dialog, Cinemeta, Tenrai, TMDB, OMDb, key management, the ranking per field, refresh. Brings the API package and the add dialog package. Also:
+2. **Adding and sources.** The add dialog, Cinemeta, Tenrai, TMDB, OMDb, key management (including the Tenrai endpoint and its optional key), the ranking per field, refresh, community rating with Rotten Tomatoes. Brings the API package and the add dialog package. Also:
     - Category is shown in the detail view, edited in the form and set when adding.
     - Credits can be added and removed by hand.
-    - One "refresh all titles" action replaces the separate bulk actions for images and studios.
+    - One "refresh all titles" action replaces the separate bulk actions for images and studios; it fills empty covers only.
     - The detail view opens after adding, always; there is no setting for it.
 3. **Library functions.** Search, filter, sorting, shelves, list view, multi-select. Brings the filter package. Also:
     - Favourites, with their shelf.
