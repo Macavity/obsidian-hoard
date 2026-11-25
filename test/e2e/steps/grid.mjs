@@ -16,6 +16,12 @@ const EXPECTED = [
     "Series/Severance",
     "Anime/Frieren",
     "Movie/Heat",
+    "Movie/The Matrix",
+    "Series/Breaking Bad",
+    "Anime/Cowboy Bebop",
+    "Movie/Alien",
+    "Movie/Home Video",
+    "Movie/Broken Sources",
     "Series/Minimal Entry",
 ];
 const INVALID_YAML = "Movie/Broken Properties";
