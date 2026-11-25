@@ -12,6 +12,41 @@ const notices = {
         newerLocalData: "Hoard: data.json was written by a newer plugin version. Device settings are not saved until you update.",
         baseFilterMissing: "Hoard: the folder filter in {file} was not found; the base view may list other notes.",
     },
+    api: {
+        requestFailed: "The request failed. Check your connection.",
+        unknownService: "The service",
+        providerMessage: "{service}: {text}",
+        tmdbTokenRequired: "TMDB needs an access token. Add one in the settings.",
+        keyRequired: "{service} needs an API key. Add one in the settings.",
+        auth: {
+            tmdb: "TMDB refused the credential. The settings expect the long API read access token (v4, starts with \"eyJ\"), not the short v3 key.",
+            omdb: "OMDb refused the key. A new key only works after you click the activation link in OMDb's email.",
+            other: "{service} refused your credential.",
+        },
+        rateLimited: {
+            omdb: "OMDb's daily limit is used up. It resets at midnight UTC.",
+            tenrai: "Tenrai is limiting requests. Wait a few seconds and try again.",
+            anilist: "AniList is limiting requests. Wait a moment and try again.",
+            other: "{service} is limiting requests. Wait a moment and try again.",
+        },
+        serverKeyless: "{service} is unavailable right now (HTTP {status}). Try again later.",
+        server: "{service} is unavailable right now (HTTP {status}). Your key is not the cause; try again later.",
+        notFound: "{service} found nothing for this request.",
+        parse: "{service} sent a response that could not be read.",
+        network: "{service} cannot be reached. Check your connection.",
+        failed: "The {service} request failed (HTTP {status}).",
+        short: {
+            failed: "Failed",
+            noKey: "No key",
+            auth: "Credential refused",
+            rateLimited: "Rate limited",
+            server: "Unavailable",
+            notFound: "Not found",
+            parse: "Unreadable",
+            network: "Unreachable",
+            http: "Failed (HTTP {status})",
+        },
+    },
 } as const;
 
 export default notices;

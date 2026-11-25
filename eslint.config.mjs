@@ -303,6 +303,7 @@ export default defineConfig([
     files: [
       "src/shared/storage/**/*.ts",
       "src/shared/domain/read.ts",
+      "src/shared/api/**/*.ts",
       "src/modules/watchlist/domain/entryProps.ts",
       "src/modules/watchlist/domain/seasonsPatch.ts",
       "src/modules/watchlist/services/WatchlistReader.ts",
@@ -314,6 +315,13 @@ export default defineConfig([
       "@typescript-eslint/no-unsafe-type-assertion": "error",
       // Storage reports notice codes; the UI layer turns them into text.
       "@typescript-eslint/no-restricted-imports": NO_UI_OR_TEXT_IMPORTS,
+    },
+  },
+  {
+    // apiError turns a failure reason into user text, so it is the one api file that may use i18n.
+    files: ["src/shared/api/apiError.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { paths: [...restrictedImportsOptions, NO_OBSIDIAN_UI], patterns: [NO_UI_IMPORT] }],
     },
   },
   {
