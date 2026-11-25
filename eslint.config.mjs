@@ -318,13 +318,6 @@ export default defineConfig([
     },
   },
   {
-    // apiError turns a failure reason into user text, so it is the one api file that may use i18n.
-    files: ["src/shared/api/apiError.ts"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { paths: [...restrictedImportsOptions, NO_OBSIDIAN_UI], patterns: [NO_UI_IMPORT] }],
-    },
-  },
-  {
     // Tests run in Node/happy-dom, not in the plugin sandbox: obsidianmd rules off.
     files: ["test/**/*.ts", "src/**/*.test.ts"],
     rules: Object.fromEntries(
