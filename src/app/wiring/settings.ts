@@ -3,6 +3,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { ChangeListeners } from "../../shared/services/changeListeners";
+import { ensureFolder } from "../../shared/storage/noteWrite";
 import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
 import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
 import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectRoot } from "../../shared/storage/VaultLayout";
@@ -20,11 +21,6 @@ export interface SettingsWiring {
     filterMissing: boolean;
     /** Saves a pending change and stops watching the base; call from `onunload`. */
     unload(): Promise<void>;
-}
-
-async function ensureFolder(vault: Vault, path: string): Promise<void> {
-    if (path === "" || vault.getAbstractFileByPath(path)) return;
-    await vault.createFolder(path);
 }
 
 async function createFolders(vault: Vault, layout: VaultLayout): Promise<void> {

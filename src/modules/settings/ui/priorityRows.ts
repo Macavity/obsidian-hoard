@@ -1,4 +1,5 @@
 import { Notice, type SettingDefinitionGroup, type SettingDefinitionList, type SettingDefinitionRender } from "obsidian";
+import { NEUTRAL_COLOR } from "../../../design-system/colors";
 import { labelFor } from "../../../shared/i18n/labels";
 import { t } from "../../../shared/i18n";
 import type { ColoredName } from "../domain/model";
@@ -6,7 +7,7 @@ import { isString } from "./controls";
 import type { RowContext } from "./rowContext";
 
 /** Colour a new priority or season colour starts with. */
-export const NEW_ITEM_COLOR = "#888780";
+export const NEW_ITEM_COLOR = NEUTRAL_COLOR;
 
 /** Why `name` cannot be added: empty, or already taken (case-insensitive); null when it can. */
 function priorityNameProblem(list: readonly ColoredName[], name: string): "empty" | "exists" | null {

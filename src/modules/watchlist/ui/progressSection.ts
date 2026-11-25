@@ -1,13 +1,13 @@
 // The progress section of the detail view: episode grids per season, or the film's button (progress R1–R4, R9–R11).
 
 import { setIcon } from "obsidian";
+import { NEUTRAL_COLOR } from "../../../design-system/colors";
 import { type DateFormat, formatDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { Season, WatchEntry } from "../domain/model";
 import { type ProgressRules, clearSeason, fillSeason, isReleased, toggleEpisode, toggleMovieWatched } from "../domain/progress";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
-import { NEUTRAL_COLOR } from "./detailContext";
 import type { MountProgress, ProgressSection, ProgressView } from "./DetailModal";
 import { type EpisodeGrid, renderEpisodeGrid } from "./EpisodeGrid";
 import { renderMarkWatchedButton } from "./MarkWatchedButton";

@@ -5,7 +5,8 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { PICKABLE_STATUSES, type WatchStatus, isWatchStatus } from "../domain/model";
 import { withStatus } from "../domain/progress";
-import { type DetailEditor, type DetailSettings, NEUTRAL_COLOR } from "./detailContext";
+import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import type { DetailEditor, DetailSettings } from "./detailContext";
 
 const COMPLETED: WatchStatus = "Completed";
 

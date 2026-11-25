@@ -8,7 +8,8 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { isWebAddress } from "../../../shared/domain/webAddress";
 import type { WatchEntry } from "../domain/model";
-import { type DetailEditor, NEUTRAL_COLOR } from "./detailContext";
+import { NEUTRAL_COLOR } from "../../../design-system/colors";
+import type { DetailEditor } from "./detailContext";
 import { renderPriorityPill, renderStatusPill } from "./detailPills";
 
 const typeColor = (editor: DetailEditor): string => editor.settings().typeColors[editor.current().type] ?? NEUTRAL_COLOR;

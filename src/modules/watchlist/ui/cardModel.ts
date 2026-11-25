@@ -1,5 +1,6 @@
 // Turns watch entries into the type-free card models of the design system, in grid order.
 
+import { NEUTRAL_COLOR } from "../../../design-system/colors";
 import type { CardModel } from "../../../design-system/PosterCard";
 import { labelFor } from "../../../shared/i18n/labels";
 import { type WatchEntry, type WatchStatus, type WatchType, isWatchStatus } from "../domain/model";
@@ -11,9 +12,6 @@ export interface CardSettings {
     readonly statusColors: Readonly<Record<WatchStatus, string>>;
     readonly coloredTypeBadges: boolean;
 }
-
-/** Colour of a value without a colour of its own. */
-const NEUTRAL_COLOR = "#888780";
 
 const YEAR = /^(\d{4})/;
 

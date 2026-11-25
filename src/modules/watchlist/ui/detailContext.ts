@@ -29,6 +29,3 @@ export interface DetailEditor {
      */
     edit(change: (e: WatchEntry) => WatchEntry): Promise<void>;
 }
-
-/** Colour of a value without a colour of its own. */
-export const NEUTRAL_COLOR = "#888780";

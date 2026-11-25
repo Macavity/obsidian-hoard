@@ -134,6 +134,15 @@ describe("startSettings", () => {
         expect(on.fake.app.vault.getAbstractFileByPath("Hoard/Anime")).not.toBeNull();
     });
 
+    it("starts when a folder appears while it is being created, and with the base in the vault root", async () => {
+        const fake = createFakeApp({ "Hoard.base": 'filters:\n  and:\n    - file.inFolder("/")\nhoard:\n  version: 1\n  autoCreateFolders: true\n' });
+        const createFolder = vi.spyOn(fake.app.vault, "createFolder").mockRejectedValueOnce(new Error("Folder already exists."));
+        const wired = await startSettings(fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
+        expect(wired.layout().root).toBe("");
+        expect(createFolder.mock.calls.map(([path]) => path)).toEqual(["Movie", "Series", "Anime"]);
+        expect(fake.app.vault.getAbstractFileByPath("Series")).not.toBeNull();
+    });
+
     it("saves a pending change on unload and stops watching the base", async () => {
         vi.useFakeTimers();
         const { fake, wired } = await start({ "Hoard/Hoard.base": "hoard:\n  version: 1\n" });
