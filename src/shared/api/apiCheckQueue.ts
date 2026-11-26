@@ -7,11 +7,13 @@ export class ApiCheckQueue {
     private running = 0;
     private lastStart = 0;
     private timer: number | null = null;
+    private stopped = false;
 
     constructor(private readonly maxParallel = 2, private readonly gapMs = 250) {}
 
     enqueue<T>(task: () => Promise<T>): Promise<T> {
         return new Promise<T>((resolve, reject) => {
+            if (this.stopped) return;
             this.pending.push(() => {
                 this.running++;
                 // a task that throws before returning its promise must still release its slot
@@ -22,6 +24,17 @@ export class ApiCheckQueue {
             });
             this.pump();
         });
+    }
+
+    /**
+     * The plugin unloads: waiting tasks are dropped and never start (their promises stay open), later ones are not
+     * taken. A task already running finishes.
+     */
+    stop(): void {
+        this.stopped = true;
+        this.pending = [];
+        if (this.timer !== null) window.clearTimeout(this.timer);
+        this.timer = null;
     }
 
     private pump(): void {

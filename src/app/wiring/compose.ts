@@ -12,13 +12,15 @@ import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatc
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
-    /** Writes pending episode edits and pending settings saves; call from `onunload`. */
+    /** Stops background source work, then writes pending episode edits and pending settings saves; call from `onunload`. */
     unload(): Promise<void>;
 }
 
 interface Started {
     settings: SettingsWiring;
     watchlist: WatchlistWiring;
+    /** Ends background fetches and a running "Refresh all titles". */
+    stopSources(): void;
 }
 
 /** Reads the notes; a failure is logged and shown once, and the view stays usable with what was read. */
@@ -65,12 +67,16 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
         const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
-        wiredSources = { ...sources.actions, refreshAll };
+        wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();
-        return { settings, watchlist };
+        const stopSources = (): void => {
+            sources.stop();
+            refreshAll.stop();
+        };
+        return { settings, watchlist, stopSources };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();
@@ -92,6 +98,7 @@ export function compose(plugin: Plugin): Composition {
         unload: async () => {
             const parts = await started;
             if (!parts) return;
+            parts.stopSources();
             await parts.watchlist.writer.flush();
             await parts.settings.unload();
         },

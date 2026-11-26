@@ -27,6 +27,8 @@ export interface SourcesWiring {
     setKeys(values: SecretValues): Promise<SecretKey[]>;
     /** Key access and key tests, for the settings tab; "Refresh all titles" is added by the composition, which owns the dialog. */
     actions: Omit<SourcesActions, "refreshAll">;
+    /** The plugin unloads: background fetches that have not started are dropped. */
+    stop(): void;
 }
 
 export type SourcesHost = { app: { secretStorage?: SecretBackend } };
@@ -86,7 +88,8 @@ export function wireSources(plugin: SourcesHost, parts: { local: LocalStore; wat
     const cache = new SourceCache(parts.local, Date.now);
     const gateway = new SourceGateway(obsidianHttp, keys, parts.endpoint);
     const { reader, writer } = parts.watchlist;
-    const refresh = new SourceRefreshService(reader, writer, cache, gateway, new ApiCheckQueue());
+    const queue = new ApiCheckQueue();
+    const refresh = new SourceRefreshService(reader, writer, cache, gateway, queue);
     const setKeys = async (values: SecretValues): Promise<SecretKey[]> => {
         const failed = secrets.write(values);
         for (const key of SECRET_KEYS) {
@@ -98,5 +101,5 @@ export function wireSources(plugin: SourcesHost, parts: { local: LocalStore; wat
         await cache.resetNoKey();
         return failed;
     };
-    return { secrets, cache, gateway, refresh, setKeys, actions: sourcesActions(current, setKeys, parts.endpoint) };
+    return { secrets, cache, gateway, refresh, setKeys, actions: sourcesActions(current, setKeys, parts.endpoint), stop: () => queue.stop() };
 }

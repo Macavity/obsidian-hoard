@@ -42,6 +42,7 @@ function keyField(setting: Setting, actions: SourcesActions, name: KeyName, onEd
     let pending: string | null = null;
     let timer = 0;
     let warned = false;
+    const logged = (e: unknown): void => console.error("[Hoard] could not store the key", e);
     const store = async (): Promise<void> => {
         window.clearTimeout(timer);
         if (pending === null) return;
@@ -58,7 +59,7 @@ function keyField(setting: Setting, actions: SourcesActions, name: KeyName, onEd
             pending = v.trim();
             onEdit(pending);
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => void store(), KEY_SAVE_DELAY_MS);
+            timer = window.setTimeout(() => void store().catch(logged), KEY_SAVE_DELAY_MS);
         });
     });
     return store;
@@ -115,7 +116,7 @@ function keyRow(actions: SourcesActions, row: KeyRow, stale?: (reset: () => void
             });
             reset(actions.key(row.secret));
             stale?.(() => reset(""));
-            return () => void store();
+            return () => void store().catch((e: unknown) => console.error("[Hoard] could not store the key", e));
         },
     };
 }

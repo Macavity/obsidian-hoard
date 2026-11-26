@@ -42,6 +42,18 @@ describe("chipsField", () => {
         expect(onChange).toHaveBeenCalledTimes(1);
     });
 
+    it("adds the typed text when the field is left, and leaves Enter to an IME composition", () => {
+        const { type, chips, input, onChange } = mount(["Noir"]);
+        type("Hei");
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
+        expect(chips()).toEqual(["Noir"]);
+        type("Heist");
+        input.dispatchEvent(new Event("blur"));
+        expect(chips()).toEqual(["Noir", "Heist"]);
+        input.dispatchEvent(new Event("blur"));
+        expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
     it("removes a chip by its button, and the last one by Backspace in the empty field", () => {
         const { host, key, chips, onChange } = mount(["Noir", "Heist", "Crime"]);
         host.querySelector<HTMLButtonElement>('[aria-label="Remove Noir"]')?.click();

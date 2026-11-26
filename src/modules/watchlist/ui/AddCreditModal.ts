@@ -209,7 +209,11 @@ export class AddCreditModal extends Modal {
 
     private async save(): Promise<void> {
         if (this.saveBtn) this.saveBtn.disabled = true;
-        const saved = await this.opts.onSave([...this.staged]);
+        // a save that throws must not leave the button disabled
+        const saved = await this.opts.onSave([...this.staged]).catch((e: unknown) => {
+            console.error("[Hoard] could not save the credits", e);
+            return false;
+        });
         if (saved) this.close();
         else this.paintSave();
     }

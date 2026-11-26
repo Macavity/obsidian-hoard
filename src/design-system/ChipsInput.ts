@@ -25,8 +25,8 @@ const ADD_KEYS = new Set(["Enter", ","]);
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
- * A row with the values as removable chips and a text field: Enter or a comma adds the typed text (trimmed, once
- * ignoring case), Backspace in the empty field removes the last chip. While the field has focus, unchosen suggestions
+ * A row with the values as removable chips and a text field: Enter, a comma or leaving the field adds the typed text
+ * (trimmed, once ignoring case), so text typed right before a click on "Save" is not lost. Backspace in the empty field removes the last chip. While the field has focus, unchosen suggestions
  * that contain the typed text are listed; a pick adds one.
  */
 export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHandle {
@@ -91,9 +91,14 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
     };
 
     input.addEventListener("focus", () => setOpen(true));
-    input.addEventListener("blur", () => setOpen(false));
+    input.addEventListener("blur", () => {
+        if (input.value.trim()) add(input.value);
+        setOpen(false);
+    });
     input.addEventListener("input", renderMenu);
     input.addEventListener("keydown", (e) => {
+        // Enter that confirms an IME composition belongs to the composition
+        if (e.isComposing) return;
         if (ADD_KEYS.has(e.key)) {
             e.preventDefault();
             add(input.value);

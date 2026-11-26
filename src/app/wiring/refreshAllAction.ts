@@ -15,7 +15,7 @@ function confirmText(count: number, skipped: number): string {
 }
 
 /** One run: confirm, refresh every title with a progress notice, then the result notice. */
-async function run(app: App, entries: Pick<WatchlistRead, "list">, refresh: Pick<SourceRefreshService, "refreshEntry">, cache: Pick<SourceCache, "prune">): Promise<void> {
+async function run(app: App, entries: Pick<WatchlistRead, "list">, refresh: Pick<SourceRefreshService, "refreshEntry">, cache: Pick<SourceCache, "prune">, unloaded: () => boolean): Promise<void> {
     const withId = entries.list().filter((e) => sourceKeyOf(e) !== null).length;
     if (withId === 0) {
         showNothingToRefresh();
@@ -27,31 +27,43 @@ async function run(app: App, entries: Pick<WatchlistRead, "list">, refresh: Pick
         body: confirmText(withId, skipped),
         confirmLabel: t("settings.sources.refreshAll.button"),
     });
-    if (!yes) return;
+    if (!yes || unloaded()) return;
     let cancelled = false;
     const progress = showRefreshProgress(() => (cancelled = true));
     try {
         const keysInUse = (): ReadonlySet<SourceKey> => new Set(entries.list().flatMap((e) => sourceKeyOf(e) ?? []));
-        const result = await refreshAllTitles(() => entries.list().map((e) => e.id), (id) => refresh.refreshEntry(id), keysInUse, (keep) => cache.prune(keep), (done, total) => progress.update(done, total), () => cancelled);
-        showRefreshResult(result);
+        const result = await refreshAllTitles(() => entries.list().map((e) => e.id), (id) => refresh.refreshEntry(id), keysInUse, (keep) => cache.prune(keep), (done, total) => progress.update(done, total), () => cancelled || unloaded());
+        if (!unloaded()) showRefreshResult(result);
     } finally {
         progress.close();
     }
+}
+
+export interface RefreshAllAction {
+    start(): void;
+    /** The plugin unloads: a run stops after the title in flight and closes its notice; no run starts any more. */
+    stop(): void;
 }
 
 /**
  * The settings button "Refresh all titles". A click while a run is on (its question included) does nothing, so
  * there is never a second run.
  */
-export function refreshAllAction(app: App, entries: Pick<WatchlistRead, "list">, refresh: Pick<SourceRefreshService, "refreshEntry">, cache: Pick<SourceCache, "prune">): () => void {
+export function refreshAllAction(app: App, entries: Pick<WatchlistRead, "list">, refresh: Pick<SourceRefreshService, "refreshEntry">, cache: Pick<SourceCache, "prune">): RefreshAllAction {
     let active = false;
-    return () => {
-        if (active) return;
-        active = true;
-        run(app, entries, refresh, cache)
-            .catch((error: unknown) => console.error("[Hoard] could not refresh all titles", error))
-            .finally(() => {
-                active = false;
-            });
+    let unloaded = false;
+    return {
+        start: () => {
+            if (active || unloaded) return;
+            active = true;
+            run(app, entries, refresh, cache, () => unloaded)
+                .catch((error: unknown) => console.error("[Hoard] could not refresh all titles", error))
+                .finally(() => {
+                    active = false;
+                });
+        },
+        stop: () => {
+            unloaded = true;
+        },
     };
 }

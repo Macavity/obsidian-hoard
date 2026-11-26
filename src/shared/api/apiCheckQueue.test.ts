@@ -31,4 +31,17 @@ describe('ApiCheckQueue', () => {
         expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(100);
         expect(starts[2]! - starts[0]!).toBeGreaterThanOrEqual(500);
     });
+
+    it('drops waiting tasks and takes no new ones once stopped', async () => {
+        vi.useFakeTimers();
+        const q = new ApiCheckQueue(1, 100);
+        const ran: string[] = [];
+        const task = (name: string) => () => { ran.push(name); return Promise.resolve(); };
+        void q.enqueue(task('first'));
+        void q.enqueue(task('waiting'));
+        q.stop();
+        void q.enqueue(task('late'));
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(ran).toEqual(['first']);
+    });
 });

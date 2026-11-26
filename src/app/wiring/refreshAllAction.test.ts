@@ -34,7 +34,7 @@ afterEach(() => {
 describe("refreshAllAction", () => {
     it("says so and asks nothing when no title has a source id", () => {
         const { act, refreshEntry } = setup([noId]);
-        act();
+        act.start();
         expect(modal()).toBeNull();
         expect(Notice.shown).toEqual(["No title has a source id, so there is nothing to refresh."]);
         expect(refreshEntry).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ describe("refreshAllAction", () => {
 
     it("names the counts, refreshes every entry after a yes and ends with the result", async () => {
         const { act, refreshEntry, prune } = setup();
-        act();
+        act.start();
         expect(modal()?.textContent).toContain("2 titles with a source id");
         expect(modal()?.textContent).toContain("1 without a source id will be skipped.");
         press("Refresh");
@@ -55,7 +55,7 @@ describe("refreshAllAction", () => {
 
     it("does nothing after a no", async () => {
         const { act, refreshEntry } = setup();
-        act();
+        act.start();
         press("Cancel");
         await vi.waitFor(() => expect(modal()).toBeNull());
         expect(refreshEntry).not.toHaveBeenCalled();
@@ -65,23 +65,23 @@ describe("refreshAllAction", () => {
     it("starts no second run while one is active, and again after it ended", async () => {
         const release: Array<() => void> = [];
         const { act, refreshEntry } = setup([withId(1)], () => new Promise((resolve) => release.push(() => resolve("done"))));
-        act();
-        act();
+        act.start();
+        act.start();
         expect(document.body.querySelectorAll(".modal")).toHaveLength(1);
         press("Refresh");
-        act();
+        act.start();
         await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
         expect(modal()).toBeNull();
         release[0]?.();
         await vi.waitFor(() => expect(Notice.shown.at(-1)).toContain("Done"));
-        act();
+        act.start();
         await vi.waitFor(() => expect(modal()).not.toBeNull());
     });
 
     it("stops at Cancel between entries and keeps the cache", async () => {
         const release: Array<() => void> = [];
         const { act, refreshEntry, prune } = setup([withId(1), withId(2), withId(3)], () => new Promise((resolve) => release.push(() => resolve("done"))));
-        act();
+        act.start();
         press("Refresh");
         await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
         Notice.all.find((n) => n.messageEl.querySelector("button"))?.messageEl.querySelector("button")?.click();
@@ -89,5 +89,23 @@ describe("refreshAllAction", () => {
         await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Cancelled: 1 refreshed, 0 failed, 0 skipped (no source id)"));
         expect(refreshEntry).toHaveBeenCalledTimes(1);
         expect(prune).not.toHaveBeenCalled();
+    });
+
+    it("stops after the title in flight once the plugin unloads, without a result notice", async () => {
+        let release = (): void => undefined;
+        const held = new Promise<EntryRefreshOutcome>((resolve) => { release = () => resolve("done"); });
+        const { act, refreshEntry, prune } = setup([withId(1), withId(2)], () => held);
+        act.start();
+        press("Refresh");
+        await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
+        const shown = Notice.shown.length;
+        act.stop();
+        release();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(refreshEntry).toHaveBeenCalledTimes(1);
+        expect(prune).not.toHaveBeenCalled();
+        expect(Notice.shown).toHaveLength(shown);
+        act.start();
+        expect(modal()).toBeNull();
     });
 });
