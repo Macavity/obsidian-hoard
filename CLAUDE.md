@@ -43,7 +43,7 @@ Ensure the branch name follows the pattern feat/{ticket}-{short-description}, fi
 Body:
 - **Start with Why** - Motivation of the change, concise.
 - **What changed** - Summary of the change, concise.
-- **Screenshot** of the visible change, taken in the test vault with `obsidian vault="hoard-test-vault" dev:screenshot path=<file>`. Push it as `pr-<branch>.png` to the orphan branch `screenshots` (never to `main`) and embed the `raw.githubusercontent.com` URL. 
+- **Screenshot** of the visible change, taken in the test vault with `obsidian vault="hoard-test-vault" dev:screenshot path=<file>`. Push it as `pr-<branch>.png` to the orphan branch `screenshots` (never to `main`) and embed it as `https://github.com/<owner>/<repo>/blob/screenshots/<file>?raw=true`; a `raw.githubusercontent.com` URL answers 404 while the repository is private.
 - One line linking the wiki pages changed in this PR; they hold the decisions. 
 - Known, untouched problems may follow as a final line.
 
