@@ -6,6 +6,7 @@ import { parseArgs, runSteps } from "./runner.mjs";
 import { addLinkStep } from "./steps/addLink.mjs";
 import { addManualStep } from "./steps/addManual.mjs";
 import { addSearchStep } from "./steps/addSearch.mjs";
+import { agentSkillsStep } from "./steps/agentSkills.mjs";
 import { collectionStep } from "./steps/collection.mjs";
 import { creditClickStep } from "./steps/creditClick.mjs";
 import { creditsManualStep } from "./steps/creditsManual.mjs";
@@ -62,6 +63,7 @@ try {
         multiSelectStep,
         favoriteStep,
         rewriteAllStep,
+        agentSkillsStep,
     ];
     failures = await runSteps(steps, { ...opts, cleanup });
 } catch (e) {
