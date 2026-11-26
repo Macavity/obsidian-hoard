@@ -26,6 +26,12 @@ export function selectStateOf(sel: ReadonlySet<string>, ids: readonly string[]):
     return count === ids.length ? "all" : "some";
 }
 
+/** How many selected ids are not among `visible`: titles the search or filter hides. */
+export function hiddenSelected(sel: ReadonlySet<string>, visible: readonly string[]): number {
+    const shown = new Set(visible);
+    return [...sel].filter((id) => !shown.has(id)).length;
+}
+
 /** The selection without ids that no longer exist. */
 export function pruneSelection(sel: ReadonlySet<string>, existing: ReadonlySet<string>): Set<string> {
     return new Set([...sel].filter((id) => existing.has(id)));

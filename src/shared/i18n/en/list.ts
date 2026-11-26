@@ -119,6 +119,14 @@ const list = {
             one: "Delete {count} selected item? This cannot be undone.",
             other: "Delete {count} selected items? This cannot be undone.",
         },
+        deleteConfirmHidden: {
+            one: "Delete {count} selected item (hidden by the search or filter)? This cannot be undone.",
+            other: "Delete {count} selected items ({hidden} of them hidden)? This cannot be undone.",
+        },
+        hidden: {
+            one: "{count} selected title is hidden by the search or filter.",
+            other: "{count} selected titles are hidden by the search or filter.",
+        },
         deleteButton: "Delete",
         status: "Status…",
     },

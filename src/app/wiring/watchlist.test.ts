@@ -72,6 +72,21 @@ describe("tabBulk", () => {
         expect(fake.files.has("Hoard/Movie/Heat.md")).toBe(false);
     });
 
+    it("names the hidden ones in the delete question, and only then", async () => {
+        const { fake, reader, writer } = await wire();
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
+        const question = async (count: number, hidden: number): Promise<string> => {
+            const answer = bulk.confirmDelete(count, hidden);
+            const text = document.body.querySelector(".modal .hoard-confirm__body")?.textContent ?? "";
+            document.body.querySelector<HTMLButtonElement>(".modal .mod-warning")?.click();
+            expect(await answer).toBe(true);
+            return text;
+        };
+        expect(await question(3, 2)).toBe("Delete 3 selected items (2 of them hidden)? This cannot be undone.");
+        expect(await question(1, 1)).toBe("Delete 1 selected item (hidden by the search or filter)? This cannot be undone.");
+        expect(await question(3, 0)).toBe("Delete 3 selected items? This cannot be undone.");
+    });
+
     it("drops the collapsed seasons of every title it really removed", async () => {
         const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
         const folds = { removed: vi.fn() };

@@ -206,8 +206,12 @@ export function tabBulk(app: App, watchlist: WatchlistWiring, folds: Pick<Stored
         },
     };
     return {
-        confirmDelete: (count) =>
-            confirmAction(app, { title: t("list.select.delete"), body: t("list.select.deleteConfirm", { count }), confirmLabel: t("list.select.deleteButton") }),
+        confirmDelete: (count, hidden) =>
+            confirmAction(app, {
+                title: t("list.select.delete"),
+                body: hidden > 0 ? t("list.select.deleteConfirmHidden", { count, hidden }) : t("list.select.deleteConfirm", { count }),
+                confirmLabel: t("list.select.deleteButton"),
+            }),
         remove: (ids) => removeMany(ids, writer),
         setStatus: (ids, status) => setStatusMany(ids, status, watchlist.reader, watchlist.writer, () => new Date()),
     };

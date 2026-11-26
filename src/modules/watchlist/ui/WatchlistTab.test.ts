@@ -96,7 +96,7 @@ function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
     const settingsRead = { get: () => settings.value, onChange: (cb: () => void) => settings.onChange(cb) };
     const result = opts.bulkResult ?? ((ids: readonly string[]) => ({ done: ids.length, failed: 0 }));
     const bulk = {
-        confirmDelete: vi.fn((_count: number) => Promise.resolve(opts.confirm ?? true)),
+        confirmDelete: vi.fn((_count: number, _hidden: number) => Promise.resolve(opts.confirm ?? true)),
         remove: vi.fn((ids: readonly string[]) => Promise.resolve(result(ids))),
         setStatus: vi.fn((ids: readonly string[], _status: WatchStatus) => Promise.resolve(result(ids))),
     };
@@ -708,11 +708,51 @@ describe("WatchlistTab selection", () => {
         click(allButton(host));
         click(host.querySelector(".hoard-action-bar__delete"));
         await vi.waitFor(() => expect(Notice.shown).toEqual(["Deleted 2 titles."]));
-        expect(bulk.confirmDelete).toHaveBeenCalledWith(2);
+        expect(bulk.confirmDelete).toHaveBeenCalledWith(2, 0);
         expect(bulk.remove).toHaveBeenCalledWith(["Movie/Heat", "Movie/Ran"]);
         expect(selectButton(host)?.textContent).toBe("Cancel");
         expect(selectedCards(host, "Heat")).toEqual([]);
         expect(host.querySelector(".hoard-action-bar")).toBeNull();
+    });
+
+    const warning = (host: HTMLElement): HTMLElement | null => host.querySelector<HTMLElement>(".hoard-watchlist__hidden-selected");
+
+    it("warns between toolbar and view while the search hides selected titles", () => {
+        const { host, tab } = mountTab([plain("Heat"), plain("Ran"), plain("Alien")]);
+        click(selectButton(host));
+        click(allButton(host));
+        expect(warning(host)?.textContent).toBe("");
+        expect(warning(host)?.getAttribute("role")).toBe("status");
+        expect(warning(host)?.previousElementSibling?.classList.contains("hoard-watchlist__header")).toBe(true);
+        expect(warning(host)?.nextElementSibling?.classList.contains("hoard-watchlist__body")).toBe(true);
+        tab.searchFor("Alien");
+        expect(warning(host)?.textContent).toBe("2 selected titles are hidden by the search or filter.");
+        click(cardsOf(host, "Alien")[0]);
+        tab.searchFor("Heat");
+        expect(warning(host)?.textContent).toBe("1 selected title is hidden by the search or filter.");
+        tab.searchFor("");
+        expect(warning(host)?.textContent).toBe("");
+        tab.searchFor("Alien");
+        click(selectButton(host));
+        expect(warning(host)?.textContent).toBe("");
+    });
+
+    it("warns in the list view when the filter hides selected titles", () => {
+        const preset = filters({ typeExclude: ["Series"] });
+        const { host } = mountTab([plain("Heat"), series()], { stored: { view: "list", preset } });
+        click(selectButton(host));
+        click(allButton(host));
+        click(host.querySelector(".hoard-watchlist__saved-filter"));
+        expect(warning(host)?.textContent).toBe("1 selected title is hidden by the search or filter.");
+    });
+
+    it("names the hidden ones in the delete question", async () => {
+        const { host, tab, bulk } = mountTab([plain("Heat"), plain("Ran"), plain("Alien")]);
+        click(selectButton(host));
+        click(allButton(host));
+        tab.searchFor("Alien");
+        click(host.querySelector(".hoard-action-bar__delete"));
+        await vi.waitFor(() => expect(bulk.confirmDelete).toHaveBeenCalledWith(3, 2));
     });
 
     it("deletes nothing when the question is declined", async () => {

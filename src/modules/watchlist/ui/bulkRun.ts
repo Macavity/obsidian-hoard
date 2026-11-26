@@ -8,9 +8,9 @@ import type { WatchStatus } from "../domain/model";
 import type { BulkResult } from "../services/bulkActions";
 import type { TabBulk } from "./tabTypes";
 
-/** Deletes the selection after the question; false when it was declined. */
-export async function deleteSelected(ids: readonly string[], bulk: TabBulk): Promise<boolean> {
-    if (ids.length === 0 || !(await bulk.confirmDelete(ids.length))) return false;
+/** Deletes the selection after the question, which names the `hidden` ones; false when it was declined. */
+export async function deleteSelected(ids: readonly string[], hidden: number, bulk: TabBulk): Promise<boolean> {
+    if (ids.length === 0 || !(await bulk.confirmDelete(ids.length, hidden))) return false;
     const { done, failed }: BulkResult = await bulk.remove(ids);
     new Notice(failed > 0 ? t("notices.bulk.removeFailed", { done, failed }) : t("notices.bulk.removed", { count: done }));
     return true;

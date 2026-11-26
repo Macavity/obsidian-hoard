@@ -119,6 +119,14 @@ export default {
             one: "{count} ausgewählten Eintrag löschen? Das lässt sich nicht rückgängig machen.",
             other: "{count} ausgewählte Einträge löschen? Das lässt sich nicht rückgängig machen.",
         },
+        deleteConfirmHidden: {
+            one: "{count} ausgewählten Eintrag löschen (durch Suche oder Filter ausgeblendet)? Das lässt sich nicht rückgängig machen.",
+            other: "{count} ausgewählte Einträge löschen ({hidden} davon ausgeblendet)? Das lässt sich nicht rückgängig machen.",
+        },
+        hidden: {
+            one: "{count} ausgewählter Titel ist durch Suche oder Filter ausgeblendet.",
+            other: "{count} ausgewählte Titel sind durch Suche oder Filter ausgeblendet.",
+        },
         deleteButton: "Löschen",
         status: "Status…",
     },

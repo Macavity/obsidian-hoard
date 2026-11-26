@@ -9,6 +9,21 @@
     flex-shrink: 0;
 }
 
+/* selected titles the search or filter hides: a warning between toolbar and view, gone while it is empty */
+.hoard-watchlist__hidden-selected {
+    flex-shrink: 0;
+    padding: var(--size-4-1) var(--size-4-2);
+    border-left: 3px solid var(--color-orange);
+    border-radius: var(--radius-s);
+    background-color: color-mix(in srgb, var(--color-orange) 12%, transparent);
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-watchlist__hidden-selected:empty {
+    display: none;
+}
+
 /* the root, the body and the root of either view each fill the rest of the tab */
 .hoard-watchlist,
 .hoard-watchlist__body,

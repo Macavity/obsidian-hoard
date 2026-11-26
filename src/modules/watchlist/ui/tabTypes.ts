@@ -39,8 +39,8 @@ export interface SelectionHooks {
 
 /** The actions on a selection; the wiring binds them to the confirm dialog and the writer. */
 export interface TabBulk {
-    /** Asks before `count` titles are deleted; true for yes. */
-    confirmDelete(count: number): Promise<boolean>;
+    /** Asks before `count` titles are deleted, `hidden` of them hidden by the search or filter; true for yes. */
+    confirmDelete(count: number, hidden: number): Promise<boolean>;
     remove(ids: readonly string[]): Promise<BulkResult>;
     setStatus(ids: readonly string[], status: WatchStatus): Promise<BulkResult>;
 }

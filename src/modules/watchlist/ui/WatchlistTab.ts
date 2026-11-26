@@ -19,7 +19,7 @@ import { deleteSelected, setStatusSelected } from "./bulkRun";
 import { CardsView } from "./cardsView";
 import { ListView } from "./listView";
 import { toRowModel } from "./rowModel";
-import { pruneSelection, toggleMany, toggleOne } from "./selection";
+import { hiddenSelected, pruneSelection, toggleMany, toggleOne } from "./selection";
 import { shelfLabel } from "./shelfSection";
 import { openViewMenu, openWatchlistFilters, openWatchlistSort } from "./tabPopovers";
 import { matchedIds, searchHelpFields } from "./tabSearch";
@@ -48,6 +48,8 @@ function searchHelpTexts(): SearchHelpTexts {
 export class WatchlistTab {
     private readonly state: ListState;
     private readonly toolbar: TabToolbar;
+    /** The warning about selected titles the search or filter hides; empty (and not shown) while there are none. */
+    private readonly hiddenLine: HTMLElement;
     private readonly body: HTMLElement;
     private readonly unsubscribe: Array<() => void>;
     private cards: CardsView | null = null;
@@ -73,6 +75,7 @@ export class WatchlistTab {
         this.state = { ...store.load(), query: "", selecting: false, selected: new Set(), toolbarExpanded: false };
         host.addClass("hoard-watchlist");
         this.toolbar = new TabToolbar(host.createDiv({ cls: "hoard-watchlist__header" }), this.toolbarHost());
+        this.hiddenLine = host.createDiv({ cls: "hoard-watchlist__hidden-selected", attr: { role: "status" } });
         this.body = host.createDiv({ cls: "hoard-watchlist__body" });
         this.unsubscribe = [
             entries.onChange(() => {
@@ -154,7 +157,7 @@ export class WatchlistTab {
         const ids = [...this.state.selected];
         const run =
             action === "delete"
-                ? deleteSelected(ids, this.bulk).then((deleted) => {
+                ? deleteSelected(ids, hiddenSelected(this.state.selected, this.visibleIds), this.bulk).then((deleted) => {
                       if (deleted) this.select(new Set());
                   })
                 : setStatusSelected(ids, action, this.bulk);
@@ -170,6 +173,7 @@ export class WatchlistTab {
         const matched = matchedIds(all, query, (e) => this.credits.of(e));
         const visible = visibleEntries(all, filters, matched, today);
         this.visibleIds = visible.map((e) => e.id);
+        this.showHidden();
         const compare = withTitleTie(entryComparator(sort, { priorities: settings.priorities.map((p) => p.name), today }));
         const selection = this.selection();
         if (this.state.view === "list") {
@@ -179,6 +183,12 @@ export class WatchlistTab {
         const narrowed = matched !== null || hasActiveFilter(filters);
         const sections = buildShelves(all, new Set(visible.map((e) => e.id)), layout, compare, today, narrowed);
         this.cardsView().show({ sections, count: visible.length, settings, today, selection });
+    }
+
+    /** Says how many selected titles the search or filter hides, as the selection, search or filter change. */
+    private showHidden(): void {
+        const hidden = this.state.selecting ? hiddenSelected(this.state.selected, this.visibleIds) : 0;
+        this.hiddenLine.setText(hidden > 0 ? t("list.select.hidden", { count: hidden }) : "");
     }
 
     private cardsView(): CardsView {
