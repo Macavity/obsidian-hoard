@@ -88,8 +88,8 @@ async function openPanel() {
     await waitForSelector(ADD);
 }
 
-/** The last "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies). */
-const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:last-child";
+/** The third "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies, Comics). */
+const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:nth-child(3)";
 
 async function add(ctx) {
     await click(ADD);
