@@ -1,6 +1,7 @@
 import { compareUnsetLast } from "../../../shared/listing/listOrder";
 import type { ShelfLayoutEntry, ShelfRegistry } from "../../../shared/listing/shelfLayout";
 import { usedCategories } from "./category";
+import { withTitleTie } from "./listSort";
 import { WATCH_STATUSES, WATCH_TYPES, type WatchEntry } from "./model";
 
 const GROUPINGS: readonly string[] = ["byType", "byStatus", "byCategory"];
@@ -27,11 +28,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** A parsed date or timestamp in ms; 0 when empty or invalid. */
 const timeOf = (date: string): number => Date.parse(date) || 0;
 
-/** Newest first by a date; entries without one last. */
-const newestFirst =
-    (date: (e: WatchEntry) => number): Compare =>
-    (a, b) =>
-        compareUnsetLast(date(a), date(b), "desc");
+/** Newest first by a date, entries without one last; equal dates by title, then id. */
+const newestFirst = (date: (e: WatchEntry) => number): Compare =>
+    withTitleTie((a, b) => compareUnsetLast(date(a), date(b), "desc"));
 
 const watchedAt = (e: WatchEntry): number => timeOf(e.lastWatched) || timeOf(e.dateFinished);
 
@@ -50,7 +49,7 @@ const STRIPS: Record<string, (all: readonly WatchEntry[], today: string) => Watc
     recentlyReleased: (all, today) =>
         all
             .filter((e) => isReleasedBy(e, today))
-            .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
+            .sort(withTitleTie((a, b) => b.releaseDate.localeCompare(a.releaseDate)))
             .slice(0, STRIP_CAP),
 };
 

@@ -87,6 +87,31 @@ describe("strips", () => {
     });
 });
 
+describe("strips with equal dates", () => {
+    const stamps: Record<string, Partial<WatchEntry>> = {
+        favorites: { favorite: true, dateFavorited: "2026-02-01" },
+        recentlyAdded: { dateAdded: "2026-02-01" },
+        recentlyWatched: { lastWatched: "2026-02-01T00:00:00.000Z" },
+        recentlyReleased: { releaseDate: "2026-02-01" },
+    };
+    it.each(Object.keys(stamps))("orders %s by title ignoring case, then id, whatever the input order", (id) => {
+        const entries = [
+            movie({ id: "Series/b", name: "beta", ...stamps[id] }),
+            movie({ id: "Movie/b", name: "Beta", ...stamps[id] }),
+            movie({ id: "Movie/a", name: "Alpha", ...stamps[id] }),
+        ];
+        const expected = ["Movie/a", "Movie/b", "Series/b"];
+        expect(strip(id, entries).map((e) => e.id)).toEqual(expected);
+        expect(strip(id, [...entries].reverse()).map((e) => e.id)).toEqual(expected);
+    });
+    it("applies the cap of ten after the tie-break", () => {
+        const entries = range(12).map((i) => movie({ id: `e${i}`, name: `t${String(i).padStart(2, "0")}`, dateAdded: "2026-02-01" }));
+        const expected = range(10).map((i) => `e${i}`);
+        expect(strip("recentlyAdded", entries).map((e) => e.id)).toEqual(expected);
+        expect(strip("recentlyAdded", [...entries].reverse()).map((e) => e.id)).toEqual(expected);
+    });
+});
+
 describe("buckets", () => {
     it("puts an entry with two categories into both buckets, none last", () => {
         expect(buckets("byCategory", [fake({ id: "a", category: ["Zeta", "alpha"] }), fake({ id: "b" })]).map((b) => [b.key, b.entries.length])).toEqual([
