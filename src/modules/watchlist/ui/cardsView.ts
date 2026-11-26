@@ -87,7 +87,7 @@ export class CardsView {
         private readonly sources: CardSources,
         onCustomize: () => void,
     ) {
-        this.root = parent.createDiv({ cls: "hoard-watchlist__cards" });
+        this.root = parent.createDiv({ cls: "hoard-watchlist__cards hoard-fill-column" });
         this.count = renderCountLine(this.root);
         const gear = createIconButton(this.count.el, { icon: "settings", label: t("list.rows.customize"), cls: "hoard-watchlist__customize" });
         gear.addEventListener("click", () => onCustomize());

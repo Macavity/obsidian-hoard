@@ -38,7 +38,7 @@ export class HoardView extends ItemView {
         this.content?.destroy();
         this.contentEl.empty();
         this.contentEl.addClass("hoard-view");
-        this.content = this.mount(this.contentEl.createDiv({ cls: "hoard-view__content" }));
+        this.content = this.mount(this.contentEl.createDiv({ cls: "hoard-view__content hoard-fill-column" }));
         return Promise.resolve();
     }
 

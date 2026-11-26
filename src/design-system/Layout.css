@@ -8,6 +8,14 @@
     gap: var(--size-4-2);
 }
 
+/* a column that fills the rest of its flex parent and lets its content scroll */
+.hoard-fill-column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
 /* one line of text cut off with an ellipsis */
 .hoard-ellipsis {
     min-width: 0;

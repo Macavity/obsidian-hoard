@@ -24,17 +24,6 @@
     display: none;
 }
 
-/* the root, the body and the root of either view each fill the rest of the tab */
-.hoard-watchlist,
-.hoard-watchlist__body,
-.hoard-watchlist__cards,
-.hoard-watchlist__list {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-}
-
 /* toolbar actions: element-qualified so core's button styling does not win */
 button.hoard-watchlist__saved-filter,
 button.hoard-watchlist__filters,

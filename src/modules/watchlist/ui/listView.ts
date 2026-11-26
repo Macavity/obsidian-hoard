@@ -39,7 +39,7 @@ export class ListView {
         private readonly isPhone: () => boolean,
         private readonly openDetail: (id: string) => void,
     ) {
-        this.root = parent.createDiv({ cls: "hoard-watchlist__list" });
+        this.root = parent.createDiv({ cls: "hoard-watchlist__list hoard-fill-column" });
         this.count = renderCountLine(this.root);
         this.table = new RowTable<RowModel>(this.root.createDiv({ cls: "hoard-watchlist__table" }), this.options(false));
     }

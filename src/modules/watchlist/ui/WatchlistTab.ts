@@ -76,7 +76,7 @@ export class WatchlistTab {
         host.addClass("hoard-watchlist");
         this.toolbar = new TabToolbar(host.createDiv({ cls: "hoard-watchlist__header" }), this.toolbarHost());
         this.hiddenLine = host.createDiv({ cls: "hoard-watchlist__hidden-selected", attr: { role: "status" } });
-        this.body = host.createDiv({ cls: "hoard-watchlist__body" });
+        this.body = host.createDiv({ cls: "hoard-watchlist__body hoard-fill-column" });
         this.unsubscribe = [
             entries.onChange(() => {
                 this.pruneSelection();
