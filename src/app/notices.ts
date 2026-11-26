@@ -1,4 +1,5 @@
 import { Notice } from "obsidian";
+import type { TargetOutcome } from "../modules/agent-skills/exports";
 import { t, type TranslationKey } from "../shared/i18n";
 import { failedNotes } from "../shared/i18n/failedNotes";
 import type { StorageNotice } from "../shared/storage/storageTypes";
@@ -72,6 +73,12 @@ export function showRefreshProgress(onCancel: () => void): ProgressNotice {
 /** The end of "Refresh all titles": what was done and what was left. */
 export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { refreshed: number; failed: number; skipped: number; cancelled: boolean }): void {
     new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
+}
+
+/** The end of "Install Hoard Agent Skills": one line per target, saying whether it was written. */
+export function showSkillsInstalled(outcomes: readonly TargetOutcome[]): void {
+    const lines = outcomes.map((o) => (o.ok ? t("notices.skills.ok", { target: o.target }) : t("notices.skills.failed", { target: o.target, error: o.error ?? "" })));
+    new Notice([t("notices.skills.title"), ...lines].join("\n"));
 }
 
 /** "Rewrite all note properties" found no note. */

@@ -10,6 +10,7 @@ import {
     showRefreshResult,
     showRewriteProgress,
     showRewriteResult,
+    showSkillsInstalled,
     showStorageNotice,
     storageNoticeText,
 } from "./notices";
@@ -17,6 +18,18 @@ import {
 afterEach(() => {
     setLanguage("en");
     Notice.shown.length = 0;
+});
+
+describe("showSkillsInstalled", () => {
+    it("names every target with its result and the error", () => {
+        showSkillsInstalled([{ target: ".agents/skills", ok: true }, { target: "x/skills", ok: false, error: "EACCES" }]);
+        setLanguage("de");
+        showSkillsInstalled([{ target: "a", ok: true }, { target: "b", ok: false, error: "EACCES" }]);
+        expect(Notice.shown).toEqual([
+            "Hoard Agent Skills\n.agents/skills: installed\nx/skills: failed (EACCES)",
+            "Hoard-Agent-Skills\na: installiert\nb: fehlgeschlagen (EACCES)",
+        ]);
+    });
 });
 
 describe("storage notices", () => {

@@ -1,6 +1,8 @@
 import type { EventRef, Plugin, Vault } from "obsidian";
+import type { SkillInstall } from "../../modules/agent-skills/exports";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
+import type { AgentActions } from "../../modules/settings/ui/agentRows";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
@@ -104,7 +106,20 @@ export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefin
     };
 }
 
+/** The agent actions of a wiring that may not exist yet; until then the skills read as missing and a click does nothing. */
+export function lazyAgentActions(wired: () => AgentActions | undefined): AgentActions {
+    return {
+        installSkills: () => wired()?.installSkills() ?? Promise.resolve(),
+        skillsStatus: () => wired()?.skillsStatus() ?? Promise.resolve("missing"),
+    };
+}
+
+/** The settings module's view of the skill install. */
+export function agentActions(skills: Pick<SkillInstall, "install" | "status">): AgentActions {
+    return { installSkills: () => skills.install(), skillsStatus: () => skills.status() };
+}
+
 /** Registers the settings tab on the started settings and the wired actions; the host removes it on unload. */
-export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions): void {
-    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance));
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions, agents: AgentActions): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance, agents));
 }

@@ -12,6 +12,7 @@ export default {
         seasonColors: "Season-Farben",
         folders: "Ordner",
         sources: "Quellen",
+        agents: "Agenten",
         maintenance: "Wartung",
         quickInfo: "Kurzinfo",
     },
@@ -136,6 +137,28 @@ export default {
             l5: "Ein TMDB-Key ergänzt Collections und Studios, die keine andere Quelle hat. Ein OMDb-Key ergänzt den Rotten-Tomatoes-Wert.",
             l6: "Link einfügen: Ein AniList-Link wird in seine MyAnimeList-ID umgewandelt, die Daten kommen weiterhin von Tenrai. Quelldaten werden nur für einen Eintrag geholt, der eine Quell-ID hat oder einen Link, aus dem sie sich ableiten lässt.",
             l7: "Liefert keine Quelle, lässt sich der Eintrag immer von Hand anlegen.",
+        },
+    },
+    agents: {
+        install: {
+            name: "Agent-Skills",
+            desc: "Gibt einem KI-Agenten in diesem Vault die Anleitung, deine Titel aus einem anderen Plugin in Hoard-Notizen zu übernehmen.",
+            button: "Hoard Agent Skills installieren",
+            update: "Hoard Agent Skills aktualisieren",
+        },
+        status: {
+            missing: "Nicht installiert.",
+            current: "Installiert und aktuell.",
+            outdated: "Installiert, ein Update ist verfügbar.",
+        },
+        modal: {
+            title: "Hoard Agent Skills installieren",
+            intro: "Schreibt den Skill nach <Ordner>/hoard-migrate/ in deinem Vault. Eine vorhandene Kopie dort wird ersetzt.",
+            other: "Anderer Ordner, relativ zum Vault",
+            placeholder: "z. B. .codex/skills",
+            install: "Installieren",
+            absolute: "Der Ordner muss relativ zum Vault sein.",
+            outside: "Der Ordner muss innerhalb des Vaults liegen.",
         },
     },
     maintenance: {

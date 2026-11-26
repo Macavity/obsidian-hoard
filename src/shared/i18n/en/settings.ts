@@ -9,6 +9,7 @@ const settings = {
         seasonColors: "Season colors",
         folders: "Folders",
         sources: "Sources",
+        agents: "Agents",
         maintenance: "Maintenance",
         quickInfo: "Quick info",
     },
@@ -133,6 +134,28 @@ const settings = {
             l5: "A TMDB key adds collections and studios, which no other source has. An OMDb key adds the Rotten Tomatoes score.",
             l6: "Pasting a link: an AniList link is turned into its MyAnimeList id, and the data still comes from Tenrai. Source data is only fetched for an entry that has a source id or a link to derive it from.",
             l7: "If no source delivers, you can always add the entry by hand.",
+        },
+    },
+    agents: {
+        install: {
+            name: "Agent skills",
+            desc: "Gives an AI agent in this vault the instructions to move your titles from another plugin into Hoard notes.",
+            button: "Install Hoard Agent Skills",
+            update: "Update Hoard Agent Skills",
+        },
+        status: {
+            missing: "Not installed.",
+            current: "Installed and up to date.",
+            outdated: "Installed, an update is available.",
+        },
+        modal: {
+            title: "Install Hoard Agent Skills",
+            intro: "Writes the skill into <folder>/hoard-migrate/ in your vault. An existing copy there is replaced.",
+            other: "Other folder, relative to the vault",
+            placeholder: "e.g. .codex/skills",
+            install: "Install",
+            absolute: "The folder must be relative to the vault.",
+            outside: "The folder must be inside the vault.",
         },
     },
     maintenance: {
