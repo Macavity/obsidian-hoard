@@ -3,7 +3,8 @@
 export const WATCH_TYPES = ["Movie", "Series", "Anime"] as const;
 export type WatchType = (typeof WATCH_TYPES)[number];
 
-const WATCH_STATUSES = ["Watching", "Plan to watch", "Completed", "To be released", "Dropped"] as const;
+/** Also the fixed order of status sorting and the By status shelf. */
+export const WATCH_STATUSES = ["Watching", "Plan to watch", "Completed", "To be released", "Dropped"] as const;
 export type WatchStatus = (typeof WATCH_STATUSES)[number];
 
 /** To be released is set once by a future release date, never picked by hand. */

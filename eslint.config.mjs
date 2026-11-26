@@ -310,6 +310,7 @@ export default defineConfig([
       "src/modules/watchlist/services/WatchlistReader.ts",
       "src/modules/watchlist/services/WatchlistWriter.ts",
       "src/modules/watchlist/services/SourceCache.ts",
+      "src/modules/watchlist/services/ListStateStore.ts",
       "src/modules/settings/domain/validate.ts",
       "src/app/wiring/seasonFolds.ts",
     ],
