@@ -11,7 +11,7 @@ describe("validateSettings", () => {
         const custom = {
             ...defaultSettings(),
             statusColors: { ...defaultSettings().statusColors, Watching: "#000000" },
-            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333" },
+            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444" },
             priorities: [{ name: "Urgent", color: "#FF0000" }],
             ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `L${n}`, color: `#00000${n}` })),
             seasonPalette: ["#ABCDEF"],
@@ -79,8 +79,8 @@ describe("validateSettings", () => {
     });
 
     it("keeps hex colours as the colour control and the defaults write them: #rgb, #rrggbb, with alpha, any case", () => {
-        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" }, statusColors: { Watching: "#abcd" } });
-        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" });
+        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" }, statusColors: { Watching: "#abcd" } });
+        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" });
         expect(s.statusColors.Watching).toBe("#abcd");
     });
 

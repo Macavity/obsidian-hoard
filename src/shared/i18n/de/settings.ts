@@ -64,7 +64,7 @@ export default {
     },
     autoCreateFolders: {
         name: "Ordner automatisch anlegen",
-        desc: "Legt beim Start den Wurzelordner und die Ordner Movie, Series und Anime an, wenn sie fehlen. Aus: Ein Ordner entsteht mit seinem ersten Eintrag.",
+        desc: "Legt beim Start den Wurzelordner und die Ordner Movie, Series, Anime und Comics an, wenn sie fehlen. Aus: Ein Ordner entsteht mit seinem ersten Eintrag.",
     },
     priority: {
         add: "Priorität hinzufügen",

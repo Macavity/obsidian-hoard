@@ -246,7 +246,7 @@ describe("HoardSettingsTab", () => {
         it("offers only a colour per fixed type", async () => {
             const { tab, write } = mountSettings();
             const list = groupRows(tab, "Type colors");
-            expect(list.map((r) => r.name)).toEqual(["Movie", "Series", "Anime"]);
+            expect(list.map((r) => r.name)).toEqual(["Movie", "Series", "Anime", "Comics"]);
             expect(list.every((r) => controlOf(r).type === "color")).toBe(true);
             expect(listOf(tab, "Type colors").onDelete).toBeUndefined();
             await setControl(tab, list[1]!, "#123456");
@@ -256,7 +256,7 @@ describe("HoardSettingsTab", () => {
         it("shows the type names in the UI language", () => {
             setLanguage("de");
             const { tab } = mountSettings();
-            expect(groupRows(tab, "Typfarben").map((r) => r.name)).toEqual(["Film", "Serie", "Anime"]);
+            expect(groupRows(tab, "Typfarben").map((r) => r.name)).toEqual(["Film", "Serie", "Anime", "Comics"]);
         });
     });
 

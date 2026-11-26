@@ -61,7 +61,7 @@ const settings = {
     },
     autoCreateFolders: {
         name: "Auto-create folders",
-        desc: "Create the root folder and the Movie, Series and Anime folders on start when they are missing. Off: a folder appears with its first entry.",
+        desc: "Create the root folder and the Movie, Series, Anime and Comics folders on start when they are missing. Off: a folder appears with its first entry.",
     },
     priority: {
         add: "Add priority",

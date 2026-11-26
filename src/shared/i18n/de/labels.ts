@@ -13,6 +13,7 @@ export default {
         Movie: "Film",
         Series: "Serie",
         Anime: "Anime",
+        Comics: "Comics",
     },
     priority: {
         Low: "Niedrig",

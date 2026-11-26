@@ -3,7 +3,7 @@ import type { EventRef, MetadataCache, TAbstractFile, Vault } from "obsidian";
 import { ChangeListeners } from "../../../shared/services/changeListeners";
 import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { entryFromProps } from "../domain/entryProps";
-import type { WatchEntry } from "../domain/model";
+import { WATCH_TYPES, type WatchEntry } from "../domain/model";
 
 /** Read access to the watchlist entries; what the UI and other services depend on. */
 export interface WatchlistRead {
@@ -80,7 +80,7 @@ export class WatchlistReader implements WatchlistRead {
      * The entry is updated now and notified once; the vault's echo of the same write then finds no difference.
      */
     noteOwnWrite(id: string, props: unknown): void {
-        const c = this.layout().classify(this.layout().pathOf(id));
+        const c = this.layout().classify(this.layout().pathOf(id), WATCH_TYPES);
         if (c) this.put(c.id, hasProps(props) ? entryFromProps(c.id, c.type, props) : undefined);
     }
 
@@ -99,25 +99,25 @@ export class WatchlistReader implements WatchlistRead {
 
     /** The entry of a note; undefined outside the type folders, without properties or with unreadable YAML. */
     private read(file: TFile): WatchEntry | undefined {
-        const c = this.layout().classify(file.path);
+        const c = this.layout().classify(file.path, WATCH_TYPES);
         const fm = c ? this.metadataCache.getFileCache(file)?.frontmatter : undefined;
         return c && hasProps(fm) ? entryFromProps(c.id, c.type, fm) : undefined;
     }
 
     private upsert(file: TFile): void {
-        const id = this.layout().idOf(file.path);
+        const id = this.layout().idOf(file.path, WATCH_TYPES);
         if (id !== undefined) this.put(id, this.read(file));
     }
 
     private onDelete(file: TAbstractFile): void {
-        const id = file instanceof TFile ? this.layout().idOf(file.path) : undefined;
+        const id = file instanceof TFile ? this.layout().idOf(file.path, WATCH_TYPES) : undefined;
         if (id !== undefined) this.put(id, undefined);
     }
 
     /** A rename out of the type folders acts as a delete, one into them as a create. */
     private onRename(file: TAbstractFile, oldPath: string): void {
         if (!(file instanceof TFile)) return;
-        const oldId = this.layout().idOf(oldPath);
+        const oldId = this.layout().idOf(oldPath, WATCH_TYPES);
         if (oldId !== undefined) this.put(oldId, undefined);
         this.upsert(file);
     }

@@ -31,7 +31,7 @@ class Source<T> {
 
 function tabSettings(over: Partial<TabSettings> = {}): TabSettings {
     return {
-        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75" },
+        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
         statusColors: { "Watching": "#1", "Plan to watch": "#2", "Completed": "#3", "To be released": "#4", "Dropped": "#5" },
         coloredTypeBadges: true,
         cardSize: 0,

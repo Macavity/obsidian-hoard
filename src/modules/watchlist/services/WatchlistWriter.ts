@@ -8,7 +8,7 @@ import type { Fm, Notify, YamlIO } from "../../../shared/storage/storageTypes";
 import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { changedKeys } from "../../../shared/util/changedKeys";
 import { PROPS, entryToProps } from "../domain/entryProps";
-import type { Season, WatchEntry } from "../domain/model";
+import { WATCH_TYPES, type Season, type WatchEntry } from "../domain/model";
 import { rewriteOwnProps } from "../domain/rewriteProps";
 import { patchSeasons } from "../domain/seasonsPatch";
 import type { WatchlistReader } from "./WatchlistReader";
@@ -303,9 +303,9 @@ export class WatchlistWriter implements WatchlistWrite {
 
     /** A queued edit follows its note when the vault renames it; moved out of the type folders, it stays and is lost on flush. */
     private followRename(file: TAbstractFile, oldPath: string): void {
-        const from = this.layout().idOf(oldPath);
+        const from = this.layout().idOf(oldPath, WATCH_TYPES);
         const held = from === undefined ? undefined : this.pending.get(from);
-        const to = file instanceof TFile ? this.layout().idOf(file.path) : undefined;
+        const to = file instanceof TFile ? this.layout().idOf(file.path, WATCH_TYPES) : undefined;
         if (from === undefined || !held || to === undefined || to === from) return;
         this.pending.delete(from);
         this.pending.set(to, { before: { ...held.before, id: to }, after: { ...held.after, id: to } });
