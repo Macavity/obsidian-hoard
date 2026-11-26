@@ -39,6 +39,16 @@ function options(over: Partial<RowTableOptions<Row>> = {}): RowTableOptions<Row>
 
 const rowEls = (host: HTMLElement): HTMLElement[] => Array.from(host.querySelectorAll<HTMLElement>(".hoard-row"));
 
+const rect = (top: number): DOMRect => ({ top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) });
+
+/** Fakes the layout of a table scrolling in its own mount: the body starts `top` px down the content. */
+function placeBody(host: HTMLElement, top: number): HTMLElement {
+    const body = host.querySelector<HTMLElement>(".hoard-row-table__body") as HTMLElement;
+    body.getBoundingClientRect = () => rect(top - host.scrollTop);
+    host.getBoundingClientRect = () => rect(0);
+    return body;
+}
+
 function scrollTo(el: HTMLElement, top: number): void {
     el.scrollTop = top;
     el.dispatchEvent(new Event("scroll"));
@@ -74,6 +84,7 @@ describe("RowTable", () => {
     it("moves the window when the scroller scrolls", () => {
         const host = sizedHost({ width: 700, height: 300 });
         const table = new RowTable<Row>(host, options());
+        placeBody(host, 0);
         table.setRows(rows(500));
         scrollTo(host, 4000);
         const texts = rowEls(host).map((el) => el.textContent ?? "");
@@ -86,7 +97,6 @@ describe("RowTable", () => {
     it("computes the window from its place in an outer scroller", () => {
         const scroller = sizedHost({ width: 700, height: 300 });
         const mount = sizedHost({ width: 700, height: 300 }, scroller);
-        const rect = (top: number): DOMRect => ({ top, bottom: top, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) });
         const table = new RowTable<Row>(mount, options(), scroller);
         // the table starts 1000px down in the scrolled content
         const body = mount.querySelector<HTMLElement>(".hoard-row-table__body") as HTMLElement;
@@ -98,6 +108,55 @@ describe("RowTable", () => {
         expect(rowEls(mount)[0]?.textContent).toContain("row-96");
         table.destroy();
         expect(scroller.querySelector(".hoard-row-table")).toBeNull();
+    });
+
+    it("places the window by layout, not by offsetTop, when it scrolls in its own mount", () => {
+        const host = sizedHost({ width: 700, height: 300 });
+        const table = new RowTable<Row>(host, options());
+        const body = placeBody(host, 0);
+        // offsetTop counts up to the next positioned ancestor, beyond the mount
+        Object.defineProperty(body, "offsetTop", { configurable: true, value: 800 });
+        table.setRows(rows(500));
+        scrollTo(host, 4000);
+        expect(rowEls(host)[0]?.textContent).toContain("row-96");
+        table.destroy();
+    });
+
+    it("touches nothing in the DOM on a scroll that keeps the window", () => {
+        const host = sizedHost({ width: 700, height: 300 });
+        const table = new RowTable<Row>(host, options({ selecting: true }));
+        placeBody(host, 0);
+        table.setRows(rows(500));
+        scrollTo(host, 4000);
+        const before = rowEls(host);
+        const observer = new MutationObserver(() => undefined);
+        observer.observe(host, { subtree: true, childList: true, attributes: true, characterData: true });
+        scrollTo(host, 4010);
+        const records = observer.takeRecords();
+        observer.disconnect();
+        expect(records).toHaveLength(0);
+        expect(rowEls(host)).toEqual(before);
+        table.destroy();
+    });
+
+    it("keeps the rows that stay and inserts the new ones in order", () => {
+        const host = sizedHost({ width: 700, height: 300 });
+        const table = new RowTable<Row>(host, options());
+        placeBody(host, 0);
+        table.setRows(rows(500));
+        scrollTo(host, 4000);
+        const kept = rowEls(host).find((el) => el.dataset["rowId"] === "row-105");
+        scrollTo(host, 4200);
+        const after = rowEls(host);
+        expect(after.find((el) => el.dataset["rowId"] === "row-105")).toBe(kept);
+        const ids = after.map((el) => Number(el.dataset["rowId"]?.slice(4)));
+        expect(ids).toEqual([...ids].sort((a, b) => a - b));
+        expect(ids[0]).toBe(101);
+        scrollTo(host, 4000);
+        const back = rowEls(host).map((el) => Number(el.dataset["rowId"]?.slice(4)));
+        expect(back[0]).toBe(96);
+        expect(back).toEqual([...back].sort((a, b) => a - b));
+        table.destroy();
     });
 
     it("adds a checkbox column while selecting", () => {

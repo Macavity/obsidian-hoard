@@ -37,6 +37,8 @@ export class RowTable<R extends { id: string }> {
     private readonly scroller: HTMLElement;
     private readonly rendered = new Map<number, HTMLElement>();
     private rows: readonly R[] = [];
+    /** The body's last CSS props, so a scroll that keeps them writes nothing. */
+    private bodyProps = "";
     private opts: RowTableOptions<R>;
 
     constructor(mount: HTMLElement, opts: RowTableOptions<R>, scroller?: HTMLElement) {
@@ -105,7 +107,6 @@ export class RowTable<R extends { id: string }> {
 
     /** Top of the body inside the scroller's scrolled content. */
     private bodyOffset(): number {
-        if (this.scroller === this.table.parentElement) return this.body.offsetTop;
         const bodyTop = this.body.getBoundingClientRect().top;
         return bodyTop - this.scroller.getBoundingClientRect().top + this.scroller.scrollTop;
     }
@@ -120,24 +121,31 @@ export class RowTable<R extends { id: string }> {
         const range = count === 0 ? null : visibleRowRange(offsets, heights, top, bottom, this.opts.rowHeight);
         const first = range ? Math.max(0, range.start - OVERSCAN_ROWS) : 0;
         const last = range ? Math.min(count - 1, range.end + OVERSCAN_ROWS) : -1;
-        this.body.setCssProps({
-            "--hoard-row-table-height": `${total}px`,
-            "--hoard-row-table-offset": `${offsets[first] ?? 0}px`,
-        });
+        this.setBodyProps(`${total}px`, `${offsets[first] ?? 0}px`);
         this.applyWindow(first, last);
     }
 
+    private setBodyProps(height: string, offset: string): void {
+        const props = `${height} ${offset}`;
+        if (props === this.bodyProps) return;
+        this.bodyProps = props;
+        this.body.setCssProps({ "--hoard-row-table-height": height, "--hoard-row-table-offset": offset });
+    }
+
+    /** Removes the rows that left and inserts the new ones at their place; kept rows are not touched. */
     private applyWindow(first: number, last: number): void {
         const { remove, add } = windowDelta(this.rendered.keys(), first, last);
         for (const index of remove) {
             this.rendered.get(index)?.remove();
             this.rendered.delete(index);
         }
-        for (const index of add) this.rendered.set(index, this.renderRow(index));
-        // keep DOM order = row order; appending in ascending order only moves new rows
-        for (const index of [...this.rendered.keys()].sort((a, b) => a - b)) {
-            const el = this.rendered.get(index);
-            if (el) this.body.appendChild(el);
+        const kept = [...this.rendered.keys()].sort((a, b) => a - b);
+        // `add` ascends: rows before the kept ones go before the first of them, the rest at the end
+        for (const index of add) {
+            const next = kept.find((k) => k > index);
+            const el = this.renderRow(index);
+            this.body.insertBefore(el, next === undefined ? null : (this.rendered.get(next) ?? null));
+            this.rendered.set(index, el);
         }
     }
 
@@ -149,7 +157,7 @@ export class RowTable<R extends { id: string }> {
             this.table.createDiv({ cls: "hoard-row-table__empty" });
         }
         const empty = this.table.querySelector(".hoard-row-table__empty");
-        if (empty) empty.textContent = this.opts.emptyText;
+        if (empty && empty.textContent !== this.opts.emptyText) empty.textContent = this.opts.emptyText;
     }
 
     private renderRow(index: number): HTMLElement {
