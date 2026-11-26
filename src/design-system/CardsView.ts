@@ -2,7 +2,7 @@
 
 import { setIcon } from "obsidian";
 import type { ShelfSection } from "../shared/listing/shelves";
-import { type CardGrid, type CardGridOptions, computeGridMetrics } from "./CardGrid";
+import { type CardGrid, type CardGridOptions, cardSizeToMinWidth, computeGridMetrics } from "./CardGrid";
 import { type CountLine, renderCountLine } from "./CountLine";
 import { createIconButton } from "./IconButton";
 import type { ListTabTexts } from "./listTexts";
@@ -22,6 +22,25 @@ export interface CardsSpec<E> {
     onOpen(id: string): void;
     emptyIcon: string;
     texts: Pick<ListTabTexts, "count" | "rowsCustomize" | "moreActions" | "selectAllIn" | "empty" | "shelf" | "shelfEmpty" | "bucket">;
+}
+
+/** The card size settings of a tab. */
+export interface CardSizeSettings {
+    cardSize: number;
+    cardSizePhone: number;
+    cardTextStyle: PosterCardOptions["textStyle"];
+}
+
+/** The card size the settings ask for on this device: `CardsSpec.size`. */
+export function cardSizeOf(s: CardSizeSettings, phone: boolean): ReturnType<CardsSpec<unknown>["size"]> {
+    return { minCardWidth: cardSizeToMinWidth(phone ? s.cardSizePhone : s.cardSize), textStyle: s.cardTextStyle };
+}
+
+/** `CardsSpec.shown` for a tab that fetches covers: only cards in view are built, and one without a cover asks for it. */
+export function askForMissingCover(queue: (id: string) => void): (model: CardModel) => void {
+    return (model) => {
+        if (!model.coverUrl) queue(model.id);
+    };
 }
 
 export interface CardsInput<E> {

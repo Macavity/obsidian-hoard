@@ -1,7 +1,7 @@
 // The watchlist tab: the list tab of the design system with the watchlist's cards, rows, filters, sorting and
 // texts. Its own parts are the credits in the search, the covers fetched for cards in view and the refreshes of the card menu.
 
-import { cardSizeToMinWidth } from "../../../design-system/CardGrid";
+import { askForMissingCover, cardSizeOf } from "../../../design-system/CardsView";
 import type { ListTabSpec } from "../../../design-system/ListTab";
 import type { CardMenuItem, CardModel } from "../../../design-system/PosterCard";
 import type { RowColumn } from "../../../design-system/RowTable";
@@ -90,14 +90,8 @@ export function watchlistTabSpec(
         cards: {
             model: (e, today) => toCardModel(e, settings.get(), today),
             menu: (model) => cardMenu(model, openers, sources),
-            // only cards in view are built: one without a cover asks for it now
-            shown: (model) => {
-                if (!model.coverUrl) sources.queueCover(model.id);
-            },
-            size: (phone) => {
-                const s = settings.get();
-                return { minCardWidth: cardSizeToMinWidth(phone ? s.cardSizePhone : s.cardSize), textStyle: s.cardTextStyle };
-            },
+            shown: askForMissingCover((id) => sources.queueCover(id)),
+            size: (phone) => cardSizeOf(settings.get(), phone),
             emptyIcon: "film",
         },
         rows: { model: (e, today) => toRowModel(e, settings.get(), today), columns, renderCell: renderRowCell },

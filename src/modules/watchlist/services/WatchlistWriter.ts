@@ -6,8 +6,6 @@ import { WATCH_TYPES, type WatchEntry } from "../domain/model";
 import { rewriteOwnProps } from "../domain/rewriteProps";
 import { patchSeasons } from "../domain/seasonsPatch";
 
-export type { SaveResult } from "../../../shared/storage/EntryWriter";
-
 /** Write access to the watchlist notes; every write changes only what the edit changed. */
 export type WatchlistWrite = EntryWrite<WatchEntry>;
 

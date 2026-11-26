@@ -39,3 +39,8 @@ export function comicSourceKeys(ids: ComicIds): string[] {
         ...(ids.wikidataId ? [`wikidata:${ids.wikidataId}`] : []),
     ];
 }
+
+/** The key a comic's source data is cached under: the first of its keys in ranking order; null without a source id. */
+export function leadSourceKey(e: Pick<ComicEntry, "url" | "malId" | "comicVineId" | "wikidataId">): string | null {
+    return comicSourceKeys(comicIdsOf(e))[0] ?? null;
+}

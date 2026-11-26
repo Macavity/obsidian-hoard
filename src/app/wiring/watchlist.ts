@@ -36,6 +36,8 @@ import { HOARD_ICON } from "../HoardView";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { confirmBulkDelete, openNote, type OwnerHost, wireOwner } from "./owners";
 import type { StoredSeasonFolds } from "./seasonFolds";
+import type { RefreshOwner } from "./refreshAllAction";
+import type { RewriteOwner } from "./rewriteAllAction";
 import type { SettingsWiring } from "./settings";
 
 export interface WatchlistWiring {
@@ -49,6 +51,22 @@ export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, 
 }
 
 const isPhone = (): boolean => Platform.isPhone;
+
+/** The watchlist as "Refresh all titles" and "Rewrite all note properties" see it. */
+export function watchlistBulkOwner(
+    entries: Pick<WatchlistRead, "list">,
+    writer: Pick<WatchlistWriter, "rewrite">,
+    refresh: Pick<SourceRefreshService, "refreshEntry">,
+    cache: Pick<SourceCache, "prune">,
+): RefreshOwner & RewriteOwner {
+    return {
+        ids: () => entries.list().map((e) => e.id),
+        idsWithSource: () => entries.list().flatMap((e) => (sourceKeyOf(e) ? [e.id] : [])),
+        refreshEntry: (id) => refresh.refreshEntry(id),
+        prune: () => cache.prune(new Set(entries.list().flatMap((e) => sourceKeyOf(e) ?? []))),
+        rewrite: (id, opts) => writer.rewrite(id, opts),
+    };
+}
 
 /** What adding a title and the detail view need from the sources wiring. */
 export interface WatchlistSources {

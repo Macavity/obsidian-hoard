@@ -14,15 +14,20 @@ const isHexColor = (v: unknown): v is string => typeof v === "string" && HEX_COL
 /** The stored colour when it is a hex colour, else `fallback`. */
 const readColor = (v: unknown, fallback: string): string => (isHexColor(v) ? v : fallback);
 
-/** Each colour of `fallback` replaced by the stored one when that is a hex colour; unknown names are dropped. */
-function readColorMap<K extends string>(v: unknown, fallback: Record<K, string>): Record<K, string> {
+/** Each value of `fallback` replaced by what `read` makes of the stored one under the same name; unknown names are dropped. */
+function readNamed<K extends string, V>(v: unknown, fallback: Record<K, V>, read: (stored: unknown, fallback: V) => V): Record<K, V> {
     const stored = isRecord(v) ? v : {};
     const out = { ...fallback };
     const isKnown = (k: string): k is K => k in fallback;
     for (const name of Object.keys(out).filter(isKnown)) {
-        out[name] = readColor(stored[name], out[name]);
+        out[name] = read(stored[name], out[name]);
     }
     return out;
+}
+
+/** Each colour of `fallback` replaced by the stored one when that is a hex colour; unknown names are dropped. */
+function readColorMap<K extends string>(v: unknown, fallback: Record<K, string>): Record<K, string> {
+    return readNamed(v, fallback, readColor);
 }
 
 /** A priority with a name; a colour that is no hex colour becomes that of the default priority of the same name, else neutral. */
@@ -65,6 +70,11 @@ function readPalette(v: unknown, fallback: string[]): string[] {
 function readCardSize(v: unknown, fallback: number): number {
     const ok = typeof v === "number" && Number.isInteger(v) && v >= CARD_SIZE_MIN && v <= CARD_SIZE_MAX;
     return ok ? v : fallback;
+}
+
+/** Each kind's stored text, trimmed ('' = no category); a missing or non-text value takes the default. */
+function readKindCategories<K extends string>(v: unknown, fallback: Record<K, string>): Record<K, string> {
+    return readNamed(v, fallback, (stored, kind) => (typeof stored === "string" ? stored.trim() : kind));
 }
 
 /** The trimmed endpoint when it is an https address without login, query or hash; '' (Tenrai) for anything else. */
@@ -110,6 +120,7 @@ function validateBehavior(r: Record<string, unknown>, d: HoardSettings) {
             r.dateFormat === "european" || r.dateFormat === "american" || r.dateFormat === "iso" ? r.dateFormat : d.dateFormat,
         autoCreateFolders: typeof r.autoCreateFolders === "boolean" ? r.autoCreateFolders : d.autoCreateFolders,
         tenraiEndpoint: storedTenraiEndpoint(r.tenraiEndpoint),
+        sourceKindCategories: readKindCategories(r.sourceKindCategories, d.sourceKindCategories),
     };
 }
 

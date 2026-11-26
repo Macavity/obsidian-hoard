@@ -1,7 +1,7 @@
 // The parts of a TMDB collection set against the library: which films are there and which are missing.
 
 import type { TmdbCollection } from "../../../shared/api/tmdbApi";
-import { titleKey } from "./library";
+import { titleKey } from "../../../shared/domain/titleKey";
 import type { WatchEntry } from "./model";
 import { idsOf } from "./sourceKey";
 

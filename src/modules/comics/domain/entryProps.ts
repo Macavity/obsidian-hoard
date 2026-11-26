@@ -61,7 +61,7 @@ function sourceId(v: unknown): number {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-function texts(v: unknown): string[] {
+export function readTexts(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => text(item).trim() || []);
 }
@@ -101,10 +101,10 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         releaseDate: t(COMIC_PROPS.releaseDate),
         url: t(COMIC_PROPS.url),
         cover: t(COMIC_PROPS.cover),
-        category: texts(p[COMIC_PROPS.category]),
+        category: readTexts(p[COMIC_PROPS.category]),
         favorite: p[COMIC_PROPS.favorite] === true,
         dateFavorited: t(COMIC_PROPS.dateFavorited),
-        author: texts(p[COMIC_PROPS.author]),
+        author: readTexts(p[COMIC_PROPS.author]),
         malId: sourceId(p[COMIC_PROPS.malId]),
         comicVineId: sourceId(p[COMIC_PROPS.comicVineId]),
         wikidataId: t(COMIC_PROPS.wikidataId),

@@ -107,6 +107,11 @@ describe("sources actions", () => {
         expect(await sources.actions.test("omdb")).toEqual({ ok: true });
     });
 
+    it("fails the Comic Vine test when nothing tests it", async () => {
+        const { sources } = await wire(memorySecrets());
+        expect(await sources.actions.test("comicvine")).toMatchObject({ ok: false });
+    });
+
     it("tests the Tenrai endpoint of the setting and sends the key only there", async () => {
         const { sources } = await wire(memorySecrets(), "https://jikan.example.org/v4");
         await sources.actions.setKey("tenraiKey", "fake-tenrai");

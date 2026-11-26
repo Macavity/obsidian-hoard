@@ -16,12 +16,24 @@ import type { ReadonlySettings, SettingsRead } from "../../modules/settings/expo
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { App } from "obsidian";
 import type { ViewTab } from "../../design-system/ViewTabs";
-import { type ComicsWiring, comicsAddProvider, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { type ComicsWiring, comicsAddProvider, comicsBulkOwner, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { type ComicSourcesWiring, testComicVine, wireComicSources } from "./comicSources";
+import type { SourcesWiring } from "./sources";
 import { addDialog, kindOfTab } from "./addDialog";
 import { registerHoardView } from "./hoardView";
 import { openNote } from "./owners";
 import { openTabId } from "../HoardView";
-import { type WatchlistWiring, createTabSearch, listCredits, tabBulk, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import {
+    type WatchlistWiring,
+    createTabSearch,
+    listCredits,
+    tabBulk,
+    watchlistAddProvider,
+    watchlistBulkOwner,
+    watchlistOpeners,
+    watchlistViewTab,
+    wireWatchlist,
+} from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
@@ -86,15 +98,36 @@ function registerEmptyView(plugin: Plugin): void {
     }
 }
 
-/** The comics, or null when they cannot be wired: the failure is logged and shown, and the watchlist goes on. */
-function tryWireComics(plugin: Plugin, settings: SettingsWiring): ComicsWiring | null {
+/** The comics and their sources. */
+interface ComicsParts {
+    owner: ComicsWiring;
+    sources: ComicSourcesWiring;
+}
+
+/**
+ * The comics and their sources, on the keys and the Tenrai pace of the watchlist's sources; null when they cannot be
+ * wired: the failure is logged and shown, and the watchlist goes on. A key change makes the comics' waiting fields due.
+ */
+function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalStore, sources: SourcesWiring): ComicsParts | null {
     try {
-        return wireComics(plugin, settings, showStorageNotice);
+        const owner = wireComics(plugin, settings, showStorageNotice);
+        const keys = () => ({ comicVine: sources.actions.key("comicVineKey"), tenrai: sources.actions.key("tenraiKey") });
+        const endpoint = (): string => settings.settings.get().tenraiEndpoint;
+        const comicSources = wireComicSources({ local, comics: owner, keys, endpoint, tenrai: sources.tenraiPace });
+        sources.onKeysChanged(() => comicSources.cache.resetNoKey());
+        return { owner, sources: comicSources };
     } catch (error) {
         console.error("[Hoard] could not load the comics", error);
         showLoadFailed();
         return null;
     }
+}
+
+/** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
+function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: ComicsParts | null) {
+    const owners = [watchlistBulkOwner(watchlist.reader, watchlist.writer, sources.refresh, sources.cache)];
+    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.owner.writer, comics.sources.refresh, comics.sources.cache));
+    return owners;
 }
 
 /**
@@ -114,36 +147,39 @@ async function start(plugin: Plugin): Promise<Started | null> {
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
-        const comics = tryWireComics(plugin, settings);
-        const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
-        const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
+        let comics: ComicsParts | null = null;
+        const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint, comicVine: () => testComicVine(comics?.sources ?? null) });
+        comics = tryWireComics(plugin, settings, local, sources);
+        const owners = bulkOwners(watchlist, sources, comics);
+        const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
-        const rewriteAll = rewriteAllAction(plugin.app, watchlist.reader, watchlist.writer);
+        const rewriteAll = rewriteAllAction(plugin.app, owners);
         wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
-        const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics, settings.settings)] : [])];
+        const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics.owner, settings.settings, comics.sources)] : [])];
         // the owners are built below; the dialog asks for them once something is added
         const addTitle = addDialog(plugin.app, providers, (kind) => (id) => (kind === "comic" ? comicOpeners?.openDetail(id) : openers.openDetail(id)), () => Platform.isPhone);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search, () => addTitle());
         const comicOpeners = comics
-            ? comicsOpeners(plugin.app, comics.reader, comics.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"))
+            ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources)
             : undefined;
         const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
         const comicsTab =
             comics && comicOpeners
-                ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), comicOpeners)
+                ? comicsViewTab(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), comicOpeners, comics.sources)
                 : emptyComicsTab(plugin.app, settings.settings);
         // the command opens the dialog with the kind of the open tab on top
         registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => addTitle(kindOfTab(openTabId(local))));
-        startReading(comics ? [watchlist.reader, comics.reader] : [watchlist.reader]);
+        startReading(comics ? [watchlist.reader, comics.owner.reader] : [watchlist.reader]);
         sources.refresh.fillMissingSeasons();
         const stopSources = (): void => {
             sources.stop();
+            comics?.sources.stop();
             refreshAll.stop();
             rewriteAll.stop();
         };
-        return { settings, watchlist, comics, stopSources };
+        return { settings, watchlist, comics: comics?.owner ?? null, stopSources };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();

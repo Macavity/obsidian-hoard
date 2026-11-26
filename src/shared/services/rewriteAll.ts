@@ -1,4 +1,4 @@
-import type { SaveResult } from "./WatchlistWriter";
+import type { SaveResult } from "../storage/EntryWriter";
 
 export interface RewriteAllResult {
     /** Notes rewritten. */

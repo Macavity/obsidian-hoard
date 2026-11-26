@@ -4,6 +4,7 @@ import { foldersGroup, progressGroup } from "./behaviourRows";
 import { comicStatusColorsGroup, statusColorsGroup, typeColorsGroup } from "./colorRows";
 import { ControlBindings, type Mutate } from "./controls";
 import { displayGroup } from "./displayRows";
+import { kindCategoriesGroup } from "./kindCategoryRows";
 import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
 import { addPriorityGroup, prioritiesList } from "./priorityRows";
 import { quickInfoGroup } from "./quickInfo";
@@ -49,6 +50,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             ratingTiersGroup(ctx),
             seasonPaletteList(ctx),
             foldersGroup(ctx),
+            kindCategoriesGroup(ctx),
             sourcesGroup(ctx, this.sources),
             maintenanceGroup(ctx, this.maintenance),
             quickInfoGroup(ctx),

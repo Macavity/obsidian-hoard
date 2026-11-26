@@ -27,6 +27,7 @@ describe("validateSettings", () => {
             coloredTypeBadges: false,
             autoCreateFolders: true,
             tenraiEndpoint: "https://jikan.example.org/v4",
+            sourceKindCategories: { ...defaultSettings().sourceKindCategories, Manhwa: "Webtoon", Doujinshi: "" },
         };
         expect(validateSettings(structuredClone(custom))).toEqual(custom);
     });
@@ -61,6 +62,7 @@ describe("validateSettings", () => {
         ["coloredTypeBadges", null],
         ["autoCreateFolders", "on"],
         ["tenraiEndpoint", "https://user:pw@jikan.example.org"],
+        ["sourceKindCategories", "Manga"],
     ];
     it.each(broken)("falls back to the default for a broken %s only", (key, value) => {
         const s = validateSettings({ halfStarRatings: true, cardSize: 2, dateFormat: "iso", [key]: value });
@@ -68,6 +70,17 @@ describe("validateSettings", () => {
         if (key !== "halfStarRatings") expect(s.halfStarRatings).toBe(true);
         if (key !== "cardSize") expect(s.cardSize).toBe(2);
         if (key !== "dateFormat") expect(s.dateFormat).toBe("iso");
+    });
+
+    it("fills a missing kind mapping with same-name defaults", () => {
+        expect(validateSettings({}).sourceKindCategories.Manhwa).toBe("Manhwa");
+        expect(validateSettings({}).sourceKindCategories["Graphic novel"]).toBe("Graphic novel");
+    });
+
+    it("reads the kind mapping per kind: text trimmed, empty kept as none, anything else the default, unknown kinds dropped", () => {
+        const s = validateSettings({ sourceKindCategories: { Manga: "  Comics ", Manhwa: "", Manhua: 3, Comic: null, Webtoon: "x" } });
+        expect(s.sourceKindCategories).toMatchObject({ Manga: "Comics", Manhwa: "", Manhua: "Manhua", Comic: "Comic", "One-shot": "One-shot" });
+        expect(Object.keys(s.sourceKindCategories)).not.toContain("Webtoon");
     });
 
     it("covers every setting key in the broken-value table", () => {

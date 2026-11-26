@@ -38,8 +38,10 @@ export interface ComicDetailActions {
     remove(id: string): Promise<void>;
     /** The authors shown: the ones in the note, until source data adds more. */
     authorOf(e: ComicEntry): readonly string[];
-    /** The sources section (a later task); drawn into the host it is given. */
-    sources?: { render(host: HTMLElement, e: ComicEntry): { destroy(): void } };
+    /** The sources section, drawn into the host it is given from the entry shown now, and drawn again on a repaint. */
+    sources?: { render(host: HTMLElement, current: () => ComicEntry): { refresh(): void; destroy(): void } };
+    /** Changes of the source data (the cached authors): the view redraws. */
+    onSourcesChange?(cb: () => void): () => void;
 }
 
 /** The progress section of the entry's mode, redrawn from the entry shown now. */
@@ -72,9 +74,10 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     private notes: NotesField | null = null;
     private dates: DatesField<ComicEntry> | null = null;
     private progress: Progress | null = null;
-    private sourcesView: { destroy(): void } | null = null;
+    private sourcesView: { refresh(): void; destroy(): void } | null = null;
     private heart: HTMLElement | null = null;
     private offChange: (() => void) | null = null;
+    private offSources: (() => void) | null = null;
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
     private removed = false;
@@ -116,10 +119,9 @@ export class ComicDetailModal extends Modal implements ComicEditor {
             return;
         }
         this.entry = first;
-        const phone = this.isPhone();
-        markDetailRoot(this.contentEl, phone);
-        this.build(phone);
+        this.build(this.isPhone());
         this.offChange = this.entries.onChange(() => this.onEntriesChanged());
+        this.offSources = this.actions.onSourcesChange?.(() => this.repaint()) ?? null;
     }
 
     override onClose(): void {
@@ -129,6 +131,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
             this.writer.flush().catch((e: unknown) => console.error("[Hoard] could not write queued edits", e));
         }
         this.offChange?.();
+        this.offSources?.();
         this.contentEl.empty();
         this.parts = null;
         this.heart = null;
@@ -146,6 +149,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
      */
     private build(phone: boolean): void {
         const root = this.contentEl;
+        markDetailRoot(root, phone);
         const { cover, heading, title, body } = buildDetailHeader(root, phone);
         const phoneRating = phone ? heading.createDiv({ cls: "hoard-detail__rating" }) : null;
         const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
@@ -154,7 +158,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         const rating = phoneRating ?? this.ratingSection(root);
         this.parts = { cover, title, badges, stats, rating, progress };
         const sources = this.actions.sources;
-        if (sources) this.sourcesView = sources.render(root.createDiv({ cls: "hoard-detail__sources" }), this.current());
+        if (sources) this.sourcesView = sources.render(root.createDiv({ cls: "hoard-detail__sources" }), () => this.current());
         const chrome = detailChromeTexts();
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), chrome.notes, () => this.writer.readNotes(this.id), (text) => void this.enqueue(() => this.writer.setNotes(this.id, text)));
         const labels = { ...chrome.dates, finished: t("comics.detail.dateFinished") };
@@ -258,6 +262,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         if (!this.parts) return;
         this.paint(this.parts);
         this.dates?.show(this.current());
+        this.sourcesView?.refresh();
     }
 
     /** Changes elsewhere (the note edited by hand, a fetched cover): the view follows, or closes when the entry is gone. */

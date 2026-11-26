@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWikidataQueue, searchWikidata, wikidataDetails } from './wikidataApi';
+import { createWikidataQueue, searchWikidata, wikidataBusy, wikidataDetails } from './wikidataApi';
 import { fakeHttp, type FakeResponse } from './fixtures/fakeHttp';
 import type { Http } from './http';
 import busy from './fixtures/wikidata-busy.json';
@@ -237,5 +237,47 @@ describe('createWikidataQueue', () => {
         await vi.advanceTimersByTimeAsync(61_000);
         await afterCap;
         expect(long).toHaveBeenCalledTimes(2);
+    });
+
+    it('spaces the tasks by the gap it is given', async () => {
+        vi.useFakeTimers();
+        const queue = createWikidataQueue(500);
+        const starts: number[] = [];
+        const task = (): Promise<void> => { starts.push(Date.now()); return Promise.resolve(); };
+        const all = Promise.all([queue(task), queue(task), queue(task)]);
+        await vi.advanceTimersByTimeAsync(2000);
+        await all;
+        expect(starts.slice(1).map((t, i) => t - (starts[i] ?? 0))).toEqual([500, 500]);
+    });
+});
+
+describe('wikidata pace', () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('says while the transport is held back by a busy answer', async () => {
+        vi.useFakeTimers();
+        const http: Http = vi.fn().mockResolvedValue({ status: 429, text: '', headers: { 'retry-after': '2' } });
+        expect(wikidataBusy(http)).toBe(false);
+        await searchWikidata(http, 'saga');
+        expect(wikidataBusy(http)).toBe(true);
+        await vi.advanceTimersByTimeAsync(2100);
+        expect(wikidataBusy(http)).toBe(false);
+    });
+
+    it('sends each request through the queue and stops a search that is no longer live', async () => {
+        const http = fakeHttp([SEARCH, ENTITIES, LABELS]);
+        let count = 0;
+        const queued = <T,>(task: () => Promise<T>): Promise<T> => {
+            count++;
+            return task();
+        };
+        let live = true;
+        const stopped = searchWikidata(http, 'hellblazer', { queue: queued, live: () => live });
+        live = false;
+        await expect(stopped).rejects.toMatchObject({ source: 'wikidata', reason: 'network' });
+        expect(http.calls).toHaveLength(1);
+        expect(count).toBe(2);
+        await wikidataDetails(fakeHttp([ENTITIES, LABELS, PAGEIMAGE]), HELLBLAZER, { queue: queued });
+        expect(count).toBeGreaterThan(2);
     });
 });

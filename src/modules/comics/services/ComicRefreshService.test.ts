@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from "vitest";
+import { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
+import type { ComicSource } from "../../../shared/api/comicTypes";
+import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
+import { LocalStore } from "../../../shared/storage/LocalStore";
+import { fakeComic } from "../domain/entryFakes";
+import type { ComicEntry } from "../domain/model";
+import { emptyComicSourceData, type ComicSourceData } from "../domain/sourceData";
+import type { ComicAnswer } from "./ComicGateway";
+import { ComicRefreshService } from "./ComicRefreshService";
+import { ComicSourceCache } from "./ComicSourceCache";
+
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+const answer = (part: Partial<ComicSourceData>, failed: ComicSource[] = []): LookupResult<ComicAnswer> =>
+    found({ ...emptyComicSourceData(), ...part, failed });
+
+/** Runs a background task at once. */
+const atOnce = { enqueue: <T,>(task: () => Promise<T>): Promise<T> => task(), stop: vi.fn() };
+
+function refreshFor(entry: ComicEntry, data: Partial<ComicSourceData> | LookupResult<ComicAnswer>, opts: { queue?: typeof atOnce | ApiCheckQueue } = {}) {
+    let file: unknown;
+    const store = new LocalStore({ loadData: () => Promise.resolve(file), saveData: (d) => { file = d; return Promise.resolve(); } });
+    const clock = { now: 1_000 * DAY };
+    const cache = new ComicSourceCache(store, () => clock.now);
+    const notes = new Map([[entry.id, entry]]);
+    const order: string[] = [];
+    const writer = {
+        flush: vi.fn(() => {
+            order.push("flush");
+            return Promise.resolve();
+        }),
+        saveQuiet: vi.fn((before: ComicEntry, after: ComicEntry) => {
+            order.push("saveQuiet");
+            notes.set(after.id, after);
+            return Promise.resolve({ id: before.id, ok: true });
+        }),
+    };
+    const result = "status" in data ? data : answer(data);
+    const gateway = { details: vi.fn((): Promise<LookupResult<ComicAnswer>> => Promise.resolve(result)) };
+    const service = new ComicRefreshService({ get: (id) => notes.get(id) }, writer, cache, gateway, opts.queue ?? atOnce);
+    return { service, writer, gateway, cache, order, clock, note: () => notes.get(entry.id) };
+}
+
+describe("ComicRefreshService.refreshEntry", () => {
+    it("a refresh writes pending clicks first, never lowers a total and does not stamp Date Modified", async () => {
+        const { service, writer, order } = refreshFor(fakeComic({ id: "Comics/A", malId: 1, totalChapters: 100, cover: "" }), { totalChapters: 80, coverUrl: "https://c/x.jpg" });
+        expect(await service.refreshEntry("Comics/A")).toBe("done");
+        expect(order).toEqual(["flush", "saveQuiet"]);
+        expect(writer.saveQuiet).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ totalChapters: 100, cover: "https://c/x.jpg" }));
+    });
+
+    it("an entry without an id is not looked up", async () => {
+        const { service, gateway } = refreshFor(fakeComic({ id: "Comics/B" }), {});
+        expect(await service.refreshEntry("Comics/B")).toBe("noid");
+        expect(gateway.details).not.toHaveBeenCalled();
+    });
+
+    it("asks with the ids the link derives and writes them as properties", async () => {
+        const { service, gateway, note } = refreshFor(fakeComic({ id: "Comics/C", url: "https://www.wikidata.org/wiki/Q42" }), { author: ["Adams"] });
+        expect(await service.refreshEntry("Comics/C")).toBe("done");
+        expect(gateway.details).toHaveBeenCalledWith({ malId: 0, comicVineId: 0, wikidataId: "Q42" });
+        expect(note()?.wikidataId).toBe("Q42");
+    });
+
+    it("keeps a set cover, adds missing volumes in volume mode and keeps the cache's held values", async () => {
+        const volumes = [{ name: "Volume 1", read: true, releaseDate: "" }];
+        const { service, cache, note } = refreshFor(fakeComic({ id: "Comics/D", malId: 4, cover: "https://old.jpg", volumes }), { coverUrl: "https://new.jpg", totalVolumes: 2, publisher: "" });
+        await cache.patch("mal-manga:4", { publisher: "Shueisha" });
+        expect(await service.refreshEntry("Comics/D")).toBe("done");
+        expect(note()?.cover).toBe("https://old.jpg");
+        expect(note()?.volumes.map((v) => [v.name, v.read])).toEqual([["Volume 1", true], ["Volume 2", false]]);
+        expect(cache.get("mal-manga:4")?.publisher).toBe("Shueisha");
+    });
+
+    it("writes nothing when nothing changes, and fails when the note cannot be saved", async () => {
+        const quiet = refreshFor(fakeComic({ id: "Comics/E", malId: 5, cover: "https://c.jpg" }), { author: ["X"] });
+        expect(await quiet.service.refreshEntry("Comics/E")).toBe("done");
+        expect(quiet.writer.saveQuiet).not.toHaveBeenCalled();
+        expect(quiet.cache.get("mal-manga:5")?.author).toEqual(["X"]);
+        const broken = refreshFor(fakeComic({ id: "Comics/F", malId: 6 }), { coverUrl: "https://c.jpg" });
+        broken.writer.saveQuiet.mockResolvedValue({ id: "Comics/F", ok: false });
+        expect(await broken.service.refreshEntry("Comics/F")).toBe("failed");
+    });
+
+    it("records a failed lookup as transient: due again after an hour", async () => {
+        const { service, cache, clock } = refreshFor(fakeComic({ id: "Comics/G", malId: 7 }), FAILED);
+        expect(await service.refreshEntry("Comics/G")).toBe("failed");
+        expect(cache.due("mal-manga:7", "details")).toBe(false);
+        clock.now += HOUR;
+        expect(cache.due("mal-manga:7", "details")).toBe(true);
+    });
+});
+
+describe("ComicRefreshService.refreshCover", () => {
+    it("replaces a set cover, which refreshEntry does not", async () => {
+        const comic = fakeComic({ id: "Comics/H", malId: 8, cover: "https://old.jpg" });
+        const entry = refreshFor(comic, { coverUrl: "https://new.jpg" });
+        await entry.service.refreshEntry("Comics/H");
+        expect(entry.note()?.cover).toBe("https://old.jpg");
+        const card = refreshFor(comic, { coverUrl: "https://new.jpg" });
+        expect(await card.service.refreshCover("Comics/H")).toBe("found");
+        expect(card.note()?.cover).toBe("https://new.jpg");
+        expect(card.order).toEqual(["flush", "saveQuiet"]);
+    });
+
+    it("says what went wrong: no id, no cover, a failed or keyless lookup", async () => {
+        expect(await refreshFor(fakeComic({ id: "Comics/I" }), {}).service.refreshCover("Comics/I")).toBe("noid");
+        const none = refreshFor(fakeComic({ id: "Comics/J", malId: 9 }), {});
+        expect(await none.service.refreshCover("Comics/J")).toBe("notfound");
+        expect(none.cache.due("mal-manga:9", "cover")).toBe(false);
+        const down = refreshFor(fakeComic({ id: "Comics/K", malId: 10 }), answer({}, ["tenrai"]));
+        expect(await down.service.refreshCover("Comics/K")).toBe("notfound");
+        down.clock.now += HOUR;
+        expect(down.cache.due("mal-manga:10", "cover")).toBe(true);
+        expect(await refreshFor(fakeComic({ id: "Comics/L", comicVineId: 3 }), NO_KEY).service.refreshCover("Comics/L")).toBe("nokey");
+        expect(await refreshFor(fakeComic({ id: "Comics/M", malId: 11 }), FAILED).service.refreshCover("Comics/M")).toBe("failed");
+        const unsaved = refreshFor(fakeComic({ id: "Comics/N", malId: 12 }), { coverUrl: "https://c.jpg" });
+        unsaved.writer.saveQuiet.mockResolvedValue({ id: "Comics/N", ok: false });
+        expect(await unsaved.service.refreshCover("Comics/N")).toBe("failed");
+    });
+});
+
+describe("ComicRefreshService background", () => {
+    it("queues a cover only for a card with an id and no cover, and not again before it is due", async () => {
+        const { service, gateway, cache, clock } = refreshFor(fakeComic({ id: "Comics/O", malId: 13 }), NOT_FOUND);
+        service.queueCover("Comics/O");
+        await vi.waitFor(() => expect(gateway.details).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => expect(cache.due("mal-manga:13", "cover")).toBe(false));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        service.queueCover("Comics/O");
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        clock.now += 7 * DAY;
+        service.queueCover("Comics/O");
+        expect(gateway.details).toHaveBeenCalledTimes(2);
+        const covered = refreshFor(fakeComic({ id: "Comics/P", malId: 14, cover: "https://c.jpg" }), {});
+        covered.service.queueCover("Comics/P");
+        refreshFor(fakeComic({ id: "Comics/Q" }), {}).service.queueCover("Comics/Q");
+        expect(covered.gateway.details).not.toHaveBeenCalled();
+    });
+
+    it("fetches what is due when the detail opens: the details, and the cover when the note has none", async () => {
+        const { service, gateway, cache, note } = refreshFor(fakeComic({ id: "Comics/R", malId: 15 }), { coverUrl: "https://c.jpg", author: ["A"] });
+        service.refreshDue("Comics/R");
+        await vi.waitFor(() => expect(note()?.cover).toBe("https://c.jpg"));
+        await vi.waitFor(() => expect(cache.due("mal-manga:15", "details")).toBe(false));
+        service.refreshDue("Comics/R");
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        refreshFor(fakeComic({ id: "Comics/S" }), {}).service.refreshDue("Comics/S");
+    });
+
+    it("drops queued work on stop; a running fetch finishes", async () => {
+        const queue = new ApiCheckQueue(1, 0);
+        const first = refreshFor(fakeComic({ id: "Comics/T", malId: 16 }), {}, { queue });
+        let release = (): void => undefined;
+        first.gateway.details.mockImplementation(() => new Promise((resolve) => { release = () => resolve(answer({ author: ["A"] })); }));
+        first.service.queueCover("Comics/T");
+        first.service.refreshDue("Comics/T");
+        await vi.waitFor(() => expect(first.gateway.details).toHaveBeenCalledTimes(1));
+        first.service.stop();
+        release();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(first.gateway.details).toHaveBeenCalledTimes(1);
+        // the running cover fetch kept its check; the queued details fetch never ran
+        expect(first.cache.due("mal-manga:16", "cover")).toBe(false);
+        expect(first.cache.get("mal-manga:16")?.author).toEqual([]);
+    });
+});
+
+describe("ComicRefreshService.adopt", () => {
+    it("writes the cover and totals the note lacks and fills the cache, without a lookup", async () => {
+        const { service, gateway, cache, note, order } = refreshFor(fakeComic({ id: "Comics/U", malId: 17 }), {});
+        await service.adopt("Comics/U", { ...emptyComicSourceData(), author: ["Oda"], coverUrl: "https://c.jpg", totalChapters: 1100, publisher: "Shueisha" });
+        expect(gateway.details).not.toHaveBeenCalled();
+        expect(order).toEqual(["flush", "saveQuiet"]);
+        expect(note()).toMatchObject({ cover: "https://c.jpg", totalChapters: 1100 });
+        expect(cache.get("mal-manga:17")).toMatchObject({ author: ["Oda"], publisher: "Shueisha" });
+        expect(cache.due("mal-manga:17", "details")).toBe(false);
+        expect(cache.due("mal-manga:17", "cover")).toBe(false);
+    });
+
+    it("does nothing for a comic it cannot find or that has no id", async () => {
+        const { service, cache } = refreshFor(fakeComic({ id: "Comics/V" }), {});
+        await service.adopt("Comics/V", emptyComicSourceData());
+        await service.adopt("Comics/missing", emptyComicSourceData());
+        expect(cache.get("mal-manga:0")).toBeUndefined();
+    });
+});

@@ -1,5 +1,5 @@
-import type { SourceKey } from "../domain/sourceKey";
-import type { EntryRefreshOutcome } from "./SourceRefreshService";
+/** What the refresh of one entry came to; `noid`: it has no source id and was not asked about. */
+export type EntryRefreshOutcome = "done" | "failed" | "noid";
 
 export interface RefreshAllResult {
     refreshed: number;
@@ -21,14 +21,13 @@ async function refreshOne(refreshEntry: (id: string) => Promise<EntryRefreshOutc
 
 /**
  * Refreshes the entries one after the other. Cancelling is checked between entries, so the entry in flight
- * finishes. Cached data of titles no longer in use is pruned only after a complete run: a cancelled run has not
- * seen every entry.
+ * finishes. `prune` (dropping the cached data of titles no longer in use) runs only after a complete run: a cancelled
+ * run has not seen every entry.
  */
 export async function refreshAllTitles(
     ids: () => string[],
     refreshEntry: (id: string) => Promise<EntryRefreshOutcome>,
-    keysInUse: () => ReadonlySet<SourceKey>,
-    prune: (keep: ReadonlySet<SourceKey>) => Promise<void>,
+    prune: () => Promise<void>,
     onProgress: (done: number, total: number) => void,
     cancelled: () => boolean,
 ): Promise<RefreshAllResult> {
@@ -47,7 +46,7 @@ export async function refreshAllTitles(
         onProgress(index + 1, all.length);
     }
     try {
-        await prune(keysInUse());
+        await prune();
     } catch (error) {
         console.error("[Hoard] could not prune the source cache", error);
     }

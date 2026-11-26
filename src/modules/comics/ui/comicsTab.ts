@@ -1,9 +1,9 @@
 // The comics tab: the list tab of the design system with the comics' cards, rows, filters, sorting, shelves and texts.
-// "+" and the card menu's Edit come with the add dialog and the edit form; until they are wired the tab offers neither.
+// Its own parts are the authors from the source cache, the covers fetched for cards in view and "Refresh cover".
 
-import { cardSizeToMinWidth } from "../../../design-system/CardGrid";
+import { askForMissingCover, cardSizeOf } from "../../../design-system/CardsView";
 import type { ListBulk } from "../../../design-system/listBulk";
-import type { ListTabSpec } from "../../../design-system/ListTab";
+import type { ListTabSpec, Subscribe } from "../../../design-system/ListTab";
 import type { CardMenuItem, CardModel } from "../../../design-system/PosterCard";
 import type { SearchHelpField, SearchHelpTexts } from "../../../design-system/SearchHelpModal";
 import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
@@ -22,7 +22,9 @@ import { shownAuthor } from "../domain/shown";
 import { type ComicCardColors, toComicCard } from "./cardModel";
 import { comicFilterSections } from "./filterModel";
 import { type ComicRow, comicColumns, renderComicCell, toComicRow } from "./rowModel";
+import { refreshCoverWithNotice } from "./refreshAction";
 import { comicsTabTexts } from "./tabTexts";
+import type { ComicRefreshOutcome } from "../services/ComicRefreshService";
 
 /** The settings the comics tab reads. */
 export type ComicsTabSettings = Pick<ReadonlySettings, "comicStatusColors" | "typeColors" | "ratingTiers" | "cardSize" | "cardSizePhone" | "cardTextStyle">;
@@ -40,21 +42,40 @@ export interface ComicsOpeners {
     openShelfCustomize(opts: ShelfCustomizeOptions): void;
 }
 
-/** The authors a comic shows: until source data exists, the ones in its note. */
-/** The note's authors until the source cache is wired in. */
-const noteAuthors = (e: ComicEntry): readonly string[] => shownAuthor(e);
+/** What the tab takes from the sources: the authors shown, covers for cards in view, the card's cover refresh. */
+export interface ComicTabSources {
+    /** The authors shown: the note's, else the cached ones; for cards, rows, search and sorting alike. */
+    authorOf(e: ComicEntry): readonly string[];
+    /** A card without a cover became visible. */
+    queueCover(id: string): void;
+    refreshCover(id: string): Promise<ComicRefreshOutcome>;
+    /** Changes of the source data: the tab redraws. */
+    onChange: Subscribe;
+}
+
+/** Without sources: the note's authors, no fetching. */
+const NO_SOURCES: ComicTabSources = {
+    authorOf: (e) => shownAuthor(e),
+    queueCover: () => undefined,
+    refreshCover: () => Promise.resolve("noid"),
+    onChange: () => () => undefined,
+};
 
 /** The searched fields as the help dialog lists them. */
 function searchHelpFields(authorOf: (e: ComicEntry) => readonly string[]): SearchHelpField[] {
     return comicSearchFields(authorOf).map((f) => ({ name: f.name, text: f.text !== undefined, number: f.number !== undefined }));
 }
 
-/** Edit while there is an edit form, then the favourite toggle. */
-function cardMenu(model: CardModel, openers: ComicsOpeners): CardMenuItem[] {
+/** Edit while there is an edit form, the favourite toggle, then the cover refresh with its notice. */
+function cardMenu(model: CardModel, openers: ComicsOpeners, sources: ComicTabSources): CardMenuItem[] {
     const { openEdit } = openers;
     const edit: CardMenuItem[] = openEdit ? [{ label: t("list.card.edit"), run: (id) => openEdit(id) }] : [];
-    // the corner heart marks a favourite, so the card model says which toggle to offer
-    return [...edit, { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id) => openers.toggleFavorite(id) }];
+    return [
+        ...edit,
+        // the corner heart marks a favourite, so the card model says which toggle to offer
+        { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id) => openers.toggleFavorite(id) },
+        { label: t("comics.card.refreshCover"), run: (id) => void refreshCoverWithNotice(id, () => sources.refreshCover(id)) },
+    ];
 }
 
 const colorsOf = (s: ComicsTabSettings): ComicCardColors => ({ status: s.comicStatusColors, type: s.typeColors.Comics });
@@ -79,15 +100,16 @@ export function comicsBulk(
     };
 }
 
-/** The comics' list tab; `authorOf` gives the authors shown, for cards, rows, search and sorting alike. */
+/** The comics' list tab; `sources` gives the authors shown and fetches covers. */
 export function comicsTabSpec(
     entries: ListTabSpec<ComicEntry, ComicRow>["entries"],
     settings: SettingsRead<ComicsTabSettings>,
     openers: ComicsOpeners,
     store: ListTabSpec<ComicEntry, ComicRow>["state"],
     bulk: ListBulk,
-    authorOf: (e: ComicEntry) => readonly string[] = noteAuthors,
+    sources: ComicTabSources = NO_SOURCES,
 ): ListTabSpec<ComicEntry, ComicRow> {
+    const authorOf = (e: ComicEntry): readonly string[] => sources.authorOf(e);
     const card = (e: ComicEntry, today: string): CardModel => toComicCard(e, authorOf, colorsOf(settings.get()), today);
     const { openAdd } = openers;
     return {
@@ -98,11 +120,9 @@ export function comicsTabSpec(
         comparator: (sort, today) => withTitleTie(comicComparator(sort, today, authorOf)),
         cards: {
             model: card,
-            menu: (model) => cardMenu(model, openers),
-            size: (phone) => {
-                const s = settings.get();
-                return { minCardWidth: cardSizeToMinWidth(phone ? s.cardSizePhone : s.cardSize), textStyle: s.cardTextStyle };
-            },
+            menu: (model) => cardMenu(model, openers, sources),
+            shown: askForMissingCover((id) => sources.queueCover(id)),
+            size: (phone) => cardSizeOf(settings.get(), phone),
             emptyIcon: "book-open",
         },
         rows: {
@@ -121,7 +141,7 @@ export function comicsTabSpec(
             shelfCustomize: (opts) => openers.openShelfCustomize(opts),
         },
         texts: comicsTabTexts(),
-        redrawOn: [(cb) => settings.onChange(cb)],
+        redrawOn: [(cb) => settings.onChange(cb), sources.onChange],
         searchOn: [],
     };
 }

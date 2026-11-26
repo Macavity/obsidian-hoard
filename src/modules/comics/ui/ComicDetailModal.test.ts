@@ -432,7 +432,7 @@ describe("ComicDetailModal sources slot", () => {
         const destroy = vi.fn();
         const render = vi.fn((host: HTMLElement) => {
             host.createDiv({ cls: "x-sources" });
-            return { destroy };
+            return { refresh: vi.fn(), destroy };
         });
         const store = new Store();
         const entry = fakeComic();
@@ -442,5 +442,31 @@ describe("ComicDetailModal sources slot", () => {
         expect(modal.contentEl.querySelector(".x-sources")).not.toBeNull();
         modal.close();
         expect(destroy).toHaveBeenCalled();
+    });
+});
+
+describe("ComicDetailModal source data", () => {
+    it("redraws the sources section and the authors when the source data changes, and stops listening on close", () => {
+        const refresh = vi.fn((_id: string) => undefined);
+        let changed = (): void => undefined;
+        const off = vi.fn();
+        const onSourcesChange = vi.fn((cb: () => void) => {
+            changed = cb;
+            return off;
+        });
+        const store = new Store();
+        const entry = fakeComic();
+        store.put(entry);
+        let authors = ["Note"];
+        const sources = { render: (_host: HTMLElement, current: () => ComicEntry) => ({ refresh: () => void refresh(current().id), destroy: vi.fn() }) };
+        const actions = { openNote: () => true, toggleFavorite: vi.fn(), confirmRemove: vi.fn(), remove: vi.fn(), authorOf: () => authors, sources, onSourcesChange };
+        const modal = new ComicDetailModal({} as App, entry.id, store, fakeWriter(store, new Map()), { get: () => SETTINGS }, actions, () => false);
+        modal.open();
+        authors = ["Cached"];
+        changed();
+        expect(refresh).toHaveBeenCalledWith(entry.id);
+        expect(modal.contentEl.textContent).toContain("Cached");
+        modal.close();
+        expect(off).toHaveBeenCalled();
     });
 });

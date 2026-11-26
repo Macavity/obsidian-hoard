@@ -14,6 +14,7 @@ export default {
         folders: "Ordner",
         sources: "Quellen",
         maintenance: "Wartung",
+        kindCategories: "Category je Source kind",
         quickInfo: "Kurzinfo",
     },
     autoComplete: {
@@ -93,6 +94,8 @@ export default {
         },
         tenraiKey: "Tenrai-Key",
         tenraiKeyDesc: "Optional. Geht als Bearer-Token nur an deinen eigenen Endpoint, nie an Tenrai.",
+        comicVine: "Nimmt westliche Comic-Serien in die Comic-Suche auf, mit Cover, Anzahl der Hefte und Verlag. Ohne Key kommen Comics nur von Tenrai und Wikidata.",
+        wikidata: "Braucht keinen Key. Comic-Serien, Graphic Novels, Webcomics und Comicstrips mit Autoren, Startjahr und dem Cover ihres Wikipedia-Artikels.",
         test: "Testen",
         notStored: "Hoard konnte den Key auf diesem Gerät nicht speichern. Er gilt, bis Obsidian geschlossen wird.",
         status: {
@@ -116,6 +119,11 @@ export default {
             },
             confirmSkipped: "{skipped} ohne Quell-ID werden übersprungen.",
         },
+    },
+    kindCategories: {
+        name: "Vorbelegt, wenn du einen Comic aus einer Quelle hinzufügst",
+        desc: "Jede Art, die eine Quelle nennt, bekommt die daneben eingetragene Category. Leer: keine Category. Eine Änderung hier ändert die vorhandenen Comics nicht.",
+        none: "Keine Category",
     },
     quickInfo: {
         watchlist: {

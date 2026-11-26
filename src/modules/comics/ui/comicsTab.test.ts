@@ -6,6 +6,8 @@ import { ListStateStore } from "../../../shared/listing/ListStateStore";
 import { COMIC_LIST_STATE } from "../domain/listConfig";
 import { fakeComic } from "../domain/entryFakes";
 import type { ComicEntry } from "../domain/model";
+import { shownAuthor } from "../domain/shown";
+import type { ComicRefreshOutcome } from "../services/ComicRefreshService";
 import { type ComicsOpeners, type ComicsTabSettings, comicsBulk, comicsTabSpec } from "./comicsTab";
 
 const SETTINGS: ComicsTabSettings = {
@@ -22,7 +24,7 @@ const FLAT = COMIC_LIST_STATE.registry.ids.map((id) => ({ id, enabled: false }))
 
 const tabs: ListTab<ComicEntry, { id: string }>[] = [];
 
-function mountComicsTab(list: ComicEntry[], opts: { stored?: unknown; phone?: boolean; openers?: Partial<ComicsOpeners>; authors?: (e: ComicEntry) => string[] } = {}) {
+function mountComicsTab(list: ComicEntry[], opts: { stored?: unknown; phone?: boolean; openers?: Partial<ComicsOpeners>; authors?: (e: ComicEntry) => string[]; sources?: false } = {}) {
     const entries = new Source<ComicEntry[]>(list);
     const read = { list: () => entries.value, get: (id: string) => entries.value.find((e) => e.id === id), onChange: (cb: () => void) => entries.onChange(cb) };
     const writer = {
@@ -40,11 +42,18 @@ function mountComicsTab(list: ComicEntry[], opts: { stored?: unknown; phone?: bo
     const store = memStore(COMIC_LIST_STATE.storeKey, opts.stored ?? { layout: FLAT });
     const bulk = comicsBulk(read, writer, () => Promise.resolve(true), () => new Date("2026-11-26T10:00:00.000Z"));
     const settings = { get: () => SETTINGS, onChange: () => () => undefined };
-    const spec = comicsTabSpec(read, settings, openers, new ListStateStore(store, COMIC_LIST_STATE), bulk, opts.authors);
+    const sourcesChanged = new Source<number>(0);
+    const sources = {
+        authorOf: opts.authors ?? ((e: ComicEntry) => shownAuthor(e)),
+        queueCover: vi.fn(),
+        refreshCover: vi.fn((_id: string) => Promise.resolve<ComicRefreshOutcome>("found")),
+        onChange: (cb: () => void) => sourcesChanged.onChange(cb),
+    };
+    const spec = comicsTabSpec(read, settings, openers, new ListStateStore(store, COMIC_LIST_STATE), bulk, opts.sources === false ? undefined : sources);
     const host = document.body.createDiv();
     const tab = new ListTab(host, spec, () => opts.phone ?? false);
     tabs.push(tab);
-    return { host, tab, writer, entries, opened, store };
+    return { host, tab, writer, entries, opened, store, sources, sourcesChanged };
 }
 
 function excludeStatus(host: HTMLElement, label: string): void {
@@ -105,7 +114,7 @@ describe("comics tab", () => {
         expect(host.querySelector(".hoard-list__add")).toBeNull();
         click(host.querySelector(".hoard-card__menu-btn"));
         const items = Array.from(host.querySelectorAll(".hoard-card-menu__item"));
-        expect(items.map((el) => el.textContent)).toEqual(["Remove from favorites"]);
+        expect(items.map((el) => el.textContent)).toEqual(["Remove from favorites", "Refresh cover"]);
         click(items[0]);
         expect(opened.favorite).toHaveBeenCalledWith("Comics/A");
     });
@@ -120,6 +129,33 @@ describe("comics tab", () => {
         click(host.querySelector(".hoard-card__menu-btn"));
         click(host.querySelector(".hoard-card-menu__item"));
         expect(edit).toHaveBeenCalledWith("Comics/A");
+    });
+
+    it("refreshes the cover from the card menu with a notice, and asks for the cover of a card without one", async () => {
+        const { host, sources } = mountComicsTab([fakeComic({ id: "Comics/A", name: "A" }), fakeComic({ id: "Comics/B", name: "B", cover: "https://img.example/b.jpg" })]);
+        expect(sources.queueCover.mock.calls).toEqual([["Comics/A"]]);
+        click(host.querySelector(".hoard-card__menu-btn"));
+        const refresh = Array.from(host.querySelectorAll(".hoard-card-menu__item")).find((el) => el.textContent === "Refresh cover");
+        click(refresh);
+        expect(sources.refreshCover).toHaveBeenCalledWith("Comics/A");
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Cover updated."]));
+    });
+
+    it("redraws with the cached authors when the source data changes", () => {
+        let cached = ["Old"];
+        const { host, sourcesChanged } = mountComicsTab([fakeComic({ id: "Comics/A", name: "A" })], { authors: () => cached });
+        expect(host.querySelector(".hoard-card__subtitle")?.textContent).toBe("Old");
+        cached = ["New"];
+        sourcesChanged.set(1);
+        expect(host.querySelector(".hoard-card__subtitle")?.textContent).toBe("New");
+    });
+
+    it("shows the note's authors and offers the cover refresh without sources", async () => {
+        const { host } = mountComicsTab([fakeComic({ id: "Comics/A", name: "A", author: ["Note"] })], { sources: false });
+        expect(host.querySelector(".hoard-card__subtitle")?.textContent).toBe("Note");
+        click(host.querySelector(".hoard-card__menu-btn"));
+        click(Array.from(host.querySelectorAll(".hoard-card-menu__item")).find((el) => el.textContent === "Refresh cover"));
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["This comic has no MAL, Comic Vine or Wikidata id to look it up with."]));
     });
 
     it("shows its own empty state", () => {

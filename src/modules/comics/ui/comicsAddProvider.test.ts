@@ -1,13 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../../test/__mocks__/obsidian";
 import { formDriver } from "../../../../test/helpers/formDriver";
-import type { AddDone, AddFormContext } from "../../add/exports";
+import type { ComicDetails, ComicHit, ComicSource } from "../../../shared/api/comicTypes";
+import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
+import type { AddDone, AddFormContext, AddHit, AddProvider } from "../../add/exports";
 import { fakeComic } from "../domain/entryFakes";
 import type { ComicEntry } from "../domain/model";
-import { createComicsAddProvider } from "./comicsAddProvider";
+import { emptyComicSourceData, type ComicSourceData } from "../domain/sourceData";
+import { DEFAULT_KIND_MAP } from "../domain/sourceKind";
+import type { ComicAnswer, ComicLinkResult } from "../services/ComicGateway";
+import { type ComicAddSources, createComicsAddProvider } from "./comicsAddProvider";
 
 const NOW = new Date(2026, 10, 26, 10, 0);
-const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const };
+const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const, sourceKindCategories: DEFAULT_KIND_MAP };
+const NO_SOURCES: ComicAddSources = {
+    gateway: { search: () => Promise.resolve({ hits: [], skipped: [] }), details: () => Promise.resolve(NOT_FOUND), resolveLink: () => Promise.resolve(NOT_FOUND) },
+    refresh: { adopt: () => Promise.resolve() },
+};
 
 afterEach(() => {
     Notice.shown.length = 0;
@@ -21,7 +30,7 @@ function setup(opts: { entries?: ComicEntry[]; created?: string | null } = {}) {
         nameTaken: vi.fn((name: string) => entries.some((e) => e.name.toLowerCase() === name.toLowerCase())),
     };
     const done = vi.fn((_r: AddDone) => undefined);
-    const provider = createComicsAddProvider({ entries: { list: () => entries }, writer, settings: { get: () => SETTINGS }, isPhone: () => false, now: () => NOW });
+    const provider = createComicsAddProvider({ entries: { list: () => entries }, writer, settings: { get: () => SETTINGS }, sources: NO_SOURCES, isPhone: () => false, now: () => NOW });
     const renderHandForm = (query = ""): HTMLElement => {
         const host = document.body.createDiv();
         const ctx: AddFormContext = { kind: "comic", hit: null, query, back: vi.fn(), done };
@@ -35,11 +44,8 @@ function setup(opts: { entries?: ComicEntry[]; created?: string | null } = {}) {
 const submit = (form: HTMLElement): Promise<void> => formDriver(form).submit();
 
 describe("createComicsAddProvider", () => {
-    it("offers the kind comic, by hand only: a search finds nothing and no link is resolved", async () => {
-        const { provider } = setup();
-        expect(provider.kinds).toEqual(["comic"]);
-        expect(await provider.search("comic", "tower")).toEqual({ hits: [] });
-        expect("resolveUrl" in provider).toBe(false);
+    it("offers the kind comic", () => {
+        expect(setup().provider.kinds).toEqual(["comic"]);
     });
 
     it("starts the form with the search text as the title", () => {
@@ -88,5 +94,132 @@ describe("createComicsAddProvider", () => {
         expect(done).not.toHaveBeenCalled();
         expect(form.querySelector(".hoard-form")).not.toBeNull();
         expect(Notice.shown).toEqual([]);
+    });
+});
+
+function hit(source: ComicSource, part: Partial<ComicHit> = {}): ComicHit {
+    return { source, malId: 0, comicVineId: 0, wikidataId: "", title: "Solo Leveling", authors: [], year: "", coverUrl: "", kind: "", ...part };
+}
+
+function details(source: ComicSource, part: Partial<ComicDetails> = {}): ComicDetails {
+    return { ...hit(source), url: "", releaseDate: "", totalChapters: 0, totalVolumes: 0, publisher: "", ...part };
+}
+
+const answer = (part: Partial<ComicSourceData>): LookupResult<ComicAnswer> => found({ ...emptyComicSourceData(), ...part, failed: [] });
+
+interface Mount {
+    library?: ComicEntry[];
+    mapping?: Record<string, string>;
+    hits?: ComicHit[];
+    skipped?: ComicSource[];
+    details?: LookupResult<ComicAnswer>;
+    link?: ComicLinkResult;
+}
+
+function mountProvider(m: Mount = {}) {
+    const library = m.library ?? [];
+    const gateway = {
+        search: vi.fn(() => Promise.resolve({ hits: m.hits ?? [], skipped: m.skipped ?? [] })),
+        details: vi.fn(() => Promise.resolve(m.details ?? NOT_FOUND)),
+        resolveLink: vi.fn(() => Promise.resolve(m.link ?? NOT_FOUND)),
+    };
+    const refresh = { adopt: vi.fn(() => Promise.resolve()) };
+    const writer = { create: vi.fn((e: ComicEntry) => Promise.resolve<string | null>(e.id)), nameTaken: () => false };
+    const settings = { ...SETTINGS, sourceKindCategories: { ...DEFAULT_KIND_MAP, ...m.mapping } };
+    const done = vi.fn((_r: AddDone) => undefined);
+    const provider = createComicsAddProvider({ entries: { list: () => library }, writer, settings: { get: () => settings }, sources: { gateway, refresh }, isPhone: () => false, now: () => NOW });
+    return { provider, gateway, refresh, writer, done };
+}
+
+/** Step 2 for a hit; resolves once the form is there. */
+async function renderHitForm(provider: AddProvider, picked: AddHit, done: (r: AddDone) => void = () => undefined): Promise<HTMLElement> {
+    const host = document.body.createDiv();
+    provider.renderForm(host, { kind: "comic", hit: picked, query: "", back: () => undefined, done });
+    await vi.waitFor(() => expect(host.querySelector(".hoard-form")).not.toBeNull());
+    return host;
+}
+
+const categoryChips = (form: HTMLElement): string[] => {
+    const row = Array.from(form.querySelectorAll(".hoard-chips")).find((box) => box.querySelector("input")?.getAttribute("aria-label") === "Category");
+    return Array.from(row?.querySelectorAll(".hoard-chips__chip-text") ?? []).map((c) => c.textContent ?? "");
+};
+
+describe("createComicsAddProvider with sources", () => {
+    it("prefills the category from the source kind and marks a hit already in the library", async () => {
+        const { provider } = mountProvider({ library: [fakeComic({ malId: 1 })], mapping: { Manhwa: "Webtoon" }, hits: [hit("tenrai", { malId: 1, kind: "Manhwa" })] });
+        const { hits } = await provider.search("comic", "solo");
+        expect(hits[0]?.inLibrary).toBe(true);
+        expect(categoryChips(await renderHitForm(provider, hits[0]!))).toEqual(["Webtoon"]);
+    });
+
+    it("lists hits with author, year and source, knows a comic by title, and names a skipped source", async () => {
+        const { provider } = mountProvider({
+            library: [fakeComic({ name: "Saga" })],
+            hits: [hit("comicvine", { comicVineId: 2, title: "Saga", authors: ["Vaughan", "Staples", "Third"], year: "2012", coverUrl: "https://c/s.jpg" }), hit("wikidata", { wikidataId: "Q9", title: "Other" })],
+            skipped: ["comicvine"],
+        });
+        const res = await provider.search("comic", "saga");
+        expect(res.hits).toEqual([
+            { kind: "comic", id: "comicvine:2", title: "Saga", meta: "Vaughan, Staples · 2012 · Comic Vine", thumbUrl: "https://c/s.jpg", inLibrary: true },
+            { kind: "comic", id: "wikidata:Q9", title: "Other", meta: "Wikidata", inLibrary: false },
+        ]);
+        expect(res.note).toBe("No results from Comic Vine; these come from the other sources.");
+    });
+
+    it("fetches the details after a hit, prefills the form and adopts the answer after saving", async () => {
+        const { provider, gateway, writer, refresh, done } = mountProvider({
+            hits: [hit("tenrai", { malId: 7, title: "Berserk", authors: ["Miura"], kind: "Manga" })],
+            details: answer({ author: ["Kentaro Miura"], totalChapters: 380, coverUrl: "https://c/b.jpg", releaseDate: "1989-08-25", url: "https://myanimelist.net/manga/2" }),
+        });
+        const { hits } = await provider.search("comic", "berserk");
+        const form = await renderHitForm(provider, hits[0]!, done);
+        expect(gateway.details).toHaveBeenCalledWith({ malId: 7, comicVineId: 0, wikidataId: "" });
+        const d = formDriver(form);
+        expect(d.field<HTMLInputElement>("Title").value).toBe("Berserk");
+        expect(d.field<HTMLInputElement>("Total chapters").value).toBe("380");
+        await d.submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Berserk", malId: 7, totalChapters: 380, cover: "https://c/b.jpg", author: ["Kentaro Miura"], category: ["Manga"] }));
+        expect(refresh.adopt).toHaveBeenCalledWith("Comics/Berserk", expect.objectContaining({ totalChapters: 380 }));
+        expect(done).toHaveBeenCalledWith({ kind: "comic", id: "Comics/Berserk" });
+    });
+
+    it("starts from the hit alone when the details fail, and adopts nothing", async () => {
+        const { provider, refresh } = mountProvider({ hits: [hit("wikidata", { wikidataId: "Q3", title: "Tintin", authors: ["Hergé"], kind: "Comic" })], details: FAILED });
+        const { hits } = await provider.search("comic", "tintin");
+        const form = await renderHitForm(provider, hits[0]!);
+        expect(categoryChips(form)).toEqual(["Comic"]);
+        await formDriver(form).submit();
+        expect(refresh.adopt).not.toHaveBeenCalled();
+    });
+
+    it("resolves a pasted link and says why when it cannot", async () => {
+        const { provider } = mountProvider({ link: NOT_FOUND });
+        expect(await provider.resolveUrl!("https://myanimelist.net/manga/1")).toEqual({ message: "Nothing was found for this link." });
+        expect(await provider.resolveUrl!("solo leveling")).toBeNull();
+    });
+
+    it("names the reason of each link that cannot be resolved, and asks nothing for text that is no comic link", async () => {
+        const reasons: [ComicLinkResult, RegExp][] = [
+            [{ status: "nomal" }, /no MyAnimeList id/],
+            [NO_KEY, /Comic Vine key/],
+            [FAILED, /could not be looked up/],
+        ];
+        for (const [link, message] of reasons) {
+            const { provider } = mountProvider({ link });
+            const result = await provider.resolveUrl!("https://anilist.co/manga/5");
+            expect(result && "message" in result ? result.message : "").toMatch(message);
+        }
+        const { provider, gateway } = mountProvider();
+        expect(await provider.resolveUrl!("https://myanimelist.net/anime/1")).toBeNull();
+        expect(gateway.resolveLink).not.toHaveBeenCalled();
+    });
+
+    it("turns a resolved link into a hit whose form needs no second request", async () => {
+        const { provider, gateway } = mountProvider({ link: found(details("comicvine", { comicVineId: 4, title: "Saga", totalChapters: 66, kind: "Comic" })) });
+        const resolved = await provider.resolveUrl!("https://comicvine.gamespot.com/saga/4050-4/");
+        expect(resolved).toMatchObject({ id: "comicvine:4", title: "Saga" });
+        const form = await renderHitForm(provider, resolved as AddHit);
+        expect(formDriver(form).field<HTMLInputElement>("Total chapters").value).toBe("66");
+        expect(gateway.details).not.toHaveBeenCalled();
     });
 });

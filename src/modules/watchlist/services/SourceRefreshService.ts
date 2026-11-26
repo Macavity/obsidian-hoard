@@ -1,5 +1,7 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
-import { checkResultOf, type ApiCheckResult, type LookupResult } from "../../../shared/api/lookup";
+import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
+import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
+import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
 import type { WatchEntry, WatchType } from "../domain/model";
 import { couldDeliver, mergeRatings } from "../domain/ranking";
@@ -14,7 +16,7 @@ import type { WatchlistWrite } from "./WatchlistWriter";
 /** What a user can ask to refresh on its own. */
 export type RefreshField = "poster" | "rating" | "credits" | "trailer";
 export type RefreshOutcome = "found" | "notfound" | "failed" | "nokey" | "noid";
-export type EntryRefreshOutcome = "done" | "failed" | "noid";
+export type { EntryRefreshOutcome };
 
 /** Fields whose values live in the device cache; poster and seasons live in the note. */
 type CacheField = "credits" | "studio" | "trailer" | "rating";
@@ -79,17 +81,19 @@ function noteAfter(e: WatchEntry, d: MediaDetails, replaceCover: boolean, season
  * source id gets no request. A failed or empty answer changes nothing but the retry state.
  */
 export class SourceRefreshService {
-    /** Background tasks queued or running, so a card scrolled past twice asks once. */
-    private readonly running = new Set<string>();
+    /** Background tasks, so a card scrolled past twice asks once. */
+    private readonly runs: BackgroundRuns;
 
     constructor(
         private readonly entries: Pick<WatchlistRead, "get" | "list">,
         private readonly writer: Pick<WatchlistWrite, "saveQuiet" | "flush">,
         private readonly cache: SourceCache,
         private readonly gateway: Pick<SourceGateway, "details" | "hasKey">,
-        private readonly queue: Pick<ApiCheckQueue, "enqueue">,
+        queue: Pick<ApiCheckQueue, "enqueue">,
         private readonly now: () => number = Date.now,
-    ) {}
+    ) {
+        this.runs = new BackgroundRuns(queue);
+    }
 
     /** A title was just added from `details`: its credits, studio, trailer and ratings go to the cache. */
     async adopt(id: string, details: MediaDetails): Promise<void> {
@@ -239,20 +243,11 @@ export class SourceRefreshService {
         return field === "studio" && entry.type !== "Anime" && !this.gateway.hasKey("tmdb") ? "nokey" : "notfound";
     }
 
-    private async recordFailure(key: SourceKey, fields: readonly SourceField[], result: LookupResult<unknown>): Promise<void> {
-        const check = checkResultOf(result);
-        if (!check) return;
-        await this.cache.batch(async () => {
-            for (const field of fields) await this.cache.recordCheck(key, field, check);
-        });
+    private recordFailure(key: SourceKey, fields: readonly SourceField[], result: LookupResult<unknown>): Promise<void> {
+        return recordLookupFailure(this.cache, key, fields, result);
     }
 
     private background(tag: string, task: () => Promise<unknown>): void {
-        if (this.running.has(tag)) return;
-        this.running.add(tag);
-        void this.queue
-            .enqueue(task)
-            .catch((error: unknown) => console.error("[Hoard] could not refresh source data", error))
-            .finally(() => this.running.delete(tag));
+        this.runs.run(tag, task);
     }
 }

@@ -2,7 +2,7 @@ import { ApiError } from './apiError';
 import type { ComicDetails, ComicHit, SourceKind } from './comicTypes';
 import { creditNames } from './fields';
 import type { Http } from './http';
-import { getJson } from './http';
+import { createThrottle, getJson } from './http';
 import { httpsOrEmpty } from './httpsUrl';
 import { at, readList, readOptionalNumber, readRecord, readString } from '../domain/read';
 
@@ -96,26 +96,45 @@ async function getWikimedia(http: Http, url: string): Promise<unknown> {
     return getJson(noting(http), 'wikidata', url, { headers: HEADERS });
 }
 
-/** Sends one request at a time. A busy answer makes the next request wait for its `Retry-After`. */
-export function createWikidataQueue(): <T>(task: () => Promise<T>) => Promise<T> {
-    let queue: Promise<unknown> = Promise.resolve();
-    return <T>(task: () => Promise<T>): Promise<T> => {
-        const run = queue.then(task);
-        queue = run.catch(() => undefined);
-        return run;
-    };
+/** True while Wikimedia asked this transport to hold back (`Retry-After` of a busy answer not yet over). */
+export function wikidataBusy(http: Http): boolean {
+    return (busyUntil.get(http) ?? 0) > Date.now();
+}
+
+/** One GET of the client. */
+type Get = (url: string) => Promise<unknown>;
+
+/** How the requests of one call go out: through `queue` (one at a time, spaced), and only while `live` holds. */
+export interface WikidataPace {
+    queue?: <T>(task: () => Promise<T>) => Promise<T>;
+    /** Asked right before each request: a search that is no longer wanted stops instead of asking on. */
+    live?: () => boolean;
+}
+
+function getterOf(http: Http, pace: WikidataPace = {}): Get {
+    const queue = pace.queue ?? (<T>(task: () => Promise<T>): Promise<T> => task());
+    const live = pace.live ?? ((): boolean => true);
+    return (url) => queue(() => (live() ? getWikimedia(http, url) : Promise.reject(new ApiError('wikidata', 'network', 'wikidata search superseded'))));
+}
+
+/**
+ * Sends one task at a time, each starting at least `gapMs` after the one before started. A busy answer makes the next
+ * request wait for its `Retry-After` (see `getWikimedia`).
+ */
+export function createWikidataQueue(gapMs = 0): <T>(task: () => Promise<T>) => Promise<T> {
+    return createThrottle(gapMs);
 }
 
 const urlOf = (base: string, params: Record<string, string>): string =>
     `${base}?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 
 /** `wbgetentities` answers keyed by id; entries that are no record or are missing are left out. */
-async function entitiesOf(http: Http, ids: readonly string[], props: string): Promise<Map<string, Raw>> {
+async function entitiesOf(get: Get, ids: readonly string[], props: string): Promise<Map<string, Raw>> {
     const found = new Map<string, Raw>();
     for (let from = 0; from < ids.length; from += ENTITY_LIMIT) {
         const params: Record<string, string> = { action: 'wbgetentities', ids: ids.slice(from, from + ENTITY_LIMIT).join('|'), props };
         if (props.includes('sitelinks')) params.sitefilter = 'enwiki';
-        const json = await getWikimedia(http, urlOf(WIKIDATA_API, { ...params, languages: 'en', format: 'json' }));
+        const json = await get(urlOf(WIKIDATA_API, { ...params, languages: 'en', format: 'json' }));
         for (const [id, entry] of Object.entries(readRecord(at(json, 'entities')))) {
             const item = readRecord(entry);
             if (QID.test(id) && item.missing === undefined && Object.keys(item).length > 0) found.set(id, item);
@@ -143,9 +162,9 @@ const peopleIds = (item: Raw): string[] =>
     [...new Set(PEOPLE_PROPS.flatMap((prop) => linkedIds(item, prop)))].slice(0, PEOPLE_PER_ITEM);
 
 /** Labels of the given items, in as many requests as the 50-per-request limit needs. */
-async function labelsOf(http: Http, ids: readonly string[]): Promise<Map<string, string>> {
+async function labelsOf(get: Get, ids: readonly string[]): Promise<Map<string, string>> {
     const labels = new Map<string, string>();
-    const items = ids.length > 0 ? await entitiesOf(http, [...new Set(ids)], 'labels') : new Map<string, Raw>();
+    const items = ids.length > 0 ? await entitiesOf(get, [...new Set(ids)], 'labels') : new Map<string, Raw>();
     for (const [id, item] of items) labels.set(id, labelOf(item));
     return labels;
 }
@@ -211,18 +230,19 @@ function searchUrl(text: string): string {
 }
 
 /** Comic series, graphic novels, webcomics, comic strips and albums matching `query`; `[]` when the service is busy. */
-export async function searchWikidata(http: Http, query: string): Promise<ComicHit[]> {
+export async function searchWikidata(http: Http, query: string, pace?: WikidataPace): Promise<ComicHit[]> {
     const text = query.trim();
     if (!text) return [];
+    const get = getterOf(http, pace);
     try {
-        const json = await getWikimedia(http, searchUrl(text));
+        const json = await get(searchUrl(text));
         const ids = readList(at(json, 'query', 'search'), (row) => {
             const id = at(row, 'title');
             return typeof id === 'string' && QID.test(id) ? id : undefined;
         });
         if (ids.length === 0) return [];
-        const items = await entitiesOf(http, ids, 'labels|claims');
-        const labels = await labelsOf(http, [...items.values()].flatMap(peopleIds));
+        const items = await entitiesOf(get, ids, 'labels|claims');
+        const labels = await labelsOf(get, [...items.values()].flatMap(peopleIds));
         return ids.flatMap((id) => {
             const item = items.get(id);
             const hit = item ? hitOf(id, item, labels) : null;
@@ -237,9 +257,9 @@ export async function searchWikidata(http: Http, query: string): Promise<ComicHi
 const articleUrl = (title: string): string => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
 
 /** The lead image of an English Wikipedia article, without the tracking query; '' when it has none or cannot be read. */
-async function leadImage(http: Http, title: string): Promise<string> {
+async function leadImage(get: Get, title: string): Promise<string> {
     try {
-        const json = await getWikimedia(http, urlOf(WIKIPEDIA_API, {
+        const json = await get(urlOf(WIKIPEDIA_API, {
             action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '600', pilicense: 'any', titles: title, redirects: '1', format: 'json',
         }));
         const page = Object.values(readRecord(at(json, 'query', 'pages')))[0];
@@ -250,20 +270,21 @@ async function leadImage(http: Http, title: string): Promise<string> {
 }
 
 /** The full record of an item; null for an id that is none or unknown. A busy answer is an error. */
-export async function wikidataDetails(http: Http, qid: string): Promise<ComicDetails | null> {
+export async function wikidataDetails(http: Http, qid: string, pace?: Pick<WikidataPace, 'queue'>): Promise<ComicDetails | null> {
     if (!QID.test(qid)) return null;
-    const item = (await entitiesOf(http, [qid], 'labels|claims|sitelinks')).get(qid);
+    const get = getterOf(http, pace);
+    const item = (await entitiesOf(get, [qid], 'labels|claims|sitelinks')).get(qid);
     const title = item ? labelOf(item) : '';
     if (!item || !title) return null;
     const publisherIds = linkedIds(item, 'P123');
     const people = peopleIds(item);
-    const labels = await labelsOf(http, [...people, ...publisherIds]);
+    const labels = await labelsOf(get, [...people, ...publisherIds]);
     const article = readString(at(item, 'sitelinks', 'enwiki', 'title'));
     const dates = datesOf(item);
     return {
         source: 'wikidata', malId: 0, comicVineId: comicVineIdOf(item), wikidataId: qid, title,
         authors: namesOf(people, labels), year: dates.year, releaseDate: dates.releaseDate,
-        coverUrl: article ? await leadImage(http, article) : '', kind: kindOf(item),
+        coverUrl: article ? await leadImage(get, article) : '', kind: kindOf(item),
         publisher: namesOf(publisherIds, labels)[0] ?? '', url: article ? articleUrl(article) : `https://www.wikidata.org/wiki/${qid}`,
         totalChapters: 0, totalVolumes: 0,
     };

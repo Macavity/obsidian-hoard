@@ -11,14 +11,21 @@ import type { AddProvider } from "../../modules/add/exports";
 import { ComicDetailModal, type ComicDetailActions, type ComicDetailSettings, type ComicDetailWrite } from "../../modules/comics/ui/ComicDetailModal";
 import { ComicEditModal } from "../../modules/comics/ui/ComicEditModal";
 import type { ComicFormSettings } from "../../modules/comics/ui/ComicForm";
+import type { ComicEntry } from "../../modules/comics/domain/model";
 import { shownAuthor } from "../../modules/comics/domain/shown";
-import { createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
-import { type ComicsOpeners, type ComicsTabSettings, comicsBulk, comicsTabSpec } from "../../modules/comics/ui/comicsTab";
+import { comicIdsOf, comicSourceKeys, leadSourceKey } from "../../modules/comics/domain/sourceKey";
+import type { ComicRefreshService } from "../../modules/comics/services/ComicRefreshService";
+import type { ComicSourceCache } from "../../modules/comics/services/ComicSourceCache";
+import { type ComicAddSettings, type ComicAddSources, createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
+import { type ComicsOpeners, type ComicsTabSettings, type ComicTabSources, comicsBulk, comicsTabSpec } from "../../modules/comics/ui/comicsTab";
+import { renderComicSources } from "../../modules/comics/ui/detailSources";
 import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
+import type { RefreshOwner } from "./refreshAllAction";
+import type { RewriteOwner } from "./rewriteAllAction";
 import type { SettingsWiring } from "./settings";
 
 export interface ComicsWiring {
@@ -33,15 +40,62 @@ export function wireComics(plugin: OwnerHost, settings: Pick<SettingsWiring, "la
 
 const isPhone = (): boolean => Platform.isPhone;
 
-/** The comics' side of the add dialog, on the reader and the writer. */
-export function comicsAddProvider(comics: ComicsWiring, settings: SettingsRead<ComicFormSettings>): AddProvider {
-    return createComicsAddProvider({ entries: comics.reader, writer: comics.writer, settings, isPhone });
+/** The comics' side of the add dialog, on the reader, the writer and the sources. */
+export function comicsAddProvider(comics: ComicsWiring, settings: SettingsRead<ComicAddSettings>, sources: ComicAddSources): AddProvider {
+    return createComicsAddProvider({ entries: comics.reader, writer: comics.writer, settings, sources, isPhone });
+}
+
+/** What the tab and the detail view take from the comics' sources. */
+export interface ComicViewSources {
+    cache: Pick<ComicSourceCache, "get" | "onChange">;
+    refresh: Pick<ComicRefreshService, "queueCover" | "refreshCover" | "refreshDue" | "refreshEntry">;
+}
+
+/** The tab's view of the sources: authors from the cache by the comic's first key, covers and the card's refresh. */
+export function comicTabSources(sources: ComicViewSources): ComicTabSources {
+    const dataOf = (e: ComicEntry) => {
+        const key = leadSourceKey(e);
+        return key ? sources.cache.get(key) : undefined;
+    };
+    return {
+        authorOf: (e) => shownAuthor(e, dataOf(e)),
+        queueCover: (id) => sources.refresh.queueCover(id),
+        refreshCover: (id) => sources.refresh.refreshCover(id),
+        onChange: (cb) => sources.cache.onChange(() => cb()),
+    };
+}
+
+/** The comics as "Refresh all titles" and "Rewrite all note properties" see them. */
+export function comicsBulkOwner(
+    entries: Pick<ComicsRead, "list">,
+    writer: Pick<ComicsWrite, "rewrite">,
+    refresh: Pick<ComicRefreshService, "refreshEntry">,
+    cache: Pick<ComicSourceCache, "prune">,
+): RefreshOwner & RewriteOwner {
+    return {
+        ids: () => entries.list().map((e) => e.id),
+        idsWithSource: () => entries.list().flatMap((e) => (leadSourceKey(e) ? [e.id] : [])),
+        refreshEntry: (id) => refresh.refreshEntry(id),
+        prune: () => cache.prune(new Set(entries.list().flatMap((e) => comicSourceKeys(comicIdsOf(e))))),
+        rewrite: (id, opts) => writer.rewrite(id, opts),
+    };
+}
+
+/** The detail view's sources section, the authors from the cache, and its redraw when the cache changes. */
+function detailSources(sources: ComicViewSources): Pick<ComicDetailActions, "authorOf" | "sources" | "onSourcesChange"> {
+    const tab = comicTabSources(sources);
+    return {
+        authorOf: (e) => tab.authorOf(e),
+        sources: { render: (host, current) => renderComicSources(host, current, (id) => sources.refresh.refreshEntry(id)) },
+        onSourcesChange: (cb) => tab.onChange(cb),
+    };
 }
 
 /**
- * Where a card, "+" and the detail view lead: the detail view of a comic with its Edit button, the edit form from there
- * and from the card menu, and `openAdd` for "+" (none: the tab has no "+"). The favourite toggle saves through the
- * writer. `openNote` opens a note in the editor, false when it is gone.
+ * Where a card, "+" and the detail view lead: the detail view of a comic with its Edit button and, with `sources`, its
+ * sources section (opening it fetches what is due), the edit form from there and from the card menu, and `openAdd`
+ * for "+" (none: the tab has no "+"). The favourite toggle saves through the writer. `openNote` opens a note in the
+ * editor, false when it is gone.
  */
 export function comicsOpeners(
     app: App,
@@ -50,6 +104,7 @@ export function comicsOpeners(
     settings: SettingsRead<ComicsTabSettings & ComicDetailSettings & ComicFormSettings>,
     openNote: (id: string) => boolean,
     openAdd?: () => void,
+    sources?: ComicViewSources,
 ): ComicsOpeners {
     const now = (): Date => new Date();
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
@@ -63,9 +118,13 @@ export function comicsOpeners(
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         remove: (id) => writer.remove(id),
         authorOf: (e) => shownAuthor(e),
+        ...(sources ? detailSources(sources) : {}),
     };
     return {
-        openDetail: (id) => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open(),
+        openDetail: (id) => {
+            sources?.refresh.refreshDue(id);
+            new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+        },
         ...(openAdd ? { openAdd } : {}),
         openEdit,
         toggleFavorite: (id) => actions.toggleFavorite(id),
@@ -82,12 +141,14 @@ export function comicsViewTab(
     settings: SettingsRead<ComicsTabSettings>,
     state: ListStateStore,
     openers: ComicsOpeners,
+    sources?: ComicViewSources,
 ): ViewTab {
     const bulk = comicsBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
+    const tabSources = sources ? comicTabSources(sources) : undefined;
     return {
         id: "comics",
         label: t("app.tabs.comics"),
         icon: "book-open",
-        mount: (host) => new ListTab(host, comicsTabSpec(entries, settings, openers, state, bulk), isPhone),
+        mount: (host) => new ListTab(host, comicsTabSpec(entries, settings, openers, state, bulk, tabSources), isPhone),
     };
 }

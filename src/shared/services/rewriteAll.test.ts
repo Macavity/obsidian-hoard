@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { rewriteAllNotes } from "./rewriteAll";
-import type { SaveResult } from "./WatchlistWriter";
+import type { SaveResult } from "../storage/EntryWriter";
 
 const ids = (n: number): string[] => Array.from({ length: n }, (_, i) => `Movie/M${i}`);
 const ok = (id: string): Promise<SaveResult> => Promise.resolve({ id, ok: true });

@@ -5,8 +5,11 @@ import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { memStore } from "../../../test/helpers/listTabHarness";
 import { fakeComic } from "../../modules/comics/domain/entryFakes";
 import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
+import { emptyComicSourceData } from "../../modules/comics/domain/sourceData";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
-import { comicsAddProvider, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { LocalStore } from "../../shared/storage/LocalStore";
+import { comicsAddProvider, comicsOpeners, comicsViewTab, comicTabSources, wireComics } from "./comics";
+import { wireComicSources } from "./comicSources";
 import { addDialog } from "./addDialog";
 import { startSettings } from "./settings";
 
@@ -50,9 +53,13 @@ describe("comicsViewTab", () => {
         const state = new ListStateStore(memStore(COMIC_LIST_STATE.storeKey, { layout: flat }), COMIC_LIST_STATE);
         const { app } = wired.fake;
         const { reader, writer } = wired;
-        const dialog = addDialog(app, [comicsAddProvider(wired, wired.settings.settings)], () => (id) => openers.openDetail(id), () => false);
-        const openers = comicsOpeners(app, reader, writer, wired.settings.settings, () => true, () => dialog("comic"));
-        const tab = comicsViewTab(app, reader, writer, wired.settings.settings, state, openers);
+        const local = new LocalStore({ loadData: () => Promise.resolve(undefined), saveData: () => Promise.resolve() });
+        await local.load();
+        const now = <T,>(task: () => Promise<T>): Promise<T> => task();
+        const sources = wireComicSources({ local, comics: wired, keys: () => ({ comicVine: "", tenrai: "" }), endpoint: () => "", tenrai: now });
+        const dialog = addDialog(app, [comicsAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const openers = comicsOpeners(app, reader, writer, wired.settings.settings, () => true, () => dialog("comic"), sources);
+        const tab = comicsViewTab(app, reader, writer, wired.settings.settings, state, openers, sources);
         const host = document.body.createDiv();
         return { ...wired, tab, host, view: tab.mount(host) };
     }
@@ -65,6 +72,7 @@ describe("comicsViewTab", () => {
         host.querySelector<HTMLElement>(".hoard-card")?.click();
         expect(document.body.querySelector(".modal .hoard-detail__title")?.textContent).toBe("Solo");
         expect(document.body.querySelector(".modal .hoard-detail__footer .mod-cta")).not.toBeNull();
+        expect(document.body.querySelector(".modal .hoard-comic-sources__none")?.textContent).toBe("No source id: this comic is tracked by hand.");
         view.destroy();
         expect(host.childElementCount).toBe(0);
     });
@@ -136,5 +144,26 @@ describe("comicsViewTab", () => {
         document.body.querySelector<HTMLButtonElement>(".modal .mod-warning")?.click();
         await vi.waitFor(() => expect(fake.files.has("Hoard/Comics/Solo.md")).toBe(false));
         view.destroy();
+    });
+});
+
+describe("comicTabSources", () => {
+    it("shows the note's authors, else the cached ones of the comic's first key, and follows the cache", () => {
+        const data = { ...emptyComicSourceData(), author: ["Cached"] };
+        const listeners: ((key: string) => void)[] = [];
+        const cache = { get: vi.fn((key: string) => (key === "mal-manga:2" ? data : undefined)), onChange: (cb: (key: string) => void) => (listeners.push(cb), () => undefined) };
+        const refresh = { queueCover: vi.fn(), refreshCover: vi.fn(() => Promise.resolve("found" as const)), refreshDue: vi.fn(), refreshEntry: vi.fn() };
+        const tab = comicTabSources({ cache, refresh });
+        expect(tab.authorOf(fakeComic({ malId: 2, wikidataId: "Q1" }))).toEqual(["Cached"]);
+        expect(tab.authorOf(fakeComic({ malId: 2, author: ["Note"] }))).toEqual(["Note"]);
+        expect(tab.authorOf(fakeComic())).toEqual([]);
+        const changed = vi.fn();
+        tab.onChange(changed);
+        listeners[0]?.("mal-manga:2");
+        expect(changed).toHaveBeenCalled();
+        tab.queueCover("Comics/A");
+        void tab.refreshCover("Comics/A");
+        expect(refresh.queueCover).toHaveBeenCalledWith("Comics/A");
+        expect(refresh.refreshCover).toHaveBeenCalledWith("Comics/A");
     });
 });

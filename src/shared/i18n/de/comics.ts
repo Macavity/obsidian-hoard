@@ -94,5 +94,25 @@ export default {
         chapters: "Kap. {read}/{total}",
         chaptersRead: "Kap. {read}",
         volumes: "Bd. {read}/{total}",
+        refreshCover: "Cover auffrischen",
+    },
+    addSources: {
+        skipped: "Keine Treffer von {sources}; diese hier kommen von den anderen Quellen.",
+        link: {
+            noMal: "Dieser AniList-Eintrag hat keine MyAnimeList-ID und lässt sich nicht über den Link hinzufügen. Suche stattdessen nach dem Titel.",
+            noComicVineKey: "Das ist ein Comic-Vine-Link. Trag einen Comic-Vine-Key in den Einstellungen ein, um ihn zu öffnen.",
+        },
+    },
+    sources: {
+        heading: "Quellen",
+        none: "Keine Quell-ID: Dieser Comic wird von Hand geführt.",
+        refresh: "Quelldaten auffrischen",
+        open: "{name} öffnen",
+    },
+    refresh: {
+        done: "Quelldaten aktualisiert.",
+        coverFound: "Cover aktualisiert.",
+        coverNotFound: "Für diesen Comic gibt es kein Cover.",
+        noid: "Dieser Comic hat keine MAL-, Comic-Vine- oder Wikidata-ID zum Nachschlagen.",
     },
 } as const;

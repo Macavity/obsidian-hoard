@@ -11,6 +11,7 @@ const settings = {
         folders: "Folders",
         sources: "Sources",
         maintenance: "Maintenance",
+        kindCategories: "Category per source kind",
         quickInfo: "Quick info",
     },
     autoComplete: {
@@ -90,6 +91,8 @@ const settings = {
         },
         tenraiKey: "Tenrai key",
         tenraiKeyDesc: "Optional. Sent as a bearer token to your own endpoint only, never to Tenrai.",
+        comicVine: "Adds western comic series to the comic search, with cover, issue count and publisher. Without a key comics come from Tenrai and Wikidata only.",
+        wikidata: "Needs no key. Comic series, graphic novels, webcomics and comic strips with authors, start year and the cover of their Wikipedia article.",
         test: "Test",
         notStored: "Hoard could not store the key on this device. It works until Obsidian closes.",
         status: {
@@ -113,6 +116,11 @@ const settings = {
             },
             confirmSkipped: "{skipped} without a source id will be skipped.",
         },
+    },
+    kindCategories: {
+        name: "Prefilled when you add a comic from a source",
+        desc: "Each kind a source names gets the category written next to it. Empty: no category. Changing a category here does not change the comics you already have.",
+        none: "No category",
     },
     quickInfo: {
         watchlist: {

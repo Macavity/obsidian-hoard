@@ -16,3 +16,6 @@ export interface ComicSourceData {
 export function emptyComicSourceData(): ComicSourceData {
     return { author: [], publisher: "", kind: "", totalChapters: 0, totalVolumes: 0, coverUrl: "", releaseDate: "", url: "" };
 }
+
+/** What has a retry state of its own: the cached details, and the cover, which lives in the note. */
+export type ComicSourceField = "details" | "cover";

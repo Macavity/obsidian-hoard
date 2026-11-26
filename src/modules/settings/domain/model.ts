@@ -1,3 +1,4 @@
+import type { SourceKind } from "../../../shared/api/comicTypes";
 import type { DateFormat } from "../../../shared/domain/date";
 import type { DeepReadonly } from "../../../shared/domain/deepReadonly";
 import type { TypeFolder } from "../../../shared/storage/VaultLayout";
@@ -46,6 +47,8 @@ export interface HoardSettings {
     autoCreateFolders: boolean;
     /** Own Jikan-compatible endpoint for anime data; '' = Tenrai. Never holds a login: the key is a secret. */
     tenraiEndpoint: string;
+    /** The category a comic added from a source starts with, per source kind; '' = none. */
+    sourceKindCategories: Record<SourceKind, string>;
 }
 
 /** The settings as everyone but the settings service sees them: the live values, not to be changed in place. */

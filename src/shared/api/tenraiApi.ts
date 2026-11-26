@@ -10,6 +10,9 @@ import { at, readList, readOptionalNumber, readRecord, readString } from '../dom
 /** Jikan-v4-compatible mirror of MyAnimeList data; the default since the public Jikan API shut down. */
 export const TENRAI_BASE = 'https://api.tenrai.org/v1';
 
+/** Minimum gap between two Tenrai requests (Jikan schema services allow about three per second). */
+export const TENRAI_GAP_MS = 400;
+
 /** Where anime requests go. `valid: false` = the typed address was unusable, so the default is used. */
 export interface TenraiEndpoint { base: string; headers: Record<string, string>; custom: boolean; valid: boolean }
 

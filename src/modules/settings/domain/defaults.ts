@@ -1,3 +1,4 @@
+import { SOURCE_KINDS, type SourceKind } from "../../../shared/api/comicTypes";
 import type { HoardSettings, ReadonlySettings } from "./model";
 
 /** Lowest and highest card size step. */
@@ -46,7 +47,15 @@ export function defaultSettings(): HoardSettings {
         coloredTypeBadges: true,
         autoCreateFolders: false,
         tenraiEndpoint: "",
+        sourceKindCategories: sameNameCategories(),
     };
+}
+
+/** Each source kind maps to the category of the same name. */
+function sameNameCategories(): Record<SourceKind, string> {
+    const map = {} as Record<SourceKind, string>;
+    for (const kind of SOURCE_KINDS) map[kind] = kind;
+    return map;
 }
 
 export const DEFAULT_SETTINGS: ReadonlySettings = defaultSettings();

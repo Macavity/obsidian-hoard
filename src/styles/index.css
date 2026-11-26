@@ -15,6 +15,7 @@
 @import "../design-system/FormRows.css";
 @import "../design-system/DuplicateGuard.css";
 @import "../design-system/ChipsInput.css";
+@import "../design-system/FetchedForm.css";
 @import "../design-system/ResultCard.css";
 @import "../design-system/SectionedResults.css";
 @import "../design-system/SearchBox.css";
@@ -36,6 +37,7 @@
 @import "../modules/watchlist/ui/CollectionModal.css";
 @import "../modules/watchlist/ui/EpisodeGrid.css";
 @import "../modules/comics/ui/ComicDetailModal.css";
+@import "../modules/comics/ui/detailSources.css";
 @import "../app/HoardView.css";
 @import "../design-system/ViewTabs.css";
 @import "../design-system/ListTab.css";

@@ -94,6 +94,26 @@ const comics = {
         chapters: "Ch. {read}/{total}",
         chaptersRead: "Ch. {read}",
         volumes: "Vol. {read}/{total}",
+        refreshCover: "Refresh cover",
+    },
+    addSources: {
+        skipped: "No results from {sources}; these come from the other sources.",
+        link: {
+            noMal: "This AniList entry has no MyAnimeList id, so it cannot be added from a link. Search for its title instead.",
+            noComicVineKey: "This is a Comic Vine link. Add a Comic Vine key in the settings to open it.",
+        },
+    },
+    sources: {
+        heading: "Sources",
+        none: "No source id: this comic is tracked by hand.",
+        refresh: "Refresh source data",
+        open: "Open {name}",
+    },
+    refresh: {
+        done: "Source data updated.",
+        coverFound: "Cover updated.",
+        coverNotFound: "No cover found for this comic.",
+        noid: "This comic has no MAL, Comic Vine or Wikidata id to look it up with.",
     },
 } as const;
 
