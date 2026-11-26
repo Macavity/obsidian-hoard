@@ -169,6 +169,33 @@ export function markSourceRow(names, smoke) {
 })()`) === "true";
 }
 
+/** The synced settings: the `hoard:` block of Hoard.base. */
+export const BASE = join(VAULT_PATH, "Hoard", "Hoard.base");
+
+/**
+ * Sets the switch of the settings row named one of `labels` to `on` through the settings tab and waits until the line
+ * `  <key>: <on>` is in Hoard.base. The file is the caller's to put back (and the plugin's to read again, by a reload).
+ */
+export async function setSwitch(key, labels, on) {
+    await openSettings();
+    try {
+        await until(`row ${labels[0]}`, () => markSourceRow(labels, "switch-row"));
+        // the phone slides the settings pane in; a window that paints no frames leaves it off-screen until one is rendered
+        const inView = () => evalJs("String((() => { const r = document.querySelector(\"[data-hoard-smoke='switch-row'] .checkbox-container\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })())") === "true";
+        await until("switch in view", () => {
+            renderFrame();
+            return inView();
+        });
+        const enabled = () => evalJs("String(document.querySelector(\"[data-hoard-smoke='switch-row'] .checkbox-container\")?.classList.contains('is-enabled'))") === "true";
+        if (enabled() !== on) await click("[data-hoard-smoke='switch-row'] .checkbox-container");
+        await until(`${key}: ${on} in Hoard.base`, () => readFileSync(BASE, "utf8").includes(`  ${key}: ${on}\n`), 15000);
+    } finally {
+        evalJs("(app.setting.close(), 'ok')");
+        // the phone removes the closed settings and their backdrop some frames later, and a covered window runs none
+        await until("settings closed", () => gone(".modal-container, .modal-bg"));
+    }
+}
+
 const NO_KEY = ["No key", "Kein Key"];
 
 /** Whether this device holds the key of `source` ("TMDB" or "OMDb"), read from the status line on the sources page. */

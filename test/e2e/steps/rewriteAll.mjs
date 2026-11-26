@@ -5,7 +5,7 @@
 // the run shows exactly one notice, which names both. All notes are put back at the end, the broken two removed.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
 import { gone, noticeShown, openSettings, parseNote, readNote, sleep, until } from "../entries.mjs";
-import { ALL_TITLES, changedNotes, restore, snapshot, writeNote } from "../library.mjs";
+import { ALL_COMICS, ALL_TITLES, changedNotes, restore, snapshot, writeNote } from "../library.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Broken Favourite";
@@ -86,7 +86,7 @@ async function run(ctx) {
         await click("[data-hoard-smoke='rewrite']");
         await waitForSelector(".modal .hoard-confirm__body");
         const body = evalJs("document.querySelector('.modal .hoard-confirm__body').textContent");
-        const titles = ALL_TITLES + BROKEN.length;
+        const titles = ALL_TITLES + ALL_COMICS + BROKEN.length;
         assert(new RegExp(`\\b${titles}\\b`).test(body), `the question counts ${titles} notes (${body})`);
         ctx.shot("confirm");
         watchNotices();
