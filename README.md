@@ -6,6 +6,12 @@ Track what you watch, read and play, without leaving your vault.
 
 Download `main.js`, `manifest.json` and `styles.css` from the latest [GitHub release](https://github.com/Macavity/obsidian-hoard/releases) into `<vault>/.obsidian/plugins/hoard/`, or install the latest release with [BRAT](https://github.com/TfTHacker/obsidian42-brat) using `Macavity/obsidian-hoard`.
 
+## Migrating from another plugin
+
+Hoard can hand the move to your coding agent. In the settings, under Agents, click "Install Hoard Agent Skills" and pick where the skill goes (`.agents/skills` by default). Then start your coding agent in the vault and ask it to migrate your titles with the `hoard-migrate` skill. It looks at what your vault holds, proposes how your fields map, and writes new Hoard notes only after you agree.
+
+Only movies, series and anime are migrated, since Hoard holds nothing else. Your source notes are not modified.
+
 ## Data sources
 
 Hoard fetches title data from these sources. A key is always your own: the plugin ships none, and with your key you accept the terms of the source. Hoard is free and open source. Keys stay on your device.

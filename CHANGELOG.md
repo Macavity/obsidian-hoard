@@ -16,3 +16,4 @@ The release workflow takes the section of the released version from this file as
 - Collections: add the missing parts of a film's collection (needs a TMDB key).
 - Category per entry, in the detail view, the form and the add dialog.
 - Sources settings page: TMDB, OMDb and Tenrai keys with a test, and a custom Tenrai endpoint. Keys stay on the device.
+- Agent skills: a button in the settings installs the `hoard-migrate` skill into your vault (`.agents/skills`, `.claude/skills` or a folder of your choice), so a coding agent can migrate movies, series and anime from another plugin into Hoard notes.
