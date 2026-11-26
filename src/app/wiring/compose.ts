@@ -18,6 +18,7 @@ import type { App } from "obsidian";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { type ComicsWiring, comicsViewTab, wireComics } from "./comics";
 import { registerHoardView } from "./hoardView";
+import { openNote } from "./owners";
 import { type WatchlistWiring, createTabSearch, listCredits, tabBulk, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
@@ -57,8 +58,9 @@ const nothingDone = (): Promise<{ done: number; failed: number; failedIds: strin
 
 /** An empty comics tab, for comics that could not be wired: nothing to save, its list state in memory only. */
 function emptyComicsTab(app: App, settings: SettingsRead): ViewTab {
-    const writer = { save: () => Promise.resolve({ id: "", ok: false }), saveQuiet: () => Promise.resolve({ id: "", ok: false }), remove: () => Promise.resolve() };
-    return comicsViewTab(app, noEntries, writer, settings, new ListStateStore(memoryStore, COMIC_LIST_STATE));
+    const lost = (): Promise<{ id: string; ok: boolean }> => Promise.resolve({ id: "", ok: false });
+    const writer = { save: lost, saveQuiet: lost, remove: () => Promise.resolve(), setNotes: () => Promise.resolve(), readNotes: () => Promise.resolve(""), queueSave: none, flush: () => Promise.resolve() };
+    return comicsViewTab(app, noEntries, writer, settings, new ListStateStore(memoryStore, COMIC_LIST_STATE), () => false);
 }
 
 /**
@@ -120,7 +122,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search);
         const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
         const comicsTab = comics
-            ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE))
+            ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), (id) => openNote(plugin.app, settings.layout, id))
             : emptyComicsTab(plugin.app, settings.settings);
         registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => openers.openAdd());
         startReading(comics ? [watchlist.reader, comics.reader] : [watchlist.reader]);

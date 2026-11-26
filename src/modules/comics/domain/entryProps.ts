@@ -67,7 +67,7 @@ function texts(v: unknown): string[] {
 }
 
 /** One element of the Volumes list; undefined when it has no name. Only boolean `true` is read. */
-function readVolume(v: unknown): Volume | undefined {
+export function readVolume(v: unknown): Volume | undefined {
     if (!isRecord(v)) return undefined;
     const name = text(v[VOLUME_PROPS.name]);
     if (!name) return undefined;
@@ -122,7 +122,7 @@ function optional(key: string, value: string | number | readonly unknown[]): Rec
 }
 
 /** The fields of a volume object in note order; Release Date only with a value. */
-function volumeToProps(v: Volume): Record<string, unknown> {
+export function volumeToProps(v: Volume): Record<string, unknown> {
     return {
         [VOLUME_PROPS.name]: v.name,
         [VOLUME_PROPS.read]: v.read,

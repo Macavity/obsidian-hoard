@@ -47,6 +47,33 @@ export default {
             finished: "Beendet",
         },
     },
+    detail: {
+        dateFinished: "Beendet",
+        author: "von {names}",
+        stat: {
+            percent: "{percent} %",
+        },
+        chapters: {
+            label: "Kapitel gelesen",
+            minus: "Ein Kapitel zurück",
+            plus: "Ein Kapitel gelesen",
+            total: "Kapitel gesamt",
+            totalHint: "0 oder leer heißt unbekannt",
+        },
+        volumes: {
+            label: "Bände",
+            all: "Alle",
+            none: "Keine",
+            markAll: "Jeden erschienenen Band als gelesen markieren",
+            clearAll: "Jeden Band als ungelesen markieren",
+            edit: "Bände bearbeiten",
+            add: "Band hinzufügen",
+            remove: "Band {name} entfernen",
+            name: "Name von Band {num}",
+            releaseDate: "Erscheinungsdatum von Band {num}",
+            releases: "{name} (erscheint {date})",
+        },
+    },
     card: {
         chapters: "Kap. {read}/{total}",
         chaptersRead: "Kap. {read}",

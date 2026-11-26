@@ -45,6 +45,14 @@ describe("comics writer", () => {
         expect(quiet.props(SOLO)).toEqual({ Name: "Solo", "Chapters Read": 3, Cover: "https://c/x.jpg" });
     });
 
+    it("keeps a hand-added field inside a volume object when a tick changes", async () => {
+        const volumes = [{ Name: "Volume 1", Read: false, Isbn: "978-1" }, { Name: "Volume 2", Read: false }];
+        const f = wireComics({ [SOLO]: stringifyNote({ Name: "Solo", Volumes: volumes }) });
+        const before = f.get("Comics/Solo");
+        await f.writer.save(before, { ...before, volumes: before.volumes.map((v, i) => (i === 0 ? { ...v, read: true } : v)) });
+        expect(f.props(SOLO)).toMatchObject({ Volumes: [{ Name: "Volume 1", Read: true, Isbn: "978-1" }, { Name: "Volume 2", Read: false }] });
+    });
+
     it("moves the note within Comics/ on a rename", async () => {
         const f = wireComics({ [SOLO]: stringifyNote({ Name: "Solo" }) });
         const before = f.get("Comics/Solo");

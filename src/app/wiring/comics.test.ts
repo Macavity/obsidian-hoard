@@ -47,20 +47,31 @@ describe("comicsViewTab", () => {
         const wired = await wire({ "Hoard/Comics/Solo.md": SOLO });
         const flat = COMIC_LIST_STATE.registry.ids.map((id) => ({ id, enabled: false }));
         const state = new ListStateStore(memStore(COMIC_LIST_STATE.storeKey, { layout: flat }), COMIC_LIST_STATE);
-        const tab = comicsViewTab(wired.fake.app, wired.reader, wired.writer, wired.settings.settings, state);
+        const tab = comicsViewTab(wired.fake.app, wired.reader, wired.writer, wired.settings.settings, state, () => true);
         const host = document.body.createDiv();
         return { ...wired, tab, host, view: tab.mount(host) };
     }
 
-    it("is the Comics tab and shows the comics without + or Edit", async () => {
+    it("is the Comics tab and shows the comics without + or Edit; a card opens the detail view", async () => {
         const { tab, host, view } = await mounted();
         expect([tab.id, tab.label, tab.icon]).toEqual(["comics", "Comics", "book-open"]);
         expect(host.querySelector(".hoard-card__title")?.textContent).toBe("Solo");
         expect(host.querySelector(".hoard-list__add")).toBeNull();
         host.querySelector<HTMLElement>(".hoard-card")?.click();
-        expect(document.body.querySelector(".modal")).toBeNull();
+        expect(document.body.querySelector(".modal .hoard-detail__title")?.textContent).toBe("Solo");
+        expect(document.body.querySelector(".modal .hoard-detail__footer .mod-cta")).toBeNull();
         view.destroy();
         expect(host.childElementCount).toBe(0);
+    });
+
+    it("removes a note from the detail view after the question", async () => {
+        const { host, fake, view } = await mounted();
+        host.querySelector<HTMLElement>(".hoard-card")?.click();
+        document.body.querySelector<HTMLElement>(".hoard-detail__footer .mod-warning")?.click();
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-confirm__body")?.textContent).toBe('Move "Solo" to the trash?'));
+        document.body.querySelector(".hoard-confirm__body")?.closest(".modal")?.querySelector<HTMLElement>(".mod-warning")?.click();
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Comics/Solo.md")).toBe(false));
+        view.destroy();
     });
 
     it("toggles the favourite through the writer", async () => {

@@ -30,12 +30,11 @@ import { creditQuery } from "../../modules/watchlist/domain/listSearch";
 import { shownCredits } from "../../modules/watchlist/domain/shown";
 import { toIsoDate } from "../../shared/domain/date";
 import { t } from "../../shared/i18n";
-import { noteFile } from "../../shared/storage/noteWrite";
 import type { Notify } from "../../shared/storage/storageTypes";
 import type { VaultLayout } from "../../shared/storage/VaultLayout";
 import { HOARD_ICON } from "../HoardView";
 import type { ViewTab } from "../../design-system/ViewTabs";
-import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
+import { confirmBulkDelete, openNote, type OwnerHost, wireOwner } from "./owners";
 import type { StoredSeasonFolds } from "./seasonFolds";
 import type { SettingsWiring } from "./settings";
 
@@ -50,17 +49,6 @@ export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, 
 }
 
 const isPhone = (): boolean => Platform.isPhone;
-
-/** Opens the note of `id` in the active tab; false when it is gone. */
-function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayout, id: string): boolean {
-    const file = noteFile(app.vault, layout().pathOf(id));
-    if (!file) return false;
-    app.workspace
-        .getLeaf(false)
-        .openFile(file)
-        .catch((e: unknown) => console.error("[Hoard] could not open the note", e));
-    return true;
-}
 
 /** What adding a title and the detail view need from the sources wiring. */
 export interface WatchlistSources {

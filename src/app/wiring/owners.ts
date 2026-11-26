@@ -4,6 +4,7 @@ import type { EntryBase } from "../../shared/domain/entry";
 import { t } from "../../shared/i18n";
 import type { EntryReader, ReaderCache, ReaderVault } from "../../shared/services/EntryReader";
 import type { EntryWriter, WriterEntries, WriterFileManager, WriterVault } from "../../shared/storage/EntryWriter";
+import { noteFile } from "../../shared/storage/noteWrite";
 import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
 import type { TypeFolder, VaultLayout } from "../../shared/storage/VaultLayout";
 import type { SettingsWiring } from "./settings";
@@ -53,4 +54,15 @@ export function confirmBulkDelete(app: App, count: number, hidden: number): Prom
         body: hidden > 0 ? t("list.select.deleteConfirmHidden", { count, hidden }) : t("list.select.deleteConfirm", { count }),
         confirmLabel: t("list.select.deleteButton"),
     });
+}
+
+/** Opens the note of `id` in the active tab; false when it is gone. */
+export function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayout, id: string): boolean {
+    const file = noteFile(app.vault, layout().pathOf(id));
+    if (!file) return false;
+    app.workspace
+        .getLeaf(false)
+        .openFile(file)
+        .catch((e: unknown) => console.error("[Hoard] could not open the note", e));
+    return true;
 }

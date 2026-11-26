@@ -47,6 +47,33 @@ const comics = {
             finished: "Finished",
         },
     },
+    detail: {
+        dateFinished: "Finished",
+        author: "by {names}",
+        stat: {
+            percent: "{percent}%",
+        },
+        chapters: {
+            label: "Chapters read",
+            minus: "One chapter back",
+            plus: "One chapter read",
+            total: "Total chapters",
+            totalHint: "0 or empty means unknown",
+        },
+        volumes: {
+            label: "Volumes",
+            all: "All",
+            none: "None",
+            markAll: "Mark every released volume as read",
+            clearAll: "Mark every volume as unread",
+            edit: "Edit volumes",
+            add: "Add volume",
+            remove: "Remove volume {name}",
+            name: "Name of volume {num}",
+            releaseDate: "Release date of volume {num}",
+            releases: "{name} (releases {date})",
+        },
+    },
     card: {
         chapters: "Ch. {read}/{total}",
         chaptersRead: "Ch. {read}",

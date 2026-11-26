@@ -1,12 +1,15 @@
 // The detail view of one entry: every change is saved at once, there is no save button.
 
 import { type App, Modal, Notice } from "obsidian";
-import type { DatePickerHandle } from "../../../design-system/DatePicker";
-import { markDetailRoot } from "../../../design-system/DetailFrame";
+import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
+import { detailChromeTexts } from "../../../shared/i18n/detailChrome";
 import { withFavorite } from "../../../shared/domain/entry";
+import { SerialQueue } from "../../../shared/util/serialQueue";
 import type { WatchEntry } from "../domain/model";
+import { withReleaseDate } from "../domain/release";
 import { sourceKeyOf } from "../domain/sourceKey";
 import type { SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
@@ -14,7 +17,6 @@ import type { WatchlistWrite } from "../services/WatchlistWriter";
 import { type CollectionButton, mountCollectionButton } from "./collectionButton";
 import type { DetailCollections, DetailEditor, DetailSettings, DetailSources } from "./detailContext";
 import { type CreditField, type CreditKind, paintCredits, paintStudio, renderCreditsRefresh } from "./detailCredits";
-import { type NotesField, paintDates, paintFavorite, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
 import { paintBadges, paintCover, paintTitle } from "./detailHeader";
 import { paintRatings } from "./detailSources";
 import { paintStats } from "./detailStatsView";
@@ -79,10 +81,10 @@ export class DetailModal extends Modal implements DetailEditor {
     private id: string;
     /** The last state this view saved or read; stands in while the reader has no entry for the id. */
     private entry: WatchEntry;
-    private queue: Promise<void> = Promise.resolve();
+    private readonly queue = new SerialQueue();
     private parts: Parts | null = null;
     private notes: NotesField | null = null;
-    private dates: DatePickerHandle[] = [];
+    private dates: DatesField<WatchEntry> | null = null;
     private progress: ProgressSection | null = null;
     private offChange: (() => void) | null = null;
     private offSources: (() => void) | null = null;
@@ -124,9 +126,8 @@ export class DetailModal extends Modal implements DetailEditor {
     }
 
     override onOpen(): void {
-        markDetailRoot(this.contentEl);
         const phone = this.isPhone();
-        this.contentEl.toggleClass("hoard-detail--phone", phone);
+        markDetailRoot(this.contentEl, phone);
         this.build(phone);
         this.offChange = this.entries.onChange(() => this.onEntriesChanged());
         this.offSources = this.sources.onChange((key) => {
@@ -140,7 +141,8 @@ export class DetailModal extends Modal implements DetailEditor {
         if (!this.removed) this.notes?.commit();
         this.offChange?.();
         this.offSources?.();
-        for (const d of this.dates) d.destroy();
+        this.dates?.destroy();
+        this.dates = null;
         this.progress?.destroy();
         this.progress = null;
         this.collection?.destroy();
@@ -157,25 +159,23 @@ export class DetailModal extends Modal implements DetailEditor {
      */
     private build(phone: boolean): void {
         const root = this.contentEl;
-        const header = root.createDiv({ cls: "hoard-detail__header" });
-        const top = phone ? header.createDiv({ cls: "hoard-detail__header-top" }) : header;
-        const cover = top.createDiv({ cls: "hoard-detail__cover" });
-        const heading = top.createDiv({ cls: "hoard-detail__heading" });
-        const title = heading.createDiv({ cls: "hoard-detail__title-wrap" });
+        const { cover, heading, title, body } = buildDetailHeader(root, phone);
         const studio = phone ? null : heading.createDiv({ cls: "hoard-detail__studio" });
         const phoneRating = phone ? this.ratingHosts(heading) : null;
-        const body = phone ? header : heading;
         const badges = body.createDiv({ cls: "hoard-detail__badges" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
         const credits = body.createDiv({ cls: "hoard-detail__credits" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });
         const { rating, community } = phoneRating ?? this.ratingSection(root);
         this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress };
-        this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
-        this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
-        const footer = renderFooter(root, { onRemove: () => this.remove(), onFavorite: () => void this.toggleFavorite(), onEdit: () => this.openEdit() });
+        const chrome = detailChromeTexts();
+        this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), chrome.notes, () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
+        const labels = { ...chrome.dates, finished: t("detail.dateFinished") };
+        const releaseChange = (e: WatchEntry, iso: string): WatchEntry => withReleaseDate(e, iso, toIsoDate(new Date()));
+        this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this, this.settings().dateFormat, standardDates(labels, releaseChange));
+        const footer = renderFooter(root, chrome.footer, { onRemove: () => this.remove(), onFavorite: () => void this.toggleFavorite(), onEdit: () => this.openEdit() }, "hoard-detail__collection");
         this.heart = footer.favorite;
-        this.collection = mountCollectionButton(footer.collection, this.current(), () => this.entries.list(), this.collections, () => this.close());
+        this.collection = mountCollectionButton(footer.slot, this.current(), () => this.entries.list(), this.collections, () => this.close());
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
     }
@@ -195,7 +195,7 @@ export class DetailModal extends Modal implements DetailEditor {
 
     private ratingSection(root: HTMLElement): RatingHosts {
         const section = root.createDiv({ cls: "hoard-detail__rating-section" });
-        section.createDiv({ cls: "hoard-detail__label", text: t("detail.rating") });
+        section.createDiv({ cls: "hoard-detail__label", text: detailChromeTexts().ratingLabel });
         return this.ratingHosts(section.createDiv({ cls: "hoard-detail__rating-row" }));
     }
 
@@ -206,8 +206,9 @@ export class DetailModal extends Modal implements DetailEditor {
         // phone: the credits refresh sits in the badge row
         if (this.isPhone()) renderCreditsRefresh(parts.badges, this, this.sources, () => this.paintSources());
         paintStats(parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
-        paintRating(parts.rating, this);
-        if (this.heart) paintFavorite(this.heart, this.current().favorite);
+        const settings = this.settings();
+        paintRating(parts.rating, this, { half: settings.halfStarRatings, tiers: settings.ratingTiers });
+        if (this.heart) paintFavorite(this.heart, this.current().favorite, detailChromeTexts().favorite);
         this.paintSources();
     }
 
@@ -233,9 +234,7 @@ export class DetailModal extends Modal implements DetailEditor {
 
     /** Runs `task` after every earlier save, so each starts from the state the one before left. */
     private enqueue(task: () => Promise<void>): Promise<void> {
-        const run = this.queue.then(task).catch((e: unknown) => console.error("[Hoard] could not save the entry", e));
-        this.queue = run;
-        return run;
+        return this.queue.run(task, "[Hoard] could not save the entry");
     }
 
     /**
@@ -255,7 +254,7 @@ export class DetailModal extends Modal implements DetailEditor {
         }
         if (!this.parts) return ok;
         this.paint(this.parts);
-        paintDates(this.dates, this.current());
+        this.dates?.show(this.current());
         this.progress?.refresh();
         return ok;
     }
@@ -300,8 +299,7 @@ export class DetailModal extends Modal implements DetailEditor {
 
     /** Opens the note and closes the view; a note that is gone leaves the view open with a notice (R10). */
     private openNote(): void {
-        if (this.actions.openNote(this.id)) this.close();
-        else new Notice(t("detail.noteNotFound"));
+        openNoteOrWarn(() => this.actions.openNote(this.id), () => this.close(), detailChromeTexts().noteMissing);
     }
 
     private openEdit(): void {
@@ -313,15 +311,15 @@ export class DetailModal extends Modal implements DetailEditor {
     /** After confirmation the note goes to the trash and the view closes; Cancel keeps both (R11). */
     private remove(): void {
         const id = this.id;
-        this.actions
-            .confirmRemove(this.current().name)
-            .then(async (yes) => {
-                if (!yes) return;
+        confirmRemoval(this.actions.confirmRemove(this.current().name), {
+            start: () => {
                 this.removed = true;
-                await this.enqueue(() => this.writer.remove(id));
+            },
+            run: () => this.enqueue(() => this.writer.remove(id)),
+            done: () => {
                 this.actions.removed(id);
                 this.close();
-            })
-            .catch((e: unknown) => console.error("[Hoard] could not remove the entry", e));
+            },
+        });
     }
 }
