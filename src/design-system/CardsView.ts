@@ -129,7 +129,9 @@ export class CardsView<E extends { id: string }> {
             headerSelect: headerSelect<E>(input.selection, (label) => this.spec.texts.selectAllIn(label)),
         };
         for (const section of input.sections) renderSection(this.scroller, section, ctx);
+        // emptying the scroller dropped its position to 0, and each grid windowed against that while being built
         this.scroller.scrollTop = scrollTop;
+        for (const grid of this.grids) grid.syncToScroll();
         restoreStripScrolls(this.scroller, scrolls);
     }
 
