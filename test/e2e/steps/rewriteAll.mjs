@@ -1,15 +1,46 @@
 // Step "rewriteAll": "Rewrite properties" in the settings asks with the number of notes, then rewrites every note.
 // Afterwards no note's text below the properties changed and no Date Modified moved; in the note with a foreign
 // property and unreadable values, the foreign property stays byte-identical and the unreadable Rating and Favorite keep
-// their values. All notes are put back at the end.
+// their values. Two notes whose properties the reader takes but the writer cannot parse fail without a notice each:
+// the run shows exactly one notice, which names both. All notes are put back at the end, the broken two removed.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
 import { gone, noticeShown, openSettings, parseNote, readNote, sleep, until } from "../entries.mjs";
-import { ALL_TITLES, changedNotes, restore, snapshot } from "../library.mjs";
+import { ALL_TITLES, changedNotes, restore, snapshot, writeNote } from "../library.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Broken Favourite";
 const ROW = ["Rewrite all note properties", "Alle Notiz-Eigenschaften neu schreiben"];
 const DONE = ["Done:", "Fertig:"];
+const PROGRESS = ["Rewriting properties", "Eigenschaften werden neu geschrieben"];
+/**
+ * Notes the metadata cache reads (it ends the properties at "---x") while the writer's YAML parser does not: they are
+ * titles of the library, and their rewrite fails as a note with broken YAML does.
+ */
+const BROKEN = ["Movie/Smoke Broken A", "Movie/Smoke Broken B"];
+const brokenNote = (name) => `---\nName: ${name}\nStatus: Watching\n---x\n---\n\nBroken properties for the rewrite step.\n`;
+
+/** Keeps every notice from now on, for `notices()`. */
+const watchNotices = () =>
+    evalJs(`(() => {
+    window.__hoardSmokeNotices = [];
+    window.__hoardSmokeObserver?.disconnect();
+    window.__hoardSmokeObserver = new MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) {
+            if (!(n instanceof HTMLElement)) continue;
+            window.__hoardSmokeNotices.push(...(n.matches('.notice') ? [n] : n.querySelectorAll('.notice')));
+        }
+    });
+    window.__hoardSmokeObserver.observe(document.body, { childList: true, subtree: true });
+    return 'ok';
+})()`);
+
+/** The texts of the notices since `watchNotices`, without the progress notice. */
+const notices = (progress) =>
+    JSON.parse(evalJs(`(() => {
+    window.__hoardSmokeObserver?.disconnect();
+    const texts = (window.__hoardSmokeNotices ?? []).map((n) => n.textContent.trim());
+    return JSON.stringify(texts.filter((t) => !${JSON.stringify(progress)}.some((p) => t.startsWith(p))));
+})()`));
 
 const unquote = (v) => v?.replace(/^(["'])(.*)\1$/, "$2");
 const bodyOf = (text) => parseNote(text).body;
@@ -47,18 +78,26 @@ function check(ctx, before) {
 async function run(ctx) {
     const before = snapshot();
     try {
+        for (const id of BROKEN) await writeNote(id, brokenNote(id.slice(id.indexOf("/") + 1)));
+        await sleep(500);
+        const seeded = snapshot();
         await openSettings();
         await until("rewrite row", markButton);
         await click("[data-hoard-smoke='rewrite']");
         await waitForSelector(".modal .hoard-confirm__body");
         const body = evalJs("document.querySelector('.modal .hoard-confirm__body').textContent");
-        assert(new RegExp(`\\b${ALL_TITLES}\\b`).test(body), `the question counts ${ALL_TITLES} notes (${body})`);
+        const titles = ALL_TITLES + BROKEN.length;
+        assert(new RegExp(`\\b${titles}\\b`).test(body), `the question counts ${titles} notes (${body})`);
         ctx.shot("confirm");
+        watchNotices();
         await click(".modal .hoard-confirm__body ~ .modal-button-container .mod-warning");
         await until("done notice", () => noticeShown(DONE), 30000);
-        await sleep(500);
+        await sleep(1000);
         ctx.shot("done");
-        check(ctx, before);
+        const shown = notices(PROGRESS);
+        assert(shown.length === 1, `exactly one notice besides the progress (${JSON.stringify(shown)})`);
+        assert(/\b2 (failed|fehlgeschlagen)\b/.test(shown[0]) && BROKEN.every((id) => shown[0].includes(id.slice(id.indexOf("/") + 1))), `the notice names both broken notes (${shown[0]})`);
+        check(ctx, seeded);
     } finally {
         evalJs("(app.setting.close(), 'ok')");
         await until("settings closed", () => gone(".modal-container, .modal-bg"));

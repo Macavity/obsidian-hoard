@@ -1,13 +1,14 @@
 // Step "multiSelect": "Select" starts the selection mode. The box on the "Anime" header of By type selects its three
 // titles, and a title is marked in every shelf it stands in. "Status…" → Completed goes through the writer: the one
 // anime not yet completed changes in exactly Status, Last Watched and Date Modified, the two completed ones stay
-// byte-identical. "None" empties the selection; one card picked in a strip and deleted (after the question) moves its
+// byte-identical. A search that leaves one of the three in view shows the warning about the two hidden ones, and the
+// delete question names them; it is declined and the warning leaves with the search. "None" empties the selection; one card picked in a strip and deleted (after the question) moves its
 // note to the vault's trash. All notes are put back at the end.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, VAULT_PATH } from "../../../scripts/lib/cli.mjs";
 import { changedKeys, count, fileOf, parseNote, readNote, sleep, until } from "../entries.mjs";
-import { changedNotes, ownChanges, emptyTrashOf, openLibrary, pickOption, resetListState, restore, showActions, snapshot } from "../library.mjs";
+import { changedNotes, ownChanges, emptyTrashOf, openLibrary, pickOption, resetListState, restore, search, showActions, showSearch, snapshot, untilCount } from "../library.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
 const ANIME = ["Anime/Cowboy Bebop", "Anime/Frieren", "Anime/Rewatch Club"];
@@ -15,6 +16,8 @@ const OPEN = "Anime/Rewatch Club";
 const DOOMED = "Movie/Fresh Release";
 const DOOMED_CARD = `[data-shelf='recentlyReleased'] .hoard-shelf__strip > [data-id='${DOOMED}']`;
 const TRASHED = join(VAULT_PATH, ".trash", "Fresh Release.md");
+const WARNING = ".hoard-watchlist__hidden-selected";
+const warningText = () => evalJs(`document.querySelector('${WARNING}')?.textContent ?? ''`);
 
 /** Marks the select box on the header "Anime (3)" of By type. */
 const markAnimeBox = () =>
@@ -57,6 +60,31 @@ async function setCompleted(ctx, before) {
     ctx.shot("status-set");
 }
 
+/** "Frieren" leaves one of the three selected anime in view: the other two are announced and named in the question. */
+async function hiddenWarning(ctx) {
+    assert(warningText() === "", `no warning before the search (${warningText()})`);
+    await showSearch(ctx);
+    await search("Frieren");
+    await untilCount(1, "only Frieren in view");
+    await until("warning about hidden titles", () => /^2\b/.test(warningText()));
+    assert(evalJs(`document.querySelector('${WARNING}').getAttribute('role')`) === "status", "the warning is a status");
+    const box = JSON.parse(evalJs(`JSON.stringify((() => { const b = document.querySelector('${WARNING}').getBoundingClientRect(); return { h: b.height, w: b.width }; })())`));
+    assert(box.h > 0 && box.w > 0, `the warning is shown (${JSON.stringify(box)})`);
+    ctx.shot("hidden-warning");
+    await showActions(ctx);
+    await click(".hoard-action-bar__delete");
+    await waitForSelector(".modal .hoard-confirm__body");
+    const question = evalJs("document.querySelector('.modal .hoard-confirm__body').textContent");
+    assert(/\b3\b/.test(question) && /\(2 (of them hidden|davon ausgeblendet)\)/.test(question), `the question names the hidden ones (${question})`);
+    ctx.shot("confirm-hidden");
+    await click(".modal .modal-button-container button:not(.mod-warning)");
+    await until("question closed", () => count(".modal .hoard-confirm__body") === 0);
+    await showSearch(ctx);
+    await click(".hoard-search__clear");
+    await until("warning gone with the search", () => warningText() === "");
+    assert(count(".hoard-watchlist__shelves .is-selected") > 0, "the selection stays after the declined question");
+}
+
 async function deleteOne(ctx) {
     await showActions(ctx);
     await click(".hoard-watchlist__select-all"); // "None" while something is selected
@@ -82,6 +110,7 @@ async function run(ctx) {
         await openLibrary();
         await selectAnime(ctx);
         await setCompleted(ctx, before);
+        await hiddenWarning(ctx);
         await deleteOne(ctx);
         const changed = ownChanges(before, snapshot());
         if (JSON.stringify(changed) !== JSON.stringify([OPEN, DOOMED].sort())) ctx.fail(`notes changed: ${changed.join(", ")}`);
