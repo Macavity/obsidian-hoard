@@ -18,6 +18,12 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    rewrite: {
+        nothing: "Keine Notizen zum Neuschreiben.",
+        progress: "Eigenschaften werden neu geschrieben… {done} / {total}",
+        done: "Fertig: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
+        cancelled: "Abgebrochen: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
+    },
     favorite: {
         failed: "Der Favorit konnte nicht gespeichert werden.",
     },

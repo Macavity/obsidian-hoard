@@ -29,8 +29,9 @@ function mountSettings(initial?: HoardSettings) {
     const write = fakeSettings(initial);
     const plugin = new Plugin();
     const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
-    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources);
-    return { tab, write };
+    const maintenance = { rewriteAll: vi.fn() };
+    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance);
+    return { tab, write, maintenance };
 }
 
 interface Row {
@@ -119,6 +120,14 @@ afterEach(() => {
 });
 
 describe("HoardSettingsTab", () => {
+    it("ends with the maintenance group, whose button hands the rewrite to the app", () => {
+        const { tab, maintenance } = mountSettings();
+        const headings = tab.getSettingDefinitions().flatMap((i) => ("heading" in i && i.heading ? [i.heading] : []));
+        expect(headings.slice(-2)).toEqual(["Sources", "Maintenance"]);
+        renderRow(row(tab, "Rewrite all note properties", "Maintenance")).controlEl.querySelector("button")?.click();
+        expect(maintenance.rewriteAll).toHaveBeenCalledTimes(1);
+    });
+
     describe("behaviour switches (R8)", () => {
         it("shows the shipped values on a fresh install", () => {
             const { tab } = mountSettings();

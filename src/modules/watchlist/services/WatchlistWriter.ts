@@ -9,6 +9,7 @@ import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { changedKeys } from "../../../shared/util/changedKeys";
 import { PROPS, entryToProps } from "../domain/entryProps";
 import type { Season, WatchEntry } from "../domain/model";
+import { rewriteOwnProps } from "../domain/rewriteProps";
 import { patchSeasons } from "../domain/seasonsPatch";
 import type { WatchlistReader } from "./WatchlistReader";
 
@@ -36,6 +37,12 @@ export interface WatchlistWrite {
     save(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
     /** Like `save`, without the `Date Modified` stamp: for writes the sources make, which are not the user's edits. */
     saveQuiet(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
+    /**
+     * Writes every own property of the note again from what the reader makes of it, the derived ones for Bases
+     * included, in one pass and without the `Date Modified` stamp. Values the reader could not read, foreign
+     * properties and the text stay as they are. Not `ok` when the entry or its note is gone; never creates a note.
+     */
+    rewrite(id: string): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -85,7 +92,7 @@ export class WatchlistWriter implements WatchlistWrite {
         private readonly vault: WriterVault,
         private readonly fileManager: Pick<FileManager, "processFrontMatter" | "renameFile" | "trashFile">,
         private readonly layout: () => VaultLayout,
-        private readonly entries: Pick<WatchlistReader, "list" | "noteOwnWrite">,
+        private readonly entries: Pick<WatchlistReader, "list" | "get" | "noteOwnWrite">,
         private readonly yaml: Pick<YamlIO, "stringify">,
         private readonly notify: Notify,
         /** Creates the base file on the first real write; idempotent. */
@@ -136,6 +143,26 @@ export class WatchlistWriter implements WatchlistWrite {
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
         return this.serial({ before: held?.before ?? before, after }, false, stamp);
+    }
+
+    rewrite(id: string): Promise<SaveResult> {
+        const run = this.chain.then(() => this.rewriteNow(id));
+        this.chain = run.catch(() => undefined);
+        return run;
+    }
+
+    /** A missing note is not reported here: the caller counts it as failed. */
+    private async rewriteNow(id: string): Promise<SaveResult> {
+        const entry = this.entries.get(id);
+        const file = noteFile(this.vault, this.layout().pathOf(id));
+        if (!entry || !file) return { id, ok: false };
+        const today = toIsoDate(this.now());
+        const ok = await updateFrontMatter(this.fileManager, file, this.notify, (raw) => {
+            rewriteOwnProps(raw, id, entry.type, today);
+            this.entries.noteOwnWrite(id, { ...raw });
+        });
+        if (ok) await this.baseReady();
+        return { id, ok };
     }
 
     async setNotes(id: string, text: string): Promise<void> {

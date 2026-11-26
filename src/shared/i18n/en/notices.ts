@@ -18,6 +18,12 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    rewrite: {
+        nothing: "No notes to rewrite.",
+        progress: "Rewriting properties… {done} / {total}",
+        done: "Done: {rewritten} rewritten, {failed} failed",
+        cancelled: "Cancelled: {rewritten} rewritten, {failed} failed",
+    },
     favorite: {
         failed: "Could not save the favorite.",
     },

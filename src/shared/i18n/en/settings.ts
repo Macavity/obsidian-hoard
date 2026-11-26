@@ -9,6 +9,7 @@ const settings = {
         seasonColors: "Season colors",
         folders: "Folders",
         sources: "Sources",
+        maintenance: "Maintenance",
     },
     autoComplete: {
         name: "Auto-complete on last episode",
@@ -109,6 +110,18 @@ const settings = {
                 other: "Ask the sources about {count} titles with a source id, one after the other? This can take a while.",
             },
             confirmSkipped: "{skipped} without a source id will be skipped.",
+        },
+    },
+    maintenance: {
+        rewrite: {
+            name: "Rewrite all note properties",
+            desc: "Writes the Hoard properties of every note again from what Hoard reads, including the ones Bases uses, and adds those older notes lack. Values Hoard cannot read, your own properties, the note text and Date Modified stay as they are.",
+            button: "Rewrite properties",
+            confirmTitle: "Rewrite all note properties",
+            confirm: {
+                one: "Rewrite the properties of {count} note? Values Hoard cannot read, your own properties and the note text stay as they are.",
+                other: "Rewrite the properties of {count} notes? Values Hoard cannot read, your own properties and the note text stay as they are.",
+            },
         },
     },
 } as const;

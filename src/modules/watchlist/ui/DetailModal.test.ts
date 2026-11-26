@@ -79,6 +79,7 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
             return Promise.resolve({ id: before.id, ok: true });
         }),
         flush: vi.fn(() => Promise.resolve()),
+        rewrite: vi.fn(),
         nameTaken: vi.fn(() => false),
     } satisfies WatchlistWrite;
 }
