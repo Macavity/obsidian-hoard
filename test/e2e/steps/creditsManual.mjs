@@ -3,7 +3,7 @@
 // name with its "x". Removing it there puts `Added Cast` back as it was: the note differs from the start in the stamp
 // alone. The note is written back at the end, so the phone variant starts from the same state.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
-import { DETAIL, changedKeys, closePanel, gone, listOf, mark, openDetail, readNote, restoreNote, sleep, texts, until } from "../entries.mjs";
+import { DETAIL, changedKeys, clickMarked, closePanel, gone, listOf, mark, openDetail, readNote, restoreNote, sleep, texts, until } from "../entries.mjs";
 import { click, closeModals, press, type, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Alien";
@@ -42,8 +42,7 @@ function markRemove() {
 }
 
 async function add(before, ctx) {
-    await until("cast + button", markAddCast);
-    await click(ADD_CAST);
+    await clickMarked("cast + button", markAddCast, ADD_CAST);
     await waitForSelector(INPUT);
     await click(INPUT);
     await type(NAME);
@@ -69,7 +68,7 @@ async function remove(before, ctx) {
     assert(!more.some((m) => m.startsWith("+")), `the cast row stays closed: ${more.join(", ")}`);
     await sleep(300);
     ctx.shot("added");
-    await click(REMOVE);
+    await clickMarked("x of the hand-added name", markRemove, REMOVE);
     await until("Added Cast restored on disk", () => JSON.stringify(addedCast()) === JSON.stringify(ORIGINAL));
     await sleep(300);
     ctx.shot("removed");

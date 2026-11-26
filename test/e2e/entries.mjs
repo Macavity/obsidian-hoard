@@ -122,6 +122,23 @@ export function mark(selector, labels, name, partial = false) {
     );
 }
 
+/**
+ * Marks an element with `markFn` and clicks it by `selector`. The detail view repaints when source data arrives, and
+ * the repaint drops a mark set just before: marking and clicking are then done again.
+ */
+export async function clickMarked(what, markFn, selector, timeoutMs = 10000) {
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+        await until(what, markFn, timeoutMs);
+        try {
+            await click(selector);
+            return;
+        } catch (e) {
+            if (!String(e.message).endsWith(": missing") || Date.now() > end) throw e;
+        }
+    }
+}
+
 /** True once the element is gone, a frame rendered if needed. */
 export function gone(selector) {
     const none = () => count(selector) === 0;
@@ -160,6 +177,9 @@ export async function hasKey(source) {
         return !NO_KEY.includes(status);
     } finally {
         evalJs("(app.setting.close(), 'ok')");
+        // the phone removes the closed settings and their backdrop some frames later, and a covered window runs none:
+        // frames are rendered until they are gone, or the backdrop covers what the step clicks next
+        await until("settings closed", () => gone(".modal-container, .modal-bg"));
     }
 }
 
