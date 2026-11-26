@@ -102,6 +102,14 @@ describe("renderSearchBox", () => {
         expect(onInput).not.toHaveBeenCalled();
     });
 
+    it("destroy() drops a pending report", () => {
+        const box = renderSearchBox(host, opts());
+        type(box.el, "dark");
+        box.destroy();
+        vi.advanceTimersByTime(500);
+        expect(onInput).not.toHaveBeenCalled();
+    });
+
     it("help button calls onHelp", () => {
         const box = renderSearchBox(host, opts());
         (box.el.querySelector(".hoard-search__help") as HTMLButtonElement).click();

@@ -194,12 +194,21 @@ export function watchlistOpeners(
     };
 }
 
-/** The selection's delete (after the question, notes to the trash) and status, through the writer. */
-export function tabBulk(app: App, watchlist: WatchlistWiring): TabBulk {
+/**
+ * The selection's delete (after the question, notes to the trash) and status, through the writer; a title really
+ * removed drops its collapsed seasons, as the single delete does.
+ */
+export function tabBulk(app: App, watchlist: WatchlistWiring, folds: Pick<StoredSeasonFolds, "removed">): TabBulk {
+    const writer = {
+        remove: async (id: string): Promise<void> => {
+            await watchlist.writer.remove(id);
+            folds.removed(id);
+        },
+    };
     return {
         confirmDelete: (count) =>
             confirmAction(app, { title: t("list.select.delete"), body: t("list.select.deleteConfirm", { count }), confirmLabel: t("list.select.deleteButton") }),
-        remove: (ids) => removeMany(ids, watchlist.writer),
+        remove: (ids) => removeMany(ids, writer),
         setStatus: (ids, status) => setStatusMany(ids, status, watchlist.reader, watchlist.writer, () => new Date()),
     };
 }

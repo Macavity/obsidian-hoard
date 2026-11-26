@@ -64,12 +64,23 @@ describe("wireWatchlist", () => {
 describe("tabBulk", () => {
     it("sets the status of the selection through the writer, stamping Last Watched, and moves deleted notes to the trash", async () => {
         const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\nStatus: Watching\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
-        const bulk = tabBulk(fake.app, { reader, writer });
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
         expect(await bulk.setStatus(["Movie/Heat", "Movie/Gone"], "Completed")).toEqual({ done: 1, failed: 1 });
         await vi.waitFor(() => expect(reader.get("Movie/Heat")?.status).toBe("Completed"));
         expect(reader.get("Movie/Heat")?.lastWatched).not.toBe("");
         expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 2, failed: 0 });
         expect(fake.files.has("Hoard/Movie/Heat.md")).toBe(false);
+    });
+
+    it("drops the collapsed seasons of every title it really removed", async () => {
+        const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const folds = { removed: vi.fn() };
+        const remove = writer.remove.bind(writer);
+        vi.spyOn(writer, "remove").mockImplementation((id) => (id === "Movie/Ran" ? Promise.reject(new Error("locked")) : remove(id)));
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const bulk = tabBulk(fake.app, { reader, writer }, folds);
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 1, failed: 1 });
+        expect(folds.removed.mock.calls).toEqual([["Movie/Heat"]]);
     });
 });
 

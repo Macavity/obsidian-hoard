@@ -2,9 +2,9 @@
 // the list view. The device keeps view, filters, sort, rows and preset; the search lives for the session.
 
 import type { SearchHelpTexts } from "../../../design-system/SearchHelpModal";
-import type { SortChoice } from "../../../design-system/SortPopover";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
+import type { SortChoice } from "../../../shared/listing/listOrder";
 import { moveShelf, toggleShelf, type ShelfLayoutEntry } from "../../../shared/listing/shelfLayout";
 import type { SettingsRead } from "../../settings/exports";
 import { hasActiveFilter, type ListFilters, NO_FILTERS, visibleEntries } from "../domain/listFilter";
@@ -54,6 +54,10 @@ export class WatchlistTab {
     private list: ListView | null = null;
     /** The titles shown by the last render, for "All". */
     private visibleIds: string[] = [];
+    /** The filter panel or sort popover opened last; it hangs on the body, so destroy closes it. */
+    private popover: { close(): void } | null = null;
+    /** Late callbacks (search debounce, the end of a bulk run) find the tab gone and do nothing. */
+    private destroyed = false;
 
     constructor(
         private readonly host: HTMLElement,
@@ -92,6 +96,10 @@ export class WatchlistTab {
     }
 
     destroy(): void {
+        this.destroyed = true;
+        this.popover?.close();
+        this.popover = null;
+        this.toolbar.destroy();
         for (const off of this.unsubscribe.splice(0)) off();
         this.dropView();
         this.host.empty();
@@ -100,6 +108,7 @@ export class WatchlistTab {
 
     /** Applies and keeps a change of the stored state, then redraws toolbar and view. */
     private change(part: Partial<StoredListState>): void {
+        if (this.destroyed) return;
         Object.assign(this.state, part);
         this.store.save(part).catch((error: unknown) => console.error("[Hoard] could not save the list state", error));
         this.toolbar.update();
@@ -118,6 +127,7 @@ export class WatchlistTab {
 
     /** Takes a new selection; the toolbar shows "None" and the action bar from it. */
     private select(selected: ReadonlySet<string>): void {
+        if (this.destroyed) return;
         this.state.selected = selected;
         this.toolbar.update();
         this.render();
@@ -152,6 +162,7 @@ export class WatchlistTab {
     }
 
     private render(): void {
+        if (this.destroyed) return;
         const settings = this.settings.get();
         const today = toIsoDate(new Date());
         const all = this.entries.list();
@@ -223,8 +234,8 @@ export class WatchlistTab {
                 if (this.state.preset) this.change({ filters: copy(this.state.preset) });
             },
             onClearFilters: () => this.change({ filters: copy(NO_FILTERS) }),
-            openFilters: (anchor) =>
-                openWatchlistFilters(anchor, {
+            openFilters: (anchor) => {
+                this.popover = openWatchlistFilters(anchor, {
                     entries: this.entries.list(),
                     settings: this.settings.get(),
                     filters: this.state.filters,
@@ -232,8 +243,11 @@ export class WatchlistTab {
                     onApply: (filters) => this.change({ filters }),
                     onSavePreset: (preset) => this.change({ preset }),
                     onDeletePreset: () => this.change({ preset: null }),
-                }),
-            openSort: (anchor) => openWatchlistSort(anchor, this.state.sort, (sort: SortChoice) => this.change({ sort })),
+                });
+            },
+            openSort: (anchor) => {
+                this.popover = openWatchlistSort(anchor, this.state.sort, (sort: SortChoice) => this.change({ sort }));
+            },
             openView: (anchor) => openViewMenu(anchor, this.state.view, (view) => this.change({ view })),
             onToggleSelecting: () => this.toggleSelecting(),
             onSelectAll: () => this.select(new Set(this.state.selected.size > 0 ? [] : this.visibleIds)),

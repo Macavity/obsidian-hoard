@@ -1,5 +1,4 @@
-import type { SortChoice, SortDir } from "../../../design-system/SortPopover";
-import { compareByOrder, compareTwoLevel, compareUnsetLast } from "../../../shared/listing/listOrder";
+import { compareByOrder, compareTwoLevel, compareUnsetLast, type SortChoice, type SortDir } from "../../../shared/listing/listOrder";
 import { WATCH_STATUSES, type WatchEntry } from "./model";
 import { progressPercent, remainingMinutes, watchedMinutes } from "./progress";
 

@@ -274,6 +274,74 @@ describe("WatchlistTab", () => {
     });
 });
 
+describe("WatchlistTab after destroy", () => {
+    /** Counts the views built: each one observes its scroller. */
+    function countObservers(): { count: number } {
+        const seen = { count: 0 };
+        const Base = globalThis.ResizeObserver;
+        vi.stubGlobal(
+            "ResizeObserver",
+            class extends Base {
+                constructor(cb: ResizeObserverCallback) {
+                    super(cb);
+                    seen.count++;
+                }
+            },
+        );
+        return seen;
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+
+    it("ignores a search that fires after destroy", () => {
+        vi.useFakeTimers();
+        const { tab, host } = mountTab([plain("Heat")]);
+        const input = host.querySelector<HTMLInputElement>(".hoard-search__input");
+        if (!input) throw new Error("no search box");
+        input.value = "heat";
+        input.dispatchEvent(new Event("input"));
+        const seen = countObservers();
+        tab.destroy();
+        vi.advanceTimersByTime(1000);
+        expect(seen.count).toBe(0);
+    });
+
+    it("ignores a bulk delete that ends after destroy", async () => {
+        const { tab, host, bulk } = mountTab([plain("Heat")]);
+        let finish: (r: BulkResult) => void = () => undefined;
+        bulk.remove.mockImplementation(() => new Promise<BulkResult>((resolve) => (finish = resolve)));
+        click(host.querySelector(".hoard-watchlist__select"));
+        click(host.querySelector(".hoard-watchlist__select-all"));
+        click(host.querySelector(".hoard-action-bar__delete"));
+        await vi.waitFor(() => expect(bulk.remove).toHaveBeenCalled());
+        const seen = countObservers();
+        tab.destroy();
+        finish({ done: 1, failed: 0 });
+        await vi.waitFor(() => expect(Notice.shown).toContain("Deleted 1 title."));
+        await Promise.resolve();
+        expect(seen.count).toBe(0);
+    });
+
+    it("closes an open sort popover", () => {
+        const { tab, host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-watchlist__sort"));
+        expect(document.body.querySelector(".hoard-sort-popover")).not.toBeNull();
+        tab.destroy();
+        expect(document.body.querySelector(".hoard-sort-popover")).toBeNull();
+    });
+
+    it("closes an open filter panel", () => {
+        const { tab, host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-watchlist__filters"));
+        expect(document.body.querySelector(".hoard-filter-panel")).not.toBeNull();
+        tab.destroy();
+        expect(document.body.querySelector(".hoard-filter-panel")).toBeNull();
+    });
+});
+
 describe("WatchlistTab shelves", () => {
     const DEFAULT = {};
 
@@ -335,6 +403,18 @@ describe("WatchlistTab shelves", () => {
         for (const cb of observers) cb();
         expect(width()).toBe("194px");
         vi.unstubAllGlobals();
+    });
+
+    it("keeps each strip's horizontal scroll position across a redraw", () => {
+        const layout = FLAT.map((s) => (s.id === "favorites" ? { ...s, enabled: true } : s));
+        const { host, settings } = mountTab([fav("a"), fav("c"), plain("b")], { stored: { layout } });
+        const strip = (): HTMLElement | null => host.querySelector(".hoard-shelf__strip");
+        const before = strip();
+        if (!before) throw new Error("no strip");
+        before.scrollLeft = 120;
+        settings.set(tabSettings({ cardTextStyle: "under" }));
+        expect(strip()).not.toBe(before);
+        expect(strip()?.scrollLeft).toBe(120);
     });
 
     it("says no title matches when search leaves nothing", () => {

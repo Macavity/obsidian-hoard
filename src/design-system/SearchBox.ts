@@ -20,6 +20,8 @@ export interface SearchBoxHandle {
     el: HTMLElement;
     /** Replaces the text without reporting it. */
     set(query: string): void;
+    /** Drops a pending report; call it when the box goes away. */
+    destroy(): void;
 }
 
 /** A text field with a help button and a clear button that shows only while there is text. */
@@ -59,5 +61,6 @@ export function renderSearchBox(parent: HTMLElement, opts: SearchBoxOptions): Se
             input.value = query;
             syncClear();
         },
+        destroy: cancel,
     };
 }

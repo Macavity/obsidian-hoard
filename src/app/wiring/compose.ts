@@ -81,8 +81,9 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const rewriteAll = rewriteAllAction(plugin.app, watchlist.reader, watchlist.writer);
         wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
         const search = createTabSearch();
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources, search);
-        const list = { state: new ListStateStore(local), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist), search };
+        const folds = storedSeasonFolds(local);
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search);
+        const list = { state: new ListStateStore(local), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh, list);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();

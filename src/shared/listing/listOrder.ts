@@ -1,10 +1,19 @@
 const DAY_MS = 86400000;
 
+export type SortDir = "asc" | "desc";
+export interface SortChoice {
+    key: string;
+    dir: SortDir;
+    /** null: no second criterion. */
+    secondKey: string | null;
+    secondDir: SortDir;
+}
+
 /**
  * Compares two numbers where 0 means "not set": unset always sorts after every real value,
  * whatever the direction (un-rated stays below every rating, untracked below every playtime).
  */
-export function compareUnsetLast(a: number, b: number, dir: "asc" | "desc"): number {
+export function compareUnsetLast(a: number, b: number, dir: SortDir): number {
     if (a === 0 && b === 0) return 0;
     if (a === 0) return 1;
     if (b === 0) return -1;

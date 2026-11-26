@@ -2,8 +2,9 @@
 
 import { Menu } from "obsidian";
 import { openFilterPanel } from "../../../design-system/FilterPanel";
-import { type SortChoice, openSortPopover } from "../../../design-system/SortPopover";
+import { openSortPopover } from "../../../design-system/SortPopover";
 import { t, type TranslationKey } from "../../../shared/i18n";
+import type { SortChoice } from "../../../shared/listing/listOrder";
 import type { ReadonlySettings } from "../../settings/exports";
 import type { ListFilters } from "../domain/listFilter";
 import type { ListState } from "../domain/listState";
@@ -24,8 +25,8 @@ export interface FilterPanelInput {
 }
 
 /** The filter panel on a draft of the live filters; nothing applies before Apply. */
-export function openWatchlistFilters(anchor: HTMLElement, input: FilterPanelInput): void {
-    openFilterPanel(anchor, {
+export function openWatchlistFilters(anchor: HTMLElement, input: FilterPanelInput): { close(): void } {
+    return openFilterPanel(anchor, {
         sections: filterSections(input.entries, input.settings),
         draft: toDraft(input.filters),
         hasPreset: input.hasPreset,
@@ -36,8 +37,8 @@ export function openWatchlistFilters(anchor: HTMLElement, input: FilterPanelInpu
     });
 }
 
-export function openWatchlistSort(anchor: HTMLElement, choice: SortChoice, onChange: (choice: SortChoice) => void): void {
-    openSortPopover(anchor, {
+export function openWatchlistSort(anchor: HTMLElement, choice: SortChoice, onChange: (choice: SortChoice) => void): { close(): void } {
+    return openSortPopover(anchor, {
         keys: SORT_KEYS.map((k) => ({ id: k.id, label: t(`list.sort.keys.${k.id}` as TranslationKey), defaultDir: k.defaultDir })),
         choice,
         texts: {

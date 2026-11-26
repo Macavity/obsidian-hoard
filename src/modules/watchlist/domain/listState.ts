@@ -1,4 +1,4 @@
-import type { SortChoice } from "../../../design-system/SortPopover";
+import type { SortChoice } from "../../../shared/listing/listOrder";
 import { normalizeShelfLayout, type ShelfLayoutEntry } from "../../../shared/listing/shelfLayout";
 import { NO_FILTERS, type ListFilters } from "./listFilter";
 import { SHELF_REGISTRY } from "./shelves";

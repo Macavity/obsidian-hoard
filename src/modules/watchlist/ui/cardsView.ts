@@ -41,6 +41,25 @@ function contentWidth(el: HTMLElement): number {
     return Math.max(0, el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
 }
 
+const STRIP_OF_SHELF = ".hoard-watchlist__shelf[data-shelf] > .hoard-shelf__strip";
+
+/** How far each strip is scrolled sideways, by its shelf id. */
+function stripScrolls(scroller: HTMLElement): Map<string, number> {
+    const scrolls = new Map<string, number>();
+    for (const strip of Array.from(scroller.querySelectorAll<HTMLElement>(STRIP_OF_SHELF))) {
+        const id = strip.parentElement?.dataset["shelf"];
+        if (id && strip.scrollLeft > 0) scrolls.set(id, strip.scrollLeft);
+    }
+    return scrolls;
+}
+
+function restoreStripScrolls(scroller: HTMLElement, scrolls: ReadonlyMap<string, number>): void {
+    for (const strip of Array.from(scroller.querySelectorAll<HTMLElement>(STRIP_OF_SHELF))) {
+        const left = scrolls.get(strip.parentElement?.dataset["shelf"] ?? "");
+        if (left !== undefined) strip.scrollLeft = left;
+    }
+}
+
 /** The tri-state box of a shelf or bucket header while selecting: all of its titles on, or off once all are. */
 function headerSelect(selection: SelectionHooks): SectionContext["headerSelect"] {
     return (entries, label) => {
@@ -78,10 +97,11 @@ export class CardsView {
         this.resizeObserver.observe(this.scroller);
     }
 
-    /** Rebuilds every section; the scroll position stays. */
+    /** Rebuilds every section; the scroll position stays, and so does each strip's. */
     show(input: CardsInput): void {
         this.count.set(input.count);
         const scrollTop = this.scroller.scrollTop;
+        const scrolls = stripScrolls(this.scroller);
         this.clear();
         if (isBare(input.sections)) {
             renderEmpty(this.scroller);
@@ -101,6 +121,7 @@ export class CardsView {
         };
         for (const section of input.sections) renderSection(this.scroller, section, ctx);
         this.scroller.scrollTop = scrollTop;
+        restoreStripScrolls(this.scroller, scrolls);
     }
 
     destroy(): void {

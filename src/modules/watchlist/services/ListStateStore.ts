@@ -1,3 +1,4 @@
+import type { SortChoice, SortDir } from "../../../shared/listing/listOrder";
 import { normalizeShelfLayout } from "../../../shared/listing/shelfLayout";
 import type { LocalStore } from "../../../shared/storage/LocalStore";
 import { isRecord } from "../../../shared/util/isRecord";
@@ -7,10 +8,6 @@ import { defaultStoredState, type StoredListState } from "../domain/listState";
 import { SHELF_REGISTRY } from "../domain/shelves";
 
 const STORE_KEY = "list";
-
-// from the domain type: services do not import the design system
-type SortChoice = StoredListState["sort"];
-type SortDir = SortChoice["dir"];
 
 const isDir = (v: unknown): v is SortDir => v === "asc" || v === "desc";
 

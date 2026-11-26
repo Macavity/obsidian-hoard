@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openSortPopover, type SortChoice, type SortKeySpec, type SortPopoverTexts } from "./SortPopover";
+import type { SortChoice } from "../shared/listing/listOrder";
+import { openSortPopover, type SortKeySpec, type SortPopoverTexts } from "./SortPopover";
 
 const KEYS: readonly SortKeySpec[] = [
     { id: "title", label: "Title", defaultDir: "asc" },

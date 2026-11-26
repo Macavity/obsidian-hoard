@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SortChoice } from "../../../design-system/SortPopover";
+import type { SortChoice } from "../../../shared/listing/listOrder";
 import { movie, series } from "./entryFakes";
 import { entryComparator, SORT_KEYS, withTitleTie } from "./listSort";
 import type { WatchEntry } from "./model";

@@ -141,4 +141,8 @@ export class TabToolbar {
     setQuery(query: string): void {
         this.search.set(query);
     }
+
+    destroy(): void {
+        this.search.destroy();
+    }
 }

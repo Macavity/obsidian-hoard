@@ -1,19 +1,12 @@
+import type { SortChoice, SortDir } from "../shared/listing/listOrder";
 import { createIconButton } from "./IconButton";
 
-export type SortDir = "asc" | "desc";
 export interface SortKeySpec {
     id: string;
     /** Already translated. */
     label: string;
     /** Direction applied when the key is newly chosen. */
     defaultDir: SortDir;
-}
-export interface SortChoice {
-    key: string;
-    dir: SortDir;
-    /** null: no second criterion. */
-    secondKey: string | null;
-    secondDir: SortDir;
 }
 /** Already translated; `ascending` and `descending` are the direction button's tooltips. */
 export interface SortPopoverTexts {
@@ -48,7 +41,8 @@ export function openSortPopover(
 
     let closed = false;
     const onOutside = (ev: MouseEvent): void => {
-        if (!panel.contains(ev.target as Node)) close();
+        if (ev.target instanceof Node && panel.contains(ev.target)) return;
+        close();
     };
     const close = (): void => {
         if (closed) return;
