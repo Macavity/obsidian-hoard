@@ -23,7 +23,7 @@ interface Check { at: number; result: ApiCheckResult }
 type Checks = Partial<Record<SourceField, Check>>;
 interface CacheEntry { data: SourceData; checks: Checks }
 
-const FIELDS: readonly SourceField[] = ["poster", "seasons", "credits", "studio", "trailer", "rating", "collection"];
+const FIELDS: readonly SourceField[] = ["poster", "seasons", "credits", "studio", "trailer", "rating"];
 const RESULTS: readonly ApiCheckResult[] = ["ok", "notfound", "transient", "nokey"];
 const RATING_KINDS: readonly RatingKind[] = ["imdb", "rt", "mal"];
 
@@ -32,7 +32,6 @@ const HAS_VALUE: Partial<Record<SourceField, (d: SourceData) => boolean>> = {
     credits: (d) => d.director.length > 0 || d.cast.length > 0,
     studio: (d) => d.studio.length > 0,
     trailer: (d) => d.trailer !== "",
-    collection: (d) => d.collectionId !== null,
 };
 
 function readRating(v: unknown): SourceRating | undefined {
@@ -45,7 +44,6 @@ function readRating(v: unknown): SourceRating | undefined {
 
 function readData(v: unknown): SourceData {
     const r = readRecord(v);
-    const collectionId = readOptionalNumber(r.collectionId);
     return {
         director: readStringList(r.director),
         cast: readStringList(r.cast),
@@ -53,7 +51,6 @@ function readData(v: unknown): SourceData {
         trailer: readString(r.trailer),
         ratings: readList(r.ratings, readRating),
         ratingsAt: readOptionalNumber(r.ratingsAt) ?? 0,
-        collectionId: collectionId ?? null,
     };
 }
 

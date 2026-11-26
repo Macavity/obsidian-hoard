@@ -2,6 +2,7 @@ import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
 import { checkResultOf, type ApiCheckResult, type LookupResult } from "../../../shared/api/lookup";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
 import type { WatchEntry, WatchType } from "../domain/model";
+import { couldDeliver, mergeRatings } from "../domain/ranking";
 import { mergeSourceSeasons } from "../domain/seasonMerge";
 import type { SourceData, SourceField } from "../domain/sourceData";
 import { idsOf, sourceKeyOf, type SourceKey } from "../domain/sourceKey";
@@ -29,8 +30,20 @@ interface Target {
     key: SourceKey;
 }
 
+/**
+ * The ratings part: per kind the new value, else the held one. After a failed rating source the answer only fills
+ * kinds the cache lacks and keeps the fetch time, so a full value (votes, Rotten Tomatoes) is not traded for a
+ * lesser one and the rating stays due.
+ */
+function ratingPart(d: MediaDetails, held: SourceData | undefined, now: number): Partial<SourceData> | null {
+    const before = held?.ratings ?? [];
+    if (!couldDeliver("rating", d.failed ?? [])) return d.ratings.length > 0 ? { ratings: mergeRatings(before, d.ratings), ratingsAt: now } : null;
+    const added = d.ratings.filter((r) => !before.some((h) => h.kind === r.kind));
+    return added.length > 0 ? { ratings: mergeRatings(before, added) } : null;
+}
+
 /** The cache part an answer brings for `field`; null when it has nothing, so a refresh never empties a value. */
-function cachePart(field: CacheField, d: MediaDetails, now: number): Partial<SourceData> | null {
+function cachePart(field: CacheField, d: MediaDetails, held: SourceData | undefined, now: number): Partial<SourceData> | null {
     switch (field) {
         case "credits": {
             const part: Partial<SourceData> = {};
@@ -43,7 +56,7 @@ function cachePart(field: CacheField, d: MediaDetails, now: number): Partial<Sou
         case "trailer":
             return d.trailerUrl ? { trailer: d.trailerUrl } : null;
         case "rating":
-            return d.ratings.length > 0 ? { ratings: d.ratings, ratingsAt: now } : null;
+            return ratingPart(d, held, now);
     }
 }
 
@@ -54,7 +67,9 @@ function cachePart(field: CacheField, d: MediaDetails, now: number): Partial<Sou
 function noteAfter(e: WatchEntry, d: MediaDetails, replaceCover: boolean, seasons: boolean): WatchEntry {
     const after = { ...e, imdbId: e.imdbId || d.imdbId, tmdbId: e.tmdbId || d.tmdbId, malId: e.malId || d.malId };
     if (d.posterUrl && (replaceCover || !e.cover)) after.cover = d.posterUrl;
-    if (seasons && e.type !== "Movie" && d.seasons.length > 0) after.seasons = mergeSourceSeasons(e.seasons, d.seasons);
+    // a lower-ranked source names seasons differently: with one down, only a note without seasons takes them
+    const whole = (d.failed ?? []).length === 0 || e.seasons.length === 0;
+    if (seasons && whole && e.type !== "Movie" && d.seasons.length > 0) after.seasons = mergeSourceSeasons(e.seasons, d.seasons);
     return after;
 }
 
@@ -69,9 +84,9 @@ export class SourceRefreshService {
 
     constructor(
         private readonly entries: Pick<WatchlistRead, "get" | "list">,
-        private readonly writer: Pick<WatchlistWrite, "saveQuiet">,
+        private readonly writer: Pick<WatchlistWrite, "saveQuiet" | "flush">,
         private readonly cache: SourceCache,
-        private readonly gateway: Pick<SourceGateway, "details" | "collection" | "hasKey">,
+        private readonly gateway: Pick<SourceGateway, "details" | "hasKey">,
         private readonly queue: Pick<ApiCheckQueue, "enqueue">,
         private readonly now: () => number = Date.now,
     ) {}
@@ -89,9 +104,7 @@ export class SourceRefreshService {
         const wanted: SourceField[] = [...this.cacheFieldsOf(target.entry)];
         if (!target.entry.cover) wanted.push("poster");
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
-        const collection = target.entry.type === "Movie" && this.cache.due(target.key, "collection");
         if (fields.length > 0) this.background(`due:${id}`, () => this.fetch(id, fields));
-        if (collection) this.background(`collection:${id}`, () => this.fetchCollection(id));
     }
 
     /** A card without a cover became visible. */
@@ -164,8 +177,9 @@ export class SourceRefreshService {
         const settled = { entry: note, key: sourceKeyOf(note) ?? target.key };
         // one save for the checks and the cached values of this entry
         await this.cache.batch(async () => {
-            if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : "notfound");
-            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : "notfound");
+            const miss = couldDeliver("poster", result.value.failed ?? []) ? "transient" : "notfound";
+            if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : miss);
+            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : miss);
             await this.storeCache(settled, result.value, fields.filter(isCacheField));
         });
         return true;
@@ -182,8 +196,13 @@ export class SourceRefreshService {
         return "found";
     }
 
-    /** Writes ids, cover and seasons from the note's current state; the entry as the note now holds it, or null. */
+    /**
+     * Writes ids, cover and seasons from the note's current state; the entry as the note now holds it, or null.
+     * Queued episode clicks are written first: a save drops the queued edit of its entry, so it must already be in
+     * the state this write starts from.
+     */
     private async writeNote(id: string, d: MediaDetails, replaceCover: boolean, seasons: boolean): Promise<WatchEntry | null> {
+        await this.writer.flush();
         const before = this.entries.get(id);
         if (!before) return null;
         const after = noteAfter(before, d, replaceCover, seasons);
@@ -193,17 +212,25 @@ export class SourceRefreshService {
 
     /**
      * Patches what the answer has for `fields` and records each field's check. A missing film studio without a TMDB
-     * key waits for a key. True when anything was kept.
+     * key waits for a key; a field whose source failed is retried soon instead of counting as a miss. True when
+     * anything was kept.
      */
     private async storeCache(target: Target, d: MediaDetails, fields: readonly CacheField[]): Promise<boolean> {
         const now = this.now();
-        const parts = fields.map((field) => ({ field, part: cachePart(field, d, now) }));
+        const held = this.cache.get(target.key);
+        const failed = d.failed ?? [];
+        const parts = fields.map((field) => ({ field, part: cachePart(field, d, held, now) }));
+        const checkOf = (field: CacheField, kept: boolean): ApiCheckResult => {
+            const down = couldDeliver(field, failed);
+            if (kept && !(down && field === "rating")) return "ok";
+            return down ? "transient" : this.missOf(field, target.entry);
+        };
         const merged: Partial<SourceData> = {};
         for (const { part } of parts) Object.assign(merged, part);
         const kept = parts.some((p) => p.part);
         await this.cache.batch(async () => {
             if (kept) await this.cache.patch(target.key, merged);
-            for (const { field, part } of parts) await this.cache.recordCheck(target.key, field, part ? "ok" : this.missOf(field, target.entry));
+            for (const { field, part } of parts) await this.cache.recordCheck(target.key, field, checkOf(field, part !== null));
         });
         return kept;
     }
@@ -214,16 +241,10 @@ export class SourceRefreshService {
 
     private async recordFailure(key: SourceKey, fields: readonly SourceField[], result: LookupResult<unknown>): Promise<void> {
         const check = checkResultOf(result);
-        if (check) for (const field of fields) await this.cache.recordCheck(key, field, check);
-    }
-
-    /** A film's TMDB collection id; never asked for a series or an anime, whose TMDB id is no movie id. */
-    private async fetchCollection(id: string): Promise<void> {
-        const target = this.target(id);
-        if (target?.entry.type !== "Movie") return;
-        const result = await this.gateway.collection(idsOf(target.entry));
-        if (result.status === "found") await this.cache.patch(target.key, { collectionId: result.value.id });
-        await this.cache.recordCheck(target.key, "collection", checkResultOf(result) ?? "ok");
+        if (!check) return;
+        await this.cache.batch(async () => {
+            for (const field of fields) await this.cache.recordCheck(key, field, check);
+        });
     }
 
     private background(tag: string, task: () => Promise<unknown>): void {

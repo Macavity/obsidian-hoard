@@ -65,10 +65,10 @@ describe("SourceCache", () => {
 
     it("treats a found value as final", async () => {
         const { cache, clock } = await make();
-        await cache.patch("imdb:tt1", { cast: ["Keanu Reeves"], studio: ["Warner"], trailer: "https://www.youtube.com/watch?v=a", collectionId: 0 });
+        await cache.patch("imdb:tt1", { cast: ["Keanu Reeves"], studio: ["Warner"], trailer: "https://www.youtube.com/watch?v=a" });
         await cache.recordCheck("imdb:tt1", "poster", "ok");
         clock.now = 365 * DAY;
-        for (const field of ["credits", "studio", "trailer", "collection", "poster"] as const) {
+        for (const field of ["credits", "studio", "trailer", "poster"] as const) {
             expect(cache.due("imdb:tt1", field)).toBe(false);
         }
         expect(cache.due("imdb:tt1", "seasons")).toBe(true);
@@ -103,13 +103,13 @@ describe("SourceCache", () => {
         await cache.patch("imdb:tt1", { cast: ["Keanu Reeves"] });
         await cache.recordCheck("imdb:tt1", "studio", "notfound");
         const reloaded = new SourceCache(await memoryStore(store.saved()), () => 0);
-        expect(reloaded.get("imdb:tt1")).toMatchObject({ director: ["Lana Wachowski"], cast: ["Keanu Reeves"], collectionId: null });
+        expect(reloaded.get("imdb:tt1")).toMatchObject({ director: ["Lana Wachowski"], cast: ["Keanu Reeves"] });
         expect(reloaded.due("imdb:tt1", "studio")).toBe(false);
         expect(reloaded.get("imdb:tt2")).toBeUndefined();
 
-        const broken = { version: 1, ui: { sources: { "imdb:tt1": { data: { director: "x", ratings: [{ kind: "zz" }], collectionId: "a" }, checks: { studio: { at: "x", result: "notfound" }, cast: { at: 1, result: "ok" } } }, bad: 3 } } };
+        const broken = { version: 1, ui: { sources: { "imdb:tt1": { data: { director: "x", ratings: [{ kind: "zz" }] }, checks: { studio: { at: "x", result: "notfound" }, cast: { at: 1, result: "ok" } } }, bad: 3 } } };
         const fromBroken = new SourceCache(await memoryStore(broken), () => 0);
-        expect(fromBroken.get("imdb:tt1")).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null });
+        expect(fromBroken.get("imdb:tt1")).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0 });
         expect(fromBroken.due("imdb:tt1", "studio")).toBe(true);
         expect(fromBroken.get("bad")).toBeUndefined();
     });

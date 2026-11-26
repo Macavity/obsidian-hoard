@@ -4,7 +4,8 @@ import type { ApiSource } from './apiError';
 export type MediaKind = 'movie' | 'series' | 'anime';
 export type RatingKind = 'imdb' | 'rt' | 'mal';
 export interface SourceRating { kind: RatingKind; value: number; votes: number }
-export interface SourceSeason { name: string; episodes: number; releaseDate: string }
+/** `number` is the season's number at the source (1 = first), which holds when sources name a season differently. */
+export interface SourceSeason { number: number; name: string; episodes: number; releaseDate: string }
 export interface MediaHit {
     source: ApiSource;
     kind: MediaKind;
@@ -24,4 +25,6 @@ export interface MediaDetails extends MediaHit {
     studio: string[];
     trailerUrl: string;
     ratings: SourceRating[];
+    /** Sources that failed while this record was composed: a field they deliver may be empty though the title has it. */
+    failed?: readonly ApiSource[];
 }

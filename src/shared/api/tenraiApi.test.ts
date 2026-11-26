@@ -50,6 +50,12 @@ describe('searchTenrai', () => {
         expect(http.calls).toHaveLength(2);
     });
 
+    it('stops after two pages when an endpoint always names a next page', async () => {
+        const http = fakeHttp([['/anime?', { body: { data: [{ title: 'no id' }], pagination: { has_next_page: true } } }]]);
+        expect(await searchTenrai(http, DEFAULT, 'a')).toEqual([]);
+        expect(http.calls).toHaveLength(2);
+    });
+
     it('sends the bearer key to a custom endpoint, where a 401 is a rejected key', async () => {
         const ep = resolveTenraiEndpoint('https://my.example/v4', 'secret');
         const http = fakeHttp([['my.example', { status: 401, text: '' }]]);

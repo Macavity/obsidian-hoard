@@ -21,7 +21,7 @@ const SETTINGS: AddFormSettings = {
 const DARK = detailsOf(hitOf("tmdb", "series", { imdbId: "tt5753856", tmdbId: 70523, title: "Dark", releaseDate: "2017-12-01", posterUrl: "https://img.example/dark.jpg" }), {
     url: "https://www.imdb.com/title/tt5753856/",
     runtime: 53,
-    seasons: [{ name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }, { name: "Season 2", episodes: 8, releaseDate: "2019-06-21" }],
+    seasons: [{ number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }, { number: 2, name: "Season 2", episodes: 8, releaseDate: "2019-06-21" }],
     director: ["Baran bo Odar"],
 });
 

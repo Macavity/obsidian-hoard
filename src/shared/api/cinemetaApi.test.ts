@@ -45,8 +45,8 @@ describe('cinemetaDetails', () => {
     it('builds seasons from the videos, without specials', async () => {
         const d = await cinemetaDetails(fakeHttp([['/meta/series/', { body: series }]]), 'series', 'tt0903747');
         expect(d?.seasons).toEqual([
-            { name: 'Season 1', episodes: 3, releaseDate: '2008-01-21' },
-            { name: 'Season 2', episodes: 2, releaseDate: '2009-03-09' },
+            { number: 1, name: 'Season 1', episodes: 3, releaseDate: '2008-01-21' },
+            { number: 2, name: 'Season 2', episodes: 2, releaseDate: '2009-03-09' },
         ]);
         expect(d?.runtime).toBe(49);
         expect(d?.director).toEqual([]);

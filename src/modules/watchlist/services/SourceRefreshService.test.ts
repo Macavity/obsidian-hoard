@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
-import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { LocalStore } from "../../../shared/storage/LocalStore";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
@@ -36,7 +35,6 @@ interface Setup {
     entries: WatchEntry[];
     cached?: Partial<SourceData>;
     details?: LookupResult<MediaDetails>;
-    collection?: LookupResult<TmdbCollection>;
     tmdbKey?: boolean;
     saveFails?: boolean;
 }
@@ -57,6 +55,7 @@ async function setup(s: Setup) {
     const notes = new Map(s.entries.map((e) => [e.id, e]));
     const entries = { get: (id: string) => notes.get(id), list: () => [...notes.values()] };
     const writer = {
+        flush: vi.fn(() => Promise.resolve()),
         saveQuiet: vi.fn((before: WatchEntry, after: WatchEntry) => {
             if (s.saveFails) return Promise.resolve({ id: before.id, ok: false });
             notes.set(after.id, after);
@@ -65,7 +64,6 @@ async function setup(s: Setup) {
     };
     const gateway = {
         details: vi.fn(() => Promise.resolve(s.details ?? NOT_FOUND)),
-        collection: vi.fn(() => Promise.resolve(s.collection ?? NOT_FOUND)),
         hasKey: vi.fn(() => s.tmdbKey ?? false),
     };
     const tasks: Promise<unknown>[] = [];
@@ -193,28 +191,62 @@ describe("SourceRefreshService", () => {
 
     it("fetches only due fields when the detail opens, fills an empty cover and the ids", async () => {
         const details = found({ ...noDetails, tmdbId: 603, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], studio: ["Warner"], trailerUrl: "https://www.youtube.com/watch?v=x", ratings: [{ kind: "imdb" as const, value: 8.7, votes: 0 }] });
-        const collection = found({ id: 2344, name: "The Matrix Collection", overview: "", posterUrl: "", parts: [] });
-        const { service, gateway, note, cache, settled } = await setup({ entries: [matrix()], details, collection, tmdbKey: true });
+        const { service, gateway, note, cache, settled } = await setup({ entries: [matrix()], details, tmdbKey: true });
         service.refreshDue("Movie/Matrix");
         service.refreshDue("Movie/Matrix");
         await settled();
         expect(gateway.details).toHaveBeenCalledTimes(1);
         expect(gateway.details).toHaveBeenCalledWith("movie", { imdbId: "tt0133093", tmdbId: 0, malId: 0 });
         expect(note("Movie/Matrix")).toMatchObject({ cover: "https://api.example/p.jpg", tmdbId: 603, imdbId: "tt0133093", name: "The Matrix" });
-        expect(cache.get("imdb:tt0133093")).toMatchObject({ director: ["Lana Wachowski"], studio: ["Warner"], collectionId: 2344 });
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ director: ["Lana Wachowski"], studio: ["Warner"] });
         service.refreshDue("Movie/Matrix");
         await settled();
         expect(gateway.details).toHaveBeenCalledTimes(1);
-        expect(gateway.collection).toHaveBeenCalledTimes(1);
     });
 
-    it("never asks for the collection of a series", async () => {
-        const dark = series([], { imdbId: "tt5753856" });
-        const { service, gateway, settled } = await setup({ entries: [dark], details: found(noDetails), tmdbKey: true });
-        service.refreshDue(dark.id);
-        await settled();
-        expect(gateway.details).toHaveBeenCalledWith("series", { imdbId: "tt5753856", tmdbId: 0, malId: 0 });
-        expect(gateway.collection).not.toHaveBeenCalled();
+    it("retries a field soon when its source failed, instead of recording a miss", async () => {
+        const details = found({ ...noDetails, source: "cinemeta" as const, cast: ["Keanu Reeves"], failed: ["tmdb" as const, "omdb" as const] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], details, tmdbKey: true });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
+        expect(cache.due("imdb:tt0133093", "credits")).toBe(false);
+        clock.now += 61 * 60_000;
+        for (const field of ["studio", "trailer", "rating", "poster"] as const) expect(cache.due("imdb:tt0133093", field)).toBe(true);
+    });
+
+    it("keeps the fuller rating and its time when a rating source failed", async () => {
+        const held = [{ kind: "imdb" as const, value: 8.7, votes: 2_000_000 }, { kind: "rt" as const, value: 83, votes: 0 }];
+        const details = found({ ...noDetails, ratings: [{ kind: "imdb" as const, value: 8.6, votes: 0 }], failed: ["omdb" as const] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], cached: { ratings: held, ratingsAt: 5 }, details });
+        expect(await service.refresh("Movie/Matrix", "rating")).toBe("notfound");
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ ratings: held, ratingsAt: 5 });
+        clock.now += 61 * 60_000;
+        expect(cache.due("imdb:tt0133093", "rating")).toBe(true);
+    });
+
+    it("keeps a rating kind the answer lacks", async () => {
+        const held = [{ kind: "imdb" as const, value: 8.7, votes: 9 }, { kind: "rt" as const, value: 83, votes: 0 }];
+        const details = found({ ...noDetails, ratings: [{ kind: "imdb" as const, value: 8.8, votes: 10 }] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], cached: { ratings: held, ratingsAt: 5 }, details });
+        expect(await service.refresh("Movie/Matrix", "rating")).toBe("found");
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ ratings: [{ kind: "imdb", value: 8.8, votes: 10 }, held[1]], ratingsAt: clock.now });
+    });
+
+    it("saves the device cache once for a failed fetch of several fields", async () => {
+        const { service, writes } = await setup({ entries: [matrix()], details: FAILED });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("failed");
+        expect(writes).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the note's seasons alone when a source failed, and fills a note without seasons", async () => {
+        const seasons = [{ number: 1, name: "Season 1", episodes: 8, releaseDate: "" }, { number: 2, name: "Season 2", episodes: 6, releaseDate: "" }];
+        const details = found({ ...noDetails, seasons, failed: ["tmdb" as const] });
+        const named = series([{ name: "Stranger Things 2", episodes: 9 }], { imdbId: "tt1" });
+        const empty = series([], { id: "Series/Empty", imdbId: "tt2" });
+        const { service, note } = await setup({ entries: [named, empty], details });
+        await service.refreshEntry(named.id);
+        await service.refreshEntry(empty.id);
+        expect(note(named.id)?.seasons.map((s) => s.name)).toEqual(["Stranger Things 2"]);
+        expect(note(empty.id)?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 2"]);
     });
 
     it("queues a cover only while it is empty and due", async () => {
@@ -232,7 +264,7 @@ describe("SourceRefreshService", () => {
     it("fills the seasons of series with an id and none in the note, additively", async () => {
         const dark = series([], { imdbId: "tt5753856" });
         const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
-        const details = found({ ...noDetails, seasons: [{ name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }] });
+        const details = found({ ...noDetails, seasons: [{ number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }] });
         const { service, gateway, note, settled } = await setup({ entries: [dark, kept, matrix(), series([], { id: "Series/NoId" })], details });
         service.fillMissingSeasons();
         await settled();
@@ -245,7 +277,7 @@ describe("SourceRefreshService", () => {
 
     it("merges seasons on a full refresh and never lowers a count", async () => {
         const kept = series([{ episodes: 10, watched: [1, 2] }], { imdbId: "tt1" });
-        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", seasons: [{ name: "Season 1", episodes: 8, releaseDate: "" }, { name: "Season 2", episodes: 6, releaseDate: "" }] });
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", seasons: [{ number: 1, name: "Season 1", episodes: 8, releaseDate: "" }, { number: 2, name: "Season 2", episodes: 6, releaseDate: "" }] });
         const { service, note } = await setup({ entries: [kept], details });
         expect(await service.refreshEntry(kept.id)).toBe("done");
         expect(note(kept.id)?.seasons.map((s) => [s.name, s.episodes, s.watched])).toEqual([["Season 1", 10, [1, 2]], ["Season 2", 6, []]]);

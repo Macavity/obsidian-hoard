@@ -93,20 +93,23 @@ function ratingsOf(raw: Raw): SourceRating[] {
     return ratings;
 }
 
-/** Seasons 1..totalSeasons, one request each; the first failure or miss ends the list. */
+/** Seasons 1..totalSeasons, one request each; a miss ends the list, a failure fails the record. */
 async function seasonsOf(http: Http, key: string, imdbId: string, total: number): Promise<SourceSeason[]> {
     const seasons: SourceSeason[] = [];
     for (let n = 1; n <= Math.min(total, MAX_SEASONS); n++) {
-        const answer = await fetchAnswer(http, key, { i: imdbId, Season: String(n) }).catch(() => null);
+        const answer = await fetchAnswer(http, key, { i: imdbId, Season: String(n) });
         if (!answer) break;
         const episodes = readList(answer.Episodes, (e) => readRecord(e));
-        seasons.push({ name: `Season ${n}`, episodes: episodes.length, releaseDate: datePart(present(episodes[0]?.Released)) });
+        seasons.push({ number: n, name: `Season ${n}`, episodes: episodes.length, releaseDate: datePart(present(episodes[0]?.Released)) });
     }
     return seasons;
 }
 
-/** The full record, movie or series as OMDb says; null when OMDb does not know the id. */
-export async function omdbDetails(http: Http, key: string, imdbId: string): Promise<MediaDetails | null> {
+/**
+ * The full record, movie or series as OMDb says; null when OMDb does not know the id. A series costs one more
+ * request per season, so its seasons are read only when `needSeasons` says no other source has them.
+ */
+export async function omdbDetails(http: Http, key: string, imdbId: string, needSeasons: () => Promise<boolean> = () => Promise.resolve(true)): Promise<MediaDetails | null> {
     if (!isImdbId(imdbId)) return null;
     const raw = await fetchAnswer(http, key, { i: imdbId });
     const kind: OmdbKind = raw?.Type === 'series' ? 'series' : 'movie';
@@ -116,7 +119,7 @@ export async function omdbDetails(http: Http, key: string, imdbId: string): Prom
     return detailsOf({ ...hit, releaseDate: isoDate(raw.Released) || hit.releaseDate }, {
         url: imdbUrl(imdbId),
         runtime: Number.parseInt(present(raw.Runtime), 10) || 0,
-        seasons: kind === 'series' ? await seasonsOf(http, key, imdbId, totalSeasons) : [],
+        seasons: kind === 'series' && totalSeasons > 0 && (await needSeasons()) ? await seasonsOf(http, key, imdbId, totalSeasons) : [],
         director: directorsOf(raw, kind),
         cast: csv(raw.Actors),
         ratings: ratingsOf(raw),

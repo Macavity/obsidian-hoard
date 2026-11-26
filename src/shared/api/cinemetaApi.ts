@@ -49,7 +49,7 @@ function buildSeasons(videos: unknown): SourceSeason[] {
         seen.episodes += 1;
         seasons.set(n, seen);
     }
-    return [...seasons.entries()].sort((a, b) => a[0] - b[0]).map(([n, s]) => ({ name: `Season ${n}`, ...s }));
+    return [...seasons.entries()].sort((a, b) => a[0] - b[0]).map(([n, s]) => ({ number: n, name: `Season ${n}`, ...s }));
 }
 
 /** The first YouTube trailer, from `trailers` or else `trailerStreams`. */

@@ -19,12 +19,12 @@ describe("SEARCH_ORDER", () => {
 describe("compose", () => {
     it("takes the first non-empty value per field", () => {
         const tmdb = details({ source: "tmdb", tmdbId: 603, title: "The Matrix", cast: ["Keanu Reeves"] });
-        const cinemeta = details({ source: "cinemeta", imdbId: "tt0133093", title: "Matrix", posterUrl: "https://p", runtime: 136, seasons: [{ name: "S1", episodes: 1, releaseDate: "" }] });
+        const cinemeta = details({ source: "cinemeta", imdbId: "tt0133093", title: "Matrix", posterUrl: "https://p", runtime: 136, seasons: [{ number: 1, name: "S1", episodes: 1, releaseDate: "" }] });
         const omdb = details({ source: "omdb", director: ["Lana Wachowski"], cast: ["Other"], trailerUrl: "https://t" });
         expect(compose([tmdb, cinemeta, omdb])).toMatchObject({
             source: "tmdb", kind: "movie", title: "The Matrix", imdbId: "tt0133093", tmdbId: 603, posterUrl: "https://p",
             runtime: 136, director: ["Lana Wachowski"], cast: ["Keanu Reeves"], trailerUrl: "https://t",
-            seasons: [{ name: "S1", episodes: 1, releaseDate: "" }],
+            seasons: [{ number: 1, name: "S1", episodes: 1, releaseDate: "" }],
         });
     });
 

@@ -16,7 +16,7 @@ const BASE: HitFormBase = {
 
 const FRIEREN: AddHit = { kind: "anime", id: hitIdOf({ imdbId: "", tmdbId: 0, malId: 52991 }), title: "Frieren", meta: "Anime", thumbUrl: "https://img.example/f.jpg", inLibrary: false };
 const DETAILS = detailsOf(hitOf("tenrai", "anime", { malId: 52991, title: "Frieren: Beyond Journey's End", posterUrl: "https://img.example/big.jpg" }), {
-    seasons: [{ name: "Season 1", episodes: 28, releaseDate: "2023-09-29" }],
+    seasons: [{ number: 1, name: "Season 1", episodes: 28, releaseDate: "2023-09-29" }],
 });
 
 afterEach(() => {

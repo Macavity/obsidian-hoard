@@ -74,6 +74,7 @@ function tvSeasons(raw: Raw): SourceSeason[] {
         const n = readOptionalNumber(at(s, 'season_number')) ?? 0;
         if (n < 1) return undefined;
         return {
+            number: n,
             name: readString(at(s, 'name')) || `Season ${n}`,
             episodes: readOptionalNumber(at(s, 'episode_count')) ?? 0,
             releaseDate: datePart(at(s, 'air_date')),

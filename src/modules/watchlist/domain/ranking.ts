@@ -10,6 +10,7 @@ export type SourceName = "tmdb" | "cinemeta" | "omdb" | "tenrai";
  */
 export const SEARCH_ORDER: readonly SourceName[] = ["tmdb", "cinemeta", "omdb", "tenrai"];
 
+const RATING_KINDS: readonly RatingKind[] = ["imdb", "rt", "mal"];
 const STUDIO_SOURCES: readonly ApiSource[] = ["tmdb", "tenrai"];
 
 /** Which sources a rating kind is taken from, best first. */
@@ -19,11 +20,27 @@ const RATING_SOURCES: Record<RatingKind, readonly ApiSource[]> = {
     mal: ["tenrai"],
 };
 
+/**
+ * Whether one of the `failed` sources delivers `field`: its empty value then says nothing about the title. Studios
+ * and ratings have fixed sources; every other field can come from any source.
+ */
+export function couldDeliver(field: "poster" | "seasons" | "credits" | "studio" | "trailer" | "rating", failed: readonly ApiSource[]): boolean {
+    if (field === "studio") return failed.some((s) => STUDIO_SOURCES.includes(s));
+    if (field === "rating") return failed.some((s) => Object.values(RATING_SOURCES).some((sources) => sources.includes(s)));
+    return failed.length > 0;
+}
+
+/** The ratings after an answer: per kind the new one, else the held one, in the fixed order of the kinds. */
+export function mergeRatings(held: readonly SourceRating[], fresh: readonly SourceRating[]): SourceRating[] {
+    return RATING_KINDS.flatMap((kind) => fresh.find((r) => r.kind === kind) ?? held.find((r) => r.kind === kind) ?? []);
+}
+
+type ComposedField = Exclude<keyof MediaDetails, "failed">;
 type Empty = string | number | readonly unknown[];
 const filled = (value: Empty): boolean => (Array.isArray(value) ? value.length > 0 : Boolean(value));
 
 /** The first non-empty value of the field in ranking order; the first source's empty value otherwise. */
-function first<K extends keyof MediaDetails>(inOrder: readonly MediaDetails[], fallback: MediaDetails, field: K): MediaDetails[K] {
+function first<K extends ComposedField>(inOrder: readonly MediaDetails[], fallback: MediaDetails, field: K): MediaDetails[K] {
     for (const d of inOrder) {
         const value = d[field];
         if (filled(value)) return value;
@@ -46,7 +63,7 @@ function ratingOf(inOrder: readonly MediaDetails[], kind: RatingKind): SourceRat
  */
 export function compose(inOrder: readonly [MediaDetails, ...MediaDetails[]]): MediaDetails {
     const [lead] = inOrder;
-    const get = <K extends keyof MediaDetails>(field: K): MediaDetails[K] => first(inOrder, lead, field);
+    const get = <K extends ComposedField>(field: K): MediaDetails[K] => first(inOrder, lead, field);
     return {
         source: lead.source,
         kind: lead.kind,
@@ -63,6 +80,6 @@ export function compose(inOrder: readonly [MediaDetails, ...MediaDetails[]]): Me
         cast: get("cast"),
         studio: inOrder.find((d) => STUDIO_SOURCES.includes(d.source) && d.studio.length > 0)?.studio ?? [],
         trailerUrl: get("trailerUrl"),
-        ratings: (["imdb", "rt", "mal"] as const).flatMap((kind) => ratingOf(inOrder, kind)),
+        ratings: RATING_KINDS.flatMap((kind) => ratingOf(inOrder, kind)),
     };
 }

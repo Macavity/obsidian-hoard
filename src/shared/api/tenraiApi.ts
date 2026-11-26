@@ -13,6 +13,8 @@ export const TENRAI_BASE = 'https://api.tenrai.org/v1';
 export interface TenraiEndpoint { base: string; headers: Record<string, string>; custom: boolean; valid: boolean }
 
 const PAGE_SIZE = 25;
+/** Pages one search may read; two hold more than `SEARCH_LIMIT` hits. */
+const MAX_PAGES = 2;
 type Raw = Record<string, unknown>;
 
 /** An https base without query, hash or login, trailing slashes cut; null when it is none. */
@@ -57,7 +59,8 @@ function hitOfRaw(raw: Raw): MediaHit | undefined {
 
 export async function searchTenrai(http: Http, ep: TenraiEndpoint, query: string): Promise<MediaHit[]> {
     const hits: MediaHit[] = [];
-    for (let page = 1; hits.length < SEARCH_LIMIT; page++) {
+    // bounded: an endpoint that always names a next page must not hold the request queue forever
+    for (let page = 1; page <= MAX_PAGES && hits.length < SEARCH_LIMIT; page++) {
         const q = encodeURIComponent(query);
         const json = await fetchJson(http, ep, `/anime?q=${q}&limit=${PAGE_SIZE}&sfw=false&page=${page}`);
         hits.push(...readList(at(json, 'data'), (row) => hitOfRaw(readRecord(row))));
@@ -90,7 +93,7 @@ function mapAnime(raw: Raw, hit: MediaHit): MediaDetails {
         url: httpsOrEmpty(readString(raw.url)),
         runtime: parseDuration(raw.duration),
         // an anime entry is one season on MyAnimeList
-        seasons: episodes > 0 ? [{ name: 'Season 1', episodes, releaseDate: hit.releaseDate }] : [],
+        seasons: episodes > 0 ? [{ number: 1, name: 'Season 1', episodes, releaseDate: hit.releaseDate }] : [],
         studio: creditNames(readList(raw.studios, (s) => readString(at(s, 'name')))),
         trailerUrl: trailerOf(raw),
         ratings: ratingsOf(raw),

@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
 import { createFakeApp } from "../../../../test/helpers/fakeApp";
+import { detailsOf, hitOf } from "../../../shared/api/fields";
+import { found } from "../../../shared/api/lookup";
+import type { MediaDetails } from "../../../shared/api/mediaTypes";
 import { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { movie, season, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
+import { SourceCache } from "./SourceCache";
+import { SourceRefreshService } from "./SourceRefreshService";
 import { WatchlistReader } from "./WatchlistReader";
 import { WatchlistWriter } from "./WatchlistWriter";
 
@@ -463,6 +468,22 @@ describe("WatchlistWriter.queueSave: quick episode clicks (R6)", () => {
         f.writer.stop();
         vi.advanceTimersByTime(1000);
         expect(await f.modifyCount()).toBe(0);
+    });
+});
+
+describe("WatchlistWriter with a source write", () => {
+    it("keeps a queued episode click when the sources write the same note", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", "IMDb ID": "tt5753856", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-2" }] }) });
+        const start = f.get("Series/Dark");
+        const details: MediaDetails = detailsOf(hitOf("cinemeta", "series", { imdbId: "tt5753856", posterUrl: "https://img.example/dark.jpg" }), {});
+        const cache = new SourceCache({ get: () => undefined, set: () => Promise.resolve() }, () => NOW.getTime());
+        const gateway = { details: () => Promise.resolve(found(details)), hasKey: () => false };
+        const refresh = new SourceRefreshService(f.reader, f.writer, cache, gateway, { enqueue: (task) => task() });
+        f.writer.queueSave(start, { ...start, seasons: [{ ...start.seasons[0]!, watched: [1, 2, 3] }] });
+        expect(await refresh.refreshEntry("Series/Dark")).toBe("done");
+        await f.writer.flush();
+        expect(f.props(DARK)).toMatchObject({ Cover: "https://img.example/dark.jpg", Seasons: [{ Watched: "1-3" }] });
     });
 });
 

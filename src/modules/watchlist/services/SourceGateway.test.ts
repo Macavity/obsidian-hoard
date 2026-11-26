@@ -100,6 +100,27 @@ describe("SourceGateway.details", () => {
         expect(await gateway.details("movie", MATRIX)).toMatchObject({ status: "found", value: { source: "cinemeta" } });
     });
 
+    it("names the sources that failed beside one that answered, not the ones without a key", async () => {
+        const { gateway } = make([["api.themoviedb.org", { status: 500 }], CINEMETA_MATRIX], { ...NO_KEYS, tmdb: "k" });
+        expect(await gateway.details("movie", MATRIX)).toMatchObject({ status: "found", value: { failed: ["tmdb"] } });
+        const whole = await make([CINEMETA_MATRIX]).gateway.details("movie", MATRIX);
+        expect(whole.status === "found" && whole.value.failed).toBeUndefined();
+    });
+
+    it("asks OMDb for seasons only when no other source has them", async () => {
+        const omdbSeries = { Response: "True", Type: "series", imdbID: "tt0903747", Title: "Breaking Bad", totalSeasons: "2" };
+        const omdbSeason = { Response: "True", Episodes: [{ Released: "2008-01-20" }] };
+        const cinemetaSeries = { meta: { id: "tt0903747", imdb_id: "tt0903747", type: "series", name: "Breaking Bad", year: "2008–2013", videos: [{ season: 1, episode: 1, released: "2008-01-20T00:00:00.000Z" }] } };
+        const ids = { imdbId: "tt0903747", tmdbId: 0, malId: 0 };
+        const keys = { ...NO_KEYS, omdb: "k" };
+        const both = make([["Season=", { body: omdbSeason }], ["omdbapi.com", { body: omdbSeries }], ["/meta/series/tt0903747.json", { body: cinemetaSeries }]], keys);
+        expect(await both.gateway.details("series", ids)).toMatchObject({ status: "found", value: { source: "cinemeta" } });
+        expect(both.http.calls.filter((c) => c.url.includes("Season="))).toHaveLength(0);
+        const alone = make([["Season=", { body: omdbSeason }], ["omdbapi.com", { body: omdbSeries }]], keys);
+        const r = await alone.gateway.details("series", ids);
+        expect(r.status === "found" && r.value.seasons.map((s) => s.number)).toEqual([1, 2]);
+    });
+
     it("needs a key when only a keyed source knows the title, and an id at all", async () => {
         expect(await make([]).gateway.details("movie", { imdbId: "", tmdbId: 603, malId: 0 })).toEqual({ status: "nokey" });
         expect(await make([]).gateway.details("anime", { imdbId: "", tmdbId: 0, malId: 0 })).toEqual({ status: "notfound" });

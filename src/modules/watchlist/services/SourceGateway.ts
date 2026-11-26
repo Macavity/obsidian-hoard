@@ -15,6 +15,10 @@ import type { TitleLink } from "../domain/titleLink";
 const TENRAI_GAP_MS = 400;
 
 type FilmKind = "movie" | "series";
+/** A source and what it answered; null when it was not asked. */
+type Asked = readonly [SourceName, LookupResult<MediaDetails> | null];
+
+const hasSeasons = (r: LookupResult<MediaDetails> | null): boolean => r?.status === "found" && r.value.seasons.length > 0;
 
 /** The three keys, read on every request so a changed key counts at once. Never logged, never put into an error. */
 export type SourceKeys = () => { tmdb: string; omdb: string; tenrai: string };
@@ -57,13 +61,19 @@ export class SourceGateway {
         return { hits: [], skipped };
     }
 
-    /** Every available source for the ids, composed by the ranking. A source without the id it needs is not asked. */
+    /**
+     * Every available source for the ids, composed by the ranking. A source without the id it needs is not asked.
+     * Sources that failed while another answered are named in the record's `failed`. OMDb, which needs a request per
+     * season, is asked for seasons only when neither TMDB nor Cinemeta has them.
+     */
     async details(kind: MediaKind, ids: SourceIds): Promise<LookupResult<MediaDetails>> {
-        if (kind === "anime") return this.composed(ids.malId ? [await this.tenrai(ids.malId)] : []);
+        if (kind === "anime") return this.composed(ids.malId ? [["tenrai", await this.tenrai(ids.malId)]] : []);
         const lead = await this.tmdbDetails(kind, ids);
         const imdbId = ids.imdbId || (lead?.status === "found" ? lead.value.imdbId : "");
-        const rest = await Promise.all([this.cinemetaDetails(kind, imdbId), this.omdbDetails(imdbId)]);
-        return this.composed([lead, ...rest].filter((r) => r !== null));
+        const cinemeta = this.cinemetaDetails(kind, imdbId);
+        const needSeasons = async (): Promise<boolean> => !hasSeasons(lead) && !hasSeasons(await cinemeta);
+        const omdb = await this.omdbDetails(imdbId, needSeasons);
+        return this.composed([["tmdb", lead], ["cinemeta", await cinemeta], ["omdb", omdb]]);
     }
 
     /** The title a pasted link points at. */
@@ -112,9 +122,13 @@ export class SourceGateway {
         return source === "tmdb" ? (q) => searchTmdb(http, key, kind, q) : (q) => searchOmdb(http, key, kind, q);
     }
 
-    private composed(results: readonly LookupResult<MediaDetails>[]): Promise<LookupResult<MediaDetails>> {
+    private composed(asked: readonly Asked[]): Promise<LookupResult<MediaDetails>> {
+        const results = asked.flatMap(([, r]) => r ?? []);
         const [lead, ...rest] = results.flatMap((r) => (r.status === "found" ? [r.value] : []));
-        if (lead) return Promise.resolve(found(compose([lead, ...rest])));
+        if (lead) {
+            const failed = asked.flatMap(([source, r]) => (r?.status === "failed" ? [source] : []));
+            return Promise.resolve(found(failed.length > 0 ? { ...compose([lead, ...rest]), failed } : compose([lead, ...rest])));
+        }
         if (results.length === 0) return Promise.resolve(NOT_FOUND);
         return firstFound(results.map((r): LookupSource<MediaDetails> => () => Promise.resolve(r)));
     }
@@ -140,11 +154,11 @@ export class SourceGateway {
         return imdbId ? attempt(() => cinemetaDetails(this.http, kind, imdbId), lookupOfError) : null;
     }
 
-    private async omdbDetails(imdbId: string): Promise<LookupResult<MediaDetails> | null> {
+    private async omdbDetails(imdbId: string, needSeasons: () => Promise<boolean>): Promise<LookupResult<MediaDetails> | null> {
         if (!imdbId) return null;
         const key = this.key("omdb");
         if (!key) return NO_KEY;
-        return attempt(() => omdbDetails(this.http, key, imdbId), lookupOfError);
+        return attempt(() => omdbDetails(this.http, key, imdbId, needSeasons), lookupOfError);
     }
 
     private async resolveAniList(anilistId: number): Promise<LookupResult<MediaDetails>> {
