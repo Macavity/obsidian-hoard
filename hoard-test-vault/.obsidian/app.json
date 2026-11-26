@@ -1,4 +1,6 @@
 {
   "alwaysUpdateLinks": true,
-  "settingsPopoutWindow": false
+  "settingsPopoutWindow": false,
+  "trashOption": "local",
+  "nativeMenus": false
 }

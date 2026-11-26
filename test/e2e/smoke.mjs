@@ -7,11 +7,20 @@ import { addLinkStep } from "./steps/addLink.mjs";
 import { addManualStep } from "./steps/addManual.mjs";
 import { addSearchStep } from "./steps/addSearch.mjs";
 import { collectionStep } from "./steps/collection.mjs";
+import { creditClickStep } from "./steps/creditClick.mjs";
 import { creditsManualStep } from "./steps/creditsManual.mjs";
 import { detailEditStep } from "./steps/detailEdit.mjs";
+import { favoriteStep } from "./steps/favorite.mjs";
+import { filterStep } from "./steps/filter.mjs";
 import { gridStep } from "./steps/grid.mjs";
+import { listViewStep } from "./steps/listView.mjs";
 import { loadStep } from "./steps/load.mjs";
+import { multiSelectStep } from "./steps/multiSelect.mjs";
+import { rewriteAllStep } from "./steps/rewriteAll.mjs";
+import { searchStep } from "./steps/search.mjs";
 import { settingsToggleStep } from "./steps/settingsToggle.mjs";
+import { shelvesStep } from "./steps/shelves.mjs";
+import { sortingStep } from "./steps/sorting.mjs";
 import { sourcesDetailStep } from "./steps/sourcesDetail.mjs";
 import { sourcesEditStep } from "./steps/sourcesEdit.mjs";
 import { sourcesSettingsStep } from "./steps/sourcesSettings.mjs";
@@ -44,6 +53,15 @@ try {
         sourcesEditStep,
         collectionStep,
         sourcesSettingsStep,
+        shelvesStep,
+        searchStep,
+        filterStep,
+        sortingStep,
+        listViewStep,
+        creditClickStep,
+        multiSelectStep,
+        favoriteStep,
+        rewriteAllStep,
     ];
     failures = await runSteps(steps, { ...opts, cleanup });
 } catch (e) {
