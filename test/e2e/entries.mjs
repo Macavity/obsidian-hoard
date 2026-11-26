@@ -153,11 +153,24 @@ export function gone(selector) {
 /** True when a notice with one of `labels` in its text is shown. */
 export const noticeShown = (labels) => texts(".notice").some((text) => labels.some((l) => text.includes(l)));
 
+/**
+ * Renders frames until the element is inside the viewport. The phone slides the settings pane in, and a window that
+ * paints no frames leaves it off-screen (where a hit test finds nothing) until one is rendered.
+ */
+export async function untilInView(selector) {
+    const inView = () => evalJs(`String((() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })())`) === "true";
+    await until(`${selector} in view`, () => {
+        renderFrame();
+        return inView();
+    });
+}
+
 /** Opens the Hoard settings tab in the main window (the test vault's app.json turns the popout off). */
 export async function openSettings() {
     assert(evalJs("String(app.setting.shouldUsePopout())") !== "true", "settings open in the main window (settingsPopoutWindow: false in app.json)");
     evalJs("(app.setting.open(), app.setting.openTabById('hoard'), 'ok')");
     await until("sources rows", () => markSourceRow("TMDB", "row-tmdb"));
+    await untilInView("[data-hoard-smoke='row-tmdb']");
 }
 
 /** Marks the settings row named one of `names` with `data-hoard-smoke=<smoke>`. */
@@ -180,12 +193,7 @@ export async function setSwitch(key, labels, on) {
     await openSettings();
     try {
         await until(`row ${labels[0]}`, () => markSourceRow(labels, "switch-row"));
-        // the phone slides the settings pane in; a window that paints no frames leaves it off-screen until one is rendered
-        const inView = () => evalJs("String((() => { const r = document.querySelector(\"[data-hoard-smoke='switch-row'] .checkbox-container\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })())") === "true";
-        await until("switch in view", () => {
-            renderFrame();
-            return inView();
-        });
+        await untilInView("[data-hoard-smoke='switch-row'] .checkbox-container");
         const enabled = () => evalJs("String(document.querySelector(\"[data-hoard-smoke='switch-row'] .checkbox-container\")?.classList.contains('is-enabled'))") === "true";
         if (enabled() !== on) await click("[data-hoard-smoke='switch-row'] .checkbox-container");
         await until(`${key}: ${on} in Hoard.base`, () => readFileSync(BASE, "utf8").includes(`  ${key}: ${on}\n`), 15000);

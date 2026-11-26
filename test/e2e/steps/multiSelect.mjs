@@ -7,9 +7,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, VAULT_PATH } from "../../../scripts/lib/cli.mjs";
-import { changedKeys, count, fileOf, parseNote, readNote, sleep, until } from "../entries.mjs";
+import { changedKeys, count, fileOf, gone, parseNote, readNote, sleep, until } from "../entries.mjs";
 import { changedNotes, ownChanges, emptyTrashOf, openLibrary, pickOption, resetListState, restore, search, showActions, showSearch, snapshot, untilCount } from "../library.mjs";
-import { click, closeModals, waitForSelector } from "../ui.mjs";
+import { click, closeModals, renderFrame, waitForSelector } from "../ui.mjs";
 
 const ANIME = ["Anime/Cowboy Bebop", "Anime/Frieren", "Anime/Rewatch Club"];
 const OPEN = "Anime/Rewatch Club";
@@ -78,7 +78,7 @@ async function hiddenWarning(ctx) {
     assert(/\b3\b/.test(question) && /\(2 (of them hidden|davon ausgeblendet)\)/.test(question), `the question names the hidden ones (${question})`);
     ctx.shot("confirm-hidden");
     await click(".modal .modal-button-container button:not(.mod-warning)");
-    await until("question closed", () => count(".modal .hoard-confirm__body") === 0);
+    await until("question closed", () => gone(".modal .hoard-confirm__body"));
     await showSearch(ctx);
     await click(".hoard-search__clear");
     await until("warning gone with the search", () => warningText() === "");
@@ -96,7 +96,10 @@ async function deleteOne(ctx) {
     await waitForSelector(".modal .hoard-confirm__body");
     ctx.shot("confirm");
     await click(".modal .modal-button-container .mod-warning");
-    await until(`${DOOMED} gone from the vault`, () => !existsSync(fileOf(DOOMED)), 15000);
+    await until(`${DOOMED} gone from the vault`, () => {
+        renderFrame(); // a window that paints no frames delivers the click only once one is rendered
+        return !existsSync(fileOf(DOOMED));
+    }, 15000);
     assert(evalJs("app.vault.getConfig('trashOption')") === "local", "the test vault trashes into .trash (app.json)");
     await until("note in the vault's trash", () => existsSync(TRASHED));
     await until("card gone", () => count(`[data-id='${DOOMED}']`) === 0);
