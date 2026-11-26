@@ -54,6 +54,9 @@ function ratingLabel(rating: number): string {
 /** The key the common filter checks for a rating label: "4½★" → "4.5★", "½★" → "0.5★". */
 const ratingKey = (label: string): string => label.replace(/^(\d*)½/, (_m, whole: string) => `${whole || "0"}.5`);
 
+/** Categories compare without case and outer spaces, as the By category shelf and the filter options group them. */
+const categoryKey = (name: string): string => name.trim().toLowerCase();
+
 function criteriaOf(f: ListFilters): CommonFilterCriteria {
     return {
         favoritesOnly: f.favoritesOnly,
@@ -63,9 +66,10 @@ function criteriaOf(f: ListFilters): CommonFilterCriteria {
         statusExclude: new Set(f.statusExclude),
         ratingExclude: new Set(f.ratingExclude.map(ratingKey)),
         priorityExclude: new Set(f.priorityExclude),
-        categoryExclude: new Set(f.categoryExclude),
+        categoryExclude: new Set(f.categoryExclude.map(categoryKey)),
     };
 }
+
 
 /** The entries passing the filters and, when a search is active (`matched` not null), matching it; order kept. */
 export function visibleEntries(
@@ -75,7 +79,8 @@ export function visibleEntries(
     today: string,
 ): WatchEntry[] {
     const criteria = criteriaOf(f);
-    return entries.filter((e) => (matched === null || matched.has(e.id)) && passesCommonFilters(e, criteria, today));
+    const filterable = (e: WatchEntry): WatchEntry => (criteria.categoryExclude.size > 0 ? { ...e, category: e.category.map(categoryKey) } : e);
+    return entries.filter((e) => (matched === null || matched.has(e.id)) && passesCommonFilters(filterable(e), criteria, today));
 }
 
 const WHOLE_STARS = [1, 2, 3, 4, 5];

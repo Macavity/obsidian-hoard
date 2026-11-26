@@ -40,6 +40,17 @@ describe("visibleEntries", () => {
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, statusExclude: ["Dropped"] }, new Set(["fav", "dropped"]), today))).toEqual(["fav"]);
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, categoryExclude: ["Noir"] }, null, today))).toEqual(["fav", "dropped"]);
     });
+    it("excludes a category whatever its case, like the By category shelf groups it", () => {
+        const mixed = [
+            movie({ id: "upper", category: ["Noir"] }),
+            movie({ id: "lower", category: ["noir"] }),
+            movie({ id: "both", category: ["noir", "Drama"] }),
+            movie({ id: "none" }),
+        ];
+        expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: ["Noir"] }, null, today))).toEqual(["both", "none"]);
+        expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: ["noir", "drama"] }, null, today))).toEqual(["none"]);
+        expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: [""] }, null, today))).toEqual(["upper", "lower", "both"]);
+    });
     it("excludes a half step by its option label, never showing unrated entries", () => {
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, ratingExclude: ["4½★"] }, null, today))).toEqual(["dropped"]);
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, ratingExclude: ["4★"] }, null, today))).toEqual(["fav"]);
