@@ -1,0 +1,304 @@
+import { describe, expect, it, vi } from "vitest";
+import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
+import type { MediaDetails } from "../../../shared/api/mediaTypes";
+import { LocalStore } from "../../../shared/storage/LocalStore";
+import { movie, series } from "../domain/entryFakes";
+import type { WatchEntry } from "../domain/model";
+import type { SourceData } from "../domain/sourceData";
+import { SourceCache } from "./SourceCache";
+import { SourceRefreshService } from "./SourceRefreshService";
+
+const DAY = 24 * 60 * 60_000;
+
+const noDetails: MediaDetails = {
+    source: "tmdb",
+    kind: "movie",
+    imdbId: "",
+    tmdbId: 0,
+    malId: 0,
+    title: "",
+    releaseDate: "",
+    posterUrl: "",
+    url: "",
+    runtime: 0,
+    seasons: [],
+    director: [],
+    cast: [],
+    studio: [],
+    trailerUrl: "",
+    ratings: [],
+};
+
+const matrix = (fields: Partial<WatchEntry> = {}) => movie({ id: "Movie/Matrix", name: "The Matrix", imdbId: "tt0133093", ...fields });
+
+interface Setup {
+    entries: WatchEntry[];
+    cached?: Partial<SourceData>;
+    details?: LookupResult<MediaDetails>;
+    tmdbKey?: boolean;
+    saveFails?: boolean;
+}
+
+async function setup(s: Setup) {
+    let file: unknown;
+    const store = new LocalStore({
+        loadData: () => Promise.resolve(file),
+        saveData: (d) => {
+            file = d;
+            return Promise.resolve();
+        },
+    });
+    await store.load();
+    const clock = { now: 1_000 * DAY };
+    const writes = vi.spyOn(store, "set");
+    const cache = new SourceCache(store, () => clock.now);
+    const notes = new Map(s.entries.map((e) => [e.id, e]));
+    const entries = { get: (id: string) => notes.get(id), list: () => [...notes.values()] };
+    const writer = {
+        flush: vi.fn(() => Promise.resolve()),
+        saveQuiet: vi.fn((before: WatchEntry, after: WatchEntry) => {
+            if (s.saveFails) return Promise.resolve({ id: before.id, ok: false });
+            notes.set(after.id, after);
+            return Promise.resolve({ id: after.id, ok: true });
+        }),
+    };
+    const gateway = {
+        details: vi.fn(() => Promise.resolve(s.details ?? NOT_FOUND)),
+        hasKey: vi.fn(() => s.tmdbKey ?? false),
+    };
+    const tasks: Promise<unknown>[] = [];
+    const queue = {
+        enqueue: <T>(task: () => Promise<T>): Promise<T> => {
+            const p = task();
+            tasks.push(p);
+            return p;
+        },
+    };
+    const service = new SourceRefreshService(entries, writer, cache, gateway, queue, () => clock.now);
+    if (s.cached) await cache.patch("imdb:tt0133093", s.cached);
+    const settled = async () => {
+        while (tasks.length > 0) await tasks.shift();
+    };
+    return { service, cache, gateway, writer, clock, settled, writes, note: (id: string) => notes.get(id) };
+}
+
+describe("SourceRefreshService", () => {
+    it("never empties credits and never replaces a cover the user set", async () => {
+        const { service, cache, note } = await setup({
+            entries: [matrix({ cover: "https://mine.example/c.jpg" })],
+            cached: { director: ["Lana Wachowski"], cast: ["Keanu Reeves"] },
+            details: found({ ...noDetails, posterUrl: "https://api.example/p.jpg", director: [], cast: [] }),
+        });
+        expect(await service.refresh("Movie/Matrix", "credits")).toBe("notfound");
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
+        expect(cache.get("imdb:tt0133093")?.director).toEqual(["Lana Wachowski"]);
+        expect(note("Movie/Matrix")?.cover).toBe("https://mine.example/c.jpg");
+    });
+
+    it("saves the device cache once for a full refresh of one entry", async () => {
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], cast: ["Keanu Reeves"], studio: ["Warner"], trailerUrl: "https://t.example/1", ratings: [{ kind: "imdb" as const, value: 8.7, votes: 1 }] });
+        const { service, writes, cache } = await setup({ entries: [matrix()], details });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
+        expect(writes).toHaveBeenCalledTimes(1);
+        expect(cache.get("imdb:tt0133093")?.studio).toEqual(["Warner"]);
+    });
+
+    it("asks nothing for an entry without a source id", async () => {
+        const { service, gateway, settled } = await setup({ entries: [movie({ id: "Movie/Heat" })] });
+        expect(await service.refresh("Movie/Heat", "rating")).toBe("noid");
+        expect(await service.refreshEntry("Movie/Heat")).toBe("noid");
+        expect(await service.refreshEntry("Movie/Gone")).toBe("noid");
+        service.refreshDue("Movie/Heat");
+        service.queueCover("Movie/Heat");
+        service.fillMissingSeasons();
+        await settled();
+        expect(gateway.details).not.toHaveBeenCalled();
+    });
+
+    it("leaves cache and note alone on a network failure and records it as transient", async () => {
+        const { service, cache, writer, clock, settled } = await setup({
+            entries: [matrix()],
+            cached: { cast: ["Keanu Reeves"] },
+            details: FAILED,
+        });
+        expect(await service.refresh("Movie/Matrix", "rating")).toBe("failed");
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("failed");
+        service.queueCover("Movie/Matrix");
+        await settled();
+        expect(cache.get("imdb:tt0133093")?.cast).toEqual(["Keanu Reeves"]);
+        expect(writer.saveQuiet).not.toHaveBeenCalled();
+        expect(cache.due("imdb:tt0133093", "poster")).toBe(false);
+        expect(cache.due("imdb:tt0133093", "rating")).toBe(false);
+        clock.now += 61 * 60_000;
+        expect(cache.due("imdb:tt0133093", "poster")).toBe(true);
+        expect(cache.due("imdb:tt0133093", "rating")).toBe(true);
+    });
+
+    it("replaces the cover only when asked to refresh the poster", async () => {
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg" });
+        const { service, note, writer } = await setup({ entries: [matrix({ cover: "https://mine.example/c.jpg" })], details });
+        expect(await service.refresh("Movie/Matrix", "poster")).toBe("found");
+        expect(note("Movie/Matrix")?.cover).toBe("https://api.example/p.jpg");
+        expect(writer.saveQuiet).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports a poster it could not write as failed and one the sources lack as not found", async () => {
+        const withPoster = await setup({ entries: [matrix()], details: found({ ...noDetails, posterUrl: "https://api.example/p.jpg" }), saveFails: true });
+        expect(await withPoster.service.refresh("Movie/Matrix", "poster")).toBe("failed");
+        expect(withPoster.cache.due("imdb:tt0133093", "poster")).toBe(true);
+        const without = await setup({ entries: [matrix()], details: found(noDetails) });
+        expect(await without.service.refresh("Movie/Matrix", "poster")).toBe("notfound");
+        expect(without.writer.saveQuiet).not.toHaveBeenCalled();
+    });
+
+    it("passes nokey through and fills a field it finds", async () => {
+        const nokey = await setup({ entries: [matrix()], details: NO_KEY });
+        expect(await nokey.service.refresh("Movie/Matrix", "trailer")).toBe("nokey");
+        const trailer = await setup({ entries: [matrix()], details: found({ ...noDetails, trailerUrl: "https://www.youtube.com/watch?v=x" }) });
+        expect(await trailer.service.refresh("Movie/Matrix", "trailer")).toBe("found");
+        expect(trailer.cache.get("imdb:tt0133093")?.trailer).toBe("https://www.youtube.com/watch?v=x");
+    });
+
+    it("keeps the side of the credits the answer lacks", async () => {
+        const { service, cache } = await setup({
+            entries: [matrix()],
+            cached: { director: ["Lana Wachowski"], cast: ["Keanu Reeves"] },
+            details: found({ ...noDetails, cast: ["Carrie-Anne Moss"] }),
+        });
+        expect(await service.refresh("Movie/Matrix", "credits")).toBe("found");
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ director: ["Lana Wachowski"], cast: ["Carrie-Anne Moss"] });
+    });
+
+    it("puts what was added into the cache, with the rating's time", async () => {
+        const details = found({ ...noDetails, studio: ["Warner"], ratings: [{ kind: "imdb" as const, value: 8.7, votes: 2 }] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], details });
+        if (details.status !== "found") throw new Error("fixture");
+        await service.adopt("Movie/Matrix", details.value);
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ studio: ["Warner"], ratingsAt: clock.now, ratings: [{ kind: "imdb", value: 8.7 }] });
+        expect(cache.due("imdb:tt0133093", "rating")).toBe(false);
+        expect(cache.due("imdb:tt0133093", "credits")).toBe(false);
+        await service.adopt("Movie/Gone", details.value);
+    });
+
+    it("records a film's missing studio as nokey without a TMDB key", async () => {
+        const { service, cache, settled } = await setup({ entries: [matrix()], details: found(noDetails) });
+        service.refreshDue("Movie/Matrix");
+        await settled();
+        expect(cache.due("imdb:tt0133093", "studio")).toBe(false);
+        await cache.resetNoKey();
+        expect(cache.due("imdb:tt0133093", "studio")).toBe(true);
+    });
+
+    it("fetches only due fields when the detail opens, fills an empty cover and the ids", async () => {
+        const details = found({ ...noDetails, tmdbId: 603, posterUrl: "https://api.example/p.jpg", director: ["Lana Wachowski"], studio: ["Warner"], trailerUrl: "https://www.youtube.com/watch?v=x", ratings: [{ kind: "imdb" as const, value: 8.7, votes: 0 }] });
+        const { service, gateway, note, cache, settled } = await setup({ entries: [matrix()], details, tmdbKey: true });
+        service.refreshDue("Movie/Matrix");
+        service.refreshDue("Movie/Matrix");
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        expect(gateway.details).toHaveBeenCalledWith("movie", { imdbId: "tt0133093", tmdbId: 0, malId: 0 });
+        expect(note("Movie/Matrix")).toMatchObject({ cover: "https://api.example/p.jpg", tmdbId: 603, imdbId: "tt0133093", name: "The Matrix" });
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ director: ["Lana Wachowski"], studio: ["Warner"] });
+        service.refreshDue("Movie/Matrix");
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+    });
+
+    it("retries a field soon when its source failed, instead of recording a miss", async () => {
+        const details = found({ ...noDetails, source: "cinemeta" as const, cast: ["Keanu Reeves"], failed: ["tmdb" as const, "omdb" as const] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], details, tmdbKey: true });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("done");
+        expect(cache.due("imdb:tt0133093", "credits")).toBe(false);
+        clock.now += 61 * 60_000;
+        for (const field of ["studio", "trailer", "rating", "poster"] as const) expect(cache.due("imdb:tt0133093", field)).toBe(true);
+    });
+
+    it("keeps the fuller rating and its time when a rating source failed", async () => {
+        const held = [{ kind: "imdb" as const, value: 8.7, votes: 2_000_000 }, { kind: "rt" as const, value: 83, votes: 0 }];
+        const details = found({ ...noDetails, ratings: [{ kind: "imdb" as const, value: 8.6, votes: 0 }], failed: ["omdb" as const] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], cached: { ratings: held, ratingsAt: 5 }, details });
+        expect(await service.refresh("Movie/Matrix", "rating")).toBe("notfound");
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ ratings: held, ratingsAt: 5 });
+        clock.now += 61 * 60_000;
+        expect(cache.due("imdb:tt0133093", "rating")).toBe(true);
+    });
+
+    it("keeps a rating kind the answer lacks", async () => {
+        const held = [{ kind: "imdb" as const, value: 8.7, votes: 9 }, { kind: "rt" as const, value: 83, votes: 0 }];
+        const details = found({ ...noDetails, ratings: [{ kind: "imdb" as const, value: 8.8, votes: 10 }] });
+        const { service, cache, clock } = await setup({ entries: [matrix()], cached: { ratings: held, ratingsAt: 5 }, details });
+        expect(await service.refresh("Movie/Matrix", "rating")).toBe("found");
+        expect(cache.get("imdb:tt0133093")).toMatchObject({ ratings: [{ kind: "imdb", value: 8.8, votes: 10 }, held[1]], ratingsAt: clock.now });
+    });
+
+    it("saves the device cache once for a failed fetch of several fields", async () => {
+        const { service, writes } = await setup({ entries: [matrix()], details: FAILED });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("failed");
+        expect(writes).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the note's seasons alone when a source failed, and fills a note without seasons", async () => {
+        const seasons = [{ number: 1, name: "Season 1", episodes: 8, releaseDate: "" }, { number: 2, name: "Season 2", episodes: 6, releaseDate: "" }];
+        const details = found({ ...noDetails, seasons, failed: ["tmdb" as const] });
+        const named = series([{ name: "Stranger Things 2", episodes: 9 }], { imdbId: "tt1" });
+        const empty = series([], { id: "Series/Empty", imdbId: "tt2" });
+        const { service, note } = await setup({ entries: [named, empty], details });
+        await service.refreshEntry(named.id);
+        await service.refreshEntry(empty.id);
+        expect(note(named.id)?.seasons.map((s) => s.name)).toEqual(["Stranger Things 2"]);
+        expect(note(empty.id)?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 2"]);
+    });
+
+    it("queues a cover only while it is empty and due", async () => {
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg" });
+        const { service, gateway, note, settled } = await setup({ entries: [matrix(), matrix({ id: "Movie/Set", cover: "x" })], details });
+        service.queueCover("Movie/Set");
+        service.queueCover("Movie/Matrix");
+        await settled();
+        expect(note("Movie/Matrix")?.cover).toBe("https://api.example/p.jpg");
+        service.queueCover("Movie/Matrix");
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+    });
+
+    it("fills the seasons of series with an id and none in the note, additively", async () => {
+        const dark = series([], { imdbId: "tt5753856" });
+        const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
+        const details = found({ ...noDetails, seasons: [{ number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }] });
+        const { service, gateway, note, settled } = await setup({ entries: [dark, kept, matrix(), series([], { id: "Series/NoId" })], details });
+        service.fillMissingSeasons();
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        expect(note(dark.id)?.seasons).toEqual([{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "2017-12-01" }]);
+        service.fillMissingSeasons();
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+    });
+
+    it("merges seasons on a full refresh and never lowers a count", async () => {
+        const kept = series([{ episodes: 10, watched: [1, 2] }], { imdbId: "tt1" });
+        const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", seasons: [{ number: 1, name: "Season 1", episodes: 8, releaseDate: "" }, { number: 2, name: "Season 2", episodes: 6, releaseDate: "" }] });
+        const { service, note } = await setup({ entries: [kept], details });
+        expect(await service.refreshEntry(kept.id)).toBe("done");
+        expect(note(kept.id)?.seasons.map((s) => [s.name, s.episodes, s.watched])).toEqual([["Season 1", 10, [1, 2]], ["Season 2", 6, []]]);
+        expect(note(kept.id)?.cover).toBe("https://api.example/p.jpg");
+    });
+
+    it("reports a full refresh whose note write failed", async () => {
+        const { service } = await setup({ entries: [matrix()], details: found({ ...noDetails, posterUrl: "https://api.example/p.jpg" }), saveFails: true });
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("failed");
+    });
+
+    it("logs a background task that throws and lets the next one run", async () => {
+        const { service, gateway, settled } = await setup({ entries: [matrix()] });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        gateway.details.mockImplementationOnce(() => Promise.reject(new Error("boom")));
+        service.queueCover("Movie/Matrix");
+        await settled().catch(() => undefined);
+        await vi.waitFor(() => expect(error).toHaveBeenCalled());
+        service.queueCover("Movie/Matrix");
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(2);
+        error.mockRestore();
+    });
+});

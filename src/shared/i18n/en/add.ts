@@ -1,5 +1,4 @@
 const add = {
-    heading: "Add title",
     status: "Status",
     priority: "Priority",
     noPriority: "No priority",
@@ -10,6 +9,24 @@ const add = {
     typeMissing: "Please choose a type.",
     added: '"{name}" added to Hoard.',
     addAnyway: '"{name}" already exists. Add anyway?',
+    seasons: "Seasons",
+    inLibraryHint: "Already in your library",
+    skipped: "{sources} did not answer; these results come from the next source.",
+    link: {
+        noTmdbKey: "This is a TMDB link. Add a TMDB key in the settings to open it.",
+        notFound: "Nothing was found for this link.",
+        failed: "The link could not be looked up. Try again later.",
+    },
+    wizard: {
+        title: "Add a title",
+        placeholder: "Search by title or paste a link",
+        back: "Back",
+        manualAs: "Add {kind} by hand",
+        noMatches: "No matches.",
+        inLibrary: "In library",
+        kind: { anime: "Anime", series: "Series", movie: "Movies" },
+        kindOne: { anime: "Anime", series: "Series", movie: "Movie" },
+    },
 } as const;
 
 export default add;

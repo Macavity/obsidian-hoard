@@ -20,6 +20,17 @@ export const PROPS = {
     releaseDate: "Release Date",
     url: "URL",
     cover: "Cover",
+    category: "Category",
+    imdbId: "IMDb ID",
+    tmdbId: "TMDB ID",
+    malId: "MAL ID",
+    director: "Director",
+    cast: "Cast",
+    studio: "Studio",
+    trailer: "Trailer",
+    communityRating: "Community Rating",
+    addedDirector: "Added Director",
+    addedCast: "Added Cast",
     seasons: "Seasons",
 } as const;
 
@@ -49,6 +60,18 @@ function readNum(v: unknown): number | undefined {
 function readCount(v: unknown): number | undefined {
     const n = readNum(v);
     return n !== undefined && Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
+/** A whole number above 0, written as a number or as digits; anything else is undefined. */
+function readId(v: unknown): number | undefined {
+    const n = typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : readNum(v);
+    return n !== undefined && Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
+/** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
+function readList(v: unknown): string[] {
+    const items: unknown[] = Array.isArray(v) ? v : [v];
+    return items.flatMap((item) => readText(item)?.trim() || []);
 }
 
 /** A range text field; missing or unreadable is no episodes. */
@@ -120,8 +143,24 @@ export function entryFromProps(id: string, type: WatchType, props: unknown): Wat
         releaseDate: text(PROPS.releaseDate),
         url: text(PROPS.url),
         cover: text(PROPS.cover),
+        category: readList(p[PROPS.category]),
+        imdbId: text(PROPS.imdbId),
+        tmdbId: readId(p[PROPS.tmdbId]) ?? 0,
+        malId: readId(p[PROPS.malId]) ?? 0,
+        director: readList(p[PROPS.director]),
+        cast: readList(p[PROPS.cast]),
+        studio: readList(p[PROPS.studio]),
+        trailer: text(PROPS.trailer),
+        communityRating: readNum(p[PROPS.communityRating]) ?? 0,
+        addedDirector: readList(p[PROPS.addedDirector]),
+        addedCast: readList(p[PROPS.addedCast]),
         seasons: type === "Movie" ? [] : readSeasons(p),
     };
+}
+
+/** `{ key: value }` when the number is above 0, else `{}`. */
+function withNumber(key: string, value: number): Record<string, unknown> {
+    return value > 0 ? { [key]: value } : {};
 }
 
 /** `{ key: value }` when the value is non-empty, else `{}`. */
@@ -143,7 +182,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
 /**
  * The properties of an entry's note in the order of a new note. Always present: Name, Type, Status, Rating,
  * Progress, Total Episodes (series and anime), Runtime, the four dates (empty as null). Present only with a
- * value: Priority (after Status), then Release Date, Cover, URL, Seasons. `today` decides which seasons count.
+ * value: Priority (after Status), then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. `today` decides which seasons count.
  */
 export function entryToProps(entry: WatchEntry, today: string): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
@@ -163,6 +202,17 @@ export function entryToProps(entry: WatchEntry, today: string): Record<string, u
         ...withValue(PROPS.releaseDate, entry.releaseDate),
         ...withValue(PROPS.cover, entry.cover),
         ...withValue(PROPS.url, entry.url),
+        ...withValue(PROPS.category, entry.category),
+        ...withValue(PROPS.imdbId, entry.imdbId),
+        ...withNumber(PROPS.tmdbId, entry.tmdbId),
+        ...withNumber(PROPS.malId, entry.malId),
+        ...withValue(PROPS.director, entry.director),
+        ...withValue(PROPS.cast, entry.cast),
+        ...withValue(PROPS.studio, entry.studio),
+        ...withValue(PROPS.trailer, entry.trailer),
+        ...withNumber(PROPS.communityRating, entry.communityRating),
+        ...withValue(PROPS.addedDirector, entry.addedDirector),
+        ...withValue(PROPS.addedCast, entry.addedCast),
         ...withValue(PROPS.seasons, episodic ? entry.seasons.map(seasonToProps) : []),
     };
 }

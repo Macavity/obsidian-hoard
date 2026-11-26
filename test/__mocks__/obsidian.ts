@@ -13,15 +13,41 @@ export function stringifyYaml(obj: unknown): string {
     return stringify(obj);
 }
 
+/** The requests made through `requestUrl`; `requestUrl.reply` is what each one gets. Tests never reach the network. */
+const requestCalls: { url: string; method?: string; headers?: Record<string, string>; body?: string; throw?: boolean }[] = [];
+export const requestUrl = Object.assign(
+    (req: (typeof requestCalls)[number]) => {
+        requestCalls.push(req);
+        return Promise.resolve(requestUrl.reply);
+    },
+    { calls: requestCalls, reply: { status: 404, text: "" } },
+);
+
 /** Records every message shown, so tests can read what the user saw. */
 export class Notice {
     static readonly shown: string[] = [];
     /** The duration handed with each notice, in order; undefined for the host default. */
     static readonly durations: Array<number | undefined> = [];
+    /** Every notice created, in order, so a test can press the buttons of a notice or see it hidden. */
+    static readonly all: Notice[] = [];
 
-    constructor(message: string, duration?: number) {
-        Notice.shown.push(message);
+    readonly messageEl: HTMLElement = document.createElement("div");
+    hidden = false;
+
+    constructor(message: string | DocumentFragment, duration?: number) {
+        this.setMessage(message);
+        Notice.shown.push(this.messageEl.textContent ?? "");
         Notice.durations.push(duration);
+        Notice.all.push(this);
+    }
+
+    setMessage(message: string | DocumentFragment): this {
+        this.messageEl.replaceChildren(message);
+        return this;
+    }
+
+    hide(): void {
+        this.hidden = true;
     }
 }
 
@@ -263,6 +289,11 @@ export class ButtonComponent {
 
     setCta(): this {
         this.buttonEl.classList.add("mod-cta");
+        return this;
+    }
+
+    setDisabled(disabled: boolean): this {
+        this.buttonEl.disabled = disabled;
         return this;
     }
 

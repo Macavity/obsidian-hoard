@@ -28,7 +28,8 @@ function fakeSettings(initial: HoardSettings = defaultSettings()) {
 function mountSettings(initial?: HoardSettings) {
     const write = fakeSettings(initial);
     const plugin = new Plugin();
-    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service);
+    const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
+    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources);
     return { tab, write };
 }
 
@@ -382,6 +383,16 @@ describe("HoardSettingsTab", () => {
         });
     });
 
+    describe("sources (ticket 13)", () => {
+        it("ends with the sources group, whose endpoint edits the synced setting", () => {
+            const { tab, write } = mountSettings();
+            expect(groupRows(tab, "Sources").map((r) => r.name)).toContain("Tenrai endpoint");
+            edit(input(renderRow(row(tab, "Tenrai endpoint", "Sources")), "text"), "https://jikan.example.org/v4");
+            expect(write.current.tenraiEndpoint).toBe("https://jikan.example.org/v4");
+            expect(write.debounced.at(-1)).toBe(true);
+        });
+    });
+
     describe("save failures", () => {
         it("logs a failed save and shows the user nothing", async () => {
             const { tab, write } = mountSettings();
@@ -400,5 +411,6 @@ describe("HoardSettingsTab", () => {
         expect(row(tab, "Letzte Episode schließt ab")).toBeDefined();
         expect(row(tab, "Kartengröße auf dem Telefon")).toBeDefined();
         expect(groupRows(tab, "Bewertungsstufen").map((r) => r.name)[0]).toBe("1 Stern");
+        expect(row(tab, "Alle Titel auffrischen", "Quellen")).toBeDefined();
     });
 });

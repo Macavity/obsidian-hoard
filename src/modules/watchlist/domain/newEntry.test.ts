@@ -24,6 +24,17 @@ describe("newEntry", () => {
             releaseDate: "",
             url: "",
             cover: "",
+            category: [],
+            imdbId: "",
+            tmdbId: 0,
+            malId: 0,
+            director: [],
+            cast: [],
+            studio: [],
+            trailer: "",
+            communityRating: 0,
+            addedDirector: [],
+            addedCast: [],
             seasons: [],
         });
     });

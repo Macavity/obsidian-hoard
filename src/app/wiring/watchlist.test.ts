@@ -4,6 +4,11 @@ import { parse, stringify } from "yaml";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
+import type { SourceData } from "../../modules/watchlist/domain/sourceData";
+import type { SourceIds } from "../../modules/watchlist/domain/sourceKey";
+import { detailsOf, hitOf } from "../../shared/api/fields";
+import { found, type LookupResult } from "../../shared/api/lookup";
+import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
@@ -49,15 +54,32 @@ describe("registerWatchlistView", () => {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        registerWatchlistView(host as never, reader, settings.settings, { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() });
-        return { plugin, ws };
+        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() };
+        const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
+        registerWatchlistView(host as never, reader, settings.settings, openers, cards);
+        return { plugin, ws, openers };
     }
 
-    it("registers the view, the ribbon entry Hoard and the command Open panel (R1)", async () => {
+    it("registers the view, the ribbon entry Hoard and the commands Open panel and Add title (R1)", async () => {
         const { plugin } = await registered();
         expect([...plugin.views.keys()]).toEqual([HOARD_VIEW_TYPE]);
         expect(plugin.ribbonIcons.map((r) => [r.icon, r.title])).toEqual([["tv", "Hoard"]]);
-        expect(plugin.commands.map((c) => [c.id, c.name])).toEqual([["open-panel", "Open panel"]]);
+        expect(plugin.commands.map((c) => [c.id, c.name])).toEqual([["open-panel", "Open panel"], ["add-title", "Add title"]]);
+    });
+
+    it("brings the view to the front, then opens the add dialog from the command Add title", async () => {
+        const { plugin, openers, ws } = await registered();
+        plugin.commands.find((c) => c.id === "add-title")?.callback?.();
+        await vi.waitFor(() => expect(openers.openAdd).toHaveBeenCalledTimes(1));
+        expect(ws.revealLeaf).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the add dialog even when the view cannot be opened", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { plugin, openers } = await registered({ revealLeaf: vi.fn(() => Promise.reject(new Error("gone"))) });
+        plugin.commands.find((c) => c.id === "add-title")?.callback?.();
+        await vi.waitFor(() => expect(openers.openAdd).toHaveBeenCalledTimes(1));
+        error.mockRestore();
     });
 
     it("opens the view from the ribbon and from the command", async () => {
@@ -100,7 +122,18 @@ describe("watchlistOpeners", () => {
             renameKey: vi.fn(() => Promise.resolve()),
         };
         const folds = storedSeasonFolds(store);
-        return { ...wired, openFile, workspace, local, store, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds) };
+        const sources = {
+            gateway: {
+                search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })),
+                details: vi.fn(),
+                resolveLink: vi.fn(),
+                collection: vi.fn((_ids: SourceIds): Promise<LookupResult<TmdbCollection>> => Promise.resolve({ status: "notfound" })),
+                hasKey: vi.fn((_source: "tmdb" | "omdb") => false),
+            },
+            refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
+            cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
+        };
+        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources) };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -117,6 +150,19 @@ describe("watchlistOpeners", () => {
         o.openDetail("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
         expect(detail()?.querySelector(".hoard-detail__progress .hoard-episodes__mark-watched")?.textContent).toBe("Mark as watched");
+    });
+
+    it("shows the cached source data under the entry's source key and asks for what is due", async () => {
+        const { openers: o, sources } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
+        sources.cache.get.mockImplementation((key: string) =>
+            key === "imdb:tt0113277" ? { director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null } : undefined);
+        o.openDetail("Movie/Heat");
+        expect(sources.refresh.refreshDue).toHaveBeenCalledWith("Movie/Heat");
+        expect(detail()?.querySelector(".hoard-detail__credits .hoard-credits__name")?.textContent).toBe("Michael Mann");
+        click(".hoard-detail .hoard-credits__refresh");
+        expect(sources.refresh.refresh).toHaveBeenCalledWith("Movie/Heat", "credits");
+        click(".hoard-detail .hoard-credits__add");
+        expect(detail()).not.toBeNull();
     });
 
     it("shows the season grids and remembers a collapsed season on the device", async () => {
@@ -191,43 +237,94 @@ describe("watchlistOpeners", () => {
         expect(store.renameKey).toHaveBeenCalledWith("collapsedSeasons:Movie/Heat", "collapsedSeasons:Movie/Heat (1995)");
     });
 
-    it("adds an entry by hand behind \"+\" and shows it at once", async () => {
-        const { openers: o, fake, reader } = await openers();
-        o.openAdd();
-        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add title");
+    /** Picks "Add Movie by hand" in the open add dialog and fills the form. */
+    const addByHand = (name: string, status = "Plan to watch"): void => {
+        Array.from(document.body.querySelectorAll<HTMLButtonElement>(".hoard-add-wizard__manual button")).find((b) => b.textContent === "Add Movie by hand")?.click();
         const set = (label: string, value: string, event: string): void => {
             const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
             if (!el) throw new Error(`no field ${label}`);
             el.value = value;
             el.dispatchEvent(new Event(event));
         };
-        set("Type", "Movie", "change");
-        set("Title", "Smoke Manual Title", "input");
-        set("Status", "Watching", "change");
+        set("Title", name, "input");
+        set("Status", status, "change");
         click(".hoard-form .mod-cta");
+    };
+
+    it("adds an entry behind \"+\" through the add dialog and opens its detail view", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.openAdd();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add a title");
+        addByHand("Smoke Manual Title", "Watching");
         await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/Smoke Manual Title.md")).toBe(true));
         expect(reader.get("Movie/Smoke Manual Title")?.status).toBe("Watching");
-        expect(document.body.querySelector(".hoard-form")).toBeNull();
+        expect(document.body.querySelector(".hoard-add-wizard")).toBeNull();
+        await vi.waitFor(() => expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Smoke Manual Title"));
+    });
+
+    it("adds a missing part of a film's collection from its detail view as a film to watch", async () => {
+        const { openers: o, sources, fake, reader } = await openers({ "Hoard/Movie/The Matrix.md": "---\nName: The Matrix\nTMDB ID: 603\n---\n" });
+        const matrix: TmdbCollection = {
+            id: 2344,
+            name: "The Matrix Collection",
+            overview: "",
+            posterUrl: "",
+            parts: [
+                { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+                { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+            ],
+        };
+        const reloaded = detailsOf(hitOf("tmdb", "movie", { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15" }), { runtime: 138 });
+        sources.gateway.hasKey.mockReturnValue(true);
+        sources.gateway.collection.mockResolvedValue(found(matrix));
+        sources.gateway.details.mockResolvedValue(found(reloaded));
+        o.openDetail("Movie/The Matrix");
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection · 1 missing"));
+        expect(sources.gateway.collection).toHaveBeenCalledWith({ imdbId: "", tmdbId: 603, malId: 0 });
+        click(".hoard-collection-button");
+        click(".hoard-collection__part--missing");
+        click(".hoard-collection__add");
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Movie/The Matrix Reloaded.md")).toBe(true));
+        expect(reader.get("Movie/The Matrix Reloaded")).toMatchObject({ status: "Plan to watch", priority: "Medium", tmdbId: 604, runtime: 138 });
+        expect(sources.refresh.adopt).toHaveBeenCalledWith("Movie/The Matrix Reloaded", reloaded);
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection"));
+    });
+
+    it("opens a part in the library in place of the detail view behind the collection dialog", async () => {
+        const files = {
+            "Hoard/Movie/The Matrix.md": "---\nName: The Matrix\nTMDB ID: 603\n---\n",
+            "Hoard/Movie/The Matrix Reloaded.md": "---\nName: The Matrix Reloaded\nTMDB ID: 604\n---\n",
+        };
+        const { openers: o, sources } = await openers(files);
+        const parts = [
+            { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+            { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+        ];
+        sources.gateway.hasKey.mockReturnValue(true);
+        sources.gateway.collection.mockResolvedValue(found({ id: 2344, name: "The Matrix Collection", overview: "", posterUrl: "", parts }));
+        o.openDetail("Movie/The Matrix");
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")).not.toBeNull());
+        click(".hoard-collection-button");
+        const reloaded = Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-collection__grid > .hoard-card__cell")).find(
+            (c) => c.querySelector(".hoard-card__title")?.textContent === "The Matrix Reloaded",
+        );
+        reloaded?.click();
+        expect(document.body.querySelector(".hoard-collection")).toBeNull();
+        const details = document.body.querySelectorAll(".hoard-detail");
+        expect(details).toHaveLength(1);
+        expect(details[0]?.querySelector(".hoard-detail__title")?.textContent).toBe("The Matrix Reloaded");
     });
 
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o);
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, { queueCover: vi.fn(), refresh: vi.fn() });
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
         expect(titles()).toEqual(["Heat"]);
         o.openAdd();
-        const set = (label: string, value: string, event: string): void => {
-            const el = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
-            if (!el) throw new Error(`no field ${label}`);
-            el.value = value;
-            el.dispatchEvent(new Event(event));
-        };
-        set("Type", "Movie", "change");
-        set("Title", "Newest Title", "input");
-        click(".hoard-form .mod-cta");
+        addByHand("Newest Title");
         await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
         await view.onClose();
     });

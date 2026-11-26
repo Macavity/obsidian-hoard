@@ -31,7 +31,7 @@ All three are elementary parts of the framework, present from the start.
 - **`audit.gate: new-only`** stays.
 - **Boundaries** stay as they are: explicit zones and edges in `.fallowrc.json`, `requireAllFiles`, the ESLint barrel rule, `architecture.test.ts` and the `exports-reviewer` agent. `shared` may import from a module through a listed edge, types as well as values such as enums. `shared` is meant to stay small and a rare way out; that is a guideline, not a lint rule. There is no mechanical acyclicity check, since it would only push more permissions into the config. There are no cycles between modules.
 - **Layer rules** stay: `ui/` imports neither `shared/storage` nor `src/app`; services import no UI.
-- **The `new` rule** keeps its name suffixes `Manager` and `Service` and gains `Reader` and `Writer`. A service-like class with another suffix must be added to the rule and to `architecture.test.ts`.
+- **The `new` rule** keeps its name suffixes `Manager` and `Service` and gains `Reader`, `Writer`, `Cache` and `Gateway`. A service-like class with another suffix must be added to the rule and to `architecture.test.ts`.
 - **`no-unsafe-type-assertion`** keeps its hand-kept file list. Every new file that reads outside data (API responses, note properties, stored settings, cache) must be added to it.
 - **`obsidianmd/ui/sentence-case`** stays off: the rule knows only English.
 - **Release tooling** (`release.yml`, release scripts, `lint:bot`) is part of the framework from the start.

@@ -1,0 +1,29 @@
+/* The add dialog (src/modules/add/ui/AddWizardModal.ts): search step with the entry-by-hand row, then the provider's form. */
+
+.hoard-add-wizard__query {
+    width: 100%;
+    margin-bottom: var(--size-4-2);
+}
+
+.hoard-add-wizard__manual {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+.hoard-add-wizard__back {
+    margin-bottom: var(--size-4-2);
+}
+
+.hoard-add-wizard__status {
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-add-wizard__status.is-hidden {
+    display: none;
+}

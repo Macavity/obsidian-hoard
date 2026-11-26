@@ -1,0 +1,130 @@
+/* Collection dialog (src/modules/watchlist/ui/CollectionModal.ts): poster, name, count and overview on top, the
+   parts as poster cards, and a footer that sticks to the bottom of the scrolling dialog. Missing parts are faded
+   until picked; a picked one carries an accent ring and a tick. Phone: three columns, smaller poster. */
+
+.hoard-collection-modal {
+    width: min(860px, 92vw);
+}
+
+.hoard-collection {
+    --hoard-collection-scroll-padding: var(--size-4-4);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-4);
+}
+
+.hoard-collection__header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--size-4-4);
+    min-width: 0;
+}
+
+.hoard-collection__cover {
+    flex: 0 0 92px;
+}
+
+.hoard-collection__cover-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-m);
+}
+
+.hoard-collection__heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+    min-width: 0;
+}
+
+.hoard-collection__name {
+    margin: 0;
+}
+
+.hoard-collection__meta {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-collection__overview {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.hoard-collection__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+/* the tick sits on the cell, over the poster's top right corner */
+.hoard-collection__part--missing {
+    position: relative;
+}
+
+.hoard-collection__part--missing > .hoard-card {
+    opacity: 0.72;
+}
+
+.is-selected > .hoard-card {
+    opacity: 1;
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+
+.hoard-collection__part--missing.is-selected::after {
+    content: "✓";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: var(--interactive-accent);
+    color: var(--text-on-accent);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-bold);
+}
+
+/* sticky stops at the padding of the scrolling element, so the footer reaches over it (as in the detail view) */
+.hoard-collection__footer {
+    position: sticky;
+    bottom: calc(-1 * var(--hoard-collection-scroll-padding));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-3);
+    margin-bottom: calc(-1 * var(--hoard-collection-scroll-padding));
+    padding-top: var(--size-4-3);
+    padding-bottom: calc(var(--size-4-3) + var(--hoard-collection-scroll-padding));
+    border-top: 1px solid var(--background-modifier-border);
+    background-color: var(--modal-background, var(--background-primary));
+}
+
+.hoard-collection__add {
+    margin-left: auto;
+}
+
+.hoard-collection--phone .hoard-collection__cover {
+    flex-basis: 64px;
+}
+
+.hoard-collection--phone .hoard-collection__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--size-4-2);
+}
+
+.hoard-collection--phone .hoard-collection__select,
+.hoard-collection--phone .hoard-collection__add {
+    flex: 1 1 0;
+}

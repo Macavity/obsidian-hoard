@@ -7,8 +7,10 @@ import { CARD_TEXT_UNDER_HEIGHT, renderPosterCard } from "../../../design-system
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
+import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
+import { refreshWithNotice } from "./refreshAction";
 
 /** The settings the tab reads. */
 export type TabSettings = CardSettings & Pick<ReadonlySettings, "cardSize" | "cardSizePhone" | "cardTextStyle">;
@@ -18,6 +20,13 @@ export interface WatchlistOpeners {
     openDetail(id: string): void;
     openEdit(id: string): void;
     openAdd(): void;
+}
+
+/** What a card asks of the sources: a missing cover, and the refreshes of its menu. */
+export interface CardSources {
+    /** A card without a cover came into view. */
+    queueCover(id: string): void;
+    refresh(id: string, what: "poster" | "rating"): Promise<RefreshOutcome>;
 }
 
 export class WatchlistTab {
@@ -33,6 +42,7 @@ export class WatchlistTab {
         private readonly settings: SettingsRead<TabSettings>,
         private readonly openers: WatchlistOpeners,
         private readonly isPhone: () => boolean,
+        private readonly sources: CardSources,
     ) {
         host.addClass("hoard-watchlist");
         this.renderHeader(host.createDiv({ cls: "hoard-watchlist__header" }));
@@ -81,12 +91,22 @@ export class WatchlistTab {
     private gridOptions(): CardGridOptions {
         const settings = this.settings.get();
         const textStyle = settings.cardTextStyle;
-        const menu = [{ label: t("list.card.edit"), run: (id: string) => this.openers.openEdit(id) }];
+        const refresh = (what: "poster" | "rating") => (id: string): void => {
+            void refreshWithNotice(id, what, () => this.sources.refresh(id, what));
+        };
+        const menu = [
+            { label: t("list.card.edit"), run: (id: string) => this.openers.openEdit(id) },
+            { label: t("list.card.refreshPoster"), run: refresh("poster") },
+            { label: t("list.card.refreshRating"), run: refresh("rating") },
+        ];
         return {
             minCardWidth: cardSizeToMinWidth(this.isPhone() ? settings.cardSizePhone : settings.cardSize),
             textHeight: textStyle === "under" ? CARD_TEXT_UNDER_HEIGHT : 0,
-            render: (model) =>
-                renderPosterCard(model, { textStyle, menuLabel: t("list.card.moreActions"), onOpen: (id) => this.openers.openDetail(id), menu }),
+            render: (model) => {
+                // the grid builds only the cards in view: one without a cover asks for it now
+                if (!model.coverUrl) this.sources.queueCover(model.id);
+                return renderPosterCard(model, { textStyle, menuLabel: t("list.card.moreActions"), onOpen: (id) => this.openers.openDetail(id), menu });
+            },
         };
     }
 

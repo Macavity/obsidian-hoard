@@ -11,6 +11,7 @@ export default {
         ratingTiers: "Bewertungsstufen",
         seasonColors: "Season-Farben",
         folders: "Ordner",
+        sources: "Quellen",
     },
     autoComplete: {
         name: "Letzte Episode schließt ab",
@@ -78,5 +79,39 @@ export default {
         name: "Season {number}",
         add: "Farbe hinzufügen",
         keepOne: "Mindestens eine Season-Farbe muss bleiben.",
+    },
+    sources: {
+        tmdb: "Lese-Token (v4). Erste Wahl für Suche, Seasons, Poster, Besetzung, Regie und Trailer. Studios und Collections liefert nur TMDB.",
+        omdb: "Ergänzt das IMDb-Rating mit Stimmenzahl und den Rotten-Tomatoes-Wert.",
+        cinemeta: "Braucht keinen Key. Liefert Suche, Seasons, Poster, Besetzung, Regie, Trailer und IMDb-Rating, wo TMDB nichts hat.",
+        tenraiEndpoint: {
+            name: "Tenrai-Endpoint",
+            desc: "Anime-Daten von MyAnimeList über eine API im Jikan-v4-Schema. Leer lassen für Tenrai. Nur https-Adressen ohne Login werden genutzt.",
+        },
+        tenraiKey: "Tenrai-Key",
+        tenraiKeyDesc: "Optional. Geht als Bearer-Token nur an deinen eigenen Endpoint, nie an Tenrai.",
+        test: "Testen",
+        notStored: "Hoard konnte den Key auf diesem Gerät nicht speichern. Er gilt, bis Obsidian geschlossen wird.",
+        status: {
+            noKey: "Kein Key",
+            keySet: "Key gesetzt · ungetestet",
+            notTested: "Ungetestet",
+            checking: "Prüfe…",
+            working: "Funktioniert",
+            defaultEndpoint: "Nutzt Tenrai (Standard)",
+            customEndpoint: "Eigener Endpoint",
+            invalidEndpoint: "Ungültige Adresse, nutzt Tenrai",
+        },
+        refreshAll: {
+            name: "Alle Titel auffrischen",
+            desc: "Holt die Quelldaten aller Titel neu.",
+            button: "Auffrischen",
+            confirmTitle: "Alle Titel auffrischen",
+            confirm: {
+                one: "Die Quellen zu {count} Titel mit Quell-ID nacheinander abfragen? Das kann dauern.",
+                other: "Die Quellen zu {count} Titeln mit Quell-ID nacheinander abfragen? Das kann dauern.",
+            },
+            confirmSkipped: "{skipped} ohne Quell-ID werden übersprungen.",
+        },
     },
 } as const satisfies DeepPartial<typeof enSettings>;

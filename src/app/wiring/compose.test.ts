@@ -33,11 +33,21 @@ describe("compose", () => {
         expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
     });
 
+    it("keeps the settings tab when wiring the sources fails", async () => {
+        const { fake, plugin } = host();
+        Object.defineProperty(fake.app, "secretStorage", { get: () => { throw new Error("no secrets"); } });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        expect(error).toHaveBeenCalled();
+        expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
+        expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
+    });
+
     it("registers the Hoard view and its command once the notes are read", async () => {
         const { plugin } = host();
         await compose(plugin).unload();
         expect([...(plugin as unknown as Plugin).views.keys()]).toEqual(["hoard-view"]);
-        expect((plugin as unknown as Plugin).commands.map((c) => c.id)).toEqual(["open-panel"]);
+        expect((plugin as unknown as Plugin).commands.map((c) => c.id)).toEqual(["open-panel", "add-title"]);
     });
 
     it("shows a notice for a base without a folder filter", async () => {
@@ -62,7 +72,7 @@ describe("compose", () => {
         await compose(plugin).unload();
         const p = plugin as unknown as Plugin;
         expect([...p.views.keys()]).toEqual(["hoard-view"]);
-        expect(p.commands.map((c) => c.id)).toEqual(["open-panel"]);
+        expect(p.commands.map((c) => c.id)).toEqual(["open-panel", "add-title"]);
         expect(p.ribbonIcons).toHaveLength(1);
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         const view = p.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
@@ -70,6 +80,8 @@ describe("compose", () => {
         expect(view.contentEl.querySelector(".hoard-card")).toBeNull();
         view.contentEl.querySelector<HTMLElement>(".hoard-watchlist__add")?.click();
         expect(Notice.shown).toHaveLength(2);
+        p.commands.find((c) => c.id === "add-title")?.callback?.();
+        await vi.waitFor(() => expect(Notice.shown).toHaveLength(3));
         await view.onClose();
     });
 

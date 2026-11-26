@@ -1,0 +1,10 @@
+/* A cover image that fills its positioned box and is cropped to it: the poster card, the result card and the
+   detail header (class set beside the component's own). */
+
+.hoard-cover-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}

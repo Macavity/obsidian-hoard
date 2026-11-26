@@ -36,10 +36,11 @@ Rules for those edges:
 
 ## Reading another module
 
-`settings` and `watchlist` are the first modules, and the pattern for every further one:
+`settings` and `watchlist` are the first modules, and the pattern for every further one (`add` followed):
 
 - A module that reads another gets a type-only edge to it and imports only from its `exports.ts`. `settings` imports no module, so there is no cycle.
 - `settings` exports its values read-only and a read role; changing settings stays inside `settings` and `app`.
 - A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.
-- A module gets an `exports.ts` with its first consumer outside `app`, not before.
+- A module gets an `exports.ts` with its first consumer outside `app`, not before. `add` got its `exports.ts` with `watchlist`, its first consumer.
+- `add` is the module that owners call: it defines `AddProvider`, `watchlist` implements it through a type-only edge, and `app` constructs the dialog. `add` imports only `design-system` and `shared`.
 - The status names are written twice, in `watchlist` (which owns them, for the rules) and in `settings` (as keys of the colours), because `settings` cannot import `watchlist`. A type test keeps the two lists equal.

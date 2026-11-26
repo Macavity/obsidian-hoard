@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../test/__mocks__/obsidian";
 import { setLanguage } from "../shared/i18n";
-import { showBaseFilterMissing, showLoadFailed, showStorageNotice, storageNoticeText } from "./notices";
+import { showBaseFilterMissing, showLoadFailed, showNothingToRefresh, showRefreshProgress, showRefreshResult, showStorageNotice, storageNoticeText } from "./notices";
 
 afterEach(() => {
     setLanguage("en");
@@ -36,6 +36,36 @@ describe("storage notices", () => {
         expect(Notice.shown).toEqual([
             "Hoard could not load its notes. See the developer console for details.",
             "Hoard: the folder filter in Hoard.base was not found; the base view may list other notes.",
+        ]);
+    });
+});
+
+describe("refresh notices", () => {
+    it("shows a lasting progress notice with a Cancel button that hands over once", () => {
+        Notice.all.length = 0;
+        const cancel = vi.fn();
+        const progress = showRefreshProgress(cancel);
+        progress.update(2, 5);
+        const notice = Notice.all.at(-1);
+        expect(notice?.messageEl.textContent).toContain("Refreshing titles… 2 / 5");
+        expect(Notice.durations.at(-1)).toBe(0);
+        notice?.messageEl.querySelector("button")?.click();
+        expect(cancel).toHaveBeenCalledTimes(1);
+        progress.close();
+        expect(notice?.hidden).toBe(true);
+    });
+
+    it("shows the result and the empty case in the UI language", () => {
+        showRefreshResult({ refreshed: 3, failed: 1, skipped: 2, cancelled: false });
+        showRefreshResult({ refreshed: 1, failed: 0, skipped: 0, cancelled: true });
+        showNothingToRefresh();
+        setLanguage("de");
+        showRefreshResult({ refreshed: 3, failed: 1, skipped: 2, cancelled: true });
+        expect(Notice.shown).toEqual([
+            "Done: 3 refreshed, 1 failed, 2 skipped (no source id)",
+            "Cancelled: 1 refreshed, 0 failed, 0 skipped (no source id)",
+            "No title has a source id, so there is nothing to refresh.",
+            "Abgebrochen: 3 aufgefrischt, 1 fehlgeschlagen, 2 übersprungen (keine Quell-ID)",
         ]);
     });
 });

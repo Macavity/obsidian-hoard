@@ -23,8 +23,8 @@ describe("architecture lint rules", () => {
         await lint("export {};", APP);
     }, 60_000);
 
-    it("allows new *Reader / *Writer / *Service / *Manager in src/app", async () => {
-        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter"]) {
+    it("allows new *Reader / *Writer / *Service / *Manager / *Cache / *Gateway in src/app", async () => {
+        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter", "FooCache", "FooGateway"]) {
             expect(await errorsOf(`class ${name} {}\nexport const x = new ${name}();`, APP, "no-restricted-syntax")).toEqual([]);
         }
     });
@@ -87,8 +87,8 @@ describe("architecture lint rules in modules and shared", () => {
         expect(await errorsOf(`import { t } from "../../../shared/i18n";\nexport const x = t;`, "src/modules/settings/services/SettingsService.ts", "no-restricted-imports")).toHaveLength(1);
     });
 
-    it("rejects new *Manager / *Service / *Reader / *Writer outside src/app, allows it in a test", async () => {
-        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter"]) {
+    it("rejects new *Manager / *Service / *Reader / *Writer / *Cache / *Gateway outside src/app, allows it in a test", async () => {
+        for (const name of ["FooManager", "FooService", "FooReader", "FooWriter", "FooCache", "FooGateway"]) {
             const code = `class ${name} {}\nexport const x = new ${name}();`;
             expect(await errorsOf(code, WRITER, "no-restricted-syntax")).toHaveLength(1);
             expect(await errorsOf(code, WRITER_TEST, "no-restricted-syntax")).toEqual([]);
@@ -157,5 +157,39 @@ describe("architecture lint rules in the UI layer", () => {
     });
 });
 
-// Cases that need a path that does not exist yet arrive with it:
-// - exports.ts form (named re-exports of the own module only), with the first src/modules/*/exports.ts
+const ADD_UI = "src/modules/add/ui/AddWizardModal.ts";
+const ADD_EXPORTS = "src/modules/add/exports.ts";
+/** The watchlist file that implements the add dialog's provider: the real owner edge. */
+const ADD_OWNER = "src/modules/watchlist/ui/watchlistAddProvider.ts";
+
+describe("architecture lint rules for the add module", () => {
+    beforeAll(async () => {
+        await lint("export {};", ADD_UI);
+    }, 60_000);
+
+    it("lets the owner reach the add dialog only through its exports.ts", async () => {
+        const internals = `import type { AddProvider } from "../../add/domain/provider";\nexport type X = AddProvider;`;
+        expect(await errorsOf(internals, ADD_OWNER, "no-restricted-paths")).toHaveLength(1);
+        const throughExports = `import type { AddProvider } from "../../add/exports";\nexport type X = AddProvider;`;
+        expect(await errorsOf(throughExports, ADD_OWNER, "no-restricted-paths")).toEqual([]);
+    });
+
+    it("keeps the add dialog out of the internals of the module that implements it", async () => {
+        const code = `import type { WatchEntry } from "../../watchlist/domain/model";\nexport type X = WatchEntry;`;
+        expect(await errorsOf(code, ADD_UI, "no-restricted-paths")).toHaveLength(1);
+    });
+
+    it("holds the add UI to the UI layer rules", async () => {
+        const storage = `import type { Notify } from "../../../shared/storage/storageTypes";\nexport type X = Notify;`;
+        expect(await errorsOf(storage, ADD_UI, "no-restricted-imports")).toHaveLength(1);
+        const app = `import { showLoadFailed } from "../../../app/notices";\nexport const x = showLoadFailed;`;
+        expect(await errorsOf(app, ADD_UI, "no-restricted-imports")).toHaveLength(1);
+    });
+
+    it("lets exports.ts re-export by name from its own module only", async () => {
+        expect(await errorsOf(`export type { AddKind } from "./domain/provider";`, ADD_EXPORTS, "no-restricted-syntax")).toEqual([]);
+        expect(await errorsOf(`export const ADD = 1;`, ADD_EXPORTS, "no-restricted-syntax")).toHaveLength(1);
+        expect(await errorsOf(`export * from "./domain/provider";`, ADD_EXPORTS, "no-restricted-syntax")).toHaveLength(1);
+        expect(await errorsOf(`export type { Foo } from "../watchlist/exports";`, ADD_EXPORTS, "no-restricted-syntax")).toHaveLength(1);
+    });
+});

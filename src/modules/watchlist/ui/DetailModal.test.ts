@@ -6,7 +6,10 @@ import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
-import type { DetailSettings } from "./detailContext";
+import type { TmdbCollection } from "../../../shared/api/tmdbApi";
+import { type SourceData, emptySourceData } from "../domain/sourceData";
+import type { RefreshOutcome } from "../services/SourceRefreshService";
+import type { DetailCollections, DetailSettings, DetailSources } from "./detailContext";
 import { type DetailActions, DetailModal, type ProgressSection, type ProgressView } from "./DetailModal";
 
 /** A custom property as set through setCssProps. */
@@ -71,14 +74,21 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
             return Promise.resolve();
         }),
         queueSave: vi.fn(),
+        saveQuiet: vi.fn(),
         flush: vi.fn(() => Promise.resolve()),
         nameTaken: vi.fn(() => false),
     } satisfies WatchlistWrite;
 }
 
+/** A cache with nothing in it, for tests that are not about source data. */
+const NO_SOURCES: DetailSources = { data: () => undefined, onChange: () => () => undefined, refreshDue: () => undefined, refresh: () => Promise.resolve("noid") };
+
+/** No TMDB key: films show the collection button disabled, nothing is asked. */
+const NO_COLLECTIONS: DetailCollections = { hasKey: () => false, find: () => Promise.resolve({ status: "nokey" }), open: () => undefined };
+
 const modals: DetailModal[] = [];
 
-function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean } = {}) {
+function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean; sources?: DetailSources; collections?: DetailCollections } = {}) {
     const store = new Store();
     store.map.set(entry.id, entry);
     const notes = new Map([[entry.id, opts.notes ?? ""]]);
@@ -96,9 +106,10 @@ function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; 
         confirmRemove: vi.fn(() => Promise.resolve(opts.confirm ?? true)),
         renamed: vi.fn(),
         removed: vi.fn(),
+        addCredit: vi.fn(),
     } satisfies DetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
-    const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress);
+    const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress, opts.sources ?? NO_SOURCES, opts.collections ?? NO_COLLECTIONS);
     modals.push(modal);
     modal.open();
     const progressView = (): ProgressView => {
@@ -405,8 +416,8 @@ describe("DetailModal notes (R6)", () => {
         const entry = movie();
         store.map.set(entry.id, entry);
         const writer = { ...fakeWriter(store, new Map()), readNotes: vi.fn(() => Promise.reject(new Error("io"))) };
-        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn() };
-        const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }));
+        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn(), addCredit: vi.fn() };
+        const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }), NO_SOURCES, NO_COLLECTIONS);
         modals.push(modal);
         modal.open();
         await settle();
@@ -691,5 +702,147 @@ describe("DetailModal bilingual and settings gaps", () => {
         expect(text(el, ".hoard-detail__status")).toBe("To be released");
         q(el, ".hoard-detail__status").click();
         expect(menuTitles()).toEqual(["Watching", "Plan to watch", "Completed", "Dropped"]);
+    });
+});
+
+/** A cache the test fills; `emit` notifies like a cache write. */
+function fakeSources(data?: SourceData) {
+    const listeners = new Set<(key: string) => void>();
+    const sources = {
+        data: vi.fn((_e: WatchEntry) => data),
+        onChange: vi.fn((cb: (key: string) => void) => {
+            listeners.add(cb);
+            return () => listeners.delete(cb);
+        }),
+        refreshDue: vi.fn(),
+        refresh: vi.fn(() => Promise.resolve<RefreshOutcome>("found")),
+    } satisfies DetailSources;
+    return { sources, listeners, emit: (key: string) => listeners.forEach((cb) => cb(key)) };
+}
+
+describe("DetailModal source data", () => {
+    const withCast = (cast: string[]): SourceData => ({ ...emptySourceData(), cast, studio: ["Warner Bros."], ratings: [{ kind: "imdb", value: 8.7, votes: 0 }] });
+
+    it("asks for what is due on open and stops listening on close", () => {
+        const { sources, listeners } = fakeSources();
+        const { modal } = openDetail(movie({ id: "Movie/Heat" }), { sources });
+        expect(sources.refreshDue).toHaveBeenCalledWith("Movie/Heat");
+        expect(listeners.size).toBe(1);
+        modal.close();
+        expect(listeners.size).toBe(0);
+    });
+
+    it("repaints rating and credits when the cache changes", () => {
+        const data = withCast(["Al Pacino"]);
+        const { sources, emit } = fakeSources(data);
+        const { el } = openDetail(movie({ imdbId: "tt1" }), { sources });
+        expect(text(el, ".hoard-detail__community .hoard-rating-badge")).toBe("IMDb8.7");
+        data.cast = ["Al Pacino", "Robert De Niro"];
+        data.ratings = [];
+        emit("imdb:tt1");
+        expect(text(el, ".hoard-detail__community .hoard-community__empty")).toBe("No community rating");
+        expect(el.querySelectorAll(".hoard-detail__credits .hoard-credits__name")).toHaveLength(2);
+    });
+
+    it("ignores a cache change of another title", () => {
+        const data = withCast(["Al Pacino"]);
+        const { sources, emit } = fakeSources(data);
+        const { el } = openDetail(movie({ imdbId: "tt1" }), { sources });
+        const reads = sources.data.mock.calls.length;
+        data.ratings = [];
+        emit("imdb:tt2");
+        expect(sources.data.mock.calls.length).toBe(reads);
+        expect(text(el, ".hoard-detail__community .hoard-rating-badge")).toBe("IMDb8.7");
+    });
+
+    it("desktop: studio under the title, credits under the statistics, community beside the stars", () => {
+        const { sources } = fakeSources(withCast(["Al Pacino"]));
+        const { el } = openDetail(movie(), { sources });
+        expect(text(el, ".hoard-detail__heading .hoard-detail__studio")).toBe("Warner Bros.");
+        expect(el.querySelector(".hoard-detail__heading .hoard-detail__stats + .hoard-detail__credits")).not.toBeNull();
+        expect(el.querySelector(".hoard-detail__rating-row .hoard-detail__rating + .hoard-detail__community")).not.toBeNull();
+        expect(el.querySelector(".hoard-detail__badges .hoard-credits__refresh")).toBeNull();
+    });
+
+    it("phone: community and trailer beside the cover, studio row and credits refresh below", () => {
+        const { sources } = fakeSources(withCast(["Al Pacino"]));
+        const { el } = openDetail(movie(), { sources, phone: true });
+        expect(el.querySelector(".hoard-detail__header-top .hoard-detail__community .hoard-trailer-btn--labeled")).not.toBeNull();
+        expect(el.querySelector(".hoard-detail__studio")).toBeNull();
+        expect(text(el, ".hoard-detail__credits .hoard-credits__label-text")).toBe("Studio");
+        expect(el.querySelector(".hoard-detail__badges .hoard-credits__refresh")).not.toBeNull();
+        expect(el.querySelector(".hoard-detail__rating-section")).toBeNull();
+    });
+
+    it("shows the categories in the badge row", () => {
+        const { el } = openDetail(movie({ category: ["Noir", "Heist"] }));
+        expect(Array.from(el.querySelectorAll(".hoard-detail__badges .hoard-detail__category"), (c) => c.textContent)).toEqual(["Noir", "Heist"]);
+    });
+
+    it("hands \"+\" before director and cast to the add action", () => {
+        const { el, actions } = openDetail(movie({ id: "Movie/Heat" }));
+        el.querySelectorAll<HTMLButtonElement>(".hoard-credits__add")[0]?.click();
+        expect(actions.addCredit).toHaveBeenCalledWith("Movie/Heat", "director", expect.any(Function));
+    });
+
+    it("removes a hand-added name through the normal save", async () => {
+        const { el, writer } = openDetail(movie({ addedCast: ["Val Kilmer"] }));
+        q(el, ".hoard-credits__remove").click();
+        await settle();
+        expect(lastSave(writer).after.addedCast).toEqual([]);
+        expect(el.querySelector(".hoard-credits__remove")).toBeNull();
+    });
+
+    it("shows a cover the background fetch wrote into the note", () => {
+        const { el, store } = openDetail(movie({ id: "Movie/Heat" }));
+        expect(el.querySelector(".hoard-detail__cover-image")).toBeNull();
+        const entry = store.map.get("Movie/Heat");
+        if (entry) store.map.set("Movie/Heat", { ...entry, cover: "https://img.example/heat.jpg" });
+        store.emit();
+        expect(q<HTMLImageElement>(el, ".hoard-detail__cover-image").getAttribute("src")).toBe("https://img.example/heat.jpg");
+    });
+});
+
+describe("DetailModal collection", () => {
+    const matrix: TmdbCollection = {
+        id: 2344,
+        name: "The Matrix Collection",
+        overview: "",
+        posterUrl: "",
+        parts: [
+            { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+            { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+        ],
+    };
+    const withKey = () => ({
+        hasKey: () => true,
+        find: () => Promise.resolve({ status: "found" as const, value: matrix }),
+        open: vi.fn<(c: TmdbCollection, closeDetail: () => void) => void>(),
+    });
+
+    it("sits in the footer of a film, disabled without a TMDB key", () => {
+        const { el } = openDetail(movie());
+        const button = q<HTMLButtonElement>(el, ".hoard-detail__footer .hoard-collection-button");
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+    });
+
+    it("is not there on a series", async () => {
+        const { el } = openDetail(dark(), { collections: withKey() });
+        await settle();
+        expect(el.querySelector(".hoard-collection-button")).toBeNull();
+    });
+
+    it("counts the missing parts, recounts when the library changes and opens the dialog", async () => {
+        const collections = withKey();
+        const { el, store, modal } = openDetail(movie({ id: "Movie/Matrix", name: "The Matrix", tmdbId: 603 }), { collections });
+        await settle();
+        expect(text(el, ".hoard-collection-button")).toBe("Collection · 1 missing");
+        store.map.set("Movie/Reloaded", movie({ id: "Movie/Reloaded", name: "The Matrix Reloaded", tmdbId: 604 }));
+        store.emit();
+        expect(text(el, ".hoard-collection-button")).toBe("Collection");
+        q(el, ".hoard-collection-button").click();
+        expect(collections.open).toHaveBeenCalledWith(matrix, expect.any(Function));
+        collections.open.mock.calls[0]?.[1]();
+        expect(modal.containerEl.isConnected).toBe(false);
     });
 });

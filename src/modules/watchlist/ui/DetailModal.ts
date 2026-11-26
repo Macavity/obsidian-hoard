@@ -6,12 +6,16 @@ import { markDetailRoot } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";
+import { sourceKeyOf } from "../domain/sourceKey";
 import type { SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
-import type { DetailEditor, DetailSettings } from "./detailContext";
+import { type CollectionButton, mountCollectionButton } from "./collectionButton";
+import type { DetailCollections, DetailEditor, DetailSettings, DetailSources } from "./detailContext";
+import { type CreditField, paintCredits, paintStudio, renderCreditsRefresh } from "./detailCredits";
 import { type NotesField, paintDates, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
-import { paintBadges, paintTitle, renderCover } from "./detailHeader";
+import { paintBadges, paintCover, paintTitle } from "./detailHeader";
+import { paintRatings } from "./detailSources";
 import { paintStats } from "./detailStatsView";
 
 /** The progress section the detail view hosts (episode grid or the film's button). */
@@ -44,15 +48,28 @@ export interface DetailActions {
     renamed(from: string, to: string): void;
     /** The entry went to the trash: UI state kept for it is dropped. */
     removed(id: string): void;
+    /** Adds a director or cast name to entry `id` by hand. */
+    addCredit(id: string, field: CreditField, saved: () => void): void;
 }
 
 /** The parts that are redrawn after a change. */
 interface Parts {
+    cover: HTMLElement;
     title: HTMLElement;
+    /** Desktop only: the studios under the title; the phone shows them as a credits row. */
+    studio: HTMLElement | null;
     badges: HTMLElement;
     stats: HTMLElement;
     rating: HTMLElement;
+    community: HTMLElement;
+    credits: HTMLElement;
     progress: HTMLElement;
+}
+
+/** The stars and, beside them, the community rating with the trailer button. */
+interface RatingHosts {
+    rating: HTMLElement;
+    community: HTMLElement;
 }
 
 export class DetailModal extends Modal implements DetailEditor {
@@ -65,6 +82,10 @@ export class DetailModal extends Modal implements DetailEditor {
     private dates: DatePickerHandle[] = [];
     private progress: ProgressSection | null = null;
     private offChange: (() => void) | null = null;
+    private offSources: (() => void) | null = null;
+    private collection: CollectionButton | null = null;
+    /** The cover address on screen, so a changed note repaints the cover only when it changed. */
+    private shownCover = "";
     private removed = false;
 
     constructor(
@@ -76,6 +97,8 @@ export class DetailModal extends Modal implements DetailEditor {
         private readonly actions: DetailActions,
         private readonly isPhone: () => boolean,
         private readonly mountProgress: MountProgress,
+        private readonly sources: DetailSources,
+        private readonly collections: DetailCollections,
     ) {
         super(app);
         this.id = entry.id;
@@ -100,37 +123,51 @@ export class DetailModal extends Modal implements DetailEditor {
         this.contentEl.toggleClass("hoard-detail--phone", phone);
         this.build(phone);
         this.offChange = this.entries.onChange(() => this.onEntriesChanged());
+        this.offSources = this.sources.onChange((key) => {
+            if (key === sourceKeyOf(this.current())) this.paintSources();
+        });
+        this.sources.refreshDue(this.id);
     }
 
     override onClose(): void {
         // the notes field may still have the focus: closing saves it too (R6)
         if (!this.removed) this.notes?.commit();
         this.offChange?.();
+        this.offSources?.();
         for (const d of this.dates) d.destroy();
         this.progress?.destroy();
         this.progress = null;
+        this.collection?.destroy();
+        this.collection = null;
         this.parts = null;
         this.contentEl.empty();
     }
 
+    /**
+     * Desktop: cover beside title, studios, badges, statistics and credits; the stars with the community rating
+     * below the progress. Phone: cover, title, stars and community rating in one row; badges, statistics and the
+     * credits (studio first) span the width below (R13).
+     */
     private build(phone: boolean): void {
         const root = this.contentEl;
         const header = root.createDiv({ cls: "hoard-detail__header" });
-        // phone: cover, title and stars in one row; badges and statistics span the width below (R13)
         const top = phone ? header.createDiv({ cls: "hoard-detail__header-top" }) : header;
-        renderCover(top, this);
+        const cover = top.createDiv({ cls: "hoard-detail__cover" });
         const heading = top.createDiv({ cls: "hoard-detail__heading" });
         const title = heading.createDiv({ cls: "hoard-detail__title-wrap" });
-        const phoneRating = phone ? heading.createDiv({ cls: "hoard-detail__rating" }) : null;
+        const studio = phone ? null : heading.createDiv({ cls: "hoard-detail__studio" });
+        const phoneRating = phone ? this.ratingHosts(heading) : null;
         const body = phone ? header : heading;
         const badges = body.createDiv({ cls: "hoard-detail__badges" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
+        const credits = body.createDiv({ cls: "hoard-detail__credits" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });
-        const rating = phoneRating ?? this.ratingSection(root);
-        this.parts = { title, badges, stats, rating, progress };
+        const { rating, community } = phoneRating ?? this.ratingSection(root);
+        this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress };
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
-        renderFooter(root, () => this.remove(), () => this.openEdit());
+        const collection = renderFooter(root, () => this.remove(), () => this.openEdit());
+        this.collection = mountCollectionButton(collection, this.current(), () => this.entries.list(), this.collections, () => this.close());
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
     }
@@ -144,17 +181,40 @@ export class DetailModal extends Modal implements DetailEditor {
         };
     }
 
-    private ratingSection(root: HTMLElement): HTMLElement {
+    private ratingHosts(host: HTMLElement): RatingHosts {
+        return { rating: host.createDiv({ cls: "hoard-detail__rating" }), community: host.createDiv({ cls: "hoard-detail__community" }) };
+    }
+
+    private ratingSection(root: HTMLElement): RatingHosts {
         const section = root.createDiv({ cls: "hoard-detail__rating-section" });
         section.createDiv({ cls: "hoard-detail__label", text: t("detail.rating") });
-        return section.createDiv({ cls: "hoard-detail__rating" });
+        return this.ratingHosts(section.createDiv({ cls: "hoard-detail__rating-row" }));
     }
 
     private paint(parts: Parts): void {
+        this.paintCover(parts.cover);
         paintTitle(parts.title, this);
         paintBadges(parts.badges, this, () => this.openNote());
+        // phone: the credits refresh sits in the badge row
+        if (this.isPhone()) renderCreditsRefresh(parts.badges, this, this.sources, () => this.paintSources());
         paintStats(parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
         paintRating(parts.rating, this);
+        this.paintSources();
+    }
+
+    private paintCover(host: HTMLElement): void {
+        this.shownCover = this.current().cover;
+        paintCover(host, this);
+    }
+
+    /** The sections that show source data; they follow the cache. */
+    private paintSources(): void {
+        const parts = this.parts;
+        if (!parts) return;
+        const phone = this.isPhone();
+        if (parts.studio) paintStudio(parts.studio, this, this.sources);
+        paintRatings(parts.community, this, this.sources, phone);
+        paintCredits(parts.credits, this, this.sources, (field, saved) => this.actions.addCredit(this.id, field, saved), phone);
     }
 
     /** Runs `task` after every earlier save, so each starts from the state the one before left. */
@@ -198,11 +258,17 @@ export class DetailModal extends Modal implements DetailEditor {
         void this.enqueue(() => this.writer.setNotes(this.id, text));
     }
 
-    /** Changes elsewhere (episode clicks, the note edited by hand): statistics and progress follow (R9). */
+    /**
+     * Changes elsewhere (episode clicks, the note edited by hand, a fetched cover, parts added from the collection):
+     * cover, source sections, statistics, progress and the count of missing parts follow (R9).
+     */
     private onEntriesChanged(): void {
         if (!this.parts) return;
+        if (this.current().cover !== this.shownCover) this.paintCover(this.parts.cover);
+        this.paintSources();
         paintStats(this.parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
         this.progress?.refresh();
+        this.collection?.recount();
     }
 
     /** Opens the note and closes the view; a note that is gone leaves the view open with a notice (R10). */

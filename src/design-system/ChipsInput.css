@@ -1,0 +1,65 @@
+/* Free-text chips with suggestions in a form row (src/design-system/ChipsInput.ts). The chips wrap and the field
+   takes what is left of the line; on the phone (hoard-form--phone) the row stacks and the field gets its own line. */
+
+.hoard-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-1);
+    min-width: 0;
+}
+
+.hoard-chips__list {
+    display: contents;
+}
+
+.hoard-chips__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-2-1);
+    max-width: 100%;
+    padding: var(--size-2-1) var(--size-2-1) var(--size-2-1) var(--size-4-2);
+    border-radius: var(--radius-l);
+    background-color: var(--background-modifier-hover);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-chips__chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-chips__remove {
+    padding: 0;
+    width: var(--icon-s);
+    height: var(--icon-s);
+}
+
+.hoard-chips__input {
+    flex: 1 1 8em;
+    min-width: 8em;
+}
+
+.hoard-chips__suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+    width: 100%;
+}
+
+.hoard-chips__suggestions:empty {
+    display: none;
+}
+
+.hoard-chips__suggestion {
+    font-size: var(--font-ui-small);
+}
+
+.hoard-form--phone .hoard-chips {
+    width: 100%;
+}
+
+.hoard-form--phone .hoard-chips__input {
+    flex-basis: 100%;
+}

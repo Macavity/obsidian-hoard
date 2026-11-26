@@ -1,0 +1,21 @@
+{
+  "id": 1396,
+  "name": "Breaking Bad",
+  "first_air_date": "2008-01-20",
+  "episode_run_time": [47],
+  "poster_path": "/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
+  "created_by": [{ "id": 66633, "name": "Vince Gilligan" }],
+  "networks": [{ "id": 174, "name": "AMC" }],
+  "production_companies": [{ "id": 11073, "name": "Sony Pictures Television Studios" }],
+  "seasons": [
+    { "season_number": 0, "name": "Specials", "episode_count": 9, "air_date": "2009-02-17" },
+    { "season_number": 1, "name": "Season 1", "episode_count": 7, "air_date": "2008-01-20" },
+    { "season_number": 2, "name": "", "episode_count": 13, "air_date": "2009-03-08" }
+  ],
+  "external_ids": { "imdb_id": "tt0903747" },
+  "videos": { "results": [] },
+  "credits": {
+    "cast": [{ "name": "Bryan Cranston" }, { "name": "Aaron Paul" }],
+    "crew": []
+  }
+}

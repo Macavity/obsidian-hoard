@@ -2,7 +2,9 @@
 
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import type { CardModel } from "../../../design-system/PosterCard";
+import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
+import type { CollectionPart } from "../domain/collectionMatch";
 import { type WatchEntry, type WatchStatus, isWatchStatus } from "../domain/model";
 import { countingEpisodes, progressPercent } from "../domain/progress";
 import type { ReadonlySettings } from "../../settings/exports";
@@ -37,6 +39,20 @@ export function toCardModel(entry: WatchEntry, settings: CardSettings, today: st
         badge: { text: labelFor("type", entry.type), color: typeColor, colored: settings.coloredTypeBadges },
         status: statusOf(entry, settings),
         progress: progressOf(entry, today),
+        placeholderColor: typeColor,
+    };
+}
+
+/** The card of a collection part the library lacks: a film with the badge "Not added". */
+export function missingPartCard(part: CollectionPart, settings: CardSettings): CardModel {
+    const typeColor = settings.typeColors.Movie ?? NEUTRAL_COLOR;
+    return {
+        id: `tmdb:${part.tmdbId}`,
+        title: part.title,
+        year: YEAR.exec(part.releaseDate)?.[1] ?? "",
+        coverUrl: part.posterUrl,
+        badge: { text: labelFor("type", "Movie"), color: typeColor, colored: settings.coloredTypeBadges },
+        status: { text: t("detail.collection.notAdded"), color: NEUTRAL_COLOR },
         placeholderColor: typeColor,
     };
 }

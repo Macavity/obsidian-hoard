@@ -8,3 +8,7 @@ Every setting syncs: all of them live in the `hoard:` block of the base file in 
 - **A second device adopts, it does not create.** While it has no base of its own, the plugin takes over a base that syncs in, with its root folder and settings, so two devices never end up with two bases.
 - **Only its own block.** The rest of the base file (filters, views) belongs to the user and stays byte-identical.
 - **The file wins.** Changes from outside apply at once; a broken value falls back to its default, and a block the plugin cannot read is never overwritten.
+
+## Sources
+
+The Tenrai endpoint syncs with the base file like every setting. The keys (TMDB, OMDb, Tenrai) stay in Obsidian's secret storage on the device and are never written to the base file or the plugin data. A key the device cannot store lives for the session only.

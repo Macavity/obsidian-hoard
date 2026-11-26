@@ -1,6 +1,7 @@
 import { type App, Modal, Notice } from "obsidian";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
+import { usedCategories } from "../domain/category";
 import { type EntryEdit, applyEdit } from "../domain/entryEdit";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
@@ -40,6 +41,7 @@ export class EditModal extends Modal {
             entry,
             phone: this.isPhone(),
             nameTaken: (name) => this.writer.nameTaken(name, this.id),
+            categories: () => usedCategories(this.entries.list()),
             onSave: (edit) => this.save(edit),
             onCancel: () => this.close(),
         });

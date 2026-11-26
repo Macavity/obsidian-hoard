@@ -53,3 +53,25 @@ button.hoard-icon-btn--sm svg {
     width: 12px;
     height: 12px;
 }
+
+/* busy (a request runs): the icon turns and the button takes no clicks */
+button.hoard-icon-btn.is-loading {
+    opacity: 1;
+    cursor: progress;
+}
+
+.hoard-icon-btn.is-loading svg {
+    animation: hoard-icon-btn-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hoard-icon-btn.is-loading svg {
+        animation: none;
+    }
+}
+
+@keyframes hoard-icon-btn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

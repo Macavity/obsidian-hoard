@@ -7,7 +7,8 @@ import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { LocalStore } from "../../shared/storage/LocalStore";
-import { registerSettingsTab, startSettings } from "./settings";
+import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
+import { lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -157,11 +158,36 @@ describe("startSettings", () => {
     });
 });
 
+describe("lazySourcesActions", () => {
+    const refreshAll = vi.fn();
+    const wired = (): SourcesActions => ({ key: () => "k", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true }), refreshAll });
+
+    it("answers safely before the sources are wired", async () => {
+        const actions = lazySourcesActions(() => undefined);
+        expect(actions.key("tmdbKey")).toBe("");
+        expect(await actions.setKey("tmdbKey", "x")).toBe(false);
+        expect(await actions.test("tmdb")).toEqual({ ok: false, text: "Failed" });
+        expect(() => actions.refreshAll()).not.toThrow();
+    });
+
+    it("hands every call to the wired actions once they exist", async () => {
+        let current: SourcesActions | undefined;
+        const actions = lazySourcesActions(() => current);
+        current = wired();
+        expect(actions.key("tmdbKey")).toBe("k");
+        expect(await actions.setKey("tmdbKey", "x")).toBe(true);
+        expect(await actions.test("omdb")).toEqual({ ok: true });
+        actions.refreshAll();
+        expect(refreshAll).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("registerSettingsTab", () => {
     async function withTab(files: Record<string, string> = {}) {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired);
+        const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources);
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

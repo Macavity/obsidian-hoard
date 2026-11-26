@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Notice } from "../../../../test/__mocks__/obsidian";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
+import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import { type TabSettings, type WatchlistOpeners, WatchlistTab } from "./WatchlistTab";
 
@@ -36,17 +38,18 @@ function tabSettings(over: Partial<TabSettings> = {}): TabSettings {
 const tabs: WatchlistTab[] = [];
 const hosts: HTMLElement[] = [];
 
-function mountTab(list: WatchEntry[], opts: { settings?: Partial<TabSettings>; phone?: boolean } = {}) {
+function mountTab(list: WatchEntry[], opts: { settings?: Partial<TabSettings>; phone?: boolean; refreshOutcome?: RefreshOutcome } = {}) {
     const entries = new Source<WatchEntry[]>(list);
     const read: WatchlistRead = { list: () => entries.value, get: (id) => entries.value.find((e) => e.id === id), onChange: (cb) => entries.onChange(cb) };
     const settings = new Source(tabSettings(opts.settings));
     const opened = { detail: vi.fn(), edit: vi.fn(), add: vi.fn() };
     const openers: WatchlistOpeners = { openDetail: opened.detail, openEdit: opened.edit, openAdd: opened.add };
+    const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve(opts.refreshOutcome ?? "found")) };
     const host = document.body.createDiv();
     hosts.push(host);
-    const tab = new WatchlistTab(host, read, { get: () => settings.value, onChange: (cb) => settings.onChange(cb) }, openers, () => opts.phone ?? false);
+    const tab = new WatchlistTab(host, read, { get: () => settings.value, onChange: (cb) => settings.onChange(cb) }, openers, () => opts.phone ?? false, cards);
     tabs.push(tab);
-    return { tab, host, entries, settings, opened };
+    return { tab, host, entries, settings, opened, cards };
 }
 
 const entry = (id: string, dateAdded: string): WatchEntry => movie({ id, name: id.slice(id.indexOf("/") + 1), dateAdded });
@@ -122,10 +125,29 @@ describe("WatchlistTab", () => {
         const { host, opened } = mountTab([movie({ id: "Movie/Heat" })]);
         click(host.querySelector(".hoard-card__menu-btn"));
         const items = Array.from(host.querySelectorAll(".hoard-card-menu__item"));
-        expect(items.map((el) => el.textContent)).toEqual(["Edit"]);
+        expect(items.map((el) => el.textContent)).toEqual(["Edit", "Refresh poster", "Refresh rating"]);
         click(items[0] ?? null);
         expect(opened.edit).toHaveBeenCalledWith("Movie/Heat");
         expect(opened.detail).not.toHaveBeenCalled();
+    });
+
+    it("refreshes the poster and the rating from the card menu, with a notice", async () => {
+        const { host, cards, opened } = mountTab([movie({ id: "Movie/Heat", cover: "https://img.example/p.jpg" })], { refreshOutcome: "notfound" });
+        const item = (label: string): Element | null =>
+            Array.from(host.querySelectorAll(".hoard-card-menu__item")).find((el) => el.textContent === label) ?? null;
+        click(host.querySelector(".hoard-card__menu-btn"));
+        click(item("Refresh poster"));
+        click(host.querySelector(".hoard-card__menu-btn"));
+        click(item("Refresh rating"));
+        expect(cards.refresh.mock.calls).toEqual([["Movie/Heat", "poster"], ["Movie/Heat", "rating"]]);
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["No poster found for this title.", "No community rating found for this title."]));
+        expect(opened.detail).not.toHaveBeenCalled();
+        Notice.shown.length = 0;
+    });
+
+    it("asks for the cover of a card without one as it is built", () => {
+        const { cards } = mountTab([movie({ id: "Movie/Heat" }), movie({ id: "Movie/Ran", cover: "https://img.example/r.jpg" })]);
+        expect(cards.queueCover.mock.calls).toEqual([["Movie/Heat"]]);
     });
 
     it("redraws in place when the entries change (R11)", () => {

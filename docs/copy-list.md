@@ -16,8 +16,8 @@ Which `src` files of the earlier version may be taken over. Everything not liste
 | Area | Files |
 |---|---|
 | `shared/i18n` | Engine only: `index.ts`, `labels.ts`, `dateNames.ts`, with tests and the lint rule that keeps storage free of i18n. English and German from the start. |
-| `shared/storage` | `SecretStore`, `noteWrite`, `baseline`, `noteBody`, `externalId`, `VaultLayout`, `baseFile`, `SharedConfigStore` (the last three adapted to Type folders) |
-| `shared/api` | `apiError`, `lookup`, `apiSources`, `apiCheckQueue`, `httpsUrl`. `cinemetaApi` too. |
+| `shared/storage` | `SecretStore`, `noteWrite`, `baseline`, `noteBody`, `VaultLayout`, `baseFile`, `SharedConfigStore` (the last three adapted to Type folders) |
+| `shared/api` | `apiError`, `lookup`, `apiSources`, `apiCheckQueue`, `httpsUrl`. `cinemetaApi` too. `apiSources` is not taken over: it knows only an active source, which no longer exists. |
 | `shared/services` | `changeSignal`, `changeListeners` |
 | `shared/domain` | `read`, `deepReadonly`, `filterCriteria`, `listOrder`, `imdb`. `sharedHelpers` is copied but split by topic into `shared/util`. |
 | `modules/add` | All of it. |
@@ -29,8 +29,8 @@ The copied files form four packages. Each comes over in one go with the feature 
 
 | Package | Files | Effort |
 |---|---|---|
-| Storage | `SecretStore`, `noteWrite`, `baseline`, `noteBody`, `externalId`, `VaultLayout`, `baseFile`, `SharedConfigStore`, `read`, `sharedHelpers` | Mostly copy plus new types in place of `storageTypes` |
-| API | `apiError`, `lookup`, `apiCheckQueue`, `httpsUrl`, `apiSources`, `cinemetaApi` | The last two depend on the old `ApiService` and need real adaptation |
+| Storage | `SecretStore`, `noteWrite`, `baseline`, `noteBody`, `VaultLayout`, `baseFile`, `SharedConfigStore`, `read`, `sharedHelpers` | Mostly copy plus new types in place of `storageTypes` |
+| API | `apiError`, `lookup`, `apiCheckQueue`, `httpsUrl`, `cinemetaApi` | `cinemetaApi` depends on the old `ApiService` and needs real adaptation |
 | Add dialog | `modules/add`, `SectionedResults`, `detailFrame` | `AddWizardModal` depends on the old `ApiService` and needs real adaptation |
 | Windowing and filter | `gridWindow`, `rowWindow`, `IconButton`, `filterDraft`, `filterCriteria`, `listOrder` | Plain copy |
 
@@ -40,6 +40,7 @@ The copied files form four packages. Each comes over in one go with the feature 
 - **`shared/storage`:** `entryReaders`, `readCache`, `cacheMigration`, `episodeRange`, `featureSettings`, `properties`, `storageTypes`, `LocalStore`, all codecs, `EntryIndex`.
 - **`shared/api`:** every source client that lived in `ApiService` becomes one small client per source, modelled on `cinemetaApi`. `PosterService` is rewritten too.
 - **`shared/services`:** `coverRefresh` (depends on almost everything that is rewritten), `EntryNotes` (becomes the writers), `titleSearch` (search moves to `shared/listing`), `followIndex`, `recentRows`.
+- **`externalId`:** not taken over. Recognising a pasted link is a pure function of the `watchlist` domain.
 - **`shared/domain`:** `sourceType`, `typeName`, `rows`, `SearchQuery`, `date`, `format`, `tags`, `columns`.
 - **`design-system`:** `ActionBar`, `TabToolbar`, `TabFilters`, `FormCells`, `DuplicateGuard` and all components inherited from upstream, each after the component check above.
 - **`app/wiring`:** a pattern only (one file per module plus one composition file), not copied.

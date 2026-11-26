@@ -4,18 +4,23 @@ import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageN
 import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
-import { type SettingsWiring, registerSettingsTab, startSettings } from "./settings";
+import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
+import { refreshAllAction } from "./refreshAllAction";
+import { type SettingsWiring, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { wireSources } from "./sources";
 import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
-    /** Writes pending episode edits and pending settings saves; call from `onunload`. */
+    /** Stops background source work, then writes pending episode edits and pending settings saves; call from `onunload`. */
     unload(): Promise<void>;
 }
 
 interface Started {
     settings: SettingsWiring;
     watchlist: WatchlistWiring;
+    /** Ends background fetches and a running "Refresh all titles". */
+    stopSources(): void;
 }
 
 /** Reads the notes; a failure is logged and shown once, and the view stays usable with what was read. */
@@ -30,14 +35,15 @@ function startReading(watchlist: WatchlistWiring): void {
 
 /**
  * After a failed start the view, its ribbon entry and its command still exist: an empty watchlist on the default
- * settings, whose "+" repeats the notice, instead of a command that leads nowhere.
+ * settings, whose "+" and "Add title" repeat the notice, instead of a command that leads nowhere.
  */
 function registerEmptyView(plugin: Plugin): void {
     const settings = defaultSettings();
     const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
     const openers = { openDetail: () => undefined, openEdit: () => undefined, openAdd: showLoadFailed };
+    const cards = { queueCover: () => undefined, refresh: () => Promise.resolve("noid" as const) };
     try {
-        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers);
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers, cards);
     } catch (error) {
         console.error("[Hoard] could not register the view", error);
     }
@@ -48,19 +54,29 @@ function registerEmptyView(plugin: Plugin): void {
  * once, and leaves an empty view.
  */
 async function start(plugin: Plugin): Promise<Started | null> {
+    let wiredSources: SourcesActions | undefined;
     try {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
+        // registered at once: a failure in the wiring after this must not leave the user without a settings tab
+        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources));
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
-        registerSettingsTab(plugin, settings);
         const local = new LocalStore(plugin);
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local));
-        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers);
+        const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
+        const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
+        wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
         startReading(watchlist);
-        return { settings, watchlist };
+        sources.refresh.fillMissingSeasons();
+        const stopSources = (): void => {
+            sources.stop();
+            refreshAll.stop();
+        };
+        return { settings, watchlist, stopSources };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();
@@ -82,6 +98,7 @@ export function compose(plugin: Plugin): Composition {
         unload: async () => {
             const parts = await started;
             if (!parts) return;
+            parts.stopSources();
             await parts.watchlist.writer.flush();
             await parts.settings.unload();
         },

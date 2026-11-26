@@ -3,11 +3,18 @@
 import { ensureVault, pnpm, warnIfHidden } from "../../scripts/lib/cli.mjs";
 import { closeModals } from "./ui.mjs";
 import { parseArgs, runSteps } from "./runner.mjs";
+import { addLinkStep } from "./steps/addLink.mjs";
 import { addManualStep } from "./steps/addManual.mjs";
+import { addSearchStep } from "./steps/addSearch.mjs";
+import { collectionStep } from "./steps/collection.mjs";
+import { creditsManualStep } from "./steps/creditsManual.mjs";
 import { detailEditStep } from "./steps/detailEdit.mjs";
 import { gridStep } from "./steps/grid.mjs";
 import { loadStep } from "./steps/load.mjs";
 import { settingsToggleStep } from "./steps/settingsToggle.mjs";
+import { sourcesDetailStep } from "./steps/sourcesDetail.mjs";
+import { sourcesEditStep } from "./steps/sourcesEdit.mjs";
+import { sourcesSettingsStep } from "./steps/sourcesSettings.mjs";
 import { statusEpisodeStep } from "./steps/statusEpisode.mjs";
 
 const cleanup = async () => {
@@ -23,7 +30,22 @@ try {
     pnpm("vault:reset");
     pnpm("build");
     pnpm("reload");
-    failures = await runSteps([loadStep, settingsToggleStep, gridStep, detailEditStep, statusEpisodeStep, addManualStep], { ...opts, cleanup });
+    const steps = [
+        loadStep,
+        settingsToggleStep,
+        gridStep,
+        detailEditStep,
+        statusEpisodeStep,
+        addManualStep,
+        addSearchStep,
+        addLinkStep,
+        sourcesDetailStep,
+        creditsManualStep,
+        sourcesEditStep,
+        collectionStep,
+        sourcesSettingsStep,
+    ];
+    failures = await runSteps(steps, { ...opts, cleanup });
 } catch (e) {
     failures.push(`smoke: ${e instanceof Error ? e.message : String(e)}`);
 } finally {

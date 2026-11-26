@@ -33,14 +33,14 @@ export function clickPointScript(selector) {
     const x = Math.round(rect.left + rect.width / 2);
     const y = Math.round(rect.top + rect.height / 2);
     const hit = document.elementFromPoint(x, y);
-    if (!hit || (hit !== el && !el.contains(hit))) return { error: "covered" };
+    if (!hit || (hit !== el && !el.contains(hit))) return { error: "covered", by: hit ? hit.tagName.toLowerCase() + "." + String(hit.className).split(" ").join(".") : "nothing" };
     return { x, y };
 })()`;
 }
 
 function point(selector) {
     const p = JSON.parse(evalJs(`JSON.stringify(${clickPointScript(selector)})`));
-    if (p.error) throw new Error(`click ${selector}: ${p.error}`);
+    if (p.error) throw new Error(`click ${selector}: ${p.error}${p.by ? ` by ${p.by}` : ""}`);
     return p;
 }
 
@@ -142,10 +142,17 @@ const CLICK_CLOSE = `(() => {
     return String(!!close);
 })()`;
 
-/** Closes all modals: the close button if present, else Escape. */
+/** Renders one frame: a covered window runs none, and the phone removes a closed modal on the next one. */
+export function renderFrame() {
+    if (evalJs("document.visibilityState") !== "hidden") return;
+    cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 } });
+}
+
+/** Closes all modals: the close button if present (the phone has none), else Escape. */
 export async function closeModals() {
     for (let i = 0; i < 10 && evalJs(MODAL_COUNT) !== "0"; i++) {
         if (evalJs(CLICK_CLOSE) !== "true") await press("Escape");
         await sleep(300);
+        renderFrame();
     }
 }

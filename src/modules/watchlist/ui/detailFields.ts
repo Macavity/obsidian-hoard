@@ -102,9 +102,15 @@ export function paintDates(fields: readonly DatePickerHandle[], entry: WatchEntr
     DATE_FIELDS.forEach((f, i) => fields[i]?.setValue(entry[f.key]));
 }
 
-/** Remove and Edit; the footer stays at the bottom of the scrolling dialog (R11, R12, R14). */
-export function renderFooter(host: HTMLElement, onRemove: () => void, onEdit: () => void): void {
+/**
+ * Remove, and at the other end Edit with a slot before it for the collection button, which is returned; the footer
+ * stays at the bottom of the scrolling dialog (R11, R12, R14).
+ */
+export function renderFooter(host: HTMLElement, onRemove: () => void, onEdit: () => void): HTMLElement {
     const footer = host.createDiv({ cls: "hoard-detail__footer" });
     footer.createEl("button", { cls: "mod-warning", text: t("detail.remove"), attr: { type: "button" } }).addEventListener("click", onRemove);
-    footer.createEl("button", { cls: "mod-cta", text: t("detail.edit"), attr: { type: "button" } }).addEventListener("click", onEdit);
+    const actions = footer.createDiv({ cls: "hoard-detail__footer-actions" });
+    const slot = actions.createDiv({ cls: "hoard-detail__collection" });
+    actions.createEl("button", { cls: "mod-cta", text: t("detail.edit"), attr: { type: "button" } }).addEventListener("click", onEdit);
+    return slot;
 }

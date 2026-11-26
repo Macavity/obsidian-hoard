@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "id": "tt0903747",
+    "imdb_id": "tt0903747",
+    "moviedb_id": 1396,
+    "type": "series",
+    "name": "Breaking Bad",
+    "year": "2008–2013",
+    "releaseInfo": "2008–2013",
+    "released": "2008-01-20T00:00:00.000Z",
+    "runtime": "49 min",
+    "poster": "https://images.metahub.space/poster/small/tt0903747/img",
+    "director": null,
+    "cast": [
+      "Bryan Cranston",
+      "Aaron Paul",
+      "Anna Gunn"
+    ],
+    "imdbRating": "9.5",
+    "trailers": [
+      {
+        "source": "VFkjBy2b50Q",
+        "type": "Trailer"
+      }
+    ],
+    "trailerStreams": [
+      {
+        "title": "Breaking Bad",
+        "ytId": "VFkjBy2b50Q"
+      }
+    ],
+    "videos": [
+      {
+        "id": "tt0903747:0:1",
+        "name": "Good Cop Bad Cop",
+        "season": 0,
+        "episode": 1,
+        "released": "2009-02-18T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:1:1",
+        "name": "Pilot",
+        "season": 1,
+        "episode": 1,
+        "released": "2008-01-21T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:1:2",
+        "name": "Cat's in the Bag...",
+        "season": 1,
+        "episode": 2,
+        "released": "2008-01-28T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:1:3",
+        "name": "...And the Bag's in the River",
+        "season": 1,
+        "episode": 3,
+        "released": "2008-02-11T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:2:1",
+        "name": "Seven Thirty-Seven",
+        "season": 2,
+        "episode": 1,
+        "released": "2009-03-09T05:00:00.000Z"
+      },
+      {
+        "id": "tt0903747:2:2",
+        "name": "Grilled",
+        "season": 2,
+        "episode": 2,
+        "released": "2009-03-16T05:00:00.000Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+/* Community rating row of the detail view (src/modules/watchlist/ui/detailSources.ts): a badge per source in its
+   brand colour, the refresh button and the trailer button at the end. Phone: the row sits beside the cover under
+   the stars, and the trailer button carries its word. */
+
+.hoard-detail__community {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2);
+    min-width: 0;
+}
+
+/* the badges flow in the row with the buttons */
+.hoard-community__badges {
+    display: contents;
+}
+
+.hoard-community__empty {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    font-style: italic;
+}
+
+.hoard-rating-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    font-size: var(--font-ui-small);
+    white-space: nowrap;
+}
+
+/* the source as a pill in its brand colour; the note's own rating stays neutral */
+.hoard-rating-badge__source {
+    padding: 1px 6px;
+    border-radius: var(--radius-s);
+    background-color: var(--hoard-rating-badge-color, var(--background-modifier-border));
+    color: var(--hoard-rating-badge-text, var(--text-normal));
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-bold);
+}
+
+.hoard-rating-badge--imdb {
+    --hoard-rating-badge-color: #f5c518;
+    --hoard-rating-badge-text: #000;
+}
+
+.hoard-rating-badge--rotten-tomatoes {
+    --hoard-rating-badge-color: #fa320a;
+    --hoard-rating-badge-text: #fff;
+}
+
+.hoard-rating-badge--myanimelist {
+    --hoard-rating-badge-color: #2e51a2;
+    --hoard-rating-badge-text: #fff;
+}
+
+.hoard-rating-badge--note .hoard-rating-badge__source {
+    color: var(--text-muted);
+}
+
+.hoard-rating-badge__score {
+    font-weight: var(--font-semibold);
+}
+
+.hoard-rating-badge__votes {
+    color: var(--text-muted);
+}
+
+/* trailer: red with a link, muted and outlined while it would fetch; both the same size, so nothing jumps */
+button.hoard-trailer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--size-4-1);
+    min-width: 28px;
+    height: 22px;
+    padding: 0 var(--size-4-1);
+    border: 1px solid transparent;
+    border-radius: var(--radius-s);
+    box-shadow: none;
+    font-size: var(--font-ui-smaller);
+    cursor: pointer;
+}
+
+button.hoard-trailer-btn--play {
+    background-color: var(--color-red);
+    color: var(--text-on-accent);
+}
+
+button.hoard-trailer-btn--fetch {
+    border-color: var(--background-modifier-border);
+    background: none;
+    color: var(--text-muted);
+}
+
+button.hoard-trailer-btn--fetch:hover {
+    background-color: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+button.hoard-trailer-btn.is-loading {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.hoard-trailer-btn__icon {
+    display: inline-flex;
+}
+
+.hoard-trailer-btn__icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+button.hoard-trailer-btn--labeled {
+    height: 30px;
+    padding: 0 var(--size-4-3);
+    font-weight: var(--font-semibold);
+}

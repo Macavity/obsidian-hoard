@@ -2,6 +2,8 @@ const edit = {
     heading: "Edit: {title}",
     coverUrl: "Cover URL",
     coverHelp: "Stored in the note's properties.",
+    trailerUrl: "Trailer URL",
+    trailerHelp: "Leave blank to use the fetched trailer.",
     seasons: "Seasons",
     totalPreview: "Total episodes: {total}",
     totalPreviewSkip: "Total episodes: {total} · {skipped} to skip",

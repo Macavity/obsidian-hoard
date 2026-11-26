@@ -1,14 +1,23 @@
 import type { App, FileManager, MetadataCache, Plugin, Vault, Workspace } from "obsidian";
 import { Platform, stringifyYaml } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
+import { AddWizardModal } from "../../modules/add/ui/AddWizardModal";
 import type { SettingsRead } from "../../modules/settings/exports";
+import { sourceKeyOf } from "../../modules/watchlist/domain/sourceKey";
+import type { SourceCache } from "../../modules/watchlist/services/SourceCache";
+import type { SourceGateway } from "../../modules/watchlist/services/SourceGateway";
+import type { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
-import { AddModal } from "../../modules/watchlist/ui/AddModal";
+import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
+import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
+import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
+import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
-import { type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
+import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
+import { type CardSources, type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { toIsoDate } from "../../shared/domain/date";
 import { t } from "../../shared/i18n";
 import { noteFile } from "../../shared/storage/noteWrite";
@@ -56,10 +65,51 @@ function openNote(app: Pick<App, "vault" | "workspace">, layout: () => VaultLayo
     return true;
 }
 
+/** What adding a title and the detail view need from the sources wiring. */
+export interface WatchlistSources {
+    gateway: Pick<SourceGateway, "search" | "details" | "resolveLink" | "collection" | "hasKey">;
+    refresh: Pick<SourceRefreshService, "adopt" | "refreshDue" | "refresh">;
+    cache: Pick<SourceCache, "get" | "onChange">;
+}
+
+/** The detail view's view of the cache (looked up by the entry's source key) and of the refresh service. */
+function detailSources(sources: WatchlistSources): DetailSources {
+    return {
+        data: (e) => {
+            const key = sourceKeyOf(e);
+            return key ? sources.cache.get(key) : undefined;
+        },
+        onChange: (cb) => sources.cache.onChange(cb),
+        refreshDue: (id) => sources.refresh.refreshDue(id),
+        refresh: (id, what) => sources.refresh.refresh(id, what),
+    };
+}
+
 /**
- * Where a card and "+" lead: the detail view of the entry, with its progress section and the collapsed seasons
- * kept on the device, and the edit form, from the card menu and the detail view alike; a new id from the edit form
- * takes the collapsed seasons along, and the add form behind "+".
+ * The collection button of the detail view and its dialog: films in the library open their detail view, missing
+ * parts are added as films to watch with their source data in the cache.
+ */
+function detailCollections(app: App, watchlist: WatchlistWiring, settings: SettingsRead, sources: WatchlistSources, openDetail: (id: string) => void): DetailCollections {
+    const addParts = createPartAdder(sources.gateway, watchlist.writer, sources.refresh, settings);
+    return {
+        hasKey: () => sources.gateway.hasKey("tmdb"),
+        find: (ids) => sources.gateway.collection(ids),
+        // a part in the library replaces the detail view behind the dialog instead of stacking on it
+        open: (collection, closeDetail) => {
+            const openPart = (id: string): void => {
+                closeDetail();
+                openDetail(id);
+            };
+            new CollectionModal(app, collection, watchlist.reader, settings, openPart, addParts, isPhone()).open();
+        },
+    };
+}
+
+/**
+ * Where a card, "+" and the command "Add title" lead: the detail view of the entry, with its progress section and the
+ * collapsed seasons kept on the device, and the edit form, from the card menu and the detail view alike; a new id
+ * from the edit form takes the collapsed seasons along. "+" and the command open the add dialog; the detail view of
+ * a title opens once it is added. A film's detail view shows its TMDB collection.
  */
 export function watchlistOpeners(
     app: App,
@@ -67,10 +117,12 @@ export function watchlistOpeners(
     settings: SettingsRead,
     layout: () => VaultLayout,
     folds: StoredSeasonFolds,
+    sources: WatchlistSources,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
     };
+    const detail = detailSources(sources);
     const actions: DetailActions = {
         openEdit,
         openNote: (id) => openNote(app, layout, id),
@@ -78,30 +130,35 @@ export function watchlistOpeners(
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         renamed: (from, to) => folds.renamed(from, to),
         removed: (id) => folds.removed(id),
+        addCredit: (id, field, saved) => openAddCredit(app, id, field, watchlist.reader, watchlist.writer, detail, isPhone(), saved),
     };
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
-    const openers: WatchlistOpeners = {
-        openDetail: (id: string) => {
-            const entry = watchlist.reader.get(id);
-            if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress).open();
-        },
-        openEdit,
-        openAdd: () => new AddModal(app, watchlist.writer, settings, isPhone).open(),
+    const openDetail = (id: string): void => {
+        const entry = watchlist.reader.get(id);
+        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail, collections).open();
     };
-    return openers;
+    const collections = detailCollections(app, watchlist, settings, sources, openDetail);
+    const provider = createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
+    return {
+        openDetail,
+        openEdit,
+        openAdd: () => new AddWizardModal(app, [provider], { onAdded: (done) => openDetail(done.id) }, isPhone).open(),
+    };
 }
 
 export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addCommand"> & { app: { workspace: Workspace } };
 
 /**
- * Registers the Hoard view with the watchlist tab, the ribbon entry and the command "Open panel"; the host
- * removes them on unload. Both entries bring an open view to the front instead of opening a second one.
+ * Registers the Hoard view with the watchlist tab, the ribbon entry and the commands "Open panel" and "Add title";
+ * the host removes them on unload. Ribbon and "Open panel" bring an open view to the front instead of opening a
+ * second one; "Add title" does the same, then opens the add dialog (also when the view could not be opened).
  */
-export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: SettingsRead, openers: WatchlistOpeners): void {
-    plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone)));
-    const open = (): void => {
+export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: SettingsRead, openers: WatchlistOpeners, cards: CardSources): void {
+    plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards)));
+    const show = (): Promise<void> =>
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));
-    };
+    const open = (): void => void show();
     plugin.addRibbonIcon(HOARD_ICON, t("app.ribbon"), open);
     plugin.addCommand({ id: "open-panel", name: t("app.commands.openPanel"), callback: open });
+    plugin.addCommand({ id: "add-title", name: t("app.commands.addTitle"), callback: () => void show().then(() => openers.openAdd()) });
 }

@@ -8,6 +8,8 @@ const form = {
     runtime: "Duration (min)",
     externalLink: "External link",
     releaseDate: "Release date",
+    category: "Category",
+    categoryPlaceholder: "Add a category",
 } as const;
 
 export default form;

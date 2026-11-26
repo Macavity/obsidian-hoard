@@ -46,6 +46,24 @@ export interface WatchEntry {
     releaseDate: string;
     url: string;
     cover: string;
+    /** Tags of the user; no effect on the path. */
+    category: string[];
+    /** Source ids, '' / 0 = none. */
+    imdbId: string;
+    tmdbId: number;
+    malId: number;
+    /**
+     * The user's overrides read from the note, never API data: names, trailer link, rating (0 = none). The value
+     * shown is the source's unless one is set here.
+     */
+    director: string[];
+    cast: string[];
+    studio: string[];
+    trailer: string;
+    communityRating: number;
+    /** Names the user added by hand, shown after the source's. */
+    addedDirector: string[];
+    addedCast: string[];
     /** Always [] for a film. */
     seasons: Season[];
 }

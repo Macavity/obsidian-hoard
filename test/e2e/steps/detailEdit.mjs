@@ -97,7 +97,8 @@ function checkPinnedFooter() {
     filler.remove();
     return String(gap);
 })()`));
-    assert(gap >= 0 && gap <= 2, `footer pinned to the bottom of the scrolling dialog (gap ${gap})`);
+    // layout positions are fractional at a device pixel ratio of 2: a footer on the edge may read a hair below it
+    assert(gap > -0.5 && gap <= 2, `footer pinned to the bottom of the scrolling dialog (gap ${gap})`);
 }
 
 /**

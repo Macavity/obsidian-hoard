@@ -25,6 +25,7 @@ describe("validateSettings", () => {
             cardTextStyle: "inside",
             coloredTypeBadges: false,
             autoCreateFolders: true,
+            tenraiEndpoint: "https://jikan.example.org/v4",
         };
         expect(validateSettings(structuredClone(custom))).toEqual(custom);
     });
@@ -57,6 +58,7 @@ describe("validateSettings", () => {
         ["cardTextStyle", ""],
         ["coloredTypeBadges", null],
         ["autoCreateFolders", "on"],
+        ["tenraiEndpoint", "https://user:pw@jikan.example.org"],
     ];
     it.each(broken)("falls back to the default for a broken %s only", (key, value) => {
         const s = validateSettings({ halfStarRatings: true, cardSize: 2, dateFormat: "iso", [key]: value });
@@ -141,5 +143,13 @@ describe("validateSettings", () => {
         expect(validateSettings({ cardSize: 1.5 }).cardSize).toBe(0);
         expect(validateSettings({ cardSize: -4 }).cardSize).toBe(0);
         expect(validateSettings({ cardSizePhone: -3 }).cardSizePhone).toBe(-3);
+    });
+
+    it("keeps a Tenrai endpoint only when it is an https address without login, query or hash", () => {
+        expect(validateSettings({ tenraiEndpoint: " https://jikan.example.org/v4 " }).tenraiEndpoint).toBe("https://jikan.example.org/v4");
+        for (const bad of ["https://user:pw@jikan.example.org", "http://jikan.example.org", "https://jikan.example.org/?a=1", "https://jikan.example.org/#x", "not a url", 3]) {
+            expect(validateSettings({ tenraiEndpoint: bad }).tenraiEndpoint).toBe("");
+        }
+        expect(validateSettings({}).tenraiEndpoint).toBe("");
     });
 });

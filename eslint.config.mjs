@@ -11,8 +11,8 @@ import importX, { createNodeResolver } from "eslint-plugin-import-x";
 const ARCH_DOC = "See docs/technical-framework.md.";
 
 const NO_NEW_SERVICE = {
-  selector: "NewExpression[callee.name=/(Manager|Service|Reader|Writer)$/]",
-  message: `Do not construct a Manager, Service, Reader or Writer here: take it as a constructor dependency and let src/app wire it. ${ARCH_DOC}`,
+  selector: "NewExpression[callee.name=/(Manager|Service|Reader|Writer|Cache|Gateway)$/]",
+  message: `Do not construct a Manager, Service, Reader, Writer, Cache or Gateway here: take it as a constructor dependency and let src/app wire it. ${ARCH_DOC}`,
 };
 
 // A module's public surface is src/modules/<m>/exports.ts. import-x 4.17.1 matches `except` against the
@@ -303,10 +303,12 @@ export default defineConfig([
     files: [
       "src/shared/storage/**/*.ts",
       "src/shared/domain/read.ts",
+      "src/shared/api/**/*.ts",
       "src/modules/watchlist/domain/entryProps.ts",
       "src/modules/watchlist/domain/seasonsPatch.ts",
       "src/modules/watchlist/services/WatchlistReader.ts",
       "src/modules/watchlist/services/WatchlistWriter.ts",
+      "src/modules/watchlist/services/SourceCache.ts",
       "src/modules/settings/domain/validate.ts",
       "src/app/wiring/seasonFolds.ts",
     ],
