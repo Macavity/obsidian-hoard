@@ -306,6 +306,7 @@ export default defineConfig([
       "src/shared/api/**/*.ts",
       "src/shared/listing/shelfLayout.ts",
       "src/modules/watchlist/domain/entryProps.ts",
+      "src/modules/watchlist/domain/rewriteProps.ts",
       "src/modules/watchlist/domain/seasonsPatch.ts",
       "src/modules/watchlist/services/WatchlistReader.ts",
       "src/modules/watchlist/services/WatchlistWriter.ts",
