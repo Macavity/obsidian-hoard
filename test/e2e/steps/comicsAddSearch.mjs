@@ -2,7 +2,7 @@
 // the live sources (Tenrai and Wikidata need no key): a search for "Berserk" answers with a MyAnimeList hit; picking it
 // opens step 2 prefilled, and adding it opens the detail view. The note in Comics/ has the MAL id, the category the
 // source kind maps to and the text below the properties, and none of the data that stays in the device cache (publisher,
-// source kind). Like addLink, a pasted MyAnimeList manga link skips the search and opens step 2 with a hint that the
+// source kind, author), which the detail view shows all the same. Like addLink, a pasted MyAnimeList manga link skips the search and opens step 2 with a hint that the
 // comic is in the library already (nothing is added); a pasted Comic Vine link says the key is missing where the device
 // holds none and is skipped where it does. The added note is removed at the end, so the phone variant starts clean.
 import { existsSync } from "node:fs";
@@ -20,14 +20,16 @@ const PICK = "[data-hoard-smoke='comic-hit']";
 const NAME = "Berserk";
 const ID = `Comics/${NAME}`;
 const MAL_ID = "2";
+/** Berserk's author on MyAnimeList. */
+const AUTHOR = /Miura/;
 /** The source's name on a Tenrai hit. */
 const MAL = "MyAnimeList";
 const IN_LIBRARY_LINK = "https://myanimelist.net/manga/121496";
 const COMIC_VINE_LINK = "https://comicvine.gamespot.com/volume/4050-18166/";
 const NO_KEY = ["Comic Vine", "Comic-Vine"];
 const TITLE = ["Title", "Titel"].map((l) => `${FORM} [aria-label='${l}']`).join(", ");
-/** What only the device cache holds: adding never writes it into the note. (The author is no such thing: step 2 offers it in its form, and what the form saves is the user's.) */
-const CACHE_ONLY = ["Publisher", "Source kind", "Kind"];
+/** What only the device cache holds: adding never writes it into the note. The author is one of them unless the user changed it in step 2. */
+const CACHE_ONLY = ["Publisher", "Source kind", "Kind", "Author"];
 
 /** Replaces the query and runs it at once (Enter skips the debounce). */
 async function search(text) {
@@ -67,6 +69,12 @@ async function pickAndAdd(ctx) {
     await until("add dialog closed", () => gone(WIZARD));
     await sleep(1500); // the detail view asks the sources; none of that may reach the note beyond what step 2 saved
     ctx.shot("detail");
+}
+
+/** The detail view shows the source's author, which the note does not hold. */
+function checkDetailAuthor() {
+    const text = evalJs(`document.querySelector(${JSON.stringify(DETAIL)})?.textContent ?? ''`);
+    assert(AUTHOR.test(text), `the detail shows the source's author (${text.slice(0, 200)})`);
 }
 
 function checkNote() {
@@ -116,6 +124,7 @@ async function run(ctx) {
         ctx.shot("open");
         await pickAndAdd(ctx);
         checkNote();
+        checkDetailAuthor();
         await closeModals();
         await linkInLibrary(ctx);
         await comicVineLink(ctx, hasVineKey);

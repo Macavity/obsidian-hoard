@@ -22,3 +22,14 @@ export function hitDraft(hit: ComicHit, data: ComicSourceData | null, mapping: R
         wikidataId: hit.wikidataId,
     };
 }
+
+const nameSet = (names: readonly string[]): string => JSON.stringify([...new Set(names.map((n) => n.trim()))].sort());
+
+/**
+ * The draft as it is saved: the author stays out of the note while the form still holds the source's, which lives in
+ * the device cache; a changed list (an override) or one without source data is the user's and is kept.
+ */
+export function withoutSourceAuthor(draft: ComicDraft, data: ComicSourceData | null): ComicDraft {
+    if (!data || data.author.length === 0 || nameSet(draft.author) !== nameSet(data.author)) return draft;
+    return { ...draft, author: [] };
+}

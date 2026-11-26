@@ -177,10 +177,22 @@ describe("createComicsAddProvider with sources", () => {
         const d = formDriver(form);
         expect(d.field<HTMLInputElement>("Title").value).toBe("Berserk");
         expect(d.field<HTMLInputElement>("Total chapters").value).toBe("380");
+        expect(form.querySelector(".hoard-chips__chip-text")?.textContent).toBe("Kentaro Miura");
         await d.submit();
-        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Berserk", malId: 7, totalChapters: 380, cover: "https://c/b.jpg", author: ["Kentaro Miura"], category: ["Manga"] }));
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Berserk", malId: 7, totalChapters: 380, cover: "https://c/b.jpg", author: [], category: ["Manga"] }));
         expect(refresh.adopt).toHaveBeenCalledWith("Comics/Berserk", expect.objectContaining({ totalChapters: 380 }));
         expect(done).toHaveBeenCalledWith({ kind: "comic", id: "Comics/Berserk" });
+    });
+
+    it("writes the author when the user changed it in step 2", async () => {
+        const { provider, writer } = mountProvider({ hits: [hit("tenrai", { malId: 7, title: "Berserk" })], details: answer({ author: ["Kentaro Miura"] }) });
+        const { hits } = await provider.search("comic", "berserk");
+        const form = await renderHitForm(provider, hits[0]!);
+        const input = formDriver(form).field<HTMLInputElement>("Author");
+        input.value = "Miura Kentaro";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        await formDriver(form).submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ author: ["Kentaro Miura", "Miura Kentaro"] }));
     });
 
     it("starts from the hit alone when the details fail, and adopts nothing", async () => {

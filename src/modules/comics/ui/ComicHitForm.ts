@@ -1,11 +1,11 @@
 // Step 2 of the add dialog for the comics: asks the sources about the picked hit (search hits carry no totals), then
-// shows the comic form prefilled with what they know.
+// shows the comic form prefilled with what they know. The source's author is shown there but not saved into the note.
 
 import { mountFetchedForm } from "../../../design-system/FetchedForm";
 import type { FormHandle } from "../../../design-system/FormShell";
 import type { ComicHit, SourceKind } from "../../../shared/api/comicTypes";
 import type { LookupResult } from "../../../shared/api/lookup";
-import { hitDraft } from "../domain/hitDraft";
+import { hitDraft, withoutSourceAuthor } from "../domain/hitDraft";
 import type { ComicDraft } from "../domain/newComic";
 import type { ComicSourceData } from "../domain/sourceData";
 import { type ComicFormOptions, mountComicForm } from "./ComicForm";
@@ -29,6 +29,6 @@ export function mountComicHitForm(
 ): FormHandle {
     const { mapping, ...form } = base;
     return mountFetchedForm(host, details, hit.inLibrary, (fetched) =>
-        mountComicForm(host, { ...form, purpose: "add", initial: hitDraft(hit.comic, fetched, mapping), onSubmit: (draft) => save(draft, fetched) }),
+        mountComicForm(host, { ...form, purpose: "add", initial: hitDraft(hit.comic, fetched, mapping), onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched), fetched) }),
     );
 }
