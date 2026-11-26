@@ -133,6 +133,14 @@ const settings = {
                 s4: "Lines of another form are ignored. Save changes keeps the progress of the season at the same position.",
             },
         },
+        comics: {
+            title: "Chapters or volumes",
+            l1: "A comic is tracked by chapters or by volumes, one of the two per comic. Chapters are the default: online readers only know chapters.",
+            l2: "Choose volumes in the form and enter how many there are. Every volume can be ticked as read and has its own name and release date; a volume that is not released yet counts neither towards the total nor the progress.",
+            l3: "A comic with volumes counts its volumes. Its chapter counter stays in the note, untouched.",
+            l4: "Switching back to chapters asks first and removes the volumes and their marks; nothing is converted.",
+            l5: "Without a total, a chapter count shows no percentage and does not complete the comic by itself.",
+        },
         sources: {
             title: "Sources",
             l1: "Anime: Tenrai (MyAnimeList data), no key needed.",
@@ -142,6 +150,8 @@ const settings = {
             l5: "A TMDB key adds collections and studios, which no other source has. An OMDb key adds the Rotten Tomatoes score.",
             l6: "Pasting a link: an AniList link is turned into its MyAnimeList id, and the data still comes from Tenrai. Source data is only fetched for an entry that has a source id or a link to derive it from.",
             l7: "If no source delivers, you can always add the entry by hand.",
+            l8: "Comics: Tenrai (MyAnimeList manga), Comic Vine and Wikidata are searched at once. Cover, author, release date and link come from the first of Tenrai, Comic Vine, Wikidata that has one; the chapter total from Tenrai, then Comic Vine; the number of volumes from Tenrai.",
+            l9: "Tenrai and Wikidata need no key. A Comic Vine key adds western comic series, with cover, issue count and publisher. Without it the search says Comic Vine was missing.",
         },
     },
     maintenance: {

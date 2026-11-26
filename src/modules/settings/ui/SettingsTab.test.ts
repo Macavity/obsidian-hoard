@@ -120,12 +120,12 @@ afterEach(() => {
 });
 
 describe("HoardSettingsTab", () => {
-    it("ends with two collapsed quick info sections", () => {
+    it("ends with three collapsed quick info sections", () => {
         const { tab } = mountSettings();
         const defs = tab.getSettingDefinitions();
         const last = defs[defs.length - 1] as { heading?: string; items?: { name: string }[] } | undefined;
         expect(last?.heading).toBe("Quick info");
-        expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Sources"]);
+        expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Chapters or volumes", "Sources"]);
     });
 
     it("has the maintenance group before the quick info, whose button hands the rewrite to the app", () => {

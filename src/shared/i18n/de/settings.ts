@@ -136,6 +136,14 @@ export default {
                 s4: "Zeilen anderer Form werden ignoriert. Beim Speichern behält jede Season den Fortschritt der Season an derselben Stelle.",
             },
         },
+        comics: {
+            title: "Kapitel oder Bände",
+            l1: "Ein Comic wird nach Kapiteln oder nach Bänden verfolgt, eines von beiden je Comic. Kapitel sind der Standard: Online-Leser kennen nur Kapitel.",
+            l2: "Wähle im Formular Bände und gib ihre Anzahl ein. Jeder Band lässt sich als gelesen abhaken und hat einen eigenen Namen und ein Erscheinungsdatum; ein Band, der noch nicht erschienen ist, zählt weder zur Gesamtzahl noch zum Fortschritt.",
+            l3: "Ein Comic mit Bänden zählt seine Bände. Sein Kapitelzähler bleibt unberührt in der Notiz stehen.",
+            l4: "Das Zurückschalten auf Kapitel fragt vorher und entfernt die Bände samt Haken; es wird nichts umgerechnet.",
+            l5: "Ohne Gesamtzahl zeigt ein Kapitelzähler kein Prozent und schließt den Comic nicht von selbst ab.",
+        },
         sources: {
             title: "Quellen",
             l1: "Anime: Tenrai (MyAnimeList-Daten), ohne Key.",
@@ -145,6 +153,8 @@ export default {
             l5: "Ein TMDB-Key ergänzt Collections und Studios, die keine andere Quelle hat. Ein OMDb-Key ergänzt den Rotten-Tomatoes-Wert.",
             l6: "Link einfügen: Ein AniList-Link wird in seine MyAnimeList-ID umgewandelt, die Daten kommen weiterhin von Tenrai. Quelldaten werden nur für einen Eintrag geholt, der eine Quell-ID hat oder einen Link, aus dem sie sich ableiten lässt.",
             l7: "Liefert keine Quelle, lässt sich der Eintrag immer von Hand anlegen.",
+            l8: "Comics: Tenrai (MyAnimeList-Manga), Comic Vine und Wikidata werden zugleich durchsucht. Cover, Autor, Erscheinungsdatum und Link kommen von der ersten Quelle aus Tenrai, Comic Vine, Wikidata, die einen Wert hat; die Kapitelzahl von Tenrai, dann Comic Vine; die Anzahl der Bände von Tenrai.",
+            l9: "Tenrai und Wikidata brauchen keinen Key. Ein Comic-Vine-Key ergänzt westliche Comic-Serien mit Cover, Heftzahl und Verlag. Ohne ihn sagt die Suche, dass Comic Vine fehlte.",
         },
     },
     maintenance: {
