@@ -65,7 +65,7 @@ async function run(ctx) {
         if (ids.length !== ALL_TITLES || new Set(ids).size !== ALL_TITLES) ctx.fail(`rows while scrolling: ${ids.length} (${new Set(ids).size} distinct)`);
 
         const row = await rowOf(FRESH);
-        const arrived = evalJs(`document.querySelector(${JSON.stringify(`${row} .hoard-watchlist__row-arrived`)})?.textContent ?? ''`);
+        const arrived = evalJs(`document.querySelector(${JSON.stringify(`${row} .hoard-list__row-arrived`)})?.textContent ?? ''`);
         if (!/Recently arrived|Gerade erschienen/.test(arrived)) ctx.fail(`no "Recently arrived" on ${FRESH} (${arrived})`);
         ctx.shot("arrived");
 

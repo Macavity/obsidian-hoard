@@ -1,13 +1,13 @@
-/* List view (src/modules/watchlist/ui/listView.ts, rowCells.ts): the count line over the table, which scrolls
-   on its own; a title cell holds the title, a badge line and the progress bar. */
+/* List view (src/design-system/ListView.ts): the count line over the table, which scrolls on its own; a title
+   cell holds the title, a badge line and the progress bar. */
 
-.hoard-watchlist__table {
+.hoard-list__table {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
 }
 
-.hoard-watchlist__row-title {
+.hoard-list__row-title {
     overflow: hidden;
     color: var(--text-normal);
     font-weight: var(--font-medium);
@@ -15,7 +15,7 @@
     white-space: nowrap;
 }
 
-.hoard-watchlist__row-badges {
+.hoard-list__row-badges {
     display: flex;
     align-items: center;
     gap: var(--size-4-1);
@@ -23,7 +23,7 @@
     font-size: var(--font-ui-smaller);
 }
 
-.hoard-watchlist__row-progress {
+.hoard-list__row-progress {
     height: 3px;
     margin-top: 3px;
     overflow: hidden;
@@ -31,18 +31,24 @@
     background-color: var(--background-modifier-border);
 }
 
-.hoard-watchlist__row-progress-fill {
-    width: var(--hoard-watchlist-row-progress, 0);
+.hoard-list__row-progress-fill {
+    width: var(--hoard-list-row-progress, 0);
     height: 100%;
     background-color: var(--interactive-accent);
 }
 
-.hoard-watchlist__row-year,
-.hoard-watchlist__row-arrived {
+.hoard-list__row-year,
+.hoard-list__row-arrived {
     white-space: nowrap;
 }
 
-.hoard-watchlist__row-rating {
-    color: var(--hoard-watchlist-row-rating, var(--text-normal));
+.hoard-list__row-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-list__row-rating {
+    color: var(--hoard-list-row-rating, var(--text-normal));
     font-weight: var(--font-medium);
 }

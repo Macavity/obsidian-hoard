@@ -34,6 +34,9 @@
 @import "../modules/watchlist/ui/CollectionModal.css";
 @import "../modules/watchlist/ui/EpisodeGrid.css";
 @import "../app/HoardView.css";
-@import "../modules/watchlist/ui/WatchlistTab.css";
-@import "../modules/watchlist/ui/cardsView.css";
-@import "../modules/watchlist/ui/listView.css";
+@import "../design-system/ListTab.css";
+@import "../design-system/TabToolbar.css";
+@import "../design-system/CountLine.css";
+@import "../design-system/CardsView.css";
+@import "../design-system/ShelfSection.css";
+@import "../design-system/ListView.css";

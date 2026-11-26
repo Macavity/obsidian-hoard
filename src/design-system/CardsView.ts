@@ -1,38 +1,47 @@
-// The card view: the count line with the rows gear, then every shelf in one scroll container.
+// CardsView: a list tab's card view: the count line with the rows gear, then every shelf in one scroll container.
 
 import { setIcon } from "obsidian";
-import { type CardGrid, type CardGridOptions, cardSizeToMinWidth, computeGridMetrics } from "../../../design-system/CardGrid";
-import { createIconButton } from "../../../design-system/IconButton";
-import { CARD_TEXT_UNDER_HEIGHT, type CardModel, type PosterCardOptions, renderPosterCard } from "../../../design-system/PosterCard";
-import { t } from "../../../shared/i18n";
-import type { WatchEntry } from "../domain/model";
-import type { ShelfSection } from "../../../shared/listing/shelves";
-import { toCardModel } from "./cardModel";
-import { type CountLine, renderCountLine } from "./countLine";
-import { refreshWithNotice } from "./refreshAction";
-import { renderSection, type SectionContext } from "./shelfSection";
-import { selectStateOf } from "./selection";
-import type { CardSources, SelectionHooks, TabSettings, WatchlistOpeners } from "./tabTypes";
+import type { ShelfSection } from "../shared/listing/shelves";
+import { type CardGrid, type CardGridOptions, computeGridMetrics } from "./CardGrid";
+import { type CountLine, renderCountLine } from "./CountLine";
+import { createIconButton } from "./IconButton";
+import type { ListTabTexts } from "./listTexts";
+import { CARD_TEXT_UNDER_HEIGHT, type CardMenuItem, type CardModel, type PosterCardOptions, renderPosterCard } from "./PosterCard";
+import { renderSection, type SectionContext } from "./ShelfSection";
+import { type SelectionHooks, selectStateOf } from "./selection";
 
-export interface CardsInput {
-    sections: readonly ShelfSection<WatchEntry>[];
+/** How an owner's entries become cards, and what a card does. */
+export interface CardsSpec<E> {
+    model(e: E, today: string): CardModel;
+    /** The ⋮ menu of a card; empty for none. */
+    menu(model: CardModel): readonly CardMenuItem[];
+    /** A card came into view (only cards in view are built). */
+    shown?(model: CardModel): void;
+    /** Read on every draw, so a changed setting takes effect. */
+    size(phone: boolean): { minCardWidth: number; textStyle: PosterCardOptions["textStyle"] };
+    onOpen(id: string): void;
+    emptyIcon: string;
+    texts: Pick<ListTabTexts, "count" | "rowsCustomize" | "moreActions" | "selectAllIn" | "empty" | "shelf" | "shelfEmpty" | "bucket">;
+}
+
+export interface CardsInput<E> {
+    sections: readonly ShelfSection<E>[];
     /** Visible titles. */
     count: number;
-    settings: TabSettings;
     today: string;
     selection: SelectionHooks;
 }
 
 /** Nothing to show but an empty flat grid (or nothing at all, once search and filters dropped every shelf). */
-const isBare = (sections: readonly ShelfSection<WatchEntry>[]): boolean => {
+const isBare = <E>(sections: readonly ShelfSection<E>[]): boolean => {
     const [only] = sections;
     return sections.length === 0 || (sections.length === 1 && only?.kind === "grid" && only.entries.length === 0);
 };
 
-function renderEmpty(parent: HTMLElement): void {
-    const el = parent.createDiv({ cls: "hoard-watchlist__empty" });
-    setIcon(el.createDiv({ cls: "hoard-watchlist__empty-icon" }), "film");
-    el.createEl("p", { cls: "hoard-watchlist__empty-text", text: t("list.empty") });
+function renderEmpty(parent: HTMLElement, icon: string, text: string): void {
+    const el = parent.createDiv({ cls: "hoard-list__empty" });
+    setIcon(el.createDiv({ cls: "hoard-list__empty-icon" }), icon);
+    el.createEl("p", { cls: "hoard-list__empty-text", text });
 }
 
 /** Width inside the scroller's padding. */
@@ -41,7 +50,7 @@ function contentWidth(el: HTMLElement): number {
     return Math.max(0, el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
 }
 
-const STRIP_OF_SHELF = ".hoard-watchlist__shelf[data-shelf] > .hoard-shelf__strip";
+const STRIP_OF_SHELF = ".hoard-list__shelf[data-shelf] > .hoard-shelf__strip";
 
 /** How far each strip is scrolled sideways, by its shelf id. */
 function stripScrolls(scroller: HTMLElement): Map<string, number> {
@@ -61,16 +70,16 @@ function restoreStripScrolls(scroller: HTMLElement, scrolls: ReadonlyMap<string,
 }
 
 /** The tri-state box of a shelf or bucket header while selecting: all of its titles on, or off once all are. */
-function headerSelect(selection: SelectionHooks): SectionContext["headerSelect"] {
+function headerSelect<E extends { id: string }>(selection: SelectionHooks, allIn: (label: string) => string): SectionContext<E>["headerSelect"] {
     return (entries, label) => {
         if (!selection.selecting) return undefined;
         const ids = entries.map((e) => e.id);
         const state = selectStateOf(selection.selected, ids);
-        return { state, label: t("list.select.allIn", { label }), onToggle: () => selection.onToggleMany(ids, state !== "all") };
+        return { state, label: allIn(label), onToggle: () => selection.onToggleMany(ids, state !== "all") };
     };
 }
 
-export class CardsView {
+export class CardsView<E extends { id: string }> {
     private readonly root: HTMLElement;
     private readonly count: CountLine;
     private readonly scroller: HTMLElement;
@@ -83,41 +92,41 @@ export class CardsView {
     constructor(
         parent: HTMLElement,
         private readonly isPhone: () => boolean,
-        private readonly openers: Pick<WatchlistOpeners, "openDetail" | "openEdit" | "toggleFavorite">,
-        private readonly sources: CardSources,
+        private readonly spec: CardsSpec<E>,
         onCustomize: () => void,
     ) {
-        this.root = parent.createDiv({ cls: "hoard-watchlist__cards hoard-fill-column" });
-        this.count = renderCountLine(this.root);
-        const gear = createIconButton(this.count.el, { icon: "settings", label: t("list.rows.customize"), cls: "hoard-watchlist__customize" });
+        this.root = parent.createDiv({ cls: "hoard-list__cards hoard-fill-column" });
+        this.count = renderCountLine(this.root, (n) => spec.texts.count(n));
+        const gear = createIconButton(this.count.el, { icon: "settings", label: spec.texts.rowsCustomize, cls: "hoard-list__customize" });
         gear.addEventListener("click", () => onCustomize());
         // the grids window against this one scroller; it carries their host class
-        this.scroller = this.root.createDiv({ cls: "hoard-watchlist__shelves hoard-card-grid-host" });
+        this.scroller = this.root.createDiv({ cls: "hoard-list__shelves hoard-card-grid-host" });
         this.resizeObserver = new ResizeObserver(() => this.onResize());
         this.resizeObserver.observe(this.scroller);
     }
 
     /** Rebuilds every section; the scroll position stays, and so does each strip's. */
-    show(input: CardsInput): void {
+    show(input: CardsInput<E>): void {
         this.count.set(input.count);
         const scrollTop = this.scroller.scrollTop;
         const scrolls = stripScrolls(this.scroller);
         this.clear();
         if (isBare(input.sections)) {
-            renderEmpty(this.scroller);
+            renderEmpty(this.scroller, this.spec.emptyIcon, this.spec.texts.empty);
             return;
         }
         const gridOptions = this.optionsFor(input);
         this.gridOptions = gridOptions;
         this.width = contentWidth(this.scroller);
-        const ctx = {
+        const ctx: SectionContext<E> = {
             scroller: this.scroller,
-            models: (entries: readonly WatchEntry[]) => entries.map((e) => this.modelOf(e, input)),
-            renderCard: (model: CardModel) => gridOptions.render(model),
+            models: (entries) => entries.map((e) => this.modelOf(e, input)),
+            renderCard: (model) => gridOptions.render(model),
             gridOptions,
             cardWidth: this.stripWidth(),
             grids: this.grids,
-            headerSelect: headerSelect(input.selection),
+            labels: this.spec.texts,
+            headerSelect: headerSelect<E>(input.selection, (label) => this.spec.texts.selectAllIn(label)),
         };
         for (const section of input.sections) renderSection(this.scroller, section, ctx);
         this.scroller.scrollTop = scrollTop;
@@ -135,8 +144,8 @@ export class CardsView {
         this.scroller.empty();
     }
 
-    private modelOf(e: WatchEntry, input: CardsInput): CardModel {
-        const model = toCardModel(e, input.settings, input.today);
+    private modelOf(e: E, input: CardsInput<E>): CardModel {
+        const model = this.spec.model(e, input.today);
         if (input.selection.selecting) model.selected = input.selection.selected.has(e.id);
         return model;
     }
@@ -157,35 +166,25 @@ export class CardsView {
         for (const grid of this.grids) grid.setOptions(this.gridOptions);
     }
 
-    private optionsFor(input: CardsInput): CardGridOptions {
-        const { settings, selection } = input;
-        const textStyle = settings.cardTextStyle;
-        const { openers, sources } = this;
-        const refresh = (what: "poster" | "rating") => (id: string): void => {
-            void refreshWithNotice(id, what, () => sources.refresh(id, what));
-        };
+    private optionsFor(input: CardsInput<E>): CardGridOptions {
+        const { selection } = input;
+        const { spec } = this;
+        const { minCardWidth, textStyle } = spec.size(this.isPhone());
         const card: PosterCardOptions = {
             textStyle,
-            menuLabel: t("list.card.moreActions"),
+            menuLabel: spec.texts.moreActions,
             onOpen: (id) => {
                 if (selection.selecting) selection.onToggle(id);
-                else openers.openDetail(id);
+                else spec.onOpen(id);
             },
             menu: [],
-            // the corner heart marks a favourite, so the card model says which toggle to offer
-            menuFor: (model) => [
-                { label: t("list.card.edit"), run: (id: string) => openers.openEdit(id) },
-                { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id: string) => openers.toggleFavorite(id) },
-                { label: t("list.card.refreshPoster"), run: refresh("poster") },
-                { label: t("list.card.refreshRating"), run: refresh("rating") },
-            ],
+            menuFor: (model) => spec.menu(model),
         };
         return {
-            minCardWidth: cardSizeToMinWidth(this.isPhone() ? settings.cardSizePhone : settings.cardSize),
+            minCardWidth,
             textHeight: textStyle === "under" ? CARD_TEXT_UNDER_HEIGHT : 0,
             render: (model) => {
-                // only cards in view are built: one without a cover asks for it now
-                if (!model.coverUrl) sources.queueCover(model.id);
+                spec.shown?.(model);
                 return renderPosterCard(model, card);
             },
         };

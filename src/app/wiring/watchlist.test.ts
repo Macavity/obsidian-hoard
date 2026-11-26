@@ -163,7 +163,7 @@ describe("registerWatchlistView", () => {
         const { plugin } = await registered();
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
-        expect(view.contentEl.querySelector(".hoard-watchlist")).not.toBeNull();
+        expect(view.contentEl.querySelector(".hoard-list")).not.toBeNull();
         expect(view.contentEl.querySelector(".hoard-card__title")?.textContent).toBe("Heat");
         await view.onClose();
     });

@@ -78,7 +78,7 @@ describe("compose", () => {
         const view = p.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         expect(view.contentEl.querySelector(".hoard-card")).toBeNull();
-        view.contentEl.querySelector<HTMLElement>(".hoard-watchlist__add")?.click();
+        view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
         expect(Notice.shown).toHaveLength(2);
         p.commands.find((c) => c.id === "add-title")?.callback?.();
         await vi.waitFor(() => expect(Notice.shown).toHaveLength(3));

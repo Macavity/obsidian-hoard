@@ -9,7 +9,8 @@ import type { SourceGateway } from "../../modules/watchlist/services/SourceGatew
 import type { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
-import { removeMany, setStatusMany } from "../../modules/watchlist/services/bulkActions";
+import { setStatusMany } from "../../modules/watchlist/services/bulkActions";
+import { removeMany } from "../../shared/services/bulkActions";
 import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
 import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
 import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
@@ -21,7 +22,8 @@ import { progressMount } from "../../modules/watchlist/ui/progressSection";
 import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
-import { type TabCredits, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
+import { type TabCredits, watchlistTabSpec } from "../../modules/watchlist/ui/WatchlistTab";
+import { ListTab } from "../../design-system/ListTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import { creditQuery } from "../../modules/watchlist/domain/listSearch";
@@ -99,12 +101,12 @@ function detailSources(sources: WatchlistSources): DetailSources {
  */
 export interface TabSearch {
     /** Sets the search of the open tab; returns the unregister. */
-    attach(tab: Pick<WatchlistTab, "searchFor">): () => void;
+    attach(tab: { searchFor(query: string): void }): () => void;
     searchFor(query: string): void;
 }
 
 export function createTabSearch(): TabSearch {
-    let current: Pick<WatchlistTab, "searchFor"> | null = null;
+    let current: { searchFor(query: string): void } | null = null;
     return {
         attach: (tab) => {
             current = tab;
@@ -236,7 +238,8 @@ export function registerWatchlistView(
         HOARD_VIEW_TYPE,
         (leaf) =>
             new HoardView(leaf, (host) => {
-                const tab = new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits, list.bulk);
+                const spec = watchlistTabSpec(entries, settings, openers, cards, list.state, list.credits, list.bulk);
+                const tab = new ListTab(host, spec, isPhone);
                 const detach = list.search.attach(tab);
                 return {
                     destroy: () => {

@@ -8,8 +8,8 @@ import { pluginDataDir, writeSeed } from "../../scripts/lib/seed.mjs";
 import { closePanel, count, mark, openPanel, sleep, texts, until } from "./entries.mjs";
 import { click, type, waitForSelector } from "./ui.mjs";
 
-export const SHELVES = ".hoard-watchlist__shelves";
-export const TABLE = ".hoard-watchlist__table";
+export const SHELVES = ".hoard-list__shelves";
+export const TABLE = ".hoard-list__table";
 export const SEARCH = ".hoard-search__input";
 const ROOT = join(VAULT_PATH, "Hoard");
 
@@ -17,7 +17,7 @@ const ROOT = join(VAULT_PATH, "Hoard");
 export const ALL_TITLES = 19;
 
 /** The number on the count line ("19 titles"). */
-export const countLine = () => Number(/\d+/.exec(evalJs("document.querySelector('.hoard-watchlist__count-text')?.textContent ?? ''"))?.[0] ?? NaN);
+export const countLine = () => Number(/\d+/.exec(evalJs("document.querySelector('.hoard-list__count-text')?.textContent ?? ''"))?.[0] ?? NaN);
 
 /** Waits until the count line shows `n`. */
 export const untilCount = (n, what = `count line ${n}`) => until(what, () => countLine() === n);
@@ -109,7 +109,7 @@ export async function resetListState() {
 /** Opens the Hoard view on its cards and waits until the shelves are drawn. */
 export async function openLibrary() {
     await openPanel();
-    await waitForSelector(".hoard-watchlist__count-text");
+    await waitForSelector(".hoard-list__count-text");
 }
 
 /** Reloads the plugin and opens the view again: what survives comes from the device's data. */
@@ -160,7 +160,7 @@ export async function switchView(ctx, view) {
     // a native menu is drawn by the OS, out of reach of the page
     assert(ctx.variant === "phone" || evalJs("String(app.vault.getConfig('nativeMenus'))") === "false", "menus drawn in the page (nativeMenus: false in app.json)");
     await showActions(ctx);
-    await click(".hoard-watchlist__view");
+    await click(".hoard-list__view");
     await pickMenuItem(view === "list" ? ["List", "Liste"] : ["Cards", "Karten"]);
     await waitForSelector(view === "list" ? ".hoard-row-table" : SHELVES);
 }
@@ -193,7 +193,7 @@ export function assertInViewport(selector) {
 
 /** The shelves in order: id, header texts and the ids of a strip. */
 export const shelves = () =>
-    JSON.parse(evalJs(`JSON.stringify([...document.querySelectorAll('${SHELVES} > .hoard-watchlist__shelf')].map((s) => ({
+    JSON.parse(evalJs(`JSON.stringify([...document.querySelectorAll('${SHELVES} > .hoard-list__shelf')].map((s) => ({
     id: s.dataset.shelf,
     headers: [...s.querySelectorAll('.hoard-shelf__header')].map((h) => h.textContent.trim()),
     strip: [...s.querySelectorAll('.hoard-shelf__strip > [data-id]')].map((c) => c.dataset.id),
@@ -210,7 +210,7 @@ export async function gridIds() {
     const scroller = document.querySelector('${SHELVES}');
     scroller.scrollTop = ${top};
     scroller.dispatchEvent(new Event('scroll'));
-    const grids = [...scroller.querySelectorAll('.hoard-watchlist__grid')].map((g) => {
+    const grids = [...scroller.querySelectorAll('.hoard-list__grid')].map((g) => {
         let h = g.previousElementSibling;
         while (h && !h.classList.contains('hoard-shelf__header')) h = h.previousElementSibling;
         return { header: h ? h.textContent.trim() : '', ids: [...g.querySelectorAll('.hoard-card-grid > [data-id]')].map((c) => c.dataset.id) };

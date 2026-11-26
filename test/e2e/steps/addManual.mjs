@@ -15,7 +15,7 @@ const RENAMED_ID = `Movie/${RENAMED}`;
 const fileOf = (id) => join(VAULT_PATH, "Hoard", `${id}.md`);
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
-const ADD = ".hoard-watchlist__add";
+const ADD = ".hoard-list__add";
 const FORM = ".modal .hoard-form";
 const DETAIL = ".modal .hoard-detail";
 /** Property set of a new film note, in order (unit-entries-from-notes § Wörtlich; Priority keeps its preset Medium). */

@@ -253,3 +253,19 @@ describe("renderPosterCard: open and menu", () => {
         el.remove();
     });
 });
+
+describe("renderPosterCard: an owner without types", () => {
+    it("draws no type badge, but a subtitle and a progress text in the meta line", () => {
+        const el = renderPosterCard(model({ badge: undefined, year: "", subtitle: "Chugong", progressText: "Ch. 5/10" }), options());
+        expect(el.querySelector(".hoard-badge")).toBeNull();
+        expect(el.querySelector(".hoard-card__subtitle")?.textContent).toBe("Chugong");
+        expect(el.querySelector(".hoard-card__progress-text")?.textContent).toBe("Ch. 5/10");
+    });
+
+    it("draws the placeholder icon instead of the letter, and the bar in the progress colour", () => {
+        const el = renderPosterCard(model({ placeholderIcon: "book-open", progressColor: "#123456" }), options());
+        expect(el.querySelector(".hoard-card__placeholder")?.textContent).toBe("");
+        expect(el.querySelector(".hoard-card__placeholder-icon")?.getAttribute("data-icon")).toBe("book-open");
+        expect(prop(el.querySelector(".hoard-card__progress-fill"), "--hoard-card-progress-color")).toBe("#123456");
+    });
+});

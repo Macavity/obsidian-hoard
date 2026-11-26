@@ -16,7 +16,7 @@ const OPEN = "Anime/Rewatch Club";
 const DOOMED = "Movie/Fresh Release";
 const DOOMED_CARD = `[data-shelf='recentlyReleased'] .hoard-shelf__strip > [data-id='${DOOMED}']`;
 const TRASHED = join(VAULT_PATH, ".trash", "Fresh Release.md");
-const WARNING = ".hoard-watchlist__hidden-selected";
+const WARNING = ".hoard-list__hidden-selected";
 const warningText = () => evalJs(`document.querySelector('${WARNING}')?.textContent ?? ''`);
 
 /** Marks the select box on the header "Anime (3)" of By type. */
@@ -34,7 +34,7 @@ const marks = (id) => JSON.parse(evalJs(`JSON.stringify([...document.querySelect
 
 async function selectAnime(ctx) {
     await showActions(ctx);
-    await click(".hoard-watchlist__select");
+    await click(".hoard-list__select");
     await until("box on the Anime header", markAnimeBox);
     await click("[data-hoard-smoke='anime-box']");
     await until("Anime box ticked", () => evalJs("document.querySelector(\"[data-shelf='byType'] .hoard-shelf__select.is-all\")?.getAttribute('aria-pressed') ?? ''") === "true");
@@ -56,7 +56,7 @@ async function setCompleted(ctx, before) {
     const keys = changedKeys(was.props, readNote(OPEN).props);
     assert(JSON.stringify(keys) === JSON.stringify(["Date Modified", "Last Watched", "Status"]), `${OPEN} changed in ${keys.join(", ")}`);
     assert(readNote(OPEN).body === was.body, `${OPEN}: the note text changed`);
-    assert(count(".hoard-watchlist__shelves .is-selected") > 0, "the selection stays after the status");
+    assert(count(".hoard-list__shelves .is-selected") > 0, "the selection stays after the status");
     ctx.shot("status-set");
 }
 
@@ -82,13 +82,13 @@ async function hiddenWarning(ctx) {
     await showSearch(ctx);
     await click(".hoard-search__clear");
     await until("warning gone with the search", () => warningText() === "");
-    assert(count(".hoard-watchlist__shelves .is-selected") > 0, "the selection stays after the declined question");
+    assert(count(".hoard-list__shelves .is-selected") > 0, "the selection stays after the declined question");
 }
 
 async function deleteOne(ctx) {
     await showActions(ctx);
-    await click(".hoard-watchlist__select-all"); // "None" while something is selected
-    await until("selection empty", () => count(".hoard-watchlist__shelves .is-selected") === 0);
+    await click(".hoard-list__select-all"); // "None" while something is selected
+    await until("selection empty", () => count(".hoard-list__shelves .is-selected") === 0);
     await click(DOOMED_CARD);
     await until(`${DOOMED} selected`, () => evalJs(`String(document.querySelector("${DOOMED_CARD}")?.classList.contains('is-selected'))`) === "true");
     await showActions(ctx);
@@ -100,7 +100,7 @@ async function deleteOne(ctx) {
     assert(evalJs("app.vault.getConfig('trashOption')") === "local", "the test vault trashes into .trash (app.json)");
     await until("note in the vault's trash", () => existsSync(TRASHED));
     await until("card gone", () => count(`[data-id='${DOOMED}']`) === 0);
-    assert(count(".hoard-watchlist__select") === 1, "the selection mode stays after delete");
+    assert(count(".hoard-list__select") === 1, "the selection mode stays after delete");
     ctx.shot("deleted");
 }
 

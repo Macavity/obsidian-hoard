@@ -37,7 +37,7 @@ async function run(ctx) {
     const tmdbKey = await hasKey("TMDB");
     try {
         await openPanel();
-        await click(".hoard-watchlist__add");
+        await click(".hoard-list__add");
         await waitForSelector(QUERY);
         await linkOpensForm(ctx, "https://www.imdb.com/title/tt0133093/", "The Matrix", "Movie", "imdb");
         await linkOpensForm(ctx, "https://myanimelist.net/anime/1/Cowboy_Bebop", "Cowboy Bebop", "Anime", "mal");

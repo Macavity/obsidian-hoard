@@ -1,0 +1,33 @@
+/* Card view (src/design-system/CardsView.ts): every shelf in one scroll container, which is the host of all its
+   grids; the hint for an empty view takes the shelves' place. */
+
+/* room for the hover lift and shadow of the cards, which the scroller would clip */
+.hoard-list__shelves {
+    flex: 1;
+    min-height: 0;
+    padding: var(--size-4-1) var(--size-2-1);
+}
+
+.hoard-list__empty {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    align-items: center;
+    padding: var(--size-4-12) var(--size-4-4);
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.hoard-list__empty-icon {
+    display: inline-flex;
+    color: var(--text-faint);
+}
+
+.hoard-list__empty-icon svg {
+    width: var(--size-4-12);
+    height: var(--size-4-12);
+}
+
+.hoard-list__empty-text {
+    margin: 0;
+}

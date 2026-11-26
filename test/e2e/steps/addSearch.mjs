@@ -114,7 +114,7 @@ async function run(ctx) {
     assert(!existsSync(fileOf(ID)), `${ID} does not exist yet`);
     try {
         await openPanel();
-        await click(".hoard-watchlist__add");
+        await click(".hoard-list__add");
         await waitForSelector(QUERY);
         ctx.shot("open");
         await searchSections(ctx);

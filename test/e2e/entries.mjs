@@ -8,7 +8,7 @@ import { click, renderFrame, waitForSelector } from "./ui.mjs";
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
 /** The card view's scroller: every shelf and grid sits in it. */
-const SCROLLER = ".hoard-watchlist__shelves";
+const SCROLLER = ".hoard-list__shelves";
 export const DETAIL = ".modal .hoard-detail";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,7 +71,7 @@ export async function openPanel() {
     await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
     closePanel();
     evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
-    await waitForSelector(".hoard-watchlist__add");
+    await waitForSelector(".hoard-list__add");
 }
 
 export const closePanel = () => evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);

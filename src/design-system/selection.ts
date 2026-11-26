@@ -1,6 +1,14 @@
 // The multi-select as plain set operations; every function returns a new set and leaves the given one alone.
 
-import type { SelectState } from "../../../design-system/Shelf";
+import type { SelectState } from "./Shelf";
+
+/** The multi-select as the views see it: a click toggles one title, a shelf header box all of its titles. */
+export interface SelectionHooks {
+    selecting: boolean;
+    selected: ReadonlySet<string>;
+    onToggle(id: string): void;
+    onToggleMany(ids: readonly string[], on: boolean): void;
+}
 
 export function toggleOne(sel: ReadonlySet<string>, id: string): Set<string> {
     const next = new Set(sel);
