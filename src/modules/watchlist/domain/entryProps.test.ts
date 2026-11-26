@@ -51,6 +51,9 @@ describe("entryFromProps", () => {
             dateFinished: "",
             dateAdded: "",
             dateModified: "",
+            lastWatched: "",
+            favorite: false,
+            dateFavorited: "",
             releaseDate: "",
             url: "",
             cover: "",
@@ -304,5 +307,27 @@ describe("entryToProps", () => {
         expect(entryFromProps(e.id, e.type, entryToProps(e, TODAY))).toEqual(e);
         const m = movie({ status: "Completed", dateFinished: "2026-01-01", releaseDate: "1995-12-15" });
         expect(entryFromProps(m.id, m.type, entryToProps(m, TODAY))).toEqual(m);
+    });
+});
+
+describe("favourite and last watched", () => {
+    it("reads and writes the favourite and last watched properties", () => {
+        const e = entryFromProps("Movie/Heat", "Movie", { Name: "Heat", Favorite: true, "Date Favorited": "2026-01-02T03:04:05.000Z", "Last Watched": "2026-02-01T10:00:00.000Z" });
+        expect(e).toMatchObject({ favorite: true, dateFavorited: "2026-01-02T03:04:05.000Z", lastWatched: "2026-02-01T10:00:00.000Z" });
+        expect(entryToProps(e, "2026-03-01")).toMatchObject({ Favorite: true, "Date Favorited": "2026-01-02T03:04:05.000Z", "Last Watched": "2026-02-01T10:00:00.000Z" });
+        const props = entryToProps({ ...e, favorite: false, dateFavorited: "" }, "2026-03-01");
+        expect(props).not.toHaveProperty("Favorite");
+        expect(props).not.toHaveProperty("Date Favorited");
+    });
+
+    it("reads a broken favourite as none", () => {
+        expect(entryFromProps("Movie/Heat", "Movie", { Name: "Heat", Favorite: "yes" }).favorite).toBe(false);
+    });
+
+    it("leaves out Last Watched and Date Favorited when empty", () => {
+        const props = entryToProps(movie(), "2026-03-01");
+        expect(props).not.toHaveProperty("Last Watched");
+        expect(props).not.toHaveProperty("Date Favorited");
+        expect(props).not.toHaveProperty("Favorite");
     });
 });

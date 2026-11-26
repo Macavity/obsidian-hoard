@@ -5,7 +5,7 @@ import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { formatDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import type { Season, WatchEntry } from "../domain/model";
-import { clearSeason, fillSeason, isReleased, toggleEpisode, toggleMovieWatched } from "../domain/progress";
+import { clearSeason, fillSeason, isReleased, stampWatched, toggleEpisode, toggleMovieWatched } from "../domain/progress";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
@@ -24,6 +24,9 @@ export interface SeasonFolds {
 }
 
 const COMPLETED = "Completed";
+
+/** A progress change that stamps `Last Watched` when it adds an episode or completes the entry. */
+const watching = (change: (e: WatchEntry) => WatchEntry) => (e: WatchEntry): WatchEntry => stampWatched(e, change(e), new Date());
 
 /** "10 eps", or "10 eps (2 to skip)" with skipped episodes. */
 const countText = (s: Season): string =>
@@ -118,7 +121,7 @@ class EpisodeProgress implements ProgressSection {
     private renderMovie(): void {
         const row = this.host.createDiv({ cls: "hoard-episodes__movie" });
         renderMarkWatchedButton(row, () => this.shown()?.status === COMPLETED, () => {
-            void this.view.edit((e) => toggleMovieWatched(e, this.today()));
+            void this.view.edit(watching((e) => toggleMovieWatched(e, this.today())));
         });
     }
 
@@ -159,8 +162,8 @@ class EpisodeProgress implements ProgressSection {
             season: () => this.shown()?.seasons[index] ?? season,
             offset,
             perSeason: settings.episodeNumbering === "per-season",
-            onEpisode: (episode) => this.change((e) => toggleEpisode(e, index, episode, this.settings.get(), this.today())),
-            onFill: (fill) => this.change((e) => (fill ? fillSeason : clearSeason)(e, index, this.settings.get(), this.today())),
+            onEpisode: (episode) => this.change(watching((e) => toggleEpisode(e, index, episode, this.settings.get(), this.today()))),
+            onFill: (fill) => this.change(watching((e) => (fill ? fillSeason : clearSeason)(e, index, this.settings.get(), this.today()))),
         });
     }
 

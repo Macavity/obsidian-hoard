@@ -290,7 +290,14 @@ describe("DetailModal status (R3, R8)", () => {
         expect(after.priority).toBe("");
         expect(after.seasons[0]?.watched).toHaveLength(3);
         expect(after.dateFinished).toBe("");
+        expect(after.lastWatched).not.toBe("");
         expect(text(el, ".hoard-detail__priority")).toBe("No priority");
+    });
+
+    it("does not stamp Last Watched for a status other than Completed", async () => {
+        const { el, writer } = openDetail(movie());
+        await pick(el, ".hoard-detail__status", "Dropped");
+        expect(lastSave(writer).after.lastWatched).toBe("");
     });
 
     it("leaves To be released for any status, the release date stays", async () => {

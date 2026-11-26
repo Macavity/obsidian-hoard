@@ -61,6 +61,18 @@ export function remainingMinutes(entry: WatchEntry, today: string): number {
     return Math.max(0, countingEpisodes(entry, today) - watchedEpisodes(entry, today)) * entry.runtime;
 }
 
+/** Watched episodes of all seasons, released or not; only a rise of it counts as watching. */
+const allWatched = (e: WatchEntry): number => sum(e.seasons.map(watchedIn));
+
+/**
+ * `after` with `Last Watched` set to `now` when it has more watched episodes than `before` or newly is Completed.
+ * A tick taken back, a status away from Completed and every other change keep the stamp as it is.
+ */
+export function stampWatched(before: WatchEntry, after: WatchEntry, now: Date): WatchEntry {
+    const completed = after.status === COMPLETED && before.status !== COMPLETED;
+    return completed || allWatched(after) > allWatched(before) ? { ...after, lastWatched: now.toISOString() } : after;
+}
+
 /** Only the status changes; Completed clears the priority. No episodes, no finish date. */
 export function withStatus(e: WatchEntry, status: WatchStatus): WatchEntry {
     return { ...e, status, priority: status === COMPLETED ? "" : e.priority };

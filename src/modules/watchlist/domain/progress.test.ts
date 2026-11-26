@@ -6,6 +6,7 @@ import {
     fillSeason,
     progressPercent,
     remainingMinutes,
+    stampWatched,
     toggleEpisode,
     toggleMovieWatched,
     totalEpisodes,
@@ -282,6 +283,29 @@ describe("watchedMinutes and remainingMinutes", () => {
         expect(remainingMinutes({ ...show, status: "To be released" }, TODAY)).toBe(0);
         expect(watchedMinutes({ ...show, runtime: 0 }, TODAY)).toBe(0);
         expect(remainingMinutes(movie({ runtime: 0 }), TODAY)).toBe(0);
+    });
+});
+
+describe("stampWatched", () => {
+    const now = new Date("2026-03-01T12:00:00.000Z");
+
+    it("stamps last watched only when an episode was added or the entry completed", () => {
+        const before = series([{ episodes: 10, watched: [1] }]);
+        expect(stampWatched(before, series([{ episodes: 10, watched: [1, 2] }]), now).lastWatched).toBe(now.toISOString());
+        expect(stampWatched(before, series([{ episodes: 10, watched: [] }]), now).lastWatched).toBe("");
+        expect(stampWatched(before, { ...before, status: "Completed" }, now).lastWatched).toBe(now.toISOString());
+        expect(stampWatched(before, { ...before, rating: 4 }, now).lastWatched).toBe("");
+    });
+
+    it("keeps the stamp of an entry that stays Completed and of a film taken back", () => {
+        const done = movie({ status: "Completed", lastWatched: "2026-01-01T00:00:00.000Z" });
+        expect(stampWatched(done, { ...done, rating: 5 }, now).lastWatched).toBe("2026-01-01T00:00:00.000Z");
+        expect(stampWatched(done, toggleMovieWatched(done, "2026-03-01"), now).lastWatched).toBe("2026-01-01T00:00:00.000Z");
+    });
+
+    it("stamps a film marked as watched", () => {
+        const m = movie();
+        expect(stampWatched(m, toggleMovieWatched(m, "2026-03-01"), now).lastWatched).toBe(now.toISOString());
     });
 });
 

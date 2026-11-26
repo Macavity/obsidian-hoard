@@ -43,6 +43,12 @@ export interface WatchEntry {
     /** ISO timestamps. */
     dateAdded: string;
     dateModified: string;
+    /** ISO timestamp of the last episode ticked, film marked watched or switch to Completed; '' = never. */
+    lastWatched: string;
+    /** Only boolean `true` in the note is a favourite. */
+    favorite: boolean;
+    /** ISO timestamp the favourite was set; '' without one. */
+    dateFavorited: string;
     releaseDate: string;
     url: string;
     cover: string;

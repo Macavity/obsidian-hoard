@@ -139,6 +139,24 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(HEAT)).toEqual({ ...note, Cover: "https://img.example/p.jpg", "IMDb ID": "tt1" });
     });
 
+    it("saveQuiet toggles exactly Favorite and Date Favorited and leaves Date Modified", async () => {
+        const note = { Name: "Heat", "Date Modified": "2026-01-01T00:00:00.000Z" };
+        const f = make({ [HEAT]: stringifyNote(note) });
+        const before = f.get("Movie/Heat");
+        await f.writer.saveQuiet(before, { ...before, favorite: true, dateFavorited: STAMP });
+        expect(f.props(HEAT)).toEqual({ ...note, Favorite: true, "Date Favorited": STAMP });
+        const fav = f.get("Movie/Heat");
+        await f.writer.saveQuiet(fav, { ...fav, favorite: false, dateFavorited: "" });
+        expect(f.props(HEAT)).toEqual(note);
+    });
+
+    it("writes Last Watched with a stamped episode tick", async () => {
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1" }] }) });
+        const before = f.get("Series/Dark");
+        await f.writer.save(before, { ...before, seasons: [{ ...before.seasons[0]!, watched: [1, 2] }], lastWatched: STAMP });
+        expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
+    });
+
     it("saveQuiet leaves a note alone when nothing changed", async () => {
         const f = make({ [HEAT]: "---\nName: Heat\n---\n" });
         const before = f.get("Movie/Heat");
