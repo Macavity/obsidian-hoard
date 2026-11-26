@@ -7,7 +7,7 @@ import type { CardMenuItem, CardModel } from "../../../design-system/PosterCard"
 import type { RowColumn } from "../../../design-system/RowTable";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import { listChromeTexts, searchHelpTexts } from "../../../shared/i18n/listChrome";
+import { listTabTexts, searchHelpTexts } from "../../../shared/i18n/listChrome";
 import { withTitleTie } from "../../../shared/listing/listOrder";
 import type { BulkResult } from "../../../shared/services/bulkActions";
 import type { SettingsRead } from "../../settings/exports";
@@ -31,12 +31,6 @@ export interface TabCredits {
 }
 
 
-const BUCKET_LABEL: Record<string, (key: string) => string> = {
-    byType: (key) => labelFor("type", key),
-    byStatus: (key) => labelFor("status", key),
-    byCategory: (key) => key || t("list.noCategory"),
-};
-
 /** Title and status always; the rest give way in a narrow table and on the phone. */
 function columns(phone: boolean): RowColumn[] {
     const all: RowColumn[] = [
@@ -50,17 +44,11 @@ function columns(phone: boolean): RowColumn[] {
 }
 
 function texts(): ListTabSpec<WatchEntry, RowModel>["texts"] {
-    return {
-        ...listChromeTexts(),
-        add: t("list.add"),
-        empty: t("list.empty"),
-        emptyList: t("list.emptyList"),
-        searchPlaceholder: t("list.search.placeholder"),
-        rowsHint: t("list.rows.hint"),
-        shelf: (id) => t(`list.shelves.${id}` as TranslationKey),
-        shelfEmpty: (id) => t(`list.shelfEmpty.${id}` as TranslationKey),
-        bucket: (shelfId, key) => (BUCKET_LABEL[shelfId] ?? ((k: string) => k))(key),
-    };
+    return listTabTexts("list", {
+        byType: (key) => labelFor("type", key),
+        byStatus: (key) => labelFor("status", key),
+        byCategory: (key) => key || t("list.noCategory"),
+    });
 }
 
 /** Edit, the favourite toggle, and the refreshes of poster and rating, each with its notice. */

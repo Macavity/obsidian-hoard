@@ -1,13 +1,17 @@
-// The favourite toggle of a card menu: saves without the `Date Modified` stamp, a failure shows a notice.
+// The favourite toggle of a card menu, for an entry of any owner: saves without the `Date Modified` stamp, a failure
+// shows a notice.
 
 import { Notice } from "obsidian";
-import { t } from "../../../shared/i18n";
-import { withFavorite } from "../domain/entryEdit";
-import type { WatchlistRead } from "../services/WatchlistReader";
-import type { WatchlistWrite } from "../services/WatchlistWriter";
+import { type EntryBase, withFavorite } from "../shared/domain/entry";
+import { t } from "../shared/i18n";
 
 /** Flips the favourite of entry `id`; nothing for an entry that is gone. */
-export function toggleFavorite(id: string, entries: Pick<WatchlistRead, "get">, writer: Pick<WatchlistWrite, "saveQuiet">, now: () => Date): void {
+export function toggleFavorite<E extends EntryBase>(
+    id: string,
+    entries: { get(id: string): E | undefined },
+    writer: { saveQuiet(before: E, after: E): Promise<{ ok: boolean }> },
+    now: () => Date,
+): void {
     const before = entries.get(id);
     if (!before) return;
     const failed = (): void => void new Notice(t("notices.favorite.failed"));

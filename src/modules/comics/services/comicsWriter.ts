@@ -1,4 +1,4 @@
-import { EntryWriter, type EntryWriterSpec, type WriterEntries, type WriterFileManager, type WriterVault } from "../../../shared/storage/EntryWriter";
+import { type EntryWrite, EntryWriter, type EntryWriterSpec, type WriterEntries, type WriterFileManager, type WriterVault } from "../../../shared/storage/EntryWriter";
 import type { Fm, Notify, YamlIO } from "../../../shared/storage/storageTypes";
 import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { COMIC_PROPS, comicToProps } from "../domain/entryProps";
@@ -29,6 +29,9 @@ const COMICS_WRITER_SPEC: EntryWriterSpec<ComicEntry> = {
     stamp: (before, after, now) => ({ ...stampRead(before, after, now), dateModified: now.toISOString() }),
     rewriteProps: rewriteDerived,
 };
+
+/** The comics' writes as the rest of the app makes them. */
+export type ComicsWrite = EntryWrite<ComicEntry>;
 
 /** Writes the comic notes into the folder `Comics`; see `EntryWriter`. */
 export class ComicsWriter extends EntryWriter<ComicEntry> {

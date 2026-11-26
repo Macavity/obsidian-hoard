@@ -5,7 +5,7 @@ import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { markDetailRoot } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
-import { withFavorite } from "../domain/entryEdit";
+import { withFavorite } from "../../../shared/domain/entry";
 import type { WatchEntry } from "../domain/model";
 import { sourceKeyOf } from "../domain/sourceKey";
 import type { SettingsRead } from "../../settings/exports";

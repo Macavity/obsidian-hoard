@@ -1,7 +1,7 @@
 // The translated texts every list tab shares, and the search help of any list; owners add their own wording.
 
 import { failedNotes } from "./failedNotes";
-import { t } from "./index";
+import { t, type TranslationKey } from "./index";
 
 /** Toolbar, selection, popovers, counts and the results of a bulk run, in the current language. */
 export function listChromeTexts() {
@@ -54,6 +54,25 @@ export function listChromeTexts() {
             failed > 0
                 ? t("notices.bulk.statusFailed", { status, done, failed, names: failedNotes(failedIds) })
                 : t("notices.bulk.statusSet", { status, count: done }),
+    };
+}
+
+/**
+ * The chrome plus the owner's own wording, from its text group `group` (`list` for the watchlist, `comics`): "+",
+ * the empty hints, the search placeholder, the rows hint and the shelves. `buckets` labels the buckets of each grouping.
+ */
+export function listTabTexts(group: "list" | "comics", buckets: Readonly<Record<string, (key: string) => string>>) {
+    const text = (key: string): string => t(`${group}.${key}` as TranslationKey);
+    return {
+        ...listChromeTexts(),
+        add: text("add"),
+        empty: text("empty"),
+        emptyList: text("emptyList"),
+        searchPlaceholder: text("search.placeholder"),
+        rowsHint: text("rows.hint"),
+        shelf: (id: string) => text(`shelves.${id}`),
+        shelfEmpty: (id: string) => text(`shelfEmpty.${id}`),
+        bucket: (shelfId: string, key: string) => (buckets[shelfId] ?? ((k: string) => k))(key),
     };
 }
 

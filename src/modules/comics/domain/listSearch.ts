@@ -2,7 +2,7 @@ import { ratingField, searchItems, yearField, type SearchFieldSpec } from "../..
 import type { ComicEntry } from "./model";
 
 /** The fields the comics search covers; also the field list of the help dialog. `authorOf` gives the authors shown. */
-function comicSearchFields(authorOf: (e: ComicEntry) => readonly string[]): SearchFieldSpec<ComicEntry>[] {
+export function comicSearchFields(authorOf: (e: ComicEntry) => readonly string[]): SearchFieldSpec<ComicEntry>[] {
     return [
         { name: "title", weight: 0.6, text: (e) => [e.name] },
         { name: "author", weight: 0.2, text: (e) => [...authorOf(e)] },

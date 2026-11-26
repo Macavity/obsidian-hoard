@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, withFavorite } from "./entryEdit";
+import { applyEdit } from "./entryEdit";
 import { movie, series } from "./entryFakes";
 import { parseSeasonLines } from "./seasonText";
 
@@ -61,23 +61,5 @@ describe("applyEdit (edit form R1, R5–R7)", () => {
         const after = applyEdit(e, { seasons: parseSeasonLines("Season 1: 10\nSeason 3: 10 [2027-03-01]") }, TODAY);
         expect(after.releaseDate).toBe("2020-01-01");
         expect(after.seasons[1]?.releaseDate).toBe("2027-03-01");
-    });
-});
-
-describe("withFavorite", () => {
-    const now = new Date("2026-03-01T12:00:00.000Z");
-
-    it("sets the favourite with the time it was set", () => {
-        expect(withFavorite(movie(), true, now)).toMatchObject({ favorite: true, dateFavorited: now.toISOString() });
-    });
-
-    it("keeps the first date of an entry that already is a favourite", () => {
-        const fav = movie({ favorite: true, dateFavorited: "2026-01-01T00:00:00.000Z" });
-        expect(withFavorite(fav, true, now).dateFavorited).toBe("2026-01-01T00:00:00.000Z");
-    });
-
-    it("clears favourite and date, and changes nothing else", () => {
-        const fav = movie({ favorite: true, dateFavorited: "2026-01-01T00:00:00.000Z", rating: 4 });
-        expect(withFavorite(fav, false, now)).toEqual({ ...fav, favorite: false, dateFavorited: "" });
     });
 });

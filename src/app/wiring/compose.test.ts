@@ -3,6 +3,8 @@ import type { Plugin as ObsidianPlugin } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import { ComicsReader } from "../../modules/comics/services/comicsReader";
+import { ComicsWriter } from "../../modules/comics/services/comicsWriter";
 import { HOARD_VIEW_TYPE, type HoardView } from "../HoardView";
 import { compose } from "./compose";
 
@@ -10,6 +12,17 @@ function host(files: Record<string, string> = {}) {
     const fake = createFakeApp(files);
     const plugin = Object.assign(new Plugin(), { app: fake.app }) as unknown as ObsidianPlugin;
     return { fake, plugin };
+}
+
+const tabLabels = (view: HoardView): string[] => Array.from(view.contentEl.querySelectorAll(".hoard-view-tabs__tab"), (b) => b.textContent ?? "");
+/** The titles shown, each once though it sits on several shelves. */
+const cardTitles = (view: HoardView): string[] => [...new Set(Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (c) => c.textContent ?? ""))];
+
+/** The view the composition registered, opened. */
+async function openedView(plugin: ObsidianPlugin): Promise<HoardView> {
+    const view = (plugin as unknown as Plugin).views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
+    await view.onOpen();
+    return view;
 }
 
 afterEach(() => {
@@ -77,6 +90,7 @@ describe("compose", () => {
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         const view = p.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
         expect(view.contentEl.querySelector(".hoard-card")).toBeNull();
         view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
         expect(Notice.shown).toHaveLength(2);
@@ -91,7 +105,8 @@ describe("compose", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
         await compose(plugin).unload();
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
-        expect(error).toHaveBeenCalledTimes(1);
+        // logged once per owner, shown once
+        expect(error).toHaveBeenCalledTimes(2);
         expect([...(plugin as unknown as Plugin).views.keys()]).toEqual(["hoard-view"]);
         expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
     });
@@ -104,13 +119,58 @@ describe("compose", () => {
         expect(Notice.durations).toEqual([0]);
     });
 
-    it("writes pending episode edits on unload (careful-writing R6)", async () => {
+    it("writes the pending edits of both owners on unload (careful-writing R6)", async () => {
         const { plugin } = host();
         const flush = vi.spyOn(WatchlistWriter.prototype, "flush");
+        const flushComics = vi.spyOn(ComicsWriter.prototype, "flush");
         const composition = compose(plugin);
         await vi.waitFor(() => expect((plugin as unknown as Plugin).views.size).toBe(1));
         expect(flush).not.toHaveBeenCalled();
         await composition.unload();
         expect(flush).toHaveBeenCalledTimes(1);
+        expect(flushComics).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a tab per owner with its notes, and reopens the tab used last", async () => {
+        const { plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Comics/Solo.md": "---\nName: Solo\n---\n" });
+        await compose(plugin).unload();
+        const view = await openedView(plugin);
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
+        expect(cardTitles(view)).toEqual(["Heat"]);
+        view.contentEl.querySelectorAll<HTMLElement>(".hoard-view-tabs__tab")[1]?.click();
+        expect(cardTitles(view)).toEqual(["Solo"]);
+        await view.onClose();
+        await vi.waitFor(() => expect((plugin as unknown as Plugin).data).toMatchObject({ ui: { tab: "comics" } }));
+        const again = await openedView(plugin);
+        expect(cardTitles(again)).toEqual(["Solo"]);
+        await again.onClose();
+    });
+
+    it("keeps the watchlist usable when the comics cannot be read", async () => {
+        const { plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+        vi.spyOn(ComicsReader.prototype, "start").mockImplementation(() => { throw new Error("io"); });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        expect(error).toHaveBeenCalledTimes(1);
+        expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
+        const view = await openedView(plugin);
+        expect(cardTitles(view)).toEqual(["Heat"]);
+        await view.onClose();
+    });
+
+    it("keeps the watchlist usable when the comics cannot be wired, with an empty comics tab", async () => {
+        const { plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+        vi.spyOn(ComicsWriter.prototype, "start").mockImplementation(() => { throw new Error("broken"); });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await compose(plugin).unload();
+        expect(error).toHaveBeenCalledWith("[Hoard] could not load the comics", expect.any(Error));
+        const view = await openedView(plugin);
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
+        expect(cardTitles(view)).toEqual(["Heat"]);
+        view.contentEl.querySelectorAll<HTMLElement>(".hoard-view-tabs__tab")[1]?.click();
+        expect(view.contentEl.querySelector(".hoard-list__add")).toBeNull();
+        expect(cardTitles(view)).toEqual([]);
+        expect(view.contentEl.querySelector(".hoard-shelf__empty")?.textContent).toBe("No favorites yet; mark a comic as favorite to see it here.");
+        await view.onClose();
     });
 });

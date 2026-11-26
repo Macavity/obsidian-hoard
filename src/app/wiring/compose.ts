@@ -11,57 +11,90 @@ import { rewriteAllAction } from "./rewriteAllAction";
 import { type SettingsWiring, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
+import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
+import type { ReadonlySettings, SettingsRead } from "../../modules/settings/exports";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
-import { type WatchlistWiring, createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
+import type { App } from "obsidian";
+import type { ViewTab } from "../../design-system/ViewTabs";
+import { type ComicsWiring, comicsViewTab, wireComics } from "./comics";
+import { registerHoardView } from "./hoardView";
+import { type WatchlistWiring, createTabSearch, listCredits, tabBulk, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
-    /** Stops background source work, then writes pending episode edits and pending settings saves; call from `onunload`. */
+    /** Stops background source work, then writes the owners' pending edits and pending settings saves; call from `onunload`. */
     unload(): Promise<void>;
 }
 
 interface Started {
     settings: SettingsWiring;
     watchlist: WatchlistWiring;
+    /** Null when the comics could not be wired; the watchlist stays usable. */
+    comics: ComicsWiring | null;
     /** Ends background fetches and a running "Refresh all titles". */
     stopSources(): void;
 }
 
-/** Reads the notes; a failure is logged and shown once, and the view stays usable with what was read. */
-function startReading(watchlist: WatchlistWiring): void {
-    try {
-        watchlist.reader.start();
-    } catch (error) {
-        console.error("[Hoard] could not load the notes", error);
-        showLoadFailed();
+/** Reads the notes of every owner; each failure is logged, one notice says so, and the view stays usable with what was read. */
+function startReading(readers: readonly { start(): void }[]): void {
+    let failed = false;
+    for (const reader of readers) {
+        try {
+            reader.start();
+        } catch (error) {
+            console.error("[Hoard] could not load the notes", error);
+            failed = true;
+        }
     }
+    if (failed) showLoadFailed();
+}
+
+const none = (): undefined => undefined;
+/** Nothing to keep: the device state lives in memory only. */
+const memoryStore = { get: none, set: () => Promise.resolve() };
+const noEntries = { list: () => [], get: () => undefined, onChange: () => none };
+const nothingDone = (): Promise<{ done: number; failed: number; failedIds: string[] }> => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
+
+/** An empty comics tab, for comics that could not be wired: nothing to save, its list state in memory only. */
+function emptyComicsTab(app: App, settings: SettingsRead): ViewTab {
+    const writer = { save: () => Promise.resolve({ id: "", ok: false }), saveQuiet: () => Promise.resolve({ id: "", ok: false }), remove: () => Promise.resolve() };
+    return comicsViewTab(app, noEntries, writer, settings, new ListStateStore(memoryStore, COMIC_LIST_STATE));
 }
 
 /**
- * After a failed start the view, its ribbon entry and its command still exist: an empty watchlist on the default
+ * After a failed start the view, its ribbon entry and its command still exist: both tabs empty on the default
  * settings, whose "+" and "Add title" repeat the notice, instead of a command that leads nowhere.
  */
 function registerEmptyView(plugin: Plugin): void {
-    const settings = defaultSettings();
-    const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
-    const none = (): undefined => undefined;
+    const defaults: ReadonlySettings = defaultSettings();
+    const settings = { get: () => defaults, onChange: () => none };
     const openers = { openDetail: none, toggleFavorite: none, openEdit: none, openAdd: showLoadFailed, openSearchHelp: none, openShelfCustomize: none };
     const sources = { queueCover: none, refresh: () => Promise.resolve("noid" as const) };
-    // nothing to keep: the list state lives in memory only
-    const state = new ListStateStore({ get: none, set: () => Promise.resolve() }, WATCH_LIST_STATE);
+    const state = new ListStateStore(memoryStore, WATCH_LIST_STATE);
     const credits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => none };
-    const nothingDone = (): Promise<{ done: number; failed: number; failedIds: string[] }> => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
     const bulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
     try {
-        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => none }, openers, sources, { state, credits, bulk, search: createTabSearch() });
+        const watchlist = watchlistViewTab(noEntries, settings, openers, sources, { state, credits, bulk, search: createTabSearch() });
+        registerHoardView(plugin, [watchlist, emptyComicsTab(plugin.app, settings)], memoryStore, showLoadFailed);
     } catch (error) {
         console.error("[Hoard] could not register the view", error);
     }
 }
 
+/** The comics, or null when they cannot be wired: the failure is logged and shown, and the watchlist goes on. */
+function tryWireComics(plugin: Plugin, settings: SettingsWiring): ComicsWiring | null {
+    try {
+        return wireComics(plugin, settings, showStorageNotice);
+    } catch (error) {
+        console.error("[Hoard] could not load the comics", error);
+        showLoadFailed();
+        return null;
+    }
+}
+
 /**
- * Settings first (they own the root folder), then the watchlist on their layout. A failure is logged and shown
- * once, and leaves an empty view.
+ * Settings first (they own the root folder), then the watchlist and the comics on their layout. A failure is logged
+ * and shown once, and leaves an empty view; comics that cannot be wired leave the watchlist usable.
  */
 async function start(plugin: Plugin): Promise<Started | null> {
     let wiredSources: SourcesActions | undefined;
@@ -76,6 +109,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         await local.load();
         if (!local.isWritable) showNewerLocalData();
         const watchlist = wireWatchlist(plugin, settings, showStorageNotice);
+        const comics = tryWireComics(plugin, settings);
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
         const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
@@ -85,15 +119,18 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const folds = storedSeasonFolds(local);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search);
         const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
-        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh, list);
-        startReading(watchlist);
+        const comicsTab = comics
+            ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE))
+            : emptyComicsTab(plugin.app, settings.settings);
+        registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => openers.openAdd());
+        startReading(comics ? [watchlist.reader, comics.reader] : [watchlist.reader]);
         sources.refresh.fillMissingSeasons();
         const stopSources = (): void => {
             sources.stop();
             refreshAll.stop();
             rewriteAll.stop();
         };
-        return { settings, watchlist, stopSources };
+        return { settings, watchlist, comics, stopSources };
     } catch (error) {
         console.error("[Hoard] could not load the notes", error);
         showLoadFailed();
@@ -116,7 +153,7 @@ export function compose(plugin: Plugin): Composition {
             const parts = await started;
             if (!parts) return;
             parts.stopSources();
-            await parts.watchlist.writer.flush();
+            await Promise.all([parts.watchlist.writer.flush(), parts.comics?.writer.flush()]);
             await parts.settings.unload();
         },
     };

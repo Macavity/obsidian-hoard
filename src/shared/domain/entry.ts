@@ -23,3 +23,9 @@ export interface EntryBase {
     /** ISO timestamp the favourite was set; '' without one. */
     dateFavorited: string;
 }
+
+/** The entry as a favourite or not; a new favourite takes `now` as its date, an existing one keeps its date. */
+export function withFavorite<E extends EntryBase>(e: E, on: boolean, now: Date): E {
+    if (!on) return { ...e, favorite: false, dateFavorited: "" };
+    return { ...e, favorite: true, dateFavorited: (e.favorite && e.dateFavorited) || now.toISOString() };
+}

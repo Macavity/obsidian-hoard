@@ -1,5 +1,5 @@
-import type { App, FileManager, MetadataCache, Plugin, Vault, Workspace } from "obsidian";
-import { Platform, stringifyYaml } from "obsidian";
+import type { App } from "obsidian";
+import { Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { AddWizardModal } from "../../modules/add/ui/AddWizardModal";
 import type { SettingsRead } from "../../modules/settings/exports";
@@ -14,7 +14,7 @@ import { removeMany } from "../../shared/services/bulkActions";
 import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
 import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
 import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
-import { toggleFavorite } from "../../modules/watchlist/ui/favoriteAction";
+import { toggleFavorite } from "../../design-system/favoriteToggle";
 import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
@@ -33,7 +33,9 @@ import { t } from "../../shared/i18n";
 import { noteFile } from "../../shared/storage/noteWrite";
 import type { Notify } from "../../shared/storage/storageTypes";
 import type { VaultLayout } from "../../shared/storage/VaultLayout";
-import { HOARD_ICON, HOARD_VIEW_TYPE, HoardView, openHoardView } from "../HoardView";
+import { HOARD_ICON } from "../HoardView";
+import type { ViewTab } from "../../design-system/ViewTabs";
+import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
 import type { StoredSeasonFolds } from "./seasonFolds";
 import type { SettingsWiring } from "./settings";
 
@@ -42,24 +44,9 @@ export interface WatchlistWiring {
     writer: WatchlistWriter;
 }
 
-export type WatchlistHost = Pick<Plugin, "register"> & {
-    app: { vault: Vault; metadataCache: MetadataCache; fileManager: FileManager };
-};
-
-/**
- * Builds the watchlist reader and writer on the layout of the settings wiring and starts the writer; the caller
- * starts the reader (`reader.start()`) once the workspace layout is ready, so a failed read leaves the wiring usable. A root that moves to a synced base
- * makes the reader read again, and the first note write creates the base file.
- */
-export function wireWatchlist(plugin: WatchlistHost, settings: Pick<SettingsWiring, "layout" | "onRootChanged" | "store">, notify: Notify): WatchlistWiring {
-    const { vault, metadataCache, fileManager } = plugin.app;
-    const reader = new WatchlistReader(vault, metadataCache, settings.layout);
-    const writer = new WatchlistWriter(vault, fileManager, settings.layout, reader, { stringify: stringifyYaml }, notify, () => settings.store.ensureBase());
-    plugin.register(settings.onRootChanged(() => reader.rescan()));
-    plugin.register(() => reader.stop());
-    plugin.register(() => writer.stop());
-    writer.start();
-    return { reader, writer };
+/** Builds and starts the watchlist reader and writer; see `wireOwner`. */
+export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, "layout" | "onRootChanged" | "store">, notify: Notify): WatchlistWiring {
+    return wireOwner(plugin, settings, notify, { Reader: WatchlistReader, Writer: WatchlistWriter });
 }
 
 const isPhone = (): boolean => Platform.isPhone;
@@ -208,51 +195,34 @@ export function tabBulk(app: App, watchlist: WatchlistWiring, folds: Pick<Stored
         },
     };
     return {
-        confirmDelete: (count, hidden) =>
-            confirmAction(app, {
-                title: t("list.select.delete"),
-                body: hidden > 0 ? t("list.select.deleteConfirmHidden", { count, hidden }) : t("list.select.deleteConfirm", { count }),
-                confirmLabel: t("list.select.deleteButton"),
-            }),
+        confirmDelete: (count, hidden) => confirmBulkDelete(app, count, hidden),
         remove: (ids) => removeMany(ids, writer),
         setStatus: (ids, status) => setStatusMany(ids, status, watchlist.reader, watchlist.writer, () => new Date()),
     };
 }
 
-export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addCommand"> & { app: { workspace: Workspace } };
-
-/**
- * Registers the Hoard view with the watchlist tab, the ribbon entry and the commands "Open panel" and "Add title";
- * the host removes them on unload. Ribbon and "Open panel" bring an open view to the front instead of opening a
- * second one; "Add title" does the same, then opens the add dialog (also when the view could not be opened).
- */
-export function registerWatchlistView(
-    plugin: ViewHost,
+/** The watchlist's tab of the Hoard view; the open tab takes the search the detail view sets. */
+export function watchlistViewTab(
     entries: WatchlistRead,
     settings: SettingsRead,
     openers: WatchlistOpeners,
     cards: CardSources,
     list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk; search: TabSearch },
-): void {
-    plugin.registerView(
-        HOARD_VIEW_TYPE,
-        (leaf) =>
-            new HoardView(leaf, (host) => {
-                const spec = watchlistTabSpec(entries, settings, openers, cards, list.state, list.credits, list.bulk);
-                const tab = new ListTab(host, spec, isPhone);
-                const detach = list.search.attach(tab);
-                return {
-                    destroy: () => {
-                        detach();
-                        tab.destroy();
-                    },
-                };
-            }),
-    );
-    const show = (): Promise<void> =>
-        openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));
-    const open = (): void => void show();
-    plugin.addRibbonIcon(HOARD_ICON, t("app.ribbon"), open);
-    plugin.addCommand({ id: "open-panel", name: t("app.commands.openPanel"), callback: open });
-    plugin.addCommand({ id: "add-title", name: t("app.commands.addTitle"), callback: () => void show().then(() => openers.openAdd()) });
+): ViewTab {
+    return {
+        id: "watchlist",
+        label: t("app.tabs.watchlist"),
+        icon: HOARD_ICON,
+        mount: (host) => {
+            const spec = watchlistTabSpec(entries, settings, openers, cards, list.state, list.credits, list.bulk);
+            const tab = new ListTab(host, spec, isPhone);
+            const detach = list.search.attach(tab);
+            return {
+                destroy: () => {
+                    detach();
+                    tab.destroy();
+                },
+            };
+        },
+    };
 }

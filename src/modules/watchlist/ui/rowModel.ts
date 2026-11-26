@@ -1,6 +1,6 @@
 // Turns a watch entry into the row of the list view; the table only draws it.
 
-import { NEUTRAL_COLOR } from "../../../shared/domain/color";
+import { NEUTRAL_COLOR, ratingTierColor } from "../../../shared/domain/color";
 import { formatDate } from "../../../shared/domain/date";
 import { labelFor } from "../../../shared/i18n/labels";
 import { isRecentlyReleased } from "../../../shared/listing/listOrder";
@@ -38,8 +38,7 @@ const priorityOf = (e: WatchEntry, settings: RowSettings): RowModel["priority"] 
 /** The rating in the colour of its tier (a half star takes the tier above). */
 const ratingOf = (e: WatchEntry, settings: RowSettings): RowModel["rating"] => {
     if (e.rating <= 0) return undefined;
-    const tier = settings.ratingTiers[Math.min(5, Math.ceil(e.rating)) - 1];
-    return { value: e.rating, color: tier?.color ?? NEUTRAL_COLOR };
+    return { value: e.rating, color: ratingTierColor(e.rating, settings.ratingTiers) };
 };
 
 /** The row of one entry: badge, year, progress and status as on its card, plus priority, start date and rating. */

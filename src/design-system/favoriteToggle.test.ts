@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Notice } from "../../../../test/__mocks__/obsidian";
-import { movie } from "../domain/entryFakes";
-import { toggleFavorite } from "./favoriteAction";
+import { Notice } from "../../test/__mocks__/obsidian";
+import { fakeEntry } from "../../test/helpers/fakeEntry";
+import { toggleFavorite } from "./favoriteToggle";
 
 const NOW = new Date("2026-05-01T10:00:00.000Z");
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -10,7 +10,7 @@ afterEach(() => {
     Notice.shown.length = 0;
 });
 
-function run(entry = movie({ id: "Movie/Heat" }), result: Promise<{ id: string; ok: boolean }> = Promise.resolve({ id: "Movie/Heat", ok: true })) {
+function run(entry = fakeEntry({ id: "Movie/Heat" }), result: Promise<{ id: string; ok: boolean }> = Promise.resolve({ id: "Movie/Heat", ok: true })) {
     const saveQuiet = vi.fn(() => result);
     toggleFavorite(entry.id, { get: (id) => (id === entry.id ? entry : undefined) }, { saveQuiet }, () => NOW);
     return saveQuiet;
@@ -25,7 +25,7 @@ describe("toggleFavorite", () => {
     });
 
     it("removes a favourite and its date", () => {
-        const saveQuiet = run(movie({ id: "Movie/Heat", favorite: true, dateFavorited: "2026-01-01T00:00:00.000Z" }));
+        const saveQuiet = run(fakeEntry({ id: "Movie/Heat", favorite: true, dateFavorited: "2026-01-01T00:00:00.000Z" }));
         expect(saveQuiet).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ favorite: false, dateFavorited: "" }));
     });
 
