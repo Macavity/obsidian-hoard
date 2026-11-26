@@ -2,6 +2,16 @@ import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+    plugins: [
+        {
+            // mirrors esbuild's `.md` text loader
+            name: "markdown-as-text",
+            transform(code, id) {
+                if (!id.endsWith(".md")) return null;
+                return { code: `export default ${JSON.stringify(code)};`, map: null };
+            },
+        },
+    ],
     resolve: {
         alias: {
             obsidian: fileURLToPath(new URL("./test/__mocks__/obsidian.ts", import.meta.url)),

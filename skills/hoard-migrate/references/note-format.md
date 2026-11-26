@@ -121,12 +121,12 @@ The agent never writes these; the plugin computes and writes them on its next wr
 The plugin settings live in a Bases file named `Hoard.base`, in the root folder. The same file is the user's database view of the entries.
 
 - The root is found as follows: the first `.base` file (sorted by path) that has a top-level `hoard:` key; its folder is the root. The plugin then reads and writes `<root>/Hoard.base`. Name the file exactly `Hoard.base`.
-- If a base with a `hoard:` block already exists, adopt it: use its folder as root, do not change it, do not create another one. Check the filter too: the line under `filters`, `and:` of the form `- file.inFolder("<root>")` must name the root folder (`/` means the whole vault). Do not edit the filter yourself, only report a mismatch.
+- If a base with a `hoard:` block already exists, adopt it: use its folder as root and do not create another one. Inside its `hoard:` block you may only add what is missing and the migration needs (for example a priority name the source uses), after the user confirmed the change; never remove, rename or reorder what is there. Check the filter too: the line under `filters`, `and:` of the form `- file.inFolder("<root>")` must name the root folder (`/` means the whole vault). Do not edit the filter yourself, only report a mismatch.
 - If there is no such base, create one (see "Minimal base").
-- The `hoard:` block is a YAML map of the plugin's settings. The user changes them in the plugin; the agent writes only `version: 1` for a new base. Missing keys fall back to their defaults field by field, so a block with only `version` is complete. An unreadable block (invalid YAML) is never overwritten by the plugin, and you must not overwrite it either: tell the user.
+- The `hoard:` block is a YAML map of the plugin's settings. The user normally changes them in the plugin. Missing keys fall back to their defaults field by field, so a block with only `version: 1` is complete. In a new base you may pre-fill keys from the table below when the source's own configuration gives you the value (priority names, rating labels, half stars, episode numbering, date format); leave out every key you have no evidence for. An unreadable block (invalid YAML) is never overwritten by the plugin, and you must not overwrite it either: tell the user.
 - Everything else in a base (`filters`, `views`, `properties`, other top-level keys) belongs to Obsidian Bases and the user. Keep it as it is.
 
-Keys of the `hoard:` block, with the form of the value and the default. Do not write them in a migration; this table is here so that you do not mistake them for something else and know what an existing block means.
+Keys of the `hoard:` block, with the form of the value and the default. Write a key only in the exact form given here: a value in another form falls back to the default without a warning. A `priorities` or `ratingTiers` list you write replaces the default list, so include the default entries you want to keep. For a name you add, pick a colour from the defaults shown or a neutral `#888780`.
 
 | Key | Value | Default |
 |---|---|---|
@@ -152,7 +152,7 @@ Reading the block: colours are `#rgb`, `#rrggbb` or the same with alpha; anythin
 
 ## Minimal base
 
-The complete content of a new `Hoard.base` when the vault has none. Replace `Hoard` with the root folder; use `/` for the whole vault. The settings stay at their defaults, because a block with only `version` is valid.
+The complete content of a new `Hoard.base` when the vault has none. Replace `Hoard` with the root folder; use `/` for the whole vault. With only `version` the settings stay at their defaults; add pre-filled keys below `version` as described under "Base file".
 
 ```yaml
 filters:

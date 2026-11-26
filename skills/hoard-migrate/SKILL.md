@@ -1,0 +1,104 @@
+---
+name: hoard-migrate
+description: Migrate movie, series and anime notes from Media DB, Library, WatchLog, Lorebase, MediaVault or any other media plugin or hand-made watchlist into Hoard notes in this Obsidian vault.
+metadata:
+  version: "{{hoard-version}}"
+---
+
+# Migrate media notes into Hoard
+
+Hoard is an Obsidian plugin that tracks movies, series and anime as one Markdown note per title, with a `Hoard.base` file holding its settings. This skill moves a user's entries from another media plugin (or from hand-made notes) into that format.
+
+You are working on a person's own data, often years of it. The source plugins change independently of Hoard, so there is no fixed recipe per source: you inspect the real vault, derive the mapping, and let the user confirm it before anything is written. The steps below are in order; do not skip ahead.
+
+Files of this skill:
+
+- [references/note-format.md](references/note-format.md): the complete Hoard format (folders, properties, seasons, statuses, base file). The only authority on what you write.
+- [references/pitfalls.md](references/pitfalls.md): traps that apply to every source (rating scales, episode numbering, dates, links, data outside notes, secrets, duplicates).
+- [references/known-sources.md](references/known-sources.md): hints on where known plugins keep their data. A head start, not a mapping.
+
+## Rules
+
+These exist because a migration that goes wrong usually goes wrong silently: the notes look fine and the damage is noticed months later.
+
+- **Nothing is written before the user confirmed the mapping** (step 3) and the trial run (step 4). A confirmed plan is the only thing that makes a wrong guess visible in time.
+- **The source is read-only.** Never edit, move, rename or delete a source note or a source plugin's files, not even to "fix" them. The source is the user's backup until they decide otherwise in step 7.
+- **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. A differing value may be the user's correction; report the difference instead of overwriting it.
+- **Property names only from note-format.md**, spelled exactly as listed. Hoard ignores anything else, so a misspelled name loses data without an error.
+- **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback). Hoard computes them; a written value would only disagree with the seasons.
+- **Types and statuses are fixed.** Hoard has three types (`Movie`, `Series`, `Anime`) and five statuses. Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
+- **When in doubt, leave the field out and report it.** An empty field is easy to fill later; a wrong one looks correct and is not.
+- **Secrets stay where they are.** API keys, tokens and account ids from source settings never go into notes, the base, reports or chat.
+- **Never overwrite a note** that you did not create in this run without the user's explicit yes.
+
+## 1. Understand Hoard
+
+Read [references/note-format.md](references/note-format.md) in full before going on. Then look at the vault's current Hoard state:
+
+1. Find the root: the first `.base` file (sorted by path) with a top-level `hoard:` key. Its folder is the root.
+2. If there is one, read its `hoard:` block: the `priorities` names the user knows, `halfStarRatings`, `episodeNumbering`, and the rest. These shape how source values map (for example which `Priority` names exist, whether half-star ratings are allowed). Check that its `filters` line names the root folder; report a mismatch, do not fix it. If the block is not valid YAML, stop and tell the user; neither you nor Hoard may overwrite it.
+3. List existing notes under `<root>/Movie`, `<root>/Series`, `<root>/Anime`, with their `IMDb ID`, `TMDB ID`, `MAL ID` and `Name`. You need them to match entries in step 5.
+4. If there is no base, you will create `<root>/Hoard.base` in step 5. Ask the user for the root folder; suggest `Hoard`.
+
+## 2. Explore the source
+
+Find out what the vault really holds. [references/known-sources.md](references/known-sources.md) tells you where to look first for known plugins, but the vault is the authority: versions, user settings and renamed properties make every vault different.
+
+1. Identify the source: plugins in `<configDir>/plugins/` (usually `.obsidian/plugins/`), folders and property names that match a known source, or neither (a hand-made watchlist is a valid source).
+2. List every kind of entry and its count, including kinds Hoard does not hold (books, games, manga, music). Those stay untouched; you will report them.
+3. Sample at least five notes of every kind you found, more if they vary. Record every property name, its value forms (scale, date format, links, lists, nesting) and how often it is empty.
+4. Check the source plugin's folder for data files (`data.json`, a storage folder). Compare entry counts with the notes; when the JSON is richer (watch history, per-episode progress), it is the primary source. Read only what you need, and skip over credentials.
+5. Read the source's settings for custom types, statuses, priorities and rating scale; they explain the values you sampled.
+6. Go through [references/pitfalls.md](references/pitfalls.md) and note which pitfalls apply to this vault.
+
+## 3. Propose the mapping
+
+Present the plan to the user and wait for an explicit confirmation. Include:
+
+- **Counts:** entries per source kind; which kinds migrate and which stay behind, with the reason.
+- **Field table:** source field, Hoard property, transformation (scale conversion, date parsing, link stripping, episode renumbering). One row per source field, including those you drop.
+- **Value maps:** every source type to `Movie`, `Series` or `Anime`; every source status to one of the five Hoard statuses; source priorities to the `priorities` names. Mark values with no clear target and ask instead of choosing.
+- **Open points:** fields that cannot be mapped, ambiguous values, unparseable samples, likely duplicates.
+- **Matching:** how an entry finds its existing Hoard note (an id first, then normalised title plus type and year).
+- **Base changes,** shown as a diff of the `hoard:` block:
+  - New base: the minimal base from note-format.md, optionally pre-filled with `hoard:` keys documented there that the source's configuration supports (for example `priorities`, `halfStarRatings`, `episodeNumbering`, `dateFormat`). Use only those keys and their documented value forms; anything you leave out keeps Hoard's default.
+  - Existing base: only additions of vocabulary the mapping needs (for example a missing priority name). Never remove or rename anything, and leave every other byte of the file as it is. If nothing is needed, say so and do not touch it.
+
+If the user changes the mapping, show the changed parts again before going on.
+
+## 4. Trial run
+
+Write three entries chosen to cover the hard cases: if present, one multi-season series with partial progress, one completed film with a rating, and one entry with dates or lists that needed conversion. Create the base and folders first if step 3 planned them.
+
+Show the user the three paths and the frontmatter you wrote, and ask them to open the entries in Hoard and check status, rating, progress per season and dates. Fix the mapping from their feedback and repeat the trial until they confirm. Notes from a rejected trial are yours to correct or remove; tell the user which.
+
+## 5. Migrate
+
+Migrate the remaining entries with the confirmed mapping.
+
+- New notes go to `<root>/<Type>/<file name>.md`, with the file name rules and the body from note-format.md. Use a ` 2` suffix for name clashes; never overwrite.
+- If the entry already has a Hoard note (matched as agreed in step 3), add only the properties it lacks. Keep every existing value and every extra property and body text; record differing values for the report.
+- Set `Date Modified` to now on every note you write; take `Date Added` from the source when known.
+- The source is not touched, so a run can be repeated: a second run with the same mapping must add nothing new.
+- Work in batches for large vaults and keep a list of what you wrote, so an interrupted run can resume without duplicates.
+- If an entry does not fit the mapping (an unexpected value, an unparseable date), skip the field or the entry and record it; do not improvise a new rule mid-run.
+
+## 6. Report
+
+Tell the user, with counts and the affected titles:
+
+- **Created:** new Hoard notes.
+- **Completed:** existing notes that got missing properties.
+- **Skipped:** entries not written, and why (already complete, kind not held by Hoard, unreadable).
+- **Not mapped:** fields or values left out, and why; differing values kept from existing notes.
+- **Base:** what was created or added, or that it was left unchanged.
+
+Suggest "Rewrite all note properties" in Hoard's settings (under Maintenance), which fills in derived values such as `Progress` for every note without changing anything else.
+
+## 7. Clean up
+
+Only if the user explicitly asks. Migration is complete without it.
+
+- Offer to remove source notes only for entries whose Hoard note holds all their migrated data. Never remove a source entry whose Hoard copy differs, was skipped, or has open points from the report.
+- List what would be removed and get a yes for that list. Prefer moving to the trash (or an archive folder the user names) over permanent deletion.
+- Never edit or delete the source plugin's own files (`data.json`, storage); disabling or uninstalling the plugin is the user's step in Obsidian.

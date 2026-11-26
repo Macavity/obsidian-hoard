@@ -81,6 +81,12 @@
         "patterns": [
           "src/modules/add/**"
         ]
+      },
+      {
+        "name": "agent-skills",
+        "patterns": [
+          "src/modules/agent-skills/**"
+        ]
       }
     ],
     "rules": [
@@ -111,6 +117,7 @@
           "settings",
           "watchlist",
           "add",
+          "agent-skills",
           "design-system",
           "shared",
           "test-helpers",
@@ -140,6 +147,14 @@
         "from": "settings",
         "allow": [
           "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ]
+      },
+      {
+        "from": "agent-skills",
+        "allow": [
           "shared",
           "test-helpers",
           "obsidian-mock"
