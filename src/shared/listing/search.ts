@@ -7,8 +7,6 @@ import Fuse from "fuse.js";
 export interface SearchFieldSpec<T> {
     /** Canonical name, and the `field:` prefix users type. */
     name: string;
-    /** Shown in the help dialog. */
-    label: string;
     /** Fuse weight; omit for number-only fields. */
     weight?: number;
     /** Extra accepted prefixes (dir for director). */

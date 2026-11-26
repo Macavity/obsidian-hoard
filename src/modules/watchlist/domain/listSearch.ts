@@ -11,13 +11,13 @@ export interface EntryCredits {
 /** The fields the watchlist search covers; also the field list of the help dialog. `credits` gives the names shown. */
 export function searchFields(credits: (e: WatchEntry) => EntryCredits): SearchFieldSpec<WatchEntry>[] {
     return [
-        { name: "title", label: "Title", weight: 0.6, text: (e) => [e.name] },
-        { name: "director", label: "Director", weight: 0.2, aliases: ["dir"], text: (e) => credits(e).director },
-        { name: "studio", label: "Studio", weight: 0.1, text: (e) => credits(e).studio },
-        { name: "cast", label: "Cast", weight: 0.1, aliases: ["actor"], text: (e) => credits(e).cast },
+        { name: "title", weight: 0.6, text: (e) => [e.name] },
+        { name: "director", weight: 0.2, aliases: ["dir"], text: (e) => credits(e).director },
+        { name: "studio", weight: 0.1, text: (e) => credits(e).studio },
+        { name: "cast", weight: 0.1, aliases: ["actor"], text: (e) => credits(e).cast },
         {
             name: "year",
-            label: "Year",
+           
             weight: 0.05,
             text: (e) => {
                 const year = yearOf(e.releaseDate);
@@ -25,7 +25,7 @@ export function searchFields(credits: (e: WatchEntry) => EntryCredits): SearchFi
             },
             number: (e) => yearOf(e.releaseDate),
         },
-        { name: "rating", label: "Rating", number: (e) => (e.rating > 0 ? e.rating : null) },
+        { name: "rating", number: (e) => (e.rating > 0 ? e.rating : null) },
     ];
 }
 

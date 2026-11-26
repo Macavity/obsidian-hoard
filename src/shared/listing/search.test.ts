@@ -22,11 +22,11 @@ const FILMS: Film[] = [
 const FILM_SEARCH: SearchConfig<Film> = {
     id: (f) => f.id,
     fields: [
-        { name: "title", label: "Title", weight: 1, text: (f) => [f.title] },
-        { name: "cast", label: "Cast", weight: 0.5, text: (f) => f.cast },
-        { name: "studio", label: "Studio", weight: 0.3, aliases: ["dev"], text: (f) => [f.studio] },
-        { name: "year", label: "Year", weight: 0.1, text: (f) => (f.year === null ? [] : [String(f.year)]), number: (f) => f.year },
-        { name: "rating", label: "Rating", number: (f) => f.rating },
+        { name: "title", weight: 1, text: (f) => [f.title] },
+        { name: "cast", weight: 0.5, text: (f) => f.cast },
+        { name: "studio", weight: 0.3, aliases: ["dev"], text: (f) => [f.studio] },
+        { name: "year", weight: 0.1, text: (f) => (f.year === null ? [] : [String(f.year)]), number: (f) => f.year },
+        { name: "rating", number: (f) => f.rating },
     ],
 };
 
