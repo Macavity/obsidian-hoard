@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { normalizeShelfLayout, type ShelfLayoutEntry } from "../../../shared/listing/shelfLayout";
 import { movie } from "./entryFakes";
 import type { WatchEntry } from "./model";
-import { buildShelves, SHELF_REGISTRY, type ShelfSection } from "./shelves";
+import { buildShelves, type ShelfSection as Section } from "../../../shared/listing/shelves";
+import { SHELF_REGISTRY, WATCH_SHELVES } from "./shelves";
+
+type ShelfSection = Section<WatchEntry>;
 
 const today = "2026-11-26";
 const fake = (fields: Partial<WatchEntry>) => movie({ name: fields.id ?? "", ...fields });
@@ -21,7 +24,7 @@ function layoutWith(on: Record<string, boolean>): ShelfLayoutEntry[] {
 const only = (id: string): ShelfLayoutEntry[] => SHELF_REGISTRY.ids.map((other) => ({ id: other, enabled: other === id }));
 
 function section(id: string, all: WatchEntry[], visible = idsOf(all), narrowed = false): ShelfSection | undefined {
-    return buildShelves(all, visible, only(id), bySort, today, narrowed).find((s) => s.id === id);
+    return buildShelves(WATCH_SHELVES, all, visible, only(id), bySort, today, narrowed).find((s) => s.id === id);
 }
 
 function strip(id: string, all: WatchEntry[], visible = idsOf(all)): WatchEntry[] {
@@ -142,7 +145,7 @@ describe("buildShelves", () => {
     const everyId = idsOf(all);
 
     it("renders one flat grid where the first grouping shelf stands when all three are off", () => {
-        const sections = buildShelves(all, everyId, layoutWith({ byType: false }), bySort, today, false);
+        const sections = buildShelves(WATCH_SHELVES, all, everyId, layoutWith({ byType: false }), bySort, today, false);
         expect(ids(sections)).toEqual(["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "allTitles"]);
         const grid = sections.at(-1);
         expect(grid?.kind === "grid" && grid.headed).toBe(true);
@@ -150,27 +153,27 @@ describe("buildShelves", () => {
     });
     it("places the flat grid at the first grouping's position in the layout", () => {
         const layout = [{ id: "byStatus", enabled: false }, ...layoutWith({ byType: false }).filter((e) => e.id !== "byStatus")];
-        expect(ids(buildShelves(all, everyId, layout, bySort, today, false))[0]).toBe("allTitles");
+        expect(ids(buildShelves(WATCH_SHELVES, all, everyId, layout, bySort, today, false))[0]).toBe("allTitles");
     });
     it("heads the flat grid only when another section is rendered", () => {
-        const sections = buildShelves(all, everyId, SHELF_REGISTRY.ids.map((id) => ({ id, enabled: false })), bySort, today, false);
+        const sections = buildShelves(WATCH_SHELVES, all, everyId, SHELF_REGISTRY.ids.map((id) => ({ id, enabled: false })), bySort, today, false);
         expect(sections).toEqual([{ id: "allTitles", kind: "grid", entries: all, headed: false }]);
-        const narrowed = buildShelves(all, new Set(["b"]), only("favorites"), bySort, today, true);
+        const narrowed = buildShelves(WATCH_SHELVES, all, new Set(["b"]), only("favorites"), bySort, today, true);
         expect(narrowed).toEqual([{ id: "allTitles", kind: "grid", entries: [all[1]], headed: false }]);
     });
     it("lets the first enabled grouping win", () => {
         const layout = layoutWith({}).map((e) => ({ ...e, enabled: e.id === "byStatus" || e.id === "byCategory" }));
-        expect(ids(buildShelves(all, everyId, layout, bySort, today, false))).toEqual(["byStatus"]);
+        expect(ids(buildShelves(WATCH_SHELVES, all, everyId, layout, bySort, today, false))).toEqual(["byStatus"]);
     });
     it("drops empty shelves while narrowed, keeps them otherwise", () => {
         const plain = [fake({ id: "x", dateAdded: iso(1) })];
         const layout = layoutWith({}).map((e) => ({ ...e, enabled: e.id === "favorites" || e.id === "recentlyAdded" }));
-        const kept = buildShelves(plain, idsOf(plain), layout, bySort, today, false);
+        const kept = buildShelves(WATCH_SHELVES, plain, idsOf(plain), layout, bySort, today, false);
         expect(kept.find((s) => s.id === "favorites")).toEqual({ id: "favorites", kind: "strip", entries: [] });
-        const narrowed = buildShelves(plain, idsOf(plain), layout, bySort, today, true);
+        const narrowed = buildShelves(WATCH_SHELVES, plain, idsOf(plain), layout, bySort, today, true);
         expect(ids(narrowed)).toEqual(["recentlyAdded", "allTitles"]);
-        expect(ids(buildShelves(plain, new Set(), layout, bySort, today, true))).toEqual([]);
-        const empty = buildShelves(plain, new Set(), layoutWith({}), bySort, today, false);
+        expect(ids(buildShelves(WATCH_SHELVES, plain, new Set(), layout, bySort, today, true))).toEqual([]);
+        const empty = buildShelves(WATCH_SHELVES, plain, new Set(), layoutWith({}), bySort, today, false);
         expect(empty.find((s) => s.id === "byType")).toEqual({ id: "byType", kind: "buckets", buckets: [] });
     });
 });

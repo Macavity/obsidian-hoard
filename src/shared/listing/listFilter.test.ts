@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { movie } from "./entryFakes";
-import { hasActiveFilter, NO_FILTERS, ratingOptions, sameFilters, visibleEntries } from "./listFilter";
+import { fakeEntry } from "../../../test/helpers/fakeEntry";
+import { hasActiveFilter, NO_FILTERS, sameFilters, visibleEntries } from "./listFilter";
 
 const today = "2026-11-26";
 const ids = (list: { id: string }[]) => list.map((e) => e.id);
@@ -28,9 +28,9 @@ describe("sameFilters", () => {
 
 describe("visibleEntries", () => {
     const entries = [
-        movie({ id: "fav", favorite: true, rating: 4.5 }),
-        movie({ id: "dropped", status: "Dropped", rating: 4 }),
-        movie({ id: "plain", category: ["Noir"] }),
+        fakeEntry({ id: "fav", favorite: true, rating: 4.5 }),
+        fakeEntry({ id: "dropped", status: "Dropped", rating: 4 }),
+        fakeEntry({ id: "plain", category: ["Noir"] }),
     ];
     it("keeps every entry without filter and search", () => {
         expect(ids(visibleEntries(entries, NO_FILTERS, null, today))).toEqual(["fav", "dropped", "plain"]);
@@ -42,36 +42,21 @@ describe("visibleEntries", () => {
     });
     it("excludes a category whatever its case, like the By category shelf groups it", () => {
         const mixed = [
-            movie({ id: "upper", category: ["Noir"] }),
-            movie({ id: "lower", category: ["noir"] }),
-            movie({ id: "both", category: ["noir", "Drama"] }),
-            movie({ id: "none" }),
+            fakeEntry({ id: "upper", category: ["Noir"] }),
+            fakeEntry({ id: "lower", category: ["noir"] }),
+            fakeEntry({ id: "both", category: ["noir", "Drama"] }),
+            fakeEntry({ id: "none" }),
         ];
         expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: ["Noir"] }, null, today))).toEqual(["both", "none"]);
         expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: ["noir", "drama"] }, null, today))).toEqual(["none"]);
         expect(ids(visibleEntries(mixed, { ...NO_FILTERS, categoryExclude: [""] }, null, today))).toEqual(["upper", "lower", "both"]);
     });
+    it("passes entries without a type or priority through those filters unless the empty value is excluded", () => {
+        expect(ids(visibleEntries(entries, { ...NO_FILTERS, typeExclude: ["Movie"], priorityExclude: ["High"] }, null, today))).toEqual(["fav", "dropped", "plain"]);
+        expect(ids(visibleEntries(entries, { ...NO_FILTERS, priorityExclude: [""] }, null, today))).toEqual([]);
+    });
     it("excludes a half step by its option label, never showing unrated entries", () => {
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, ratingExclude: ["4½★"] }, null, today))).toEqual(["dropped"]);
         expect(ids(visibleEntries(entries, { ...NO_FILTERS, ratingExclude: ["4★"] }, null, today))).toEqual(["fav"]);
-    });
-});
-
-describe("ratingOptions", () => {
-    it("offers whole stars and only the half steps that are given", () => {
-        expect(ratingOptions([movie({ rating: 4.5 }), movie({ rating: 0.5 }), movie({ rating: 3 }), movie({ rating: 2.3 })])).toEqual([
-            "½★",
-            "1★",
-            "2★",
-            "3★",
-            "4★",
-            "4½★",
-            "5★",
-        ]);
-        expect(ratingOptions([])).toEqual(["1★", "2★", "3★", "4★", "5★"]);
-    });
-    it("labels match what the filter excludes", () => {
-        const half = movie({ id: "h", rating: 0.5 });
-        expect(visibleEntries([half], { ...NO_FILTERS, ratingExclude: ["½★"] }, null, today)).toEqual([]);
     });
 });

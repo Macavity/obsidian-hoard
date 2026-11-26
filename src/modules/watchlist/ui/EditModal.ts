@@ -1,7 +1,7 @@
 import { type App, Modal, Notice } from "obsidian";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
-import { usedCategories } from "../domain/category";
+import { usedCategories } from "../../../shared/listing/category";
 import { type EntryEdit, applyEdit } from "../domain/entryEdit";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";

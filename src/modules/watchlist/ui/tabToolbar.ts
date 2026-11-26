@@ -8,8 +8,8 @@ import { renderListToolbar } from "../../../design-system/ListToolbar";
 import { type SearchBoxHandle, renderSearchBox } from "../../../design-system/SearchBox";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import { hasActiveFilter, sameFilters } from "../domain/listFilter";
-import type { ListState } from "../domain/listState";
+import { hasActiveFilter, sameFilters } from "../../../shared/listing/listFilter";
+import type { ListState } from "../../../shared/listing/listState";
 import { isWatchStatus, PICKABLE_STATUSES, type WatchStatus } from "../domain/model";
 import { VIEW_ICON } from "./tabPopovers";
 

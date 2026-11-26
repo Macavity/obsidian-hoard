@@ -275,3 +275,21 @@ export function yearOf(date: string): number | null {
     const y = Number(date.slice(0, 4));
     return Number.isFinite(y) && y > 0 ? y : null;
 }
+
+/** The `year` field from a date of the item: bare "2020" matches as text, `year:>2020` compares. */
+export function yearField<T>(date: (item: T) => string): SearchFieldSpec<T> {
+    return {
+        name: "year",
+        weight: 0.05,
+        text: (item) => {
+            const year = yearOf(date(item));
+            return year === null ? [] : [String(year)];
+        },
+        number: (item) => yearOf(date(item)),
+    };
+}
+
+/** The `rating` field, comparisons only; an unrated item (0) has no rating. */
+export function ratingField<T extends { rating: number }>(): SearchFieldSpec<T> {
+    return { name: "rating", number: (item) => (item.rating > 0 ? item.rating : null) };
+}

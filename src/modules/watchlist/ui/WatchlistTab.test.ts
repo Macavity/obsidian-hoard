@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Menu, Notice } from "../../../../test/__mocks__/obsidian";
 import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
 import { movie, series } from "../domain/entryFakes";
-import { NO_FILTERS, type ListFilters } from "../domain/listFilter";
+import { NO_FILTERS, type ListFilters } from "../../../shared/listing/listFilter";
 import type { EntryCredits } from "../domain/listSearch";
 import type { WatchEntry, WatchStatus } from "../domain/model";
 import type { BulkResult } from "../services/bulkActions";
-import { ListStateStore } from "../services/ListStateStore";
+import { ListStateStore } from "../../../shared/listing/ListStateStore";
+import { WATCH_LIST_STATE } from "../domain/listState";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { TabSettings, WatchlistOpeners } from "./tabTypes";
@@ -100,7 +101,7 @@ function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
         remove: vi.fn((ids: readonly string[]) => Promise.resolve(result(ids))),
         setStatus: vi.fn((ids: readonly string[], _status: WatchStatus) => Promise.resolve(result(ids))),
     };
-    const tab = new WatchlistTab(host, read, settingsRead, openers, () => opts.phone ?? false, cards, new ListStateStore(store), credits, bulk);
+    const tab = new WatchlistTab(host, read, settingsRead, openers, () => opts.phone ?? false, cards, new ListStateStore(store, WATCH_LIST_STATE), credits, bulk);
     tabs.push(tab);
     return { tab, host, entries, settings, opened, cards, store, creditsChanged, bulk };
 }

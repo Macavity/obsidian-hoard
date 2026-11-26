@@ -8,7 +8,7 @@ import { t, type TranslationKey } from "../../../shared/i18n";
 import { apiLabel } from "../../../shared/i18n/apiErrorText";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { AddDone, AddHit, AddKind, AddProvider, AddSearch } from "../../add/exports";
-import { usedCategories } from "../domain/category";
+import { usedCategories } from "../../../shared/listing/category";
 import { hitIdOf, idsOfHitId } from "../domain/hitId";
 import { isInLibrary } from "../domain/library";
 import { newEntry } from "../domain/newEntry";

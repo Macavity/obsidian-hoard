@@ -1,13 +1,17 @@
-import type { SortChoice, SortDir } from "../../../shared/listing/listOrder";
-import { normalizeShelfLayout } from "../../../shared/listing/shelfLayout";
-import type { LocalStore } from "../../../shared/storage/LocalStore";
-import { isRecord } from "../../../shared/util/isRecord";
-import { NO_FILTERS, type ListFilters } from "../domain/listFilter";
-import { isSortKey, SORT_KEYS } from "../domain/listSort";
-import { defaultStoredState, type StoredListState } from "../domain/listState";
-import { SHELF_REGISTRY } from "../domain/shelves";
+import type { LocalStore } from "../storage/LocalStore";
+import { isRecord } from "../util/isRecord";
+import { NO_FILTERS, type ListFilters } from "./listFilter";
+import type { SortChoice, SortDir } from "./listOrder";
+import { defaultStoredState, type StoredListState } from "./listState";
+import { normalizeShelfLayout, type ShelfRegistry } from "./shelfLayout";
 
-const STORE_KEY = "list";
+/** What one list keeps on the device, and under which key: its shelves, its sort keys and its default sort. */
+export interface ListStateSpec {
+    storeKey: string;
+    registry: ShelfRegistry;
+    sortKeys: readonly { id: string; defaultDir: SortDir }[];
+    defaultSort: SortChoice;
+}
 
 const isDir = (v: unknown): v is SortDir => v === "asc" || v === "desc";
 
@@ -38,40 +42,45 @@ function readFilters(v: unknown): ListFilters {
 }
 
 /** A stored sort: an unknown key falls back to the default, a broken direction to the key's own default. */
-function readSort(v: unknown, fallback: SortChoice): SortChoice {
-    if (!isRecord(v)) return fallback;
-    const key = isSortKey(v.key) ? v.key : fallback.key;
-    const keyDir = SORT_KEYS.find((k) => k.id === key)?.defaultDir ?? fallback.dir;
+function readSort(v: unknown, spec: ListStateSpec): SortChoice {
+    const fallback = spec.defaultSort;
+    if (!isRecord(v)) return { ...fallback };
+    const known = (key: unknown): key is string => spec.sortKeys.some((k) => k.id === key);
+    const key = known(v.key) ? v.key : fallback.key;
+    const keyDir = spec.sortKeys.find((k) => k.id === key)?.defaultDir ?? fallback.dir;
     return {
         key,
         dir: isDir(v.dir) ? v.dir : keyDir,
-        secondKey: isSortKey(v.secondKey) ? v.secondKey : null,
+        secondKey: known(v.secondKey) ? v.secondKey : null,
         secondDir: isDir(v.secondDir) ? v.secondDir : fallback.secondDir,
     };
 }
 
-function readState(v: unknown): StoredListState {
-    const defaults = defaultStoredState();
+function readState(v: unknown, spec: ListStateSpec): StoredListState {
+    const defaults = defaultStoredState(spec);
     if (!isRecord(v)) return defaults;
     return {
         view: v.view === "list" || v.view === "cards" ? v.view : defaults.view,
         filters: readFilters(v.filters),
-        sort: readSort(v.sort, defaults.sort),
-        layout: normalizeShelfLayout(v.layout, SHELF_REGISTRY),
+        sort: readSort(v.sort, spec),
+        layout: normalizeShelfLayout(v.layout, spec.registry),
         preset: isRecord(v.preset) ? readFilters(v.preset) : null,
     };
 }
 
-/** The list tab's view, filters, sort, rows and preset, kept device-local; read tolerantly, field by field. */
+/** A list tab's view, filters, sort, rows and preset, kept device-local under the list's key; read tolerantly, field by field. */
 export class ListStateStore {
-    constructor(private readonly store: Pick<LocalStore, "get" | "set">) {}
+    constructor(
+        private readonly store: Pick<LocalStore, "get" | "set">,
+        private readonly spec: ListStateSpec,
+    ) {}
 
     load(): StoredListState {
-        return this.store.get(STORE_KEY, readState) ?? defaultStoredState();
+        return this.store.get(this.spec.storeKey, (v) => readState(v, this.spec)) ?? defaultStoredState(this.spec);
     }
 
     /** Merges `part` into what is stored and writes it. */
     async save(part: Partial<StoredListState>): Promise<void> {
-        await this.store.set(STORE_KEY, { ...this.load(), ...part });
+        await this.store.set(this.spec.storeKey, { ...this.load(), ...part });
     }
 }

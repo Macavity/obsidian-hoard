@@ -19,7 +19,7 @@ import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/Deta
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
 import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
-import type { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
 import { type TabCredits, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";

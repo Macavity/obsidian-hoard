@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { movie } from "../domain/entryFakes";
-import { NO_FILTERS, type ListFilters } from "../domain/listFilter";
+import { NO_FILTERS, type ListFilters } from "../../../shared/listing/listFilter";
 import { filterSections, fromDraft, toDraft } from "./filterModel";
 
 describe("filterModel", () => {

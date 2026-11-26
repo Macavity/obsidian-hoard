@@ -4,16 +4,17 @@
 import type { SearchHelpTexts } from "../../../design-system/SearchHelpModal";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
-import type { SortChoice } from "../../../shared/listing/listOrder";
+import { type SortChoice, withTitleTie } from "../../../shared/listing/listOrder";
 import { moveShelf, toggleShelf, type ShelfLayoutEntry } from "../../../shared/listing/shelfLayout";
 import type { SettingsRead } from "../../settings/exports";
-import { hasActiveFilter, type ListFilters, NO_FILTERS, visibleEntries } from "../domain/listFilter";
+import { hasActiveFilter, type ListFilters, NO_FILTERS, visibleEntries } from "../../../shared/listing/listFilter";
 import type { EntryCredits } from "../domain/listSearch";
-import { entryComparator, withTitleTie } from "../domain/listSort";
-import type { ListState, StoredListState } from "../domain/listState";
+import { entryComparator } from "../domain/listSort";
+import type { ListState, StoredListState } from "../../../shared/listing/listState";
 import type { WatchEntry, WatchStatus } from "../domain/model";
-import { buildShelves, SHELF_REGISTRY } from "../domain/shelves";
-import type { ListStateStore } from "../services/ListStateStore";
+import { buildShelves } from "../../../shared/listing/shelves";
+import { SHELF_REGISTRY, WATCH_SHELVES } from "../domain/shelves";
+import type { ListStateStore } from "../../../shared/listing/ListStateStore";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import { deleteSelected, setStatusSelected } from "./bulkRun";
 import { CardsView } from "./cardsView";
@@ -181,7 +182,7 @@ export class WatchlistTab {
             return;
         }
         const narrowed = matched !== null || hasActiveFilter(filters);
-        const sections = buildShelves(all, new Set(visible.map((e) => e.id)), layout, compare, today, narrowed);
+        const sections = buildShelves(WATCH_SHELVES, all, new Set(visible.map((e) => e.id)), layout, compare, today, narrowed);
         this.cardsView().show({ sections, count: visible.length, settings, today, selection });
     }
 

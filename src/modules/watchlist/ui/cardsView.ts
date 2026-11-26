@@ -6,7 +6,7 @@ import { createIconButton } from "../../../design-system/IconButton";
 import { CARD_TEXT_UNDER_HEIGHT, type CardModel, type PosterCardOptions, renderPosterCard } from "../../../design-system/PosterCard";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";
-import type { ShelfSection } from "../domain/shelves";
+import type { ShelfSection } from "../../../shared/listing/shelves";
 import { toCardModel } from "./cardModel";
 import { type CountLine, renderCountLine } from "./countLine";
 import { refreshWithNotice } from "./refreshAction";
@@ -15,7 +15,7 @@ import { selectStateOf } from "./selection";
 import type { CardSources, SelectionHooks, TabSettings, WatchlistOpeners } from "./tabTypes";
 
 export interface CardsInput {
-    sections: readonly ShelfSection[];
+    sections: readonly ShelfSection<WatchEntry>[];
     /** Visible titles. */
     count: number;
     settings: TabSettings;
@@ -24,7 +24,7 @@ export interface CardsInput {
 }
 
 /** Nothing to show but an empty flat grid (or nothing at all, once search and filters dropped every shelf). */
-const isBare = (sections: readonly ShelfSection[]): boolean => {
+const isBare = (sections: readonly ShelfSection<WatchEntry>[]): boolean => {
     const [only] = sections;
     return sections.length === 0 || (sections.length === 1 && only?.kind === "grid" && only.entries.length === 0);
 };

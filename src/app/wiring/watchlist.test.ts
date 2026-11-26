@@ -12,7 +12,8 @@ import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
-import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
+import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** Every shelf off: the tab shows one flat grid. */
@@ -21,7 +22,7 @@ const memoryListState = (): ListStateStore =>
         get: <T>(_key: string, read: (v: unknown) => T | undefined) =>
             read({ layout: ["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "byType"].map((id) => ({ id, enabled: false })) }),
         set: () => Promise.resolve(),
-    });
+    }, WATCH_LIST_STATE);
 const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
 const nothingDone = () => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
 const noBulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };

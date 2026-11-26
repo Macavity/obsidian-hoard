@@ -5,8 +5,9 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { NO_CATEGORY } from "../../../shared/listing/filterCriteria";
 import type { ReadonlySettings } from "../../settings/exports";
-import { usedCategories } from "../domain/category";
-import { type ListFilters, ratingOptions } from "../domain/listFilter";
+import { usedCategories } from "../../../shared/listing/category";
+import type { ListFilters } from "../../../shared/listing/listFilter";
+import { ratingOptions } from "../../../shared/listing/ratingOptions";
 import { WATCH_STATUSES, WATCH_TYPES, type WatchEntry } from "../domain/model";
 
 type Exclusion = "typeExclude" | "statusExclude" | "ratingExclude" | "priorityExclude" | "categoryExclude";

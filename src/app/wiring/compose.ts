@@ -10,7 +10,8 @@ import { refreshAllAction } from "./refreshAllAction";
 import { rewriteAllAction } from "./rewriteAllAction";
 import { type SettingsWiring, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
-import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
+import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { type WatchlistWiring, createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
@@ -47,7 +48,7 @@ function registerEmptyView(plugin: Plugin): void {
     const openers = { openDetail: none, toggleFavorite: none, openEdit: none, openAdd: showLoadFailed, openSearchHelp: none, openShelfCustomize: none };
     const sources = { queueCover: none, refresh: () => Promise.resolve("noid" as const) };
     // nothing to keep: the list state lives in memory only
-    const state = new ListStateStore({ get: none, set: () => Promise.resolve() });
+    const state = new ListStateStore({ get: none, set: () => Promise.resolve() }, WATCH_LIST_STATE);
     const credits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => none };
     const nothingDone = (): Promise<{ done: number; failed: number; failedIds: string[] }> => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
     const bulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
@@ -83,7 +84,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search);
-        const list = { state: new ListStateStore(local), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
+        const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh, list);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();

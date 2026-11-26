@@ -5,7 +5,7 @@ import type { CardModel } from "../../../design-system/PosterCard";
 import { renderShelfEmpty, renderShelfHeader, renderShelfStrip, type ShelfHeaderOptions } from "../../../design-system/Shelf";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import type { ShelfSection } from "../domain/shelves";
+import type { ShelfSection } from "../../../shared/listing/shelves";
 import type { WatchEntry } from "../domain/model";
 
 /** What drawing a section needs; `grids` collects every grid built, so the view can redraw and destroy them. */
@@ -50,7 +50,7 @@ function renderStrip(el: HTMLElement, id: string, entries: readonly WatchEntry[]
     else renderShelfStrip(el, ctx.models(entries).map((m) => ctx.renderCard(m)), ctx.cardWidth);
 }
 
-function renderBuckets(el: HTMLElement, section: Extract<ShelfSection, { kind: "buckets" }>, ctx: SectionContext): void {
+function renderBuckets(el: HTMLElement, section: Extract<ShelfSection<WatchEntry>, { kind: "buckets" }>, ctx: SectionContext): void {
     el.createDiv({ cls: "hoard-watchlist__group-title", text: shelfLabel(section.id) });
     if (section.buckets.length === 0) {
         emptyHint(el, section.id);
@@ -63,13 +63,13 @@ function renderBuckets(el: HTMLElement, section: Extract<ShelfSection, { kind: "
     }
 }
 
-function renderFlat(el: HTMLElement, section: Extract<ShelfSection, { kind: "grid" }>, ctx: SectionContext): void {
+function renderFlat(el: HTMLElement, section: Extract<ShelfSection<WatchEntry>, { kind: "grid" }>, ctx: SectionContext): void {
     if (section.headed) renderHeader(el, shelfLabel(section.id), section.entries, ctx);
     if (section.entries.length === 0) emptyHint(el, section.id);
     else renderGrid(el, section.entries, ctx);
 }
 
-export function renderSection(parent: HTMLElement, section: ShelfSection, ctx: SectionContext): void {
+export function renderSection(parent: HTMLElement, section: ShelfSection<WatchEntry>, ctx: SectionContext): void {
     const el = parent.createDiv({ cls: "hoard-watchlist__shelf" });
     el.dataset["shelf"] = section.id;
     if (section.kind === "strip") renderStrip(el, section.id, section.entries, ctx);
