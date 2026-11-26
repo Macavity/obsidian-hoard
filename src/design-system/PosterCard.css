@@ -185,7 +185,7 @@
     fill: currentcolor;
 }
 
-.hoard-card.has-corner button.hoard-card__menu-btn {
+.has-corner button.hoard-card__menu-btn {
     top: 32px;
 }
 

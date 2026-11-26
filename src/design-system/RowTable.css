@@ -43,14 +43,6 @@
     background: var(--background-modifier-hover);
 }
 
-.hoard-row-table__cell,
-.hoard-row-table__head-cell {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .hoard-row-table__select {
     display: flex;
     align-items: center;

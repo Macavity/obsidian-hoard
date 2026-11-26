@@ -24,20 +24,6 @@
     border-bottom: none;
 }
 
-.hoard-shelf-customize__name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.hoard-shelf-customize__controls {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--size-4-2);
-}
-
 button.hoard-shelf-customize__move {
     width: 28px;
     height: 28px;

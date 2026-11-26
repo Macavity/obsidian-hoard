@@ -2,18 +2,15 @@
    fills the rest of the tab and scrolls on its own. */
 
 .hoard-watchlist {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
     gap: var(--size-4-2);
-    min-height: 0;
 }
 
 .hoard-watchlist__header {
     flex-shrink: 0;
 }
 
-/* the body and the root of either view each fill the rest of the tab */
+/* the root, the body and the root of either view each fill the rest of the tab */
+.hoard-watchlist,
 .hoard-watchlist__body,
 .hoard-watchlist__cards,
 .hoard-watchlist__list {

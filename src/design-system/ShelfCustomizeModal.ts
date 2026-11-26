@@ -54,8 +54,8 @@ class ShelfCustomizeModal extends Modal {
 
     private renderRow(list: HTMLElement, row: ShelfRow, index: number, count: number): void {
         const el = list.createDiv({ cls: "hoard-shelf-customize__row" });
-        el.createSpan({ cls: "hoard-shelf-customize__name", text: row.label });
-        const controls = el.createDiv({ cls: "hoard-shelf-customize__controls" });
+        el.createSpan({ cls: "hoard-shelf-customize__name hoard-ellipsis", text: row.label });
+        const controls = el.createDiv({ cls: "hoard-shelf-customize__controls hoard-controls" });
         this.renderMove(controls, "chevron-up", this.opts.moveUp, index === 0, () => this.opts.onMove(row.id, -1));
         this.renderMove(controls, "chevron-down", this.opts.moveDown, index === count - 1, () => this.opts.onMove(row.id, 1));
         const toggle = controls.createEl("label", { cls: "checkbox-container hoard-shelf-customize__toggle" });

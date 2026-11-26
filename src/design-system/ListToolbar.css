@@ -18,13 +18,6 @@
     gap: var(--size-4-2);
 }
 
-.hoard-toolbar__trailing {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: var(--size-4-2);
-}
-
 /* phone: both panes overlap in one fixed-height slot, only opacity animates */
 .hoard-toolbar__slot {
     position: relative;

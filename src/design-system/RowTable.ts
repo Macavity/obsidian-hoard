@@ -98,7 +98,7 @@ export class RowTable<R extends { id: string }> {
         });
         if (this.opts.selecting) this.header.createDiv({ cls: "hoard-row-table__select" });
         for (const column of this.opts.columns) {
-            const cell = this.header.createDiv({ cls: "hoard-row-table__head-cell", text: column.label });
+            const cell = this.header.createDiv({ cls: "hoard-row-table__head-cell hoard-ellipsis", text: column.label });
             if (column.hideWhenNarrow) cell.dataset["narrowHide"] = "";
         }
     }
@@ -162,7 +162,7 @@ export class RowTable<R extends { id: string }> {
             box.checked = this.opts.isSelected(row.id);
         }
         for (const column of this.opts.columns) {
-            const cell = el.createDiv({ cls: `hoard-row-table__cell hoard-row-table__cell--${column.id}` });
+            const cell = el.createDiv({ cls: `hoard-row-table__cell hoard-row-table__cell--${column.id} hoard-ellipsis` });
             if (column.hideWhenNarrow) cell.dataset["narrowHide"] = "";
             this.opts.renderCell(row, column, cell);
         }
