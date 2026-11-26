@@ -15,6 +15,11 @@ const INPUT_MODE = "cdp";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(params) });
 
+/** JS statement that finishes every running animation (an endless one cannot finish and is left running). */
+const FINISH_ANIMATIONS = `for (const a of document.getAnimations()) {
+        try { a.finish(); } catch { /* endless */ }
+    }`;
+
 /**
  * JS source (an expression) that scrolls the element into view and returns `{ x, y }` (its centre, rounded) or
  * `{ error: "missing" | "hidden" | "covered" }`. Running animations are finished first: a covered or minimised window
@@ -22,9 +27,7 @@ const cdp = (method, params) => obs("dev:cdp", { method, params: JSON.stringify(
  */
 export function clickPointScript(selector) {
     return `(() => {
-    for (const a of document.getAnimations()) {
-        try { a.finish(); } catch { /* an endless animation cannot finish */ }
-    }
+    ${FINISH_ANIMATIONS}
     const el = document.querySelector(${JSON.stringify(selector)});
     if (!el) return { error: "missing" };
     if (el.scrollIntoView) el.scrollIntoView({ block: "center" });
@@ -142,8 +145,13 @@ const CLICK_CLOSE = `(() => {
     return String(!!close);
 })()`;
 
-/** Renders one frame: a covered window runs none, and the phone removes a closed modal on the next one. */
+/**
+ * Brings the page to where its next frames would take it. The phone removes a closed modal only once its closing
+ * animation has finished, and a window that paints no frames (covered, minimised, on another desktop) never finishes it,
+ * whatever document.visibilityState says: running animations are finished first. A hidden page also renders one frame.
+ */
 export function renderFrame() {
+    evalJs(`(() => { ${FINISH_ANIMATIONS} return 'ok'; })()`);
     if (evalJs("document.visibilityState") !== "hidden") return;
     cdp("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 } });
 }
