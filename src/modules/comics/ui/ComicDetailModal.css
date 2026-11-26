@@ -99,13 +99,6 @@ button.hoard-volume-grid__cell.is-upcoming {
     margin-top: var(--size-4-2);
 }
 
-.hoard-volume-grid__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--size-4-2);
-}
-
 input.hoard-volume-grid__name {
     flex: 1 1 10em;
     min-width: 0;

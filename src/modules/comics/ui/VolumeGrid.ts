@@ -55,7 +55,7 @@ class VolumeRow {
     private readonly remove: HTMLButtonElement;
 
     constructor(host: HTMLElement, volume: Volume, index: number, opts: VolumeGridOptions) {
-        const row = host.createDiv({ cls: "hoard-volume-grid__row" });
+        const row = host.createDiv({ cls: "hoard-volume-grid__row hoard-flex-row" });
         const num = index + 1;
         this.name = row.createEl("input", {
             cls: "hoard-volume-grid__name",

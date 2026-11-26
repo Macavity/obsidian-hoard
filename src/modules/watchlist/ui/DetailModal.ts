@@ -162,7 +162,7 @@ export class DetailModal extends Modal implements DetailEditor {
         const { cover, heading, title, body } = buildDetailHeader(root, phone);
         const studio = phone ? null : heading.createDiv({ cls: "hoard-detail__studio" });
         const phoneRating = phone ? this.ratingHosts(heading) : null;
-        const badges = body.createDiv({ cls: "hoard-detail__badges" });
+        const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
         const credits = body.createDiv({ cls: "hoard-detail__credits" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });

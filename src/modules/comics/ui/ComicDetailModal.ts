@@ -148,7 +148,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         const root = this.contentEl;
         const { cover, heading, title, body } = buildDetailHeader(root, phone);
         const phoneRating = phone ? heading.createDiv({ cls: "hoard-detail__rating" }) : null;
-        const badges = body.createDiv({ cls: "hoard-detail__badges" });
+        const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });
         const rating = phoneRating ?? this.ratingSection(root);
