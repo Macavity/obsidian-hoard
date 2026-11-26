@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { movie, series } from "./entryFakes";
 import {
+    changeStatus,
     clearSeason,
     countingEpisodes,
     fillSeason,
@@ -245,6 +246,15 @@ describe("withStatus", () => {
 
     it("keeps the release date", () => {
         expect(withStatus(movie({ status: "To be released", releaseDate: "2026-11-23" }), "Watching").releaseDate).toBe("2026-11-23");
+    });
+});
+
+describe("changeStatus", () => {
+    const now = new Date("2026-11-24T10:00:00.000Z");
+    it("stamps Last Watched when the entry newly becomes Completed, and only then", () => {
+        expect(changeStatus(movie({ priority: "High" }), "Completed", now)).toMatchObject({ status: "Completed", priority: "", lastWatched: now.toISOString() });
+        expect(changeStatus(movie({ status: "Completed", lastWatched: "x" }), "Completed", now).lastWatched).toBe("x");
+        expect(changeStatus(movie({ lastWatched: "x" }), "Dropped", now)).toMatchObject({ status: "Dropped", lastWatched: "x" });
     });
 });
 

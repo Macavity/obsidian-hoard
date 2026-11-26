@@ -11,18 +11,20 @@ import { hasActiveFilter, type ListFilters, NO_FILTERS, visibleEntries } from ".
 import type { EntryCredits } from "../domain/listSearch";
 import { entryComparator, withTitleTie } from "../domain/listSort";
 import type { ListState, StoredListState } from "../domain/listState";
-import type { WatchEntry } from "../domain/model";
+import type { WatchEntry, WatchStatus } from "../domain/model";
 import { buildShelves, SHELF_REGISTRY } from "../domain/shelves";
 import type { ListStateStore } from "../services/ListStateStore";
 import type { WatchlistRead } from "../services/WatchlistReader";
+import { deleteSelected, setStatusSelected } from "./bulkRun";
 import { CardsView } from "./cardsView";
 import { ListView } from "./listView";
 import { toRowModel } from "./rowModel";
+import { pruneSelection, toggleMany, toggleOne } from "./selection";
 import { shelfLabel } from "./shelfSection";
 import { openViewMenu, openWatchlistFilters, openWatchlistSort } from "./tabPopovers";
 import { matchedIds, searchHelpFields } from "./tabSearch";
 import { TabToolbar, type ToolbarHost } from "./tabToolbar";
-import type { CardSources, SelectionHooks, TabSettings, WatchlistOpeners } from "./tabTypes";
+import type { CardSources, SelectionHooks, TabBulk, TabSettings, WatchlistOpeners } from "./tabTypes";
 
 /** The names an entry shows, and when they change (the source cache filled in). */
 export interface TabCredits {
@@ -50,6 +52,8 @@ export class WatchlistTab {
     private readonly unsubscribe: Array<() => void>;
     private cards: CardsView | null = null;
     private list: ListView | null = null;
+    /** The titles shown by the last render, for "All". */
+    private visibleIds: string[] = [];
 
     constructor(
         private readonly host: HTMLElement,
@@ -60,13 +64,17 @@ export class WatchlistTab {
         private readonly sources: CardSources,
         private readonly store: ListStateStore,
         private readonly credits: TabCredits,
+        private readonly bulk: TabBulk,
     ) {
         this.state = { ...store.load(), query: "", selecting: false, selected: new Set(), toolbarExpanded: false };
         host.addClass("hoard-watchlist");
         this.toolbar = new TabToolbar(host.createDiv({ cls: "hoard-watchlist__header" }), this.toolbarHost());
         this.body = host.createDiv({ cls: "hoard-watchlist__body" });
         this.unsubscribe = [
-            entries.onChange(() => this.render()),
+            entries.onChange(() => {
+                this.pruneSelection();
+                this.render();
+            }),
             settings.onChange(() => this.render()),
             // new names only matter to a search
             credits.onChange(() => {
@@ -100,7 +108,47 @@ export class WatchlistTab {
 
     private selection(): SelectionHooks {
         const { selecting, selected } = this.state;
-        return { selecting, isSelected: (id) => selected.has(id), onToggle: () => undefined, onToggleMany: () => undefined };
+        return {
+            selecting,
+            selected,
+            onToggle: (id) => this.select(toggleOne(this.state.selected, id)),
+            onToggleMany: (ids, on) => this.select(toggleMany(this.state.selected, ids, on)),
+        };
+    }
+
+    /** Takes a new selection; the toolbar shows "None" and the action bar from it. */
+    private select(selected: ReadonlySet<string>): void {
+        this.state.selected = selected;
+        this.toolbar.update();
+        this.render();
+    }
+
+    /** Select / Cancel: either way the selection starts empty. */
+    private toggleSelecting(): void {
+        this.state.selecting = !this.state.selecting;
+        this.select(new Set());
+    }
+
+    /** A deleted or renamed title leaves the selection. */
+    private pruneSelection(): void {
+        const { selected } = this.state;
+        if (selected.size === 0) return;
+        const pruned = pruneSelection(selected, new Set(this.entries.list().map((e) => e.id)));
+        if (pruned.size === selected.size) return;
+        this.state.selected = pruned;
+        this.toolbar.update();
+    }
+
+    /** Delete empties the selection and keeps the mode; Status keeps the selection. */
+    private runBulk(action: "delete" | WatchStatus): void {
+        const ids = [...this.state.selected];
+        const run =
+            action === "delete"
+                ? deleteSelected(ids, this.bulk).then((deleted) => {
+                      if (deleted) this.select(new Set());
+                  })
+                : setStatusSelected(ids, action, this.bulk);
+        run.catch((error: unknown) => console.error("[Hoard] could not change the selected titles", error));
     }
 
     private render(): void {
@@ -110,6 +158,7 @@ export class WatchlistTab {
         const { filters, query, sort, layout } = this.state;
         const matched = matchedIds(all, query, (e) => this.credits.of(e));
         const visible = visibleEntries(all, filters, matched, today);
+        this.visibleIds = visible.map((e) => e.id);
         const compare = withTitleTie(entryComparator(sort, { priorities: settings.priorities.map((p) => p.name), today }));
         const selection = this.selection();
         if (this.state.view === "list") {
@@ -186,6 +235,10 @@ export class WatchlistTab {
                 }),
             openSort: (anchor) => openWatchlistSort(anchor, this.state.sort, (sort: SortChoice) => this.change({ sort })),
             openView: (anchor) => openViewMenu(anchor, this.state.view, (view) => this.change({ view })),
+            onToggleSelecting: () => this.toggleSelecting(),
+            onSelectAll: () => this.select(new Set(this.state.selected.size > 0 ? [] : this.visibleIds)),
+            onDeleteSelected: () => this.runBulk("delete"),
+            onStatusSelected: (status) => this.runBulk(status),
         };
     }
 }

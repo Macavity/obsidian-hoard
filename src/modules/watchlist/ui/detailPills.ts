@@ -4,7 +4,7 @@ import { type PillOption, renderPillSelect } from "../../../design-system/PillSe
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { PICKABLE_STATUSES, type WatchStatus, isWatchStatus } from "../domain/model";
-import { stampWatched, withStatus } from "../domain/progress";
+import { changeStatus } from "../domain/progress";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import type { DetailEditor, DetailSettings } from "./detailContext";
 
@@ -27,7 +27,7 @@ export function renderStatusPill(host: HTMLElement, editor: DetailEditor): void 
         cls: "hoard-detail__status",
         onPick: (value) => {
             if (!isWatchStatus(value)) return;
-            void editor.edit((e) => stampWatched(e, withStatus(e, value), new Date()));
+            void editor.edit((e) => changeStatus(e, value, new Date()));
         },
     });
 }

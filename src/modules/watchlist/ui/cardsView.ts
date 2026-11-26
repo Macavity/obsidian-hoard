@@ -10,7 +10,8 @@ import type { ShelfSection } from "../domain/shelves";
 import { toCardModel } from "./cardModel";
 import { type CountLine, renderCountLine } from "./countLine";
 import { refreshWithNotice } from "./refreshAction";
-import { renderSection } from "./shelfSection";
+import { renderSection, type SectionContext } from "./shelfSection";
+import { selectStateOf } from "./selection";
 import type { CardSources, SelectionHooks, TabSettings, WatchlistOpeners } from "./tabTypes";
 
 export interface CardsInput {
@@ -38,6 +39,16 @@ function renderEmpty(parent: HTMLElement): void {
 function contentWidth(el: HTMLElement): number {
     const style = el.win.getComputedStyle(el);
     return Math.max(0, el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
+}
+
+/** The tri-state box of a shelf or bucket header while selecting: all of its titles on, or off once all are. */
+function headerSelect(selection: SelectionHooks): SectionContext["headerSelect"] {
+    return (entries, label) => {
+        if (!selection.selecting) return undefined;
+        const ids = entries.map((e) => e.id);
+        const state = selectStateOf(selection.selected, ids);
+        return { state, label: t("list.select.allIn", { label }), onToggle: () => selection.onToggleMany(ids, state !== "all") };
+    };
 }
 
 export class CardsView {
@@ -86,6 +97,7 @@ export class CardsView {
             gridOptions,
             cardWidth: this.stripWidth(),
             grids: this.grids,
+            headerSelect: headerSelect(input.selection),
         };
         for (const section of input.sections) renderSection(this.scroller, section, ctx);
         this.scroller.scrollTop = scrollTop;
@@ -104,7 +116,7 @@ export class CardsView {
 
     private modelOf(e: WatchEntry, input: CardsInput): CardModel {
         const model = toCardModel(e, input.settings, input.today);
-        if (input.selection.selecting) model.selected = input.selection.isSelected(e.id);
+        if (input.selection.selecting) model.selected = input.selection.selected.has(e.id);
         return model;
     }
 

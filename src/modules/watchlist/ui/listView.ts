@@ -62,7 +62,7 @@ export class ListView {
             columns: columns(this.isPhone()),
             rowHeight: ROW_HEIGHT,
             selecting,
-            isSelected: (id) => this.selection?.isSelected(id) ?? false,
+            isSelected: (id) => this.selection?.selected.has(id) ?? false,
             renderCell: renderRowCell,
             onRowClick: (id) => {
                 if (this.selection?.selecting) this.selection.onToggle(id);

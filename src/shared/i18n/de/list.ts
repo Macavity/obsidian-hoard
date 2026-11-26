@@ -105,6 +105,20 @@ export default {
         showActions: "Filter und Sortierung zeigen",
         showSearch: "Suche zeigen",
     },
+    select: {
+        button: "Auswählen",
+        cancel: "Abbrechen",
+        all: "Alle",
+        none: "Keine",
+        allIn: "Alle in {label} auswählen",
+        delete: "Auswahl löschen",
+        deleteConfirm: {
+            one: "{count} ausgewählten Eintrag löschen? Das lässt sich nicht rückgängig machen.",
+            other: "{count} ausgewählte Einträge löschen? Das lässt sich nicht rückgängig machen.",
+        },
+        deleteButton: "Löschen",
+        status: "Status…",
+    },
     columns: {
         title: "Titel",
         priority: "Priorität",

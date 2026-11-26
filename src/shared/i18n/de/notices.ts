@@ -18,6 +18,12 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    bulk: {
+        removed: { one: "{count} Titel gelöscht.", other: "{count} Titel gelöscht." },
+        removeFailed: "{done} gelöscht, {failed} konnten nicht gelöscht werden. Details stehen in der Entwicklerkonsole.",
+        statusSet: { one: "{status} für {count} Titel gesetzt.", other: "{status} für {count} Titel gesetzt." },
+        statusFailed: "{status} für {done} gesetzt, {failed} fehlgeschlagen. Details stehen in der Entwicklerkonsole.",
+    },
     api: {
         requestFailed: "Die Anfrage ist fehlgeschlagen. Prüfe deine Verbindung.",
         unknownService: "Der Dienst",

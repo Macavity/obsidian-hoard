@@ -78,6 +78,11 @@ export function withStatus(e: WatchEntry, status: WatchStatus): WatchEntry {
     return { ...e, status, priority: status === COMPLETED ? "" : e.priority };
 }
 
+/** A status picked by hand, in the detail view or for a selection: `withStatus`, and newly Completed stamps `Last Watched`. */
+export function changeStatus(e: WatchEntry, status: WatchStatus, now: Date): WatchEntry {
+    return stampWatched(e, withStatus(e, status), now);
+}
+
 /** Auto-complete on the last counting episode, reopen when one is taken back; Completed has no priority. */
 function applyCompletion(e: WatchEntry, rules: ProgressRules, today: string): WatchEntry {
     const counting = countingEpisodes(e, today);

@@ -105,6 +105,20 @@ const list = {
         showActions: "Show filters and sorting",
         showSearch: "Show search",
     },
+    select: {
+        button: "Select",
+        cancel: "Cancel",
+        all: "All",
+        none: "None",
+        allIn: "Select all in {label}",
+        delete: "Delete selected",
+        deleteConfirm: {
+            one: "Delete {count} selected item? This cannot be undone.",
+            other: "Delete {count} selected items? This cannot be undone.",
+        },
+        deleteButton: "Delete",
+        status: "Status…",
+    },
     columns: {
         title: "Title",
         priority: "Priority",

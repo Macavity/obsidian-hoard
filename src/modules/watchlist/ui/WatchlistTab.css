@@ -27,7 +27,9 @@
 button.hoard-watchlist__saved-filter,
 button.hoard-watchlist__filters,
 button.hoard-watchlist__clear-filters,
-button.hoard-watchlist__sort {
+button.hoard-watchlist__sort,
+button.hoard-watchlist__select-all,
+button.hoard-watchlist__select {
     flex-shrink: 0;
     white-space: nowrap;
 }

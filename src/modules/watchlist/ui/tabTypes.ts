@@ -3,6 +3,8 @@
 import type { SearchHelpField, SearchHelpTexts } from "../../../design-system/SearchHelpModal";
 import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
 import type { ReadonlySettings } from "../../settings/exports";
+import type { WatchStatus } from "../domain/model";
+import type { BulkResult } from "../services/bulkActions";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { RowSettings } from "./rowModel";
 
@@ -25,10 +27,18 @@ export interface CardSources {
     refresh(id: string, what: "poster" | "rating"): Promise<RefreshOutcome>;
 }
 
-/** The multi-select as the views see it; the tab passes `selecting: false` until the selection exists. */
+/** The multi-select as the views see it: a click toggles one title, a shelf header box all of its titles. */
 export interface SelectionHooks {
     selecting: boolean;
-    isSelected(id: string): boolean;
+    selected: ReadonlySet<string>;
     onToggle(id: string): void;
     onToggleMany(ids: readonly string[], on: boolean): void;
+}
+
+/** The actions on a selection; the wiring binds them to the confirm dialog and the writer. */
+export interface TabBulk {
+    /** Asks before `count` titles are deleted; true for yes. */
+    confirmDelete(count: number): Promise<boolean>;
+    remove(ids: readonly string[]): Promise<BulkResult>;
+    setStatus(ids: readonly string[], status: WatchStatus): Promise<BulkResult>;
 }

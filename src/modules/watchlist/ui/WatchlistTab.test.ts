@@ -4,7 +4,8 @@ import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomiz
 import { movie, series } from "../domain/entryFakes";
 import { NO_FILTERS, type ListFilters } from "../domain/listFilter";
 import type { EntryCredits } from "../domain/listSearch";
-import type { WatchEntry } from "../domain/model";
+import type { WatchEntry, WatchStatus } from "../domain/model";
+import type { BulkResult } from "../services/bulkActions";
 import { ListStateStore } from "../services/ListStateStore";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { WatchlistRead } from "../services/WatchlistReader";
@@ -67,6 +68,10 @@ interface MountOptions {
     /** The stored list state; default: the flat grid. */
     stored?: unknown;
     credits?: (e: WatchEntry) => EntryCredits;
+    /** The answer to the delete question; default yes. */
+    confirm?: boolean;
+    /** What a bulk action reports; default: all done. */
+    bulkResult?: (ids: readonly string[]) => BulkResult;
 }
 
 function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
@@ -88,9 +93,15 @@ function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
     hosts.push(host);
     const credits = { of: opts.credits ?? (() => ({ director: [], cast: [], studio: [] })), onChange: (cb: () => void) => creditsChanged.onChange(cb) };
     const settingsRead = { get: () => settings.value, onChange: (cb: () => void) => settings.onChange(cb) };
-    const tab = new WatchlistTab(host, read, settingsRead, openers, () => opts.phone ?? false, cards, new ListStateStore(store), credits);
+    const result = opts.bulkResult ?? ((ids: readonly string[]) => ({ done: ids.length, failed: 0 }));
+    const bulk = {
+        confirmDelete: vi.fn((_count: number) => Promise.resolve(opts.confirm ?? true)),
+        remove: vi.fn((ids: readonly string[]) => Promise.resolve(result(ids))),
+        setStatus: vi.fn((ids: readonly string[], _status: WatchStatus) => Promise.resolve(result(ids))),
+    };
+    const tab = new WatchlistTab(host, read, settingsRead, openers, () => opts.phone ?? false, cards, new ListStateStore(store), credits, bulk);
     tabs.push(tab);
-    return { tab, host, entries, settings, opened, cards, store, creditsChanged };
+    return { tab, host, entries, settings, opened, cards, store, creditsChanged, bulk };
 }
 
 const entry = (id: string, dateAdded: string): WatchEntry => movie({ id, name: id.slice(id.indexOf("/") + 1), dateAdded });
@@ -506,5 +517,180 @@ describe("WatchlistTab list view", () => {
     it("shows only title and status on the phone", () => {
         const { host } = mountTab([plain("Heat")], { stored: LIST, phone: true });
         expect(Array.from(host.querySelectorAll(".hoard-row-table__head-cell"), (c) => c.textContent)).toEqual(["Title", "Status"]);
+    });
+});
+
+describe("WatchlistTab selection", () => {
+    const DEFAULT = {};
+    const selectButton = (host: HTMLElement) => host.querySelector<HTMLButtonElement>(".hoard-watchlist__select");
+    const allButton = (host: HTMLElement) => host.querySelector<HTMLButtonElement>(".hoard-watchlist__select-all");
+    const cardsOf = (host: HTMLElement, name: string): HTMLElement[] => Array.from(host.querySelectorAll<HTMLElement>(`.hoard-card[data-id="Movie/${name}"]`));
+    const selectedCards = (host: HTMLElement, name: string): HTMLElement[] => cardsOf(host, name).filter((c) => c.classList.contains("is-selected"));
+    const headerBox = (host: HTMLElement, label: string): HTMLElement | null =>
+        host.querySelector(`.hoard-shelf__select[aria-label="Select all in ${label}"]`);
+    const statusSelect = (host: HTMLElement) => host.querySelector<HTMLSelectElement>(".hoard-action-bar__status");
+    const pick = (select: HTMLSelectElement | null, value: string): void => {
+        if (!select) throw new Error("no status select");
+        select.value = value;
+        select.dispatchEvent(new Event("change"));
+    };
+
+    beforeEach(() => {
+        Notice.shown.length = 0;
+    });
+
+    it("enters the mode with Select, shows All before it and leaves with a red Cancel that clears the selection", () => {
+        const { host } = mountTab([plain("Heat"), plain("Ran")]);
+        expect(selectButton(host)?.textContent).toBe("Select");
+        expect(allButton(host)).toBeNull();
+        click(selectButton(host));
+        expect(selectButton(host)?.textContent).toBe("Cancel");
+        expect(selectButton(host)?.classList.contains("mod-warning")).toBe(true);
+        expect(allButton(host)?.textContent).toBe("All");
+        expect(allButton(host)?.nextElementSibling).toBe(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        click(selectButton(host));
+        expect(selectButton(host)?.textContent).toBe("Select");
+        click(selectButton(host));
+        expect(selectedCards(host, "Heat")).toEqual([]);
+    });
+
+    it("toggles a card instead of opening it", () => {
+        const { host, opened } = mountTab([plain("Heat")]);
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        expect(opened.detail).not.toHaveBeenCalled();
+        expect(selectedCards(host, "Heat")).toHaveLength(1);
+        expect(allButton(host)?.textContent).toBe("None");
+        click(cardsOf(host, "Heat")[0]);
+        expect(selectedCards(host, "Heat")).toEqual([]);
+    });
+
+    it("selects every visible title with All and clears with None", () => {
+        const { host, tab } = mountTab([plain("Heat"), plain("Ran"), plain("Alien")]);
+        tab.searchFor("Alien");
+        click(selectButton(host));
+        click(allButton(host));
+        tab.searchFor("");
+        expect(cardsOf(host, "Alien")[0]?.classList.contains("is-selected")).toBe(true);
+        expect(cardsOf(host, "Heat")[0]?.classList.contains("is-selected")).toBe(false);
+        click(allButton(host));
+        expect(selectedCards(host, "Alien")).toEqual([]);
+    });
+
+    it("selects a whole shelf from its header and marks the card in every shelf", () => {
+        const { host } = mountTab([fav("a"), fav("b")], { stored: DEFAULT });
+        click(selectButton(host));
+        click(headerBox(host, "Favorites"));
+        expect(cardsOf(host, "a").length).toBeGreaterThan(1);
+        expect(selectedCards(host, "a").length).toBe(cardsOf(host, "a").length);
+        expect(headerBox(host, "Favorites")?.textContent).toBe("✓");
+        expect(headerBox(host, "Movie")?.textContent).toBe("✓");
+        click(cardsOf(host, "b")[0]);
+        expect(headerBox(host, "Favorites")?.textContent).toBe("–");
+        click(headerBox(host, "Favorites"));
+        click(headerBox(host, "Favorites"));
+        expect(selectedCards(host, "a")).toEqual([]);
+    });
+
+    it("shows no select box outside the mode", () => {
+        const { host } = mountTab([fav("a")], { stored: DEFAULT });
+        expect(host.querySelector(".hoard-shelf__select")).toBeNull();
+    });
+
+    it("shows the action bar only while something is selected", () => {
+        const { host } = mountTab([plain("Heat")]);
+        click(selectButton(host));
+        expect(host.querySelector(".hoard-action-bar")).toBeNull();
+        click(cardsOf(host, "Heat")[0]);
+        expect(host.querySelector(".hoard-action-bar")).not.toBeNull();
+    });
+
+    it("asks before deleting, keeps the mode and empties the selection", async () => {
+        const { host, bulk } = mountTab([plain("Heat"), plain("Ran")]);
+        click(selectButton(host));
+        click(allButton(host));
+        click(host.querySelector(".hoard-action-bar__delete"));
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Deleted 2 titles."]));
+        expect(bulk.confirmDelete).toHaveBeenCalledWith(2);
+        expect(bulk.remove).toHaveBeenCalledWith(["Movie/Heat", "Movie/Ran"]);
+        expect(selectButton(host)?.textContent).toBe("Cancel");
+        expect(selectedCards(host, "Heat")).toEqual([]);
+        expect(host.querySelector(".hoard-action-bar")).toBeNull();
+    });
+
+    it("deletes nothing when the question is declined", async () => {
+        const { host, bulk } = mountTab([plain("Heat")], { confirm: false });
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        click(host.querySelector(".hoard-action-bar__delete"));
+        await vi.waitFor(() => expect(bulk.confirmDelete).toHaveBeenCalled());
+        await Promise.resolve();
+        expect(bulk.remove).not.toHaveBeenCalled();
+        expect(selectedCards(host, "Heat")).toHaveLength(1);
+    });
+
+    it("says how many failed", async () => {
+        const { host } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: () => ({ done: 1, failed: 1 }) });
+        click(selectButton(host));
+        click(allButton(host));
+        click(host.querySelector(".hoard-action-bar__delete"));
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Deleted 1, 1 could not be deleted. See the developer console for details."]));
+    });
+
+    it("sets the status for the selection and keeps it selected", async () => {
+        const { host, bulk } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: (ids) => ({ done: ids.length - 1, failed: 1 }) });
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        click(cardsOf(host, "Ran")[0]);
+        pick(statusSelect(host), "Completed");
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Set Completed on 1, 1 failed. See the developer console for details."]));
+        expect(bulk.setStatus).toHaveBeenCalledWith(["Movie/Heat", "Movie/Ran"], "Completed");
+        expect(selectedCards(host, "Heat")).toHaveLength(1);
+        expect(selectedCards(host, "Ran")).toHaveLength(1);
+    });
+
+    it("says how many got the status", async () => {
+        const { host } = mountTab([plain("Heat")]);
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        pick(statusSelect(host), "Dropped");
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Set Dropped on 1 title."]));
+    });
+
+    it("offers every status but To be released", () => {
+        const { host } = mountTab([plain("Heat")]);
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        const options = Array.from(statusSelect(host)?.options ?? [], (o) => o.value);
+        expect(options).toEqual(["", "Watching", "Plan to watch", "Completed", "Dropped"]);
+        expect(statusSelect(host)?.options[0]?.textContent).toBe("Status…");
+    });
+
+    it("drops selected ids that vanished", () => {
+        const { host, entries } = mountTab([plain("Heat"), plain("Ran")]);
+        click(selectButton(host));
+        click(cardsOf(host, "Heat")[0]);
+        entries.set([plain("Ran")]);
+        expect(host.querySelector(".hoard-action-bar")).toBeNull();
+        expect(allButton(host)?.textContent).toBe("All");
+    });
+
+    it("toggles a row instead of opening it in the list view", () => {
+        const { host, opened } = mountTab([plain("Heat")], { stored: { view: "list" } });
+        click(selectButton(host));
+        click(host.querySelector(".hoard-row"));
+        expect(opened.detail).not.toHaveBeenCalled();
+        expect(host.querySelector<HTMLInputElement>(".hoard-row input[type=checkbox]")?.checked).toBe(true);
+        expect(host.querySelector(".hoard-action-bar")).not.toBeNull();
+    });
+
+    it("keeps Select and the action bar in the phone's actions pane", () => {
+        const { host } = mountTab([plain("Heat")], { phone: true });
+        const actions = host.querySelector(".hoard-toolbar__actions");
+        click(actions?.querySelector(".hoard-watchlist__select"));
+        click(cardsOf(host, "Heat")[0]);
+        expect(actions?.querySelector(".hoard-watchlist__select-all")).not.toBeNull();
+        expect(actions?.querySelector(".hoard-action-bar")).not.toBeNull();
     });
 });

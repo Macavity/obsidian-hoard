@@ -9,6 +9,7 @@ import type { SourceGateway } from "../../modules/watchlist/services/SourceGatew
 import type { SourceRefreshService } from "../../modules/watchlist/services/SourceRefreshService";
 import { type WatchlistRead, WatchlistReader } from "../../modules/watchlist/services/WatchlistReader";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
+import { removeMany, setStatusMany } from "../../modules/watchlist/services/bulkActions";
 import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
 import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
 import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
@@ -18,7 +19,7 @@ import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
 import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
 import type { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
-import type { CardSources, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
+import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
 import { type TabCredits, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
@@ -165,6 +166,16 @@ export function watchlistOpeners(
     };
 }
 
+/** The selection's delete (after the question, notes to the trash) and status, through the writer. */
+export function tabBulk(app: App, watchlist: WatchlistWiring): TabBulk {
+    return {
+        confirmDelete: (count) =>
+            confirmAction(app, { title: t("list.select.delete"), body: t("list.select.deleteConfirm", { count }), confirmLabel: t("list.select.deleteButton") }),
+        remove: (ids) => removeMany(ids, watchlist.writer),
+        setStatus: (ids, status) => setStatusMany(ids, status, watchlist.reader, watchlist.writer, () => new Date()),
+    };
+}
+
 export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addCommand"> & { app: { workspace: Workspace } };
 
 /**
@@ -178,11 +189,11 @@ export function registerWatchlistView(
     settings: SettingsRead,
     openers: WatchlistOpeners,
     cards: CardSources,
-    list: { state: ListStateStore; credits: TabCredits },
+    list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk },
 ): void {
     plugin.registerView(
         HOARD_VIEW_TYPE,
-        (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits)),
+        (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits, list.bulk)),
     );
     const show = (): Promise<void> =>
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));

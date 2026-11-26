@@ -2,7 +2,7 @@
 
 import { CardGrid, type CardGridOptions } from "../../../design-system/CardGrid";
 import type { CardModel } from "../../../design-system/PosterCard";
-import { renderShelfEmpty, renderShelfHeader, renderShelfStrip } from "../../../design-system/Shelf";
+import { renderShelfEmpty, renderShelfHeader, renderShelfStrip, type ShelfHeaderOptions } from "../../../design-system/Shelf";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { ShelfSection } from "../domain/shelves";
@@ -16,6 +16,8 @@ export interface SectionContext {
     gridOptions: CardGridOptions;
     cardWidth: number;
     grids: CardGrid[];
+    /** The header's select box for `entries`, or undefined outside the selection mode. */
+    headerSelect(entries: readonly WatchEntry[], label: string): ShelfHeaderOptions["select"];
 }
 
 /** The display name of a shelf id. */
@@ -37,8 +39,13 @@ const emptyHint = (parent: HTMLElement, id: string): void => {
     renderShelfEmpty(parent, t(`list.shelfEmpty.${id}` as TranslationKey));
 };
 
+/** `Label (N)`, with the select box while selecting. */
+function renderHeader(el: HTMLElement, label: string, entries: readonly WatchEntry[], ctx: SectionContext): void {
+    renderShelfHeader(el, { label, count: entries.length, select: ctx.headerSelect(entries, label) });
+}
+
 function renderStrip(el: HTMLElement, id: string, entries: readonly WatchEntry[], ctx: SectionContext): void {
-    renderShelfHeader(el, { label: shelfLabel(id), count: entries.length });
+    renderHeader(el, shelfLabel(id), entries, ctx);
     if (entries.length === 0) emptyHint(el, id);
     else renderShelfStrip(el, ctx.models(entries).map((m) => ctx.renderCard(m)), ctx.cardWidth);
 }
@@ -51,13 +58,13 @@ function renderBuckets(el: HTMLElement, section: Extract<ShelfSection, { kind: "
     }
     const label = BUCKET_LABEL[section.id] ?? ((key: string) => key);
     for (const bucket of section.buckets) {
-        renderShelfHeader(el, { label: label(bucket.key), count: bucket.entries.length });
+        renderHeader(el, label(bucket.key), bucket.entries, ctx);
         renderGrid(el, bucket.entries, ctx);
     }
 }
 
 function renderFlat(el: HTMLElement, section: Extract<ShelfSection, { kind: "grid" }>, ctx: SectionContext): void {
-    if (section.headed) renderShelfHeader(el, { label: shelfLabel(section.id), count: section.entries.length });
+    if (section.headed) renderHeader(el, shelfLabel(section.id), section.entries, ctx);
     if (section.entries.length === 0) emptyHint(el, section.id);
     else renderGrid(el, section.entries, ctx);
 }

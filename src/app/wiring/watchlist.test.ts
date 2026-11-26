@@ -13,7 +13,7 @@ import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
 import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
-import { listCredits, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** Every shelf off: the tab shows one flat grid. */
 const memoryListState = (): ListStateStore =>
@@ -23,6 +23,8 @@ const memoryListState = (): ListStateStore =>
         set: () => Promise.resolve(),
     });
 const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
+const nothingDone = () => Promise.resolve({ done: 0, failed: 0 });
+const noBulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
 
 async function wire(files: Record<string, string> = {}) {
     const fake = createFakeApp(files);
@@ -59,6 +61,18 @@ describe("wireWatchlist", () => {
     });
 });
 
+describe("tabBulk", () => {
+    it("sets the status of the selection through the writer, stamping Last Watched, and moves deleted notes to the trash", async () => {
+        const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\nStatus: Watching\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const bulk = tabBulk(fake.app, { reader, writer });
+        expect(await bulk.setStatus(["Movie/Heat", "Movie/Gone"], "Completed")).toEqual({ done: 1, failed: 1 });
+        await vi.waitFor(() => expect(reader.get("Movie/Heat")?.status).toBe("Completed"));
+        expect(reader.get("Movie/Heat")?.lastWatched).not.toBe("");
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 2, failed: 0 });
+        expect(fake.files.has("Hoard/Movie/Heat.md")).toBe(false);
+    });
+});
+
 describe("registerWatchlistView", () => {
     async function registered(workspace: Record<string, unknown> = {}) {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
@@ -66,7 +80,7 @@ describe("registerWatchlistView", () => {
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
         const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
-        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits });
+        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk });
         return { plugin, ws, openers };
     }
 
@@ -338,7 +352,7 @@ describe("watchlistOpeners", () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits });
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk });
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
