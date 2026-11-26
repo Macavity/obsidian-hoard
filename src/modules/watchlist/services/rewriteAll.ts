@@ -4,6 +4,8 @@ export interface RewriteAllResult {
     /** Notes rewritten. */
     done: number;
     failed: number;
+    /** The ids of the failed notes, in order. */
+    failedIds: string[];
     cancelled: boolean;
 }
 
@@ -25,6 +27,7 @@ async function rewriteOne(rewrite: (id: string) => Promise<SaveResult>, id: stri
 /**
  * Rewrites the notes one after the other, in chunks of ten with a pause for the UI between them. Progress is
  * reported at the start and after each chunk; cancelling is checked before each note, so the one in flight finishes.
+ * A failed note is counted and its id kept, for the one notice at the end.
  */
 export async function rewriteAllNotes(
     ids: () => readonly string[],
@@ -33,7 +36,7 @@ export async function rewriteAllNotes(
     stopped: () => boolean,
 ): Promise<RewriteAllResult> {
     const all = ids();
-    const result: RewriteAllResult = { done: 0, failed: 0, cancelled: false };
+    const result: RewriteAllResult = { done: 0, failed: 0, failedIds: [], cancelled: false };
     onProgress(0, all.length);
     for (const [index, id] of all.entries()) {
         if (stopped()) {
@@ -41,7 +44,10 @@ export async function rewriteAllNotes(
             return result;
         }
         if (await rewriteOne(rewrite, id)) result.done++;
-        else result.failed++;
+        else {
+            result.failed++;
+            result.failedIds.push(id);
+        }
         const handled = index + 1;
         if (handled % CHUNK_SIZE === 0 || handled === all.length) {
             onProgress(handled, all.length);

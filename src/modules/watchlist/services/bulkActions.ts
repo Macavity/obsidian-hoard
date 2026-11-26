@@ -5,10 +5,20 @@ import { changeStatus } from "../domain/progress";
 import type { WatchlistRead } from "./WatchlistReader";
 import type { WatchlistWrite } from "./WatchlistWriter";
 
-/** How many entries the action changed and how many it could not. */
+/** How many entries the action changed, how many it could not, and which (ids, in order). */
 export interface BulkResult {
     done: number;
     failed: number;
+    failedIds: string[];
+}
+
+/** Counts one entry's outcome. */
+function tally(result: BulkResult, id: string, ok: boolean): void {
+    if (ok) result.done++;
+    else {
+        result.failed++;
+        result.failedIds.push(id);
+    }
 }
 
 /** Removals running at once. */
@@ -16,26 +26,24 @@ const BLOCK = 10;
 
 /** Moves the notes of `ids` to the trash, ten at a time; a failed one is counted and the rest go on. */
 export async function removeMany(ids: readonly string[], writer: Pick<WatchlistWrite, "remove">): Promise<BulkResult> {
-    const result: BulkResult = { done: 0, failed: 0 };
+    const result: BulkResult = { done: 0, failed: 0, failedIds: [] };
     for (let start = 0; start < ids.length; start += BLOCK) {
-        const settled = await Promise.allSettled(ids.slice(start, start + BLOCK).map((id) => writer.remove(id)));
-        for (const outcome of settled) {
-            if (outcome.status === "fulfilled") result.done++;
-            else {
-                result.failed++;
-                console.error("[Hoard] could not remove a selected title", outcome.reason);
-            }
+        const block = ids.slice(start, start + BLOCK);
+        const settled = await Promise.allSettled(block.map((id) => writer.remove(id)));
+        for (const [i, outcome] of settled.entries()) {
+            if (outcome.status === "rejected") console.error("[Hoard] could not remove a selected title", outcome.reason);
+            tally(result, block[i] ?? "", outcome.status === "fulfilled");
         }
     }
     return result;
 }
 
-/** Writes one status change; false when the entry is gone or the save wrote nothing. */
+/** Writes one status change as part of a bulk run (no notice of its own); false when the entry is gone or the save wrote nothing. */
 async function setStatus(id: string, status: WatchStatus, read: Pick<WatchlistRead, "get">, writer: Pick<WatchlistWrite, "save">, now: Date): Promise<boolean> {
     const before = read.get(id);
     if (!before) return false;
     try {
-        return (await writer.save(before, changeStatus(before, status, now))).ok;
+        return (await writer.save(before, changeStatus(before, status, now), { bulk: true })).ok;
     } catch (e) {
         console.error("[Hoard] could not set the status of a selected title", e);
         return false;
@@ -50,10 +58,7 @@ export async function setStatusMany(
     writer: Pick<WatchlistWrite, "save">,
     now: () => Date,
 ): Promise<BulkResult> {
-    const result: BulkResult = { done: 0, failed: 0 };
-    for (const id of ids) {
-        if (await setStatus(id, status, read, writer, now())) result.done++;
-        else result.failed++;
-    }
+    const result: BulkResult = { done: 0, failed: 0, failedIds: [] };
+    for (const id of ids) tally(result, id, await setStatus(id, status, read, writer, now()));
     return result;
 }

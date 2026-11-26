@@ -16,7 +16,7 @@ const press = (text: string): void => {
 };
 const cancelButton = (): HTMLButtonElement | null | undefined => Notice.all.find((n) => n.messageEl.querySelector("button"))?.messageEl.querySelector("button");
 
-function setup(entries = [entry(1), entry(2)], outcome: (id: string) => Promise<SaveResult> = (id) => Promise.resolve({ id, ok: true })) {
+function setup(entries = [entry(1), entry(2)], outcome: (id: string, opts?: { bulk?: boolean }) => Promise<SaveResult> = (id) => Promise.resolve({ id, ok: true })) {
     const rewrite = vi.fn(outcome);
     const act = rewriteAllAction(app, { list: () => entries }, { rewrite });
     return { act, rewrite };
@@ -39,13 +39,13 @@ describe("rewriteAllAction", () => {
         expect(rewrite).not.toHaveBeenCalled();
     });
 
-    it("names the count, rewrites every note after a yes and ends with the result", async () => {
+    it("names the count, rewrites every note after a yes as a bulk run and ends with one result naming the failed", async () => {
         const { act, rewrite } = setup([entry(1), entry(2), entry(3)], (id) => Promise.resolve({ id, ok: id !== "Movie/M2" }));
         act.start();
         expect(modal()?.textContent).toContain("Rewrite the properties of 3 notes?");
         press("Rewrite properties");
-        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 rewritten, 1 failed"));
-        expect(rewrite.mock.calls.map(([id]) => id)).toEqual(["Movie/M1", "Movie/M2", "Movie/M3"]);
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 notes rewritten, 1 failed: M2."));
+        expect(rewrite.mock.calls).toEqual([["Movie/M1", { bulk: true }], ["Movie/M2", { bulk: true }], ["Movie/M3", { bulk: true }]]);
         expect(Notice.all.find((n) => n.messageEl.querySelector("button"))?.hidden).toBe(true);
     });
 

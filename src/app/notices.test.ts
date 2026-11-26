@@ -97,9 +97,22 @@ describe("rewrite notices", () => {
     });
 
     it("shows the result and the empty case", () => {
-        showRewriteResult({ done: 3, failed: 1, cancelled: false });
-        showRewriteResult({ done: 1, failed: 0, cancelled: true });
+        showRewriteResult({ done: 3, failed: 0, failedIds: [], cancelled: false });
+        showRewriteResult({ done: 1, failed: 0, failedIds: [], cancelled: true });
         showNothingToRewrite();
-        expect(Notice.shown).toEqual(["Done: 3 rewritten, 1 failed", "Cancelled: 1 rewritten, 0 failed", "No notes to rewrite."]);
+        expect(Notice.shown).toEqual(["Done: 3 rewritten, 0 failed", "Cancelled: 1 rewritten, 0 failed", "No notes to rewrite."]);
+    });
+
+    it("names the first five failed notes and counts the rest", () => {
+        const failedIds = ["Movie/A", "Movie/B", "Series/C", "Anime/D", "Movie/E", "Movie/F", "Movie/G", "Movie/H"];
+        showRewriteResult({ done: 2, failed: 8, failedIds, cancelled: false });
+        showRewriteResult({ done: 1, failed: 2, failedIds: ["Movie/A", "Movie/B"], cancelled: true });
+        setLanguage("de");
+        showRewriteResult({ done: 2, failed: 8, failedIds, cancelled: false });
+        expect(Notice.shown).toEqual([
+            "Done: 2 notes rewritten, 8 failed: A, B, C, D, E … and 3 more.",
+            "Cancelled: 1 notes rewritten, 2 failed: A, B.",
+            "Fertig: 2 Notizen neu geschrieben, 8 fehlgeschlagen: A, B, C, D, E … und 3 weitere.",
+        ]);
     });
 });

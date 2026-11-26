@@ -1,5 +1,6 @@
 import { Notice } from "obsidian";
 import { t, type TranslationKey } from "../shared/i18n";
+import { failedNotes } from "../shared/i18n/failedNotes";
 import type { StorageNotice } from "../shared/storage/storageTypes";
 
 /** Text key of each storage notice code and the name its detail fills in. */
@@ -83,7 +84,9 @@ export function showRewriteProgress(onCancel: () => void): ProgressNotice {
     return progressNotice("notices.rewrite.progress", onCancel);
 }
 
-/** The end of "Rewrite all note properties": how many were written and how many failed. */
-export function showRewriteResult({ done, failed, cancelled }: { done: number; failed: number; cancelled: boolean }): void {
-    new Notice(t(cancelled ? "notices.rewrite.cancelled" : "notices.rewrite.done", { rewritten: done, failed }));
+/** The end of "Rewrite all note properties": how many were written and how many failed, naming the failed notes. */
+export function showRewriteResult({ done, failed, failedIds, cancelled }: { done: number; failed: number; failedIds: readonly string[]; cancelled: boolean }): void {
+    const params = { rewritten: done, failed };
+    if (failedIds.length === 0) new Notice(t(cancelled ? "notices.rewrite.cancelled" : "notices.rewrite.done", params));
+    else new Notice(t(cancelled ? "notices.rewrite.cancelledFailed" : "notices.rewrite.doneFailed", { ...params, names: failedNotes(failedIds) }));
 }

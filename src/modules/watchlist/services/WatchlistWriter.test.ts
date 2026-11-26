@@ -309,6 +309,17 @@ describe("WatchlistWriter: a note that cannot be updated (R5)", () => {
         expect(f.notify).not.toHaveBeenCalledWith("invalid-yaml", "Heat");
     });
 
+    it("in a bulk run, returns a failed save as not ok without a notice", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }), [DARK]: stringifyNote({ Name: "Dark", Type: "Series" }) });
+        const heat = f.get("Movie/Heat");
+        const dark = f.get("Series/Dark");
+        failNextFrontmatterWrite(f);
+        expect(await f.writer.save(heat, { ...heat, rating: 3 }, { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
+        f.fake.externalDelete(DARK);
+        expect(await f.writer.save(dark, { ...dark, rating: 2 }, { bulk: true })).toEqual({ id: "Series/Dark", ok: false });
+        expect(f.notify).not.toHaveBeenCalled();
+    });
+
     it("reports an edit of a note that is gone", async () => {
         const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
         const before = f.get("Movie/Heat");
@@ -685,6 +696,13 @@ describe("WatchlistWriter.rewrite: every own property from what was read", () =>
         failNextFrontmatterWrite(f);
         expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
         expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
+    });
+
+    it("in a bulk run, fails without a notice when the note cannot be updated", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        failNextFrontmatterWrite(f);
+        expect(await f.writer.rewrite("Movie/Heat", { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
+        expect(f.notify).not.toHaveBeenCalled();
     });
 });
 

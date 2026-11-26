@@ -6,7 +6,10 @@ import type { WatchlistRead } from "../../modules/watchlist/services/WatchlistRe
 import { t } from "../../shared/i18n";
 import { showNothingToRewrite, showRewriteProgress, showRewriteResult } from "../notices";
 
-/** One run: confirm with the number of notes, rewrite them with a progress notice, then the result notice. */
+/**
+ * One run: confirm with the number of notes, rewrite them with a progress notice, then the result notice. The notes
+ * are rewritten as a bulk run: a failed note shows no notice of its own, the result notice names it.
+ */
 async function run(app: App, entries: Pick<WatchlistRead, "list">, writer: Pick<WatchlistWrite, "rewrite">, unloaded: () => boolean): Promise<void> {
     const count = entries.list().length;
     if (count === 0) {
@@ -22,7 +25,7 @@ async function run(app: App, entries: Pick<WatchlistRead, "list">, writer: Pick<
     let cancelled = false;
     const progress = showRewriteProgress(() => (cancelled = true));
     try {
-        const result = await rewriteAllNotes(() => entries.list().map((e) => e.id), (id) => writer.rewrite(id), (done, total) => progress.update(done, total), () => cancelled || unloaded());
+        const result = await rewriteAllNotes(() => entries.list().map((e) => e.id), (id) => writer.rewrite(id, { bulk: true }), (done, total) => progress.update(done, total), () => cancelled || unloaded());
         if (!unloaded()) showRewriteResult(result);
     } finally {
         progress.close();

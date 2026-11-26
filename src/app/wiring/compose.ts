@@ -49,7 +49,7 @@ function registerEmptyView(plugin: Plugin): void {
     // nothing to keep: the list state lives in memory only
     const state = new ListStateStore({ get: none, set: () => Promise.resolve() });
     const credits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => none };
-    const nothingDone = (): Promise<{ done: number; failed: number }> => Promise.resolve({ done: 0, failed: 0 });
+    const nothingDone = (): Promise<{ done: number; failed: number; failedIds: string[] }> => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
     const bulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
     try {
         registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => none }, openers, sources, { state, credits, bulk, search: createTabSearch() });

@@ -10,10 +10,10 @@ describe("rewriteAllNotes", () => {
     it("works in chunks of ten, reports progress and stops when asked", async () => {
         let n = 0;
         const r = await rewriteAllNotes(() => ids(25), ok, (done) => (n = done), () => n >= 10);
-        expect(r).toEqual({ done: 10, failed: 0, cancelled: true });
+        expect(r).toEqual({ done: 10, failed: 0, failedIds: [], cancelled: true });
     });
 
-    it("counts failures and goes on", async () => {
+    it("counts and names failures and goes on", async () => {
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const rewrite = vi.fn((id: string): Promise<SaveResult> => {
             if (id === "Movie/M1") return Promise.resolve({ id, ok: false });
@@ -21,7 +21,7 @@ describe("rewriteAllNotes", () => {
             return ok(id);
         });
         const r = await rewriteAllNotes(() => ids(4), rewrite, vi.fn(), never);
-        expect(r).toEqual({ done: 2, failed: 2, cancelled: false });
+        expect(r).toEqual({ done: 2, failed: 2, failedIds: ["Movie/M1", "Movie/M2"], cancelled: false });
         expect(rewrite).toHaveBeenCalledTimes(4);
     });
 
@@ -39,7 +39,7 @@ describe("rewriteAllNotes", () => {
             for (let i = 0; i < 50; i++) await Promise.resolve();
             expect(rewrite).toHaveBeenCalledTimes(10);
             await vi.runAllTimersAsync();
-            await expect(run).resolves.toEqual({ done: 15, failed: 0, cancelled: false });
+            await expect(run).resolves.toEqual({ done: 15, failed: 0, failedIds: [], cancelled: false });
         } finally {
             vi.useRealTimers();
         }
@@ -47,7 +47,7 @@ describe("rewriteAllNotes", () => {
 
     it("does nothing for no notes", async () => {
         const rewrite = vi.fn(ok);
-        expect(await rewriteAllNotes(() => [], rewrite, vi.fn(), never)).toEqual({ done: 0, failed: 0, cancelled: false });
+        expect(await rewriteAllNotes(() => [], rewrite, vi.fn(), never)).toEqual({ done: 0, failed: 0, failedIds: [], cancelled: false });
         expect(rewrite).not.toHaveBeenCalled();
     });
 });

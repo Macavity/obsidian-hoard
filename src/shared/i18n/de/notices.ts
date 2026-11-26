@@ -23,15 +23,17 @@ export default {
         progress: "Eigenschaften werden neu geschrieben… {done} / {total}",
         done: "Fertig: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
         cancelled: "Abgebrochen: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
+        doneFailed: "Fertig: {rewritten} Notizen neu geschrieben, {failed} fehlgeschlagen: {names}.",
+        cancelledFailed: "Abgebrochen: {rewritten} Notizen neu geschrieben, {failed} fehlgeschlagen: {names}.",
     },
     favorite: {
         failed: "Der Favorit konnte nicht gespeichert werden.",
     },
     bulk: {
         removed: { one: "{count} Titel gelöscht.", other: "{count} Titel gelöscht." },
-        removeFailed: "{done} gelöscht, {failed} konnten nicht gelöscht werden. Details stehen in der Entwicklerkonsole.",
+        removeFailed: "{done} gelöscht, {failed} konnten nicht gelöscht werden: {names}. Details stehen in der Entwicklerkonsole.",
         statusSet: { one: "{status} für {count} Titel gesetzt.", other: "{status} für {count} Titel gesetzt." },
-        statusFailed: "{status} für {done} gesetzt, {failed} fehlgeschlagen. Details stehen in der Entwicklerkonsole.",
+        statusFailed: "{status} für {done} gesetzt, {failed} fehlgeschlagen: {names}. Details stehen in der Entwicklerkonsole.",
     },
     api: {
         requestFailed: "Die Anfrage ist fehlgeschlagen. Prüfe deine Verbindung.",

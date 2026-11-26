@@ -22,6 +22,14 @@ export interface SaveResult {
     ok: boolean;
 }
 
+/**
+ * How a write reports a failure. In a bulk run (`bulk`) it shows no notice of its own and only returns the failure
+ * as not `ok`: the run counts and names it in one notice, so many broken notes do not flood the screen.
+ */
+export interface WriteOptions {
+    bulk?: boolean;
+}
+
 /** Write access to the watchlist notes; every write changes only what the edit changed. */
 export interface WatchlistWrite {
     /**
@@ -34,7 +42,7 @@ export interface WatchlistWrite {
      * `Date Modified`, and moves the note when name or type changed. On success, the next edit of the same copy
      * starts from `after` with the returned id, so nothing is sent twice.
      */
-    save(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
+    save(before: WatchEntry, after: WatchEntry, opts?: WriteOptions): Promise<SaveResult>;
     /** Like `save`, without the `Date Modified` stamp: for writes the sources make, which are not the user's edits. */
     saveQuiet(before: WatchEntry, after: WatchEntry): Promise<SaveResult>;
     /**
@@ -42,7 +50,7 @@ export interface WatchlistWrite {
      * included, in one pass and without the `Date Modified` stamp. Values the reader could not read, foreign
      * properties and the text stay as they are. Not `ok` when the entry or its note is gone; never creates a note.
      */
-    rewrite(id: string): Promise<SaveResult>;
+    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -130,34 +138,40 @@ export class WatchlistWriter implements WatchlistWrite {
         return id;
     }
 
-    save(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
-        return this.saveNow(before, after, true);
+    save(before: WatchEntry, after: WatchEntry, opts?: WriteOptions): Promise<SaveResult> {
+        return this.saveNow(before, after, true, this.reporter(opts));
     }
 
     saveQuiet(before: WatchEntry, after: WatchEntry): Promise<SaveResult> {
-        return this.saveNow(before, after, false);
+        return this.saveNow(before, after, false, this.notify);
+    }
+
+    /** Where a write's failure goes: the notice channel, or nowhere in a bulk run, which reports it itself. */
+    private reporter(opts: WriteOptions | undefined): Notify {
+        return opts?.bulk ? () => undefined : this.notify;
     }
 
     /** A queued edit of the same entry goes out with this one, from the state it started at. */
-    private saveNow(before: WatchEntry, after: WatchEntry, stamp: boolean): Promise<SaveResult> {
+    private saveNow(before: WatchEntry, after: WatchEntry, stamp: boolean, notify: Notify): Promise<SaveResult> {
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
-        return this.serial({ before: held?.before ?? before, after }, false, stamp);
+        return this.serial({ before: held?.before ?? before, after }, false, stamp, notify);
     }
 
-    rewrite(id: string): Promise<SaveResult> {
-        const run = this.chain.then(() => this.rewriteNow(id));
+    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult> {
+        const notify = this.reporter(opts);
+        const run = this.chain.then(() => this.rewriteNow(id, notify));
         this.chain = run.catch(() => undefined);
         return run;
     }
 
     /** A missing note is not reported here: the caller counts it as failed. */
-    private async rewriteNow(id: string): Promise<SaveResult> {
+    private async rewriteNow(id: string, notify: Notify): Promise<SaveResult> {
         const entry = this.entries.get(id);
         const file = noteFile(this.vault, this.layout().pathOf(id));
         if (!entry || !file) return { id, ok: false };
         const today = toIsoDate(this.now());
-        const ok = await updateFrontMatter(this.fileManager, file, this.notify, (raw) => {
+        const ok = await updateFrontMatter(this.fileManager, file, notify, (raw) => {
             rewriteOwnProps(raw, id, entry.type, today);
             this.entries.noteOwnWrite(id, { ...raw });
         });
@@ -233,11 +247,11 @@ export class WatchlistWriter implements WatchlistWrite {
      * Queues a write behind the running ones. A queued episode edit (`buildable`) stays marked until it is done, so
      * the next click builds on it; a plain save is not, since a click is never made on its result.
      */
-    private serial(edit: Pending, buildable: boolean, stamp = true): Promise<SaveResult> {
+    private serial(edit: Pending, buildable: boolean, stamp = true, notify: Notify = this.notify): Promise<SaveResult> {
         const id = edit.before.id;
         if (buildable) this.inFlight.set(id, edit);
         else this.inFlight.delete(id);
-        const run = this.chain.then(() => this.write(edit.before, edit.after, stamp)).finally(() => {
+        const run = this.chain.then(() => this.write(edit.before, edit.after, stamp, notify)).finally(() => {
             if (this.inFlight.get(id) === edit) this.inFlight.delete(id);
         });
         this.chain = run.catch(() => undefined);
@@ -245,14 +259,14 @@ export class WatchlistWriter implements WatchlistWrite {
     }
 
     /** The note of an id; reports a lost edit when it is gone. */
-    private fileOf(id: string): TFile | null {
+    private fileOf(id: string, notify: Notify = this.notify): TFile | null {
         const file = noteFile(this.vault, this.layout().pathOf(id));
-        if (!file) this.notify("edit-lost", id);
+        if (!file) notify("edit-lost", id);
         return file;
     }
 
-    private async write(before: WatchEntry, after: WatchEntry, stamp: boolean): Promise<SaveResult> {
-        const file = this.fileOf(before.id);
+    private async write(before: WatchEntry, after: WatchEntry, stamp: boolean, notify: Notify): Promise<SaveResult> {
+        const file = this.fileOf(before.id, notify);
         if (!file) return { id: before.id, ok: false };
         const now = this.now();
         const today = toIsoDate(now);
@@ -260,23 +274,23 @@ export class WatchlistWriter implements WatchlistWrite {
         if (changed.length === 0) return { id: before.id, ok: true };
         const to = entryToProps(stamp ? { ...after, dateModified: now.toISOString() } : { ...after, dateModified: before.dateModified }, today);
         let written: Fm = {};
-        const ok = await updateFrontMatter(this.fileManager, file, this.notify, (raw) => {
+        const ok = await updateFrontMatter(this.fileManager, file, notify, (raw) => {
             applyChanges(raw, stamp ? [...changed, PROPS.dateModified] : changed, to, before.seasons, after.seasons);
             written = { ...raw };
             this.entries.noteOwnWrite(before.id, written);
         });
         if (!ok) return { id: before.id, ok: false };
         await this.baseReady();
-        return { id: await this.moveIfRenamed(file, before, after, written), ok: true };
+        return { id: await this.moveIfRenamed(file, before, after, written, notify), ok: true };
     }
 
     /** Moves the note to the path of its new name or type; a taken target keeps the old name and is reported. */
-    private async moveIfRenamed(file: TFile, before: WatchEntry, after: WatchEntry, props: Fm): Promise<string> {
+    private async moveIfRenamed(file: TFile, before: WatchEntry, after: WatchEntry, props: Fm, notify: Notify): Promise<string> {
         if (after.name === before.name && after.type === before.type) return before.id;
         const target = this.layout().pathOf(`${after.type}/${safeName(after.name)}`);
         if (target === file.path) return before.id;
         if (this.vault.getAbstractFileByPath(target)) {
-            this.notify("target-exists", target);
+            notify("target-exists", target);
             return before.id;
         }
         await ensureFolder(this.vault, parentOf(target));

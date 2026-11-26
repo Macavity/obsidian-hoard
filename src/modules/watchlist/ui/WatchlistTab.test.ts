@@ -94,7 +94,7 @@ function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
     hosts.push(host);
     const credits = { of: opts.credits ?? (() => ({ director: [], cast: [], studio: [] })), onChange: (cb: () => void) => creditsChanged.onChange(cb) };
     const settingsRead = { get: () => settings.value, onChange: (cb: () => void) => settings.onChange(cb) };
-    const result = opts.bulkResult ?? ((ids: readonly string[]) => ({ done: ids.length, failed: 0 }));
+    const result = opts.bulkResult ?? ((ids: readonly string[]) => ({ done: ids.length, failed: 0, failedIds: [] }));
     const bulk = {
         confirmDelete: vi.fn((_count: number, _hidden: number) => Promise.resolve(opts.confirm ?? true)),
         remove: vi.fn((ids: readonly string[]) => Promise.resolve(result(ids))),
@@ -319,7 +319,7 @@ describe("WatchlistTab after destroy", () => {
         await vi.waitFor(() => expect(bulk.remove).toHaveBeenCalled());
         const seen = countObservers();
         tab.destroy();
-        finish({ done: 1, failed: 0 });
+        finish({ done: 1, failed: 0, failedIds: [] });
         await vi.waitFor(() => expect(Notice.shown).toContain("Deleted 1 title."));
         await Promise.resolve();
         expect(seen.count).toBe(0);
@@ -767,20 +767,20 @@ describe("WatchlistTab selection", () => {
     });
 
     it("says how many failed", async () => {
-        const { host } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: () => ({ done: 1, failed: 1 }) });
+        const { host } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: () => ({ done: 1, failed: 1, failedIds: ["Movie/Ran"] }) });
         click(selectButton(host));
         click(allButton(host));
         click(host.querySelector(".hoard-action-bar__delete"));
-        await vi.waitFor(() => expect(Notice.shown).toEqual(["Deleted 1, 1 could not be deleted. See the developer console for details."]));
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Deleted 1, 1 could not be deleted: Ran. See the developer console for details."]));
     });
 
     it("sets the status for the selection and keeps it selected", async () => {
-        const { host, bulk } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: (ids) => ({ done: ids.length - 1, failed: 1 }) });
+        const { host, bulk } = mountTab([plain("Heat"), plain("Ran")], { bulkResult: (ids) => ({ done: ids.length - 1, failed: 1, failedIds: ["Movie/Ran"] }) });
         click(selectButton(host));
         click(cardsOf(host, "Heat")[0]);
         click(cardsOf(host, "Ran")[0]);
         pick(statusSelect(host), "Completed");
-        await vi.waitFor(() => expect(Notice.shown).toEqual(["Set Completed on 1, 1 failed. See the developer console for details."]));
+        await vi.waitFor(() => expect(Notice.shown).toEqual(["Set Completed on 1, 1 failed: Ran. See the developer console for details."]));
         expect(bulk.setStatus).toHaveBeenCalledWith(["Movie/Heat", "Movie/Ran"], "Completed");
         expect(selectedCards(host, "Heat")).toHaveLength(1);
         expect(selectedCards(host, "Ran")).toHaveLength(1);

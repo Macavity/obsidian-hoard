@@ -23,7 +23,7 @@ const memoryListState = (): ListStateStore =>
         set: () => Promise.resolve(),
     });
 const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
-const nothingDone = () => Promise.resolve({ done: 0, failed: 0 });
+const nothingDone = () => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
 const noBulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
 
 async function wire(files: Record<string, string> = {}) {
@@ -65,11 +65,21 @@ describe("tabBulk", () => {
     it("sets the status of the selection through the writer, stamping Last Watched, and moves deleted notes to the trash", async () => {
         const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\nStatus: Watching\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
         const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
-        expect(await bulk.setStatus(["Movie/Heat", "Movie/Gone"], "Completed")).toEqual({ done: 1, failed: 1 });
+        expect(await bulk.setStatus(["Movie/Heat", "Movie/Gone"], "Completed")).toEqual({ done: 1, failed: 1, failedIds: ["Movie/Gone"] });
         await vi.waitFor(() => expect(reader.get("Movie/Heat")?.status).toBe("Completed"));
         expect(reader.get("Movie/Heat")?.lastWatched).not.toBe("");
-        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 2, failed: 0 });
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 2, failed: 0, failedIds: [] });
         expect(fake.files.has("Hoard/Movie/Heat.md")).toBe(false);
+    });
+
+    it("shows no notice per note whose properties cannot be written: the run reports them", async () => {
+        const { fake, reader, writer, notify } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const broken = Object.assign(new Error("bad yaml"), { name: "YAMLParseError" });
+        vi.spyOn(fake.app.fileManager, "processFrontMatter").mockRejectedValue(broken);
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
+        expect(await bulk.setStatus(["Movie/Heat", "Movie/Ran"], "Dropped")).toEqual({ done: 0, failed: 2, failedIds: ["Movie/Heat", "Movie/Ran"] });
+        expect(notify).not.toHaveBeenCalled();
     });
 
     it("names the hidden ones in the delete question, and only then", async () => {
@@ -94,7 +104,7 @@ describe("tabBulk", () => {
         vi.spyOn(writer, "remove").mockImplementation((id) => (id === "Movie/Ran" ? Promise.reject(new Error("locked")) : remove(id)));
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const bulk = tabBulk(fake.app, { reader, writer }, folds);
-        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 1, failed: 1 });
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 1, failed: 1, failedIds: ["Movie/Ran"] });
         expect(folds.removed.mock.calls).toEqual([["Movie/Heat"]]);
     });
 });
