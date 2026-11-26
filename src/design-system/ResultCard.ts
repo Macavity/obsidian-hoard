@@ -20,7 +20,7 @@ export function renderResultCard(host: HTMLElement, spec: ResultCardSpec): HTMLE
     thumb.createSpan({ cls: "hoard-result-card__placeholder", text: (spec.title.trim().charAt(0) || "?").toUpperCase() });
     if (spec.thumbUrl && isWebAddress(spec.thumbUrl)) {
         // the placeholder stays underneath; a cover that fails to load removes itself and shows it again
-        const img = thumb.createEl("img", { cls: "hoard-result-card__cover", attr: { src: spec.thumbUrl, alt: "", loading: "lazy" } });
+        const img = thumb.createEl("img", { cls: "hoard-result-card__cover hoard-cover-fill", attr: { src: spec.thumbUrl, alt: "", loading: "lazy" } });
         img.addEventListener("error", () => img.remove());
     }
     if (spec.marked) {

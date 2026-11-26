@@ -56,7 +56,7 @@
         opacity: 0;
     }
 
-    .hoard-credits__name:hover button.hoard-credits__remove,
+    .hoard-credits__name:hover .hoard-credits__remove,
     button.hoard-credits__remove:focus-visible {
         background-color: var(--background-primary);
         opacity: 1;

@@ -22,7 +22,7 @@ export function paintCover(cover: HTMLElement, editor: DetailEditor): void {
     const placeholder = cover.createDiv({ cls: "hoard-detail__cover-placeholder", text: (entry.name.trim().charAt(0) || "?").toUpperCase() });
     placeholder.setCssProps({ "--hoard-detail-cover-color": typeColor(editor) });
     if (!isWebAddress(entry.cover)) return;
-    const img = cover.createEl("img", { cls: "hoard-detail__cover-image", attr: { src: entry.cover, alt: entry.name } });
+    const img = cover.createEl("img", { cls: "hoard-detail__cover-image hoard-cover-fill", attr: { src: entry.cover, alt: entry.name } });
     cover.addClass("hoard-detail__cover--image");
     img.addEventListener("error", () => {
         img.remove();

@@ -60,7 +60,7 @@ function renderPoster(card: HTMLElement, model: CardModel): void {
     placeholder.createSpan({ text: (model.title.trim().charAt(0) || "?").toUpperCase() });
     if (!isWebAddress(model.coverUrl)) return;
 
-    const img = card.createEl("img", { cls: "hoard-card__poster" });
+    const img = card.createEl("img", { cls: "hoard-card__poster hoard-cover-fill" });
     img.alt = model.title;
     // decode off the main thread; the placeholder covers the extra frame
     img.decoding = "async";

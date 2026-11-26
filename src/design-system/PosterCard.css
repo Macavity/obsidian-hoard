@@ -46,11 +46,6 @@
 
 /* the cover paints over the placeholder; opacity, not display, so nothing shifts */
 .hoard-card__poster {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     opacity: 0;
 }
 

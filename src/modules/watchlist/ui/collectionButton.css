@@ -31,7 +31,15 @@ button.hoard-collection-button[aria-disabled="true"] {
     display: none;
 }
 
-.hoard-detail--phone button.hoard-collection-button[data-missing]::after {
-    content: attr(data-missing);
+.hoard-collection-button__count {
+    display: none;
     font-size: var(--font-ui-smaller);
+}
+
+.hoard-collection-button__count::after {
+    content: attr(data-missing);
+}
+
+.hoard-detail--phone .hoard-collection-button__count {
+    display: inline;
 }
