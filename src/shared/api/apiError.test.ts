@@ -12,6 +12,8 @@ describe('httpError', () => {
         ['tmdb', 429, '', false, 'rate-limited'],
         ['tmdb', 404, '', false, 'not-found'],
         ['cinemeta', 502, '', false, 'server'],
+        ['wikidata', 403, '', false, 'server'],
+        ['comicvine', 401, '', false, 'auth'],
         ['tmdb', 418, '', false, 'http'],
     ] as const)('%s %i -> %s', (source, status, body, credentialSent, reason) => {
         const err = httpError(source, status, body, credentialSent);

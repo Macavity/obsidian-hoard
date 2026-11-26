@@ -11,6 +11,7 @@ import type { AddProvider } from "../../modules/add/exports";
 import { ComicDetailModal, type ComicDetailActions, type ComicDetailSettings, type ComicDetailWrite } from "../../modules/comics/ui/ComicDetailModal";
 import { ComicEditModal } from "../../modules/comics/ui/ComicEditModal";
 import type { ComicFormSettings } from "../../modules/comics/ui/ComicForm";
+import { shownAuthor } from "../../modules/comics/domain/shown";
 import { createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
 import { type ComicsOpeners, type ComicsTabSettings, comicsBulk, comicsTabSpec } from "../../modules/comics/ui/comicsTab";
 import type { SettingsRead } from "../../modules/settings/exports";
@@ -61,7 +62,7 @@ export function comicsOpeners(
         confirmRemove: (name) =>
             confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
         remove: (id) => writer.remove(id),
-        authorOf: (e) => e.author,
+        authorOf: (e) => shownAuthor(e),
     };
     return {
         openDetail: (id) => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open(),

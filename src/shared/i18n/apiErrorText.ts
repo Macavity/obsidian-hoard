@@ -7,6 +7,8 @@ const API_LABELS: Record<ApiSource, string> = {
     tenrai: 'Tenrai',
     anilist: 'AniList',
     cinemeta: 'Cinemeta',
+    comicvine: 'Comic Vine',
+    wikidata: 'Wikidata',
     unknown: 'The API', // developer messages only; user text names the unknown service through i18n
 };
 

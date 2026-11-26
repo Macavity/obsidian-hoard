@@ -39,7 +39,7 @@ export const obsidianHttp: Http = async (req) => {
     return { status: res.status, text: res.text };
 };
 
-const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey"];
+const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey", "comicVineKey"];
 
 /** An Obsidian without secret storage keeps nothing, so every key is reported and lives for the session. */
 const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null, setSecret: () => undefined };

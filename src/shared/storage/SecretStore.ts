@@ -1,15 +1,16 @@
 /** API keys live in Obsidian's secret storage under fixed Hoard-owned ids, never in a note or data.json. */
 
-export type SecretKey = 'tmdbKey' | 'omdbKey' | 'tenraiKey';
+export type SecretKey = 'tmdbKey' | 'omdbKey' | 'tenraiKey' | 'comicVineKey';
 
 /** Setting key -> secret id (lowercase alphanumeric with dashes, as Obsidian requires). */
 const SECRET_IDS: Readonly<Record<SecretKey, string>> = {
     tmdbKey: 'hoard-tmdb-key',
     omdbKey: 'hoard-omdb-key',
     tenraiKey: 'hoard-tenrai-key',
+    comicVineKey: 'hoard-comicvine-key',
 };
 
-const SECRET_KEYS: readonly SecretKey[] = ['tmdbKey', 'omdbKey', 'tenraiKey'];
+const SECRET_KEYS: readonly SecretKey[] = ['tmdbKey', 'omdbKey', 'tenraiKey', 'comicVineKey'];
 
 /** The slice of `app.secretStorage` Hoard uses. */
 export interface SecretBackend {

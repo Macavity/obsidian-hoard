@@ -18,6 +18,7 @@ import { comicSearchFields, matchedComics } from "../domain/listSearch";
 import { COMIC_SORT_KEYS, comicComparator } from "../domain/listSort";
 import { type ComicEntry, isComicStatus, PICKABLE_COMIC_STATUSES } from "../domain/model";
 import { changeStatus } from "../domain/progress";
+import { shownAuthor } from "../domain/shown";
 import { type ComicCardColors, toComicCard } from "./cardModel";
 import { comicFilterSections } from "./filterModel";
 import { type ComicRow, comicColumns, renderComicCell, toComicRow } from "./rowModel";
@@ -40,7 +41,8 @@ export interface ComicsOpeners {
 }
 
 /** The authors a comic shows: until source data exists, the ones in its note. */
-const noteAuthors = (e: ComicEntry): readonly string[] => e.author;
+/** The note's authors until the source cache is wired in. */
+const noteAuthors = (e: ComicEntry): readonly string[] => shownAuthor(e);
 
 /** The searched fields as the help dialog lists them. */
 function searchHelpFields(authorOf: (e: ComicEntry) => readonly string[]): SearchHelpField[] {
