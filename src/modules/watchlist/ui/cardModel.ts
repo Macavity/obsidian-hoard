@@ -56,29 +56,3 @@ export function missingPartCard(part: CollectionPart, settings: CardSettings): C
         placeholderColor: typeColor,
     };
 }
-
-/** Milliseconds of `Date Added`, or null when it is missing or unreadable. */
-function addedAt(entry: WatchEntry): number | null {
-    const ms = Date.parse(entry.dateAdded);
-    return Number.isNaN(ms) ? null : ms;
-}
-
-function byTitleThenId(a: WatchEntry, b: WatchEntry): number {
-    const byTitle = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-    if (byTitle !== 0) return byTitle;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-
-/** Newest `Date Added` first, entries without a readable one last; ties by title (ignoring case), then id. */
-export function orderNewestFirst(entries: readonly WatchEntry[]): WatchEntry[] {
-    const keyed = entries.map((entry) => ({ entry, at: addedAt(entry) }));
-    keyed.sort((a, b) => {
-        if (a.at !== b.at) {
-            if (a.at === null) return 1;
-            if (b.at === null) return -1;
-            return b.at - a.at;
-        }
-        return byTitleThenId(a.entry, b.entry);
-    });
-    return keyed.map((k) => k.entry);
-}

@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Notice } from "../../../../test/__mocks__/obsidian";
+import { Menu, Notice } from "../../../../test/__mocks__/obsidian";
+import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
 import { movie, series } from "../domain/entryFakes";
+import { NO_FILTERS, type ListFilters } from "../domain/listFilter";
+import type { EntryCredits } from "../domain/listSearch";
 import type { WatchEntry } from "../domain/model";
+import { ListStateStore } from "../services/ListStateStore";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { WatchlistRead } from "../services/WatchlistReader";
-import { type TabSettings, type WatchlistOpeners, WatchlistTab } from "./WatchlistTab";
+import type { TabSettings, WatchlistOpeners } from "./tabTypes";
+import { WatchlistTab } from "./WatchlistTab";
 
 /** A changeable source with the onChange contract of the reader and the settings service. */
 class Source<T> {
@@ -31,34 +36,86 @@ function tabSettings(over: Partial<TabSettings> = {}): TabSettings {
         cardSize: 0,
         cardSizePhone: 0,
         cardTextStyle: "inside",
+        priorities: [{ name: "High", color: "#f00" }, { name: "Low", color: "#0f0" }],
+        ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `T${n}`, color: `#00${n}` })),
+        dateFormat: "iso",
         ...over,
     };
 }
 
+/** A device store in memory; `stored()` is what the list state wrote. */
+function memStore(list?: unknown) {
+    const data = new Map<string, unknown>(list === undefined ? [] : [["list", list]]);
+    return {
+        get: <T>(key: string, read: (v: unknown) => T | undefined): T | undefined => (data.has(key) ? read(data.get(key)) : undefined),
+        set: vi.fn((key: string, v: unknown) => Promise.resolve(void data.set(key, structuredClone(v)))),
+        stored: () => data.get("list") as Record<string, unknown> | undefined,
+    };
+}
+
+/** Every shelf off: one flat grid. */
+const FLAT = ["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "byType", "byStatus", "byCategory"].map((id) => ({ id, enabled: false }));
+const filters = (over: Partial<ListFilters>): ListFilters => ({ ...structuredClone(NO_FILTERS), ...over });
+
 const tabs: WatchlistTab[] = [];
 const hosts: HTMLElement[] = [];
 
-function mountTab(list: WatchEntry[], opts: { settings?: Partial<TabSettings>; phone?: boolean; refreshOutcome?: RefreshOutcome } = {}) {
+interface MountOptions {
+    settings?: Partial<TabSettings>;
+    phone?: boolean;
+    refreshOutcome?: RefreshOutcome;
+    /** The stored list state; default: the flat grid. */
+    stored?: unknown;
+    credits?: (e: WatchEntry) => EntryCredits;
+}
+
+function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
     const entries = new Source<WatchEntry[]>(list);
     const read: WatchlistRead = { list: () => entries.value, get: (id) => entries.value.find((e) => e.id === id), onChange: (cb) => entries.onChange(cb) };
     const settings = new Source(tabSettings(opts.settings));
-    const opened = { detail: vi.fn(), edit: vi.fn(), add: vi.fn() };
-    const openers: WatchlistOpeners = { openDetail: opened.detail, openEdit: opened.edit, openAdd: opened.add };
+    const creditsChanged = new Source(0);
+    const opened = { detail: vi.fn(), edit: vi.fn(), add: vi.fn(), help: vi.fn(), shelves: vi.fn((_o: ShelfCustomizeOptions) => undefined) };
+    const openers: WatchlistOpeners = {
+        openDetail: opened.detail,
+        openEdit: opened.edit,
+        openAdd: opened.add,
+        openSearchHelp: opened.help,
+        openShelfCustomize: opened.shelves,
+    };
     const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve(opts.refreshOutcome ?? "found")) };
+    const store = memStore(opts.stored ?? { layout: FLAT });
     const host = document.body.createDiv();
     hosts.push(host);
-    const tab = new WatchlistTab(host, read, { get: () => settings.value, onChange: (cb) => settings.onChange(cb) }, openers, () => opts.phone ?? false, cards);
+    const credits = { of: opts.credits ?? (() => ({ director: [], cast: [], studio: [] })), onChange: (cb: () => void) => creditsChanged.onChange(cb) };
+    const settingsRead = { get: () => settings.value, onChange: (cb: () => void) => settings.onChange(cb) };
+    const tab = new WatchlistTab(host, read, settingsRead, openers, () => opts.phone ?? false, cards, new ListStateStore(store), credits);
     tabs.push(tab);
-    return { tab, host, entries, settings, opened, cards };
+    return { tab, host, entries, settings, opened, cards, store, creditsChanged };
 }
 
 const entry = (id: string, dateAdded: string): WatchEntry => movie({ id, name: id.slice(id.indexOf("/") + 1), dateAdded });
+const plain = (name: string, over: Partial<WatchEntry> = {}): WatchEntry => movie({ id: `Movie/${name}`, name, ...over });
+const fav = (name: string): WatchEntry => plain(name, { favorite: true, dateFavorited: "2026-01-01T00:00:00.000Z" });
 const titles = (host: HTMLElement): string[] => Array.from(host.querySelectorAll(".hoard-card__title"), (el) => el.textContent ?? "");
-const click = (el: Element | null): void => {
+const headers = (host: HTMLElement): string[] =>
+    Array.from(host.querySelectorAll(".hoard-shelf__header, .hoard-watchlist__group-title"), (el) => el.textContent ?? "");
+const countLine = (host: HTMLElement): string => host.querySelector(".hoard-watchlist__count-text")?.textContent ?? "";
+const rowTitles = (host: HTMLElement): string[] => Array.from(host.querySelectorAll(".hoard-watchlist__row-title"), (el) => el.textContent ?? "");
+const click = (el: Element | null | undefined): void => {
     el?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 };
 const columns = (host: HTMLElement): string =>
     getComputedStyle(host.querySelector(".hoard-card-grid") ?? host).getPropertyValue("--hoard-card-grid-columns");
+const panelRow = (text: string): HTMLInputElement | null =>
+    Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-filter-panel__row"))
+        .find((row) => row.textContent === text)
+        ?.querySelector("input") ?? null;
+const untick = (text: string): void => {
+    const box = panelRow(text);
+    if (!box) throw new Error(`no filter row ${text}`);
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+};
 
 // happy-dom does no layout: every element reports a 700 x 1000 box, enough for all test cards
 beforeEach(() => {
@@ -69,6 +126,7 @@ beforeEach(() => {
 afterEach(() => {
     for (const tab of tabs.splice(0)) tab.destroy();
     for (const host of hosts.splice(0)) host.remove();
+    for (const panel of Array.from(document.body.querySelectorAll(".hoard-filter-panel, .hoard-sort-popover"))) panel.remove();
     Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
 });
@@ -84,7 +142,7 @@ describe("WatchlistTab", () => {
         expect(titles(host)).toEqual(["New", "Old", "A", "B"]);
     });
 
-    it("shows a hint instead of the grid when there is no entry, and keeps + (R7)", () => {
+    it("shows a hint instead of the lone flat grid when there is no entry, and keeps + (R7)", () => {
         const { host, opened } = mountTab([]);
         expect(host.querySelector(".hoard-watchlist__empty-text")?.textContent).toBe("No titles match your filters");
         expect(host.querySelectorAll(".hoard-card")).toHaveLength(0);
@@ -126,7 +184,7 @@ describe("WatchlistTab", () => {
         click(host.querySelector(".hoard-card__menu-btn"));
         const items = Array.from(host.querySelectorAll(".hoard-card-menu__item"));
         expect(items.map((el) => el.textContent)).toEqual(["Edit", "Refresh poster", "Refresh rating"]);
-        click(items[0] ?? null);
+        click(items[0]);
         expect(opened.edit).toHaveBeenCalledWith("Movie/Heat");
         expect(opened.detail).not.toHaveBeenCalled();
     });
@@ -150,12 +208,12 @@ describe("WatchlistTab", () => {
         expect(cards.queueCover.mock.calls).toEqual([["Movie/Heat"]]);
     });
 
-    it("redraws in place when the entries change (R11)", () => {
+    it("redraws in the same scroll container when the entries change (R11)", () => {
         const { host, entries } = mountTab([movie({ id: "Movie/Heat", status: "Watching" })]);
-        const grid = host.querySelector(".hoard-card-grid");
+        const scroller = host.querySelector(".hoard-watchlist__shelves");
         entries.set([movie({ id: "Movie/Heat", status: "Completed" })]);
         expect(host.querySelector(".hoard-card__status")?.textContent).toBe("Completed");
-        expect(host.querySelector(".hoard-card-grid")).toBe(grid);
+        expect(host.querySelector(".hoard-watchlist__shelves")).toBe(scroller);
     });
 
     it("redraws when a setting changes (R10, R11)", () => {
@@ -172,20 +230,281 @@ describe("WatchlistTab", () => {
         expect(columns(mountTab([movie()], { settings: { cardSize: 0, cardSizePhone: -3 }, phone: true }).host)).toBe("6");
     });
 
-    it("changes the column count when the card size changes, without remounting (settings R15)", () => {
+    it("changes the column count when the card size changes (settings R15)", () => {
         const { host, settings } = mountTab([movie()]);
-        const grid = host.querySelector(".hoard-card-grid");
         expect(columns(host)).toBe("4");
         settings.set(tabSettings({ cardSize: -3 }));
         expect(columns(host)).toBe("6");
-        expect(host.querySelector(".hoard-card-grid")).toBe(grid);
     });
 
     it("stops listening and clears its host on destroy", () => {
-        const { tab, host, entries, settings } = mountTab([movie()]);
+        const { tab, host, entries, settings, creditsChanged } = mountTab([movie()]);
         tab.destroy();
         expect(entries.count).toBe(0);
         expect(settings.count).toBe(0);
+        expect(creditsChanged.count).toBe(0);
         expect(host.childElementCount).toBe(0);
+    });
+});
+
+describe("WatchlistTab shelves", () => {
+    const DEFAULT = {};
+
+    it("shows the shelves in layout order with counts", () => {
+        const { host } = mountTab([fav("a"), plain("b")], { stored: DEFAULT });
+        expect(headers(host)).toEqual(["Favorites (1)", "Recently added (2)", "Recently watched (0)", "Recently released (0)", "By type", "Movie (2)"]);
+        expect(countLine(host)).toBe("2 titles");
+    });
+
+    it("keeps every shelf in one scroll container that is the grids' host", () => {
+        const { host } = mountTab([fav("a"), plain("b")], { stored: DEFAULT });
+        const scroller = host.querySelector(".hoard-watchlist__shelves");
+        expect(scroller?.classList.contains("hoard-card-grid-host")).toBe(true);
+        expect(host.querySelectorAll(".hoard-card-grid-host")).toHaveLength(1);
+        expect(scroller?.querySelectorAll(".hoard-shelf__strip").length).toBe(2);
+        expect(scroller?.querySelectorAll(".hoard-card-grid").length).toBe(1);
+    });
+
+    it("shows an empty shelf with its hint while nothing narrows the view", () => {
+        const { host } = mountTab([plain("b")], { stored: DEFAULT });
+        expect(host.querySelector(".hoard-shelf__empty")?.textContent).toBe("No favorites yet; mark a title as favorite to see it here.");
+    });
+
+    it("narrows cards and list to the search and drops empty shelves", () => {
+        const { host, tab } = mountTab([fav("Heat"), plain("Alien")], { stored: DEFAULT });
+        tab.searchFor("alien");
+        expect(headers(host)).not.toContain("Favorites (1)");
+        expect(headers(host)).toEqual(["Recently added (1)", "By type", "Movie (1)"]);
+        expect(countLine(host)).toBe("1 title");
+        expect(host.querySelector<HTMLInputElement>(".hoard-search__input")?.value).toBe("alien");
+    });
+
+    it("shows the flat grid with a header only next to another shelf", () => {
+        const layout = FLAT.map((s) => (s.id === "favorites" ? { ...s, enabled: true } : s));
+        const { host } = mountTab([fav("a"), plain("b")], { stored: { layout } });
+        expect(headers(host)).toEqual(["Favorites (1)", "All titles (2)"]);
+    });
+
+    it("gives the strip cards the grid's card width again when the width changes", () => {
+        const observers: Array<() => void> = [];
+        vi.stubGlobal(
+            "ResizeObserver",
+            class {
+                constructor(cb: () => void) {
+                    observers.push(cb);
+                }
+                observe = (): undefined => undefined;
+                disconnect = (): undefined => undefined;
+            },
+        );
+        const layout = FLAT.map((s) => (s.id === "favorites" ? { ...s, enabled: true } : s));
+        const { host } = mountTab([fav("a"), plain("b")], { stored: { layout } });
+        const strip = host.querySelector(".hoard-shelf__strip") ?? host;
+        const width = (): string => getComputedStyle(strip).getPropertyValue("--hoard-shelf-card-width");
+        expect(width()).toBe("166px");
+        Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 400 });
+        for (const cb of observers) cb();
+        expect(width()).toBe("194px");
+        for (const cb of observers) cb();
+        expect(width()).toBe("194px");
+        vi.unstubAllGlobals();
+    });
+
+    it("says no title matches when search leaves nothing", () => {
+        const { host, tab } = mountTab([fav("Heat")], { stored: DEFAULT });
+        tab.searchFor("zzzzzz");
+        expect(headers(host)).toEqual([]);
+        expect(host.querySelector(".hoard-watchlist__empty-text")?.textContent).toBe("No titles match your filters");
+        expect(countLine(host)).toBe("0 titles");
+    });
+
+    it("searches the credits and searches again when they change", () => {
+        let cast = ["Al Pacino"];
+        const { host, tab, creditsChanged } = mountTab([plain("Heat"), plain("Ran")], { credits: (e) => ({ director: [], studio: [], cast: e.name === "Heat" ? cast : [] }) });
+        tab.searchFor('cast:"Al Pacino"');
+        expect(titles(host)).toEqual(["Heat"]);
+        cast = [];
+        creditsChanged.set(1);
+        expect(titles(host)).toEqual([]);
+    });
+
+    it("customizes the rows behind the open dialog and keeps the layout", () => {
+        const { host, opened, store } = mountTab([fav("a")], { stored: DEFAULT });
+        click(host.querySelector(".hoard-watchlist__customize"));
+        const opts = opened.shelves.mock.calls[0]?.[0];
+        expect(opts?.rows().map((r) => r.label)).toEqual(["Favorites", "Recently added", "Recently watched", "Recently released", "By type", "By status", "By category"]);
+        opts?.onToggle("favorites", false);
+        expect(headers(host)[0]).toBe("Recently added (1)");
+        opts?.onMove("byType", -1);
+        expect(opts?.rows()[3]?.id).toBe("byType");
+        expect(store.stored()?.layout).toEqual(opts?.rows().map((r) => ({ id: r.id, enabled: r.enabled })));
+    });
+
+    it("never stores the search", () => {
+        const { tab, store, host } = mountTab([plain("Heat")]);
+        tab.searchFor("heat");
+        click(host.querySelector(".hoard-watchlist__view"));
+        Menu.lastShown?.items[1]?.trigger();
+        expect(store.stored()?.view).toBe("list");
+        expect(JSON.stringify(store.stored())).not.toContain("heat");
+    });
+});
+
+describe("WatchlistTab toolbar", () => {
+    it("opens the search help with the searched fields", () => {
+        const { host, opened } = mountTab([]);
+        click(host.querySelector(".hoard-search__help"));
+        const [texts, fields] = opened.help.mock.calls[0] as [{ title: string; examples: string[] }, { name: string; text: boolean; number: boolean }[]];
+        expect(texts.title).toBe("Search tips");
+        expect(texts.examples).toHaveLength(7);
+        expect(fields.map((f) => f.name)).toEqual(["title", "director", "studio", "cast", "year", "rating"]);
+        expect(fields.find((f) => f.name === "rating")).toEqual({ name: "rating", text: false, number: true });
+    });
+
+    it("restores view, filters and sort from the device state", () => {
+        const stored = { view: "list", filters: filters({ statusExclude: ["Dropped"] }) };
+        const { host } = mountTab([plain("x", { status: "Dropped" }), plain("y")], { stored });
+        expect(rowTitles(host)).toEqual(["y"]);
+        expect(host.querySelector(".hoard-watchlist__filter-dot")).not.toBeNull();
+    });
+
+    it("applies the filter panel only on Apply and keeps it for the next start", () => {
+        const { host, store } = mountTab([plain("Heat"), series()]);
+        click(host.querySelector(".hoard-watchlist__filters"));
+        untick("Series");
+        // nothing applies before Apply
+        expect(titles(host)).toHaveLength(2);
+        click(document.body.querySelector(".hoard-filter-panel__apply"));
+        expect(titles(host)).toEqual(["Heat"]);
+        expect(store.stored()?.filters).toMatchObject({ typeExclude: ["Series"] });
+        expect(host.querySelector(".hoard-watchlist__filter-dot")).not.toBeNull();
+        click(host.querySelector(".hoard-watchlist__clear-filters"));
+        expect(titles(host)).toHaveLength(2);
+        expect(host.querySelector(".hoard-watchlist__clear-filters")).toBeNull();
+        expect(store.stored()?.filters).toMatchObject({ typeExclude: [] });
+    });
+
+    it("offers priorities, categories and the exclusive options in the filter panel", () => {
+        const { host } = mountTab([plain("Heat", { category: ["Noir"], rating: 3.5 })]);
+        click(host.querySelector(".hoard-watchlist__filters"));
+        const rows = Array.from(document.body.querySelectorAll(".hoard-filter-panel__row"), (r) => r.textContent);
+        expect(rows).toEqual(expect.arrayContaining(["✦ Recently arrived", "Empty", "3½★", "High", "Low", "No priority", "Noir", "No category"]));
+    });
+
+    it("highlights the saved filter only while the filters equal it", () => {
+        const preset = filters({ typeExclude: ["Series"] });
+        const { host, store } = mountTab([plain("Heat"), series()], { stored: { layout: FLAT, preset } });
+        const saved = (): HTMLElement | null => host.querySelector(".hoard-watchlist__saved-filter");
+        expect(saved()?.classList.contains("is-active")).toBe(false);
+        click(saved());
+        expect(saved()?.classList.contains("is-active")).toBe(true);
+        expect(titles(host)).toEqual(["Heat"]);
+        expect(store.stored()?.filters).toMatchObject({ typeExclude: ["Series"] });
+        click(host.querySelector(".hoard-watchlist__filters"));
+        untick("Movie");
+        click(document.body.querySelector(".hoard-filter-panel__apply"));
+        expect(saved()?.classList.contains("is-active")).toBe(false);
+    });
+
+    it("shows the saved filter only with a preset, and saves and deletes it from the panel", () => {
+        const { host, store } = mountTab([plain("Heat"), series()]);
+        expect(host.querySelector(".hoard-watchlist__saved-filter")).toBeNull();
+        click(host.querySelector(".hoard-watchlist__filters"));
+        untick("Series");
+        click(Array.from(document.body.querySelectorAll(".hoard-filter-panel__top button")).find((b) => b.textContent === "Save"));
+        expect(store.stored()?.preset).toMatchObject({ typeExclude: ["Series"] });
+        expect(titles(host)).toHaveLength(2);
+        expect(host.querySelector(".hoard-watchlist__saved-filter")).not.toBeNull();
+        click(host.querySelector(".hoard-watchlist__filters"));
+        click(Array.from(document.body.querySelectorAll(".hoard-filter-panel__top button")).find((b) => b.textContent === "Delete"));
+        expect(store.stored()?.preset).toBeNull();
+        expect(host.querySelector(".hoard-watchlist__saved-filter")).toBeNull();
+    });
+
+    it("sorts from the popover and keeps the choice", () => {
+        const { host, store } = mountTab([plain("Zulu", { dateAdded: "2026-01-02" }), plain("Alpha", { dateAdded: "2026-01-01" })]);
+        expect(titles(host)).toEqual(["Zulu", "Alpha"]);
+        click(host.querySelector(".hoard-watchlist__sort"));
+        const select = document.body.querySelector<HTMLSelectElement>(".hoard-sort-popover__select");
+        if (!select) throw new Error("no sort popover");
+        select.value = "title";
+        select.dispatchEvent(new Event("change"));
+        expect(titles(host)).toEqual(["Alpha", "Zulu"]);
+        expect(store.stored()?.sort).toMatchObject({ key: "title", dir: "asc" });
+        const options = Array.from(select.options, (o) => o.textContent);
+        expect(options).toContain("Date watched");
+    });
+
+    it("switches between cards and list from the view menu and keeps the choice", () => {
+        const { host, store } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-watchlist__view"));
+        const menu = Menu.lastShown;
+        expect(menu?.items.map((i) => [i.title, i.checked])).toEqual([["Cards", true], ["List", false]]);
+        menu?.items[1]?.trigger();
+        expect(host.querySelector(".hoard-card")).toBeNull();
+        expect(rowTitles(host)).toEqual(["Heat"]);
+        expect(store.stored()?.view).toBe("list");
+        expect(host.querySelector(".hoard-watchlist__view")?.getAttribute("data-icon")).toBe("list");
+    });
+
+    it("uses the two-pane toolbar on the phone", () => {
+        const { host } = mountTab([plain("Heat")], { phone: true });
+        const search = host.querySelector(".hoard-toolbar__search");
+        const actions = host.querySelector(".hoard-toolbar__actions");
+        expect(host.querySelector(".hoard-toolbar--phone")).not.toBeNull();
+        expect(search?.querySelector(".hoard-search")).not.toBeNull();
+        expect(actions?.querySelector(".hoard-watchlist__filters")).not.toBeNull();
+        expect(actions?.querySelector(".hoard-watchlist__sort")).not.toBeNull();
+        expect(actions?.querySelector(".hoard-watchlist__view")).not.toBeNull();
+        expect(actions?.hasAttribute("inert")).toBe(true);
+        expect(host.querySelector(".hoard-toolbar__trailing .hoard-watchlist__add")).not.toBeNull();
+        click(host.querySelector(".hoard-toolbar__toggle"));
+        expect(actions?.hasAttribute("inert")).toBe(false);
+        expect(search?.hasAttribute("inert")).toBe(true);
+    });
+
+    it("keeps the phone toolbar on the actions pane while it redraws", () => {
+        const { host } = mountTab([plain("Heat")], { phone: true, stored: { layout: FLAT, preset: filters({ typeExclude: ["Series"] }) } });
+        click(host.querySelector(".hoard-toolbar__toggle"));
+        click(host.querySelector(".hoard-watchlist__saved-filter"));
+        expect(host.querySelector(".hoard-toolbar__actions")?.hasAttribute("inert")).toBe(false);
+    });
+});
+
+describe("WatchlistTab list view", () => {
+    const LIST = { view: "list" };
+
+    it("shows the columns and one row per visible title, sorted", () => {
+        const heat = plain("Heat", { dateAdded: "2026-01-02", priority: "High", rating: 4, dateStarted: "2026-01-05", status: "Watching", releaseDate: "1995-12-15" });
+        const { host } = mountTab([plain("Ran", { dateAdded: "2026-01-01" }), heat], { stored: LIST });
+        expect(Array.from(host.querySelectorAll(".hoard-row-table__head-cell"), (c) => c.textContent)).toEqual(["Title", "Priority", "Started", "Rating", "Status"]);
+        expect(rowTitles(host)).toEqual(["Heat", "Ran"]);
+        const first = host.querySelector(".hoard-row");
+        expect(first?.querySelector(".hoard-row-table__cell--priority")?.textContent).toBe("High");
+        expect(first?.querySelector(".hoard-row-table__cell--started")?.textContent).toBe("2026-01-05");
+        expect(first?.querySelector(".hoard-row-table__cell--rating")?.textContent).toBe("★ 4/5");
+        expect(first?.querySelector(".hoard-row-table__cell--status")?.textContent).toBe("Watching");
+        expect(first?.querySelector(".hoard-watchlist__row-year")?.textContent).toBe("1995");
+        const second = host.querySelectorAll(".hoard-row")[1];
+        expect(second?.querySelector(".hoard-row-table__cell--started")?.textContent).toBe("—");
+        expect(second?.querySelector(".hoard-row-table__cell--rating")?.textContent).toBe("—");
+        expect(countLine(host)).toBe("2 titles");
+    });
+
+    it("opens the detail view on a row click", () => {
+        const { host, opened } = mountTab([plain("Heat")], { stored: LIST });
+        click(host.querySelector(".hoard-row"));
+        expect(opened.detail).toHaveBeenCalledWith("Movie/Heat");
+    });
+
+    it("says no title matches when the list is empty", () => {
+        const { host, tab } = mountTab([plain("Heat")], { stored: LIST });
+        tab.searchFor("zzzzzz");
+        expect(host.querySelector(".hoard-row-table__empty")?.textContent).toBe("No titles match your filters.");
+    });
+
+    it("shows only title and status on the phone", () => {
+        const { host } = mountTab([plain("Heat")], { stored: LIST, phone: true });
+        expect(Array.from(host.querySelectorAll(".hoard-row-table__head-cell"), (c) => c.textContent)).toEqual(["Title", "Status"]);
     });
 });

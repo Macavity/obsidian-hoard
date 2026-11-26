@@ -17,7 +17,12 @@ import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/Deta
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
 import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
-import { type CardSources, type WatchlistOpeners, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
+import type { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import type { CardSources, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
+import { type TabCredits, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
+import { openSearchHelp } from "../../design-system/SearchHelpModal";
+import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
+import { shownCredits } from "../../modules/watchlist/domain/shown";
 import { toIsoDate } from "../../shared/domain/date";
 import { t } from "../../shared/i18n";
 import { noteFile } from "../../shared/storage/noteWrite";
@@ -85,6 +90,18 @@ function detailSources(sources: WatchlistSources): DetailSources {
     };
 }
 
+/** The names each entry shows in the detail view (override or cache, plus hand-added), for the list search. */
+export function listCredits(sources: Pick<WatchlistSources, "cache">): TabCredits {
+    return {
+        of: (e) => {
+            const key = sourceKeyOf(e);
+            const shown = shownCredits(e, key ? sources.cache.get(key) : undefined);
+            return { director: shown.director.map((c) => c.name), cast: shown.cast.map((c) => c.name), studio: shown.studio };
+        },
+        onChange: (cb) => sources.cache.onChange(cb),
+    };
+}
+
 /**
  * The collection button of the detail view and its dialog: films in the library open their detail view, missing
  * parts are added as films to watch with their source data in the cache.
@@ -143,6 +160,8 @@ export function watchlistOpeners(
         openDetail,
         openEdit,
         openAdd: () => new AddWizardModal(app, [provider], { onAdded: (done) => openDetail(done.id) }, isPhone).open(),
+        openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
+        openShelfCustomize: (opts) => openShelfCustomize(app, opts),
     };
 }
 
@@ -153,8 +172,18 @@ export type ViewHost = Pick<Plugin, "registerView" | "addRibbonIcon" | "addComma
  * the host removes them on unload. Ribbon and "Open panel" bring an open view to the front instead of opening a
  * second one; "Add title" does the same, then opens the add dialog (also when the view could not be opened).
  */
-export function registerWatchlistView(plugin: ViewHost, entries: WatchlistRead, settings: SettingsRead, openers: WatchlistOpeners, cards: CardSources): void {
-    plugin.registerView(HOARD_VIEW_TYPE, (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards)));
+export function registerWatchlistView(
+    plugin: ViewHost,
+    entries: WatchlistRead,
+    settings: SettingsRead,
+    openers: WatchlistOpeners,
+    cards: CardSources,
+    list: { state: ListStateStore; credits: TabCredits },
+): void {
+    plugin.registerView(
+        HOARD_VIEW_TYPE,
+        (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits)),
+    );
     const show = (): Promise<void> =>
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));
     const open = (): void => void show();

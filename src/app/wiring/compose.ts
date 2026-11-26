@@ -8,7 +8,8 @@ import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { refreshAllAction } from "./refreshAllAction";
 import { type SettingsWiring, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
-import { type WatchlistWiring, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import { type WatchlistWiring, listCredits, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
@@ -40,10 +41,14 @@ function startReading(watchlist: WatchlistWiring): void {
 function registerEmptyView(plugin: Plugin): void {
     const settings = defaultSettings();
     const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
-    const openers = { openDetail: () => undefined, openEdit: () => undefined, openAdd: showLoadFailed };
-    const cards = { queueCover: () => undefined, refresh: () => Promise.resolve("noid" as const) };
+    const none = (): undefined => undefined;
+    const openers = { openDetail: none, openEdit: none, openAdd: showLoadFailed, openSearchHelp: none, openShelfCustomize: none };
+    const sources = { queueCover: none, refresh: () => Promise.resolve("noid" as const) };
+    // nothing to keep: the list state lives in memory only
+    const state = new ListStateStore({ get: none, set: () => Promise.resolve() });
+    const credits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => none };
     try {
-        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => () => undefined }, openers, cards);
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => none }, openers, sources, { state, credits });
     } catch (error) {
         console.error("[Hoard] could not register the view", error);
     }
@@ -69,7 +74,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
-        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh);
+        const list = { state: new ListStateStore(local), credits: listCredits(sources) };
+        registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh, list);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();
         const stopSources = (): void => {

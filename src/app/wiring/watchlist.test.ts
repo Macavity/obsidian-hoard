@@ -12,7 +12,17 @@ import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
-import { registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import { listCredits, registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+
+/** Every shelf off: the tab shows one flat grid. */
+const memoryListState = (): ListStateStore =>
+    new ListStateStore({
+        get: <T>(_key: string, read: (v: unknown) => T | undefined) =>
+            read({ layout: ["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "byType"].map((id) => ({ id, enabled: false })) }),
+        set: () => Promise.resolve(),
+    });
+const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
 
 async function wire(files: Record<string, string> = {}) {
     const fake = createFakeApp(files);
@@ -54,9 +64,9 @@ describe("registerWatchlistView", () => {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() };
+        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
-        registerWatchlistView(host as never, reader, settings.settings, openers, cards);
+        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits });
         return { plugin, ws, openers };
     }
 
@@ -141,6 +151,15 @@ describe("watchlistOpeners", () => {
     afterEach(() => {
         click(".hoard-detail .hoard-detail__footer .mod-cta");
         document.body.empty();
+    });
+
+    it("opens the search help and the rows dialog on the app", async () => {
+        const { openers: o } = await openers();
+        o.openSearchHelp({ title: "Search tips", intro: "", examples: [], searches: "", numberRanges: "", note: "" }, [{ name: "title", text: true, number: false }]);
+        expect(document.body.querySelector(".hoard-search-help")).not.toBeNull();
+        const rows = [{ id: "favorites", label: "Favorites", enabled: true }];
+        o.openShelfCustomize({ title: "Rows", hint: "", moveUp: "", moveDown: "", rows: () => rows, onToggle: vi.fn(), onMove: vi.fn() });
+        expect(document.body.querySelector(".hoard-shelf-customize__name")?.textContent).toBe("Favorites");
     });
 
     it("opens the detail view of an entry, nothing for an unknown id", async () => {
@@ -318,7 +337,8 @@ describe("watchlistOpeners", () => {
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, { queueCover: vi.fn(), refresh: vi.fn() });
+        const cards = { queueCover: vi.fn(), refresh: vi.fn() };
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits });
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
@@ -327,5 +347,31 @@ describe("watchlistOpeners", () => {
         addByHand("Newest Title");
         await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
         await view.onClose();
+    });
+});
+
+describe("listCredits", () => {
+    const cached = { director: ["Cached Director"], cast: ["Cached Cast"], studio: ["Cached Studio"] } as unknown as SourceData;
+
+    it("gives the names the detail view shows: override or cache, plus the hand-added ones", () => {
+        const cache = { get: vi.fn((_key: string): SourceData | undefined => cached), onChange: vi.fn(() => () => undefined) };
+        const credits = listCredits({ cache });
+        expect(credits.of(movie({ imdbId: "tt1", director: ["Own"], addedCast: ["Added"] }))).toEqual({
+            director: ["Own"],
+            cast: ["Cached Cast", "Added"],
+            studio: ["Cached Studio"],
+        });
+        expect(cache.get).toHaveBeenCalledWith("imdb:tt1");
+    });
+
+    it("reads no cache for an entry without a source, and passes the cache's changes on", () => {
+        const off = vi.fn();
+        const cache = { get: vi.fn((_key: string): SourceData | undefined => cached), onChange: vi.fn(() => off) };
+        const credits = listCredits({ cache });
+        expect(credits.of(movie())).toEqual({ director: [], cast: [], studio: [] });
+        expect(cache.get).not.toHaveBeenCalled();
+        const cb = vi.fn();
+        expect(credits.onChange(cb)).toBe(off);
+        expect(cache.onChange).toHaveBeenCalledWith(cb);
     });
 });

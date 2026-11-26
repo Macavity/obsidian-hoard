@@ -83,3 +83,8 @@ export function entryComparator(choice: SortChoice, ctx: SortContext): (a: Watch
     const first = comparatorFor(choice.key, choice.dir, ctx) ?? (() => 0);
     return compareTwoLevel(first, comparatorFor(choice.secondKey, choice.secondDir, ctx));
 }
+
+/** `compare`, with ties broken by title (ignoring case), then by id, so equal entries keep a stable place. */
+export function withTitleTie(compare: (a: WatchEntry, b: WatchEntry) => number): (a: WatchEntry, b: WatchEntry) => number {
+    return (a, b) => compare(a, b) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}

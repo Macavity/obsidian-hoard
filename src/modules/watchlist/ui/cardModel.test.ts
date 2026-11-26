@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { movie, series } from "../domain/entryFakes";
-import type { WatchEntry, WatchStatus } from "../domain/model";
-import { type CardSettings, missingPartCard, orderNewestFirst, toCardModel } from "./cardModel";
+import type { WatchStatus } from "../domain/model";
+import { type CardSettings, missingPartCard, toCardModel } from "./cardModel";
 
 const TODAY = "2026-11-25";
 
@@ -77,33 +77,6 @@ describe("toCardModel", () => {
     it("uses the neutral colour when a colour is missing", () => {
         const partial = { ...settings(), typeColors: {} } as unknown as CardSettings;
         expect(toCardModel(movie(), partial, TODAY).badge.color).toBe("#888780");
-    });
-});
-
-describe("orderNewestFirst", () => {
-    const entry = (id: string, dateAdded: string): WatchEntry => movie({ id, name: id.slice(id.indexOf("/") + 1), dateAdded });
-
-    it("shows newest first, undated last, ties by title (R2)", () => {
-        const list = [
-            entry("Series/Zulu", ""),
-            entry("Series/alpha", ""),
-            entry("Movie/Old", "2026-09-20T00:00:00Z"),
-            entry("Movie/New", "2026-10-05T00:00:00Z"),
-            entry("Movie/Mid", "2026-10-01T00:00:00Z"),
-            entry("Movie/Broken", "not a date"),
-        ];
-        expect(orderNewestFirst(list).map((e) => e.name)).toEqual(["New", "Mid", "Old", "alpha", "Broken", "Zulu"]);
-    });
-
-    it("breaks a tie of equal titles by the id", () => {
-        const list = [movie({ id: "Series/Dark", name: "Dark" }), movie({ id: "Movie/Dark", name: "dark" })];
-        expect(orderNewestFirst(list).map((e) => e.id)).toEqual(["Movie/Dark", "Series/Dark"]);
-    });
-
-    it("does not change the list it was given", () => {
-        const list = [entry("Movie/A", "2020-01-01T00:00:00Z"), entry("Movie/B", "2021-01-01T00:00:00Z")];
-        orderNewestFirst(list);
-        expect(list.map((e) => e.name)).toEqual(["A", "B"]);
     });
 });
 

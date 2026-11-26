@@ -1,40 +1,55 @@
-// The watchlist tab: a header with "+" and a windowed grid of poster cards, newest first.
+// The watchlist tab: holds the list state, works out what is visible on every change and hands it to the card or
+// the list view. The device keeps view, filters, sort, rows and preset; the search lives for the session.
 
-import { setIcon } from "obsidian";
-import { CardGrid, type CardGridOptions, cardSizeToMinWidth } from "../../../design-system/CardGrid";
-import { createIconButton } from "../../../design-system/IconButton";
-import { CARD_TEXT_UNDER_HEIGHT, renderPosterCard } from "../../../design-system/PosterCard";
+import type { SearchHelpTexts } from "../../../design-system/SearchHelpModal";
+import type { SortChoice } from "../../../design-system/SortPopover";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
-import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
-import type { RefreshOutcome } from "../services/SourceRefreshService";
+import { moveShelf, toggleShelf, type ShelfLayoutEntry } from "../../../shared/listing/shelfLayout";
+import type { SettingsRead } from "../../settings/exports";
+import { hasActiveFilter, type ListFilters, NO_FILTERS, visibleEntries } from "../domain/listFilter";
+import type { EntryCredits } from "../domain/listSearch";
+import { entryComparator, withTitleTie } from "../domain/listSort";
+import type { ListState, StoredListState } from "../domain/listState";
+import type { WatchEntry } from "../domain/model";
+import { buildShelves, SHELF_REGISTRY } from "../domain/shelves";
+import type { ListStateStore } from "../services/ListStateStore";
 import type { WatchlistRead } from "../services/WatchlistReader";
-import { type CardSettings, orderNewestFirst, toCardModel } from "./cardModel";
-import { refreshWithNotice } from "./refreshAction";
+import { CardsView } from "./cardsView";
+import { ListView } from "./listView";
+import { toRowModel } from "./rowModel";
+import { shelfLabel } from "./shelfSection";
+import { openViewMenu, openWatchlistFilters, openWatchlistSort } from "./tabPopovers";
+import { matchedIds, searchHelpFields } from "./tabSearch";
+import { TabToolbar, type ToolbarHost } from "./tabToolbar";
+import type { CardSources, SelectionHooks, TabSettings, WatchlistOpeners } from "./tabTypes";
 
-/** The settings the tab reads. */
-export type TabSettings = CardSettings & Pick<ReadonlySettings, "cardSize" | "cardSizePhone" | "cardTextStyle">;
-
-/** Where a card and "+" lead: the detail view, the edit form and the add form. */
-export interface WatchlistOpeners {
-    openDetail(id: string): void;
-    openEdit(id: string): void;
-    openAdd(): void;
+/** The names an entry shows, and when they change (the source cache filled in). */
+export interface TabCredits {
+    of(e: WatchEntry): EntryCredits;
+    onChange(cb: () => void): () => void;
 }
 
-/** What a card asks of the sources: a missing cover, and the refreshes of its menu. */
-export interface CardSources {
-    /** A card without a cover came into view. */
-    queueCover(id: string): void;
-    refresh(id: string, what: "poster" | "rating"): Promise<RefreshOutcome>;
+const EXAMPLES = ["exampleBoth", "examplePhrase", "exampleOneField", "exampleEither", "exampleMinus", "exampleRange", "exampleMix"] as const;
+
+function searchHelpTexts(): SearchHelpTexts {
+    return {
+        title: t("list.searchHelp.title"),
+        intro: t("list.searchHelp.intro"),
+        examples: EXAMPLES.map((key) => t(`list.searchHelp.${key}`)),
+        searches: t("list.searchHelp.searches"),
+        numberRanges: t("list.searchHelp.numberRanges"),
+        note: t("list.searchHelp.note"),
+    };
 }
 
 export class WatchlistTab {
+    private readonly state: ListState;
+    private readonly toolbar: TabToolbar;
     private readonly body: HTMLElement;
-    private readonly grid: CardGrid;
     private readonly unsubscribe: Array<() => void>;
-    private emptyEl: HTMLElement | null = null;
-    private optionsKey = "";
+    private cards: CardsView | null = null;
+    private list: ListView | null = null;
 
     constructor(
         private readonly host: HTMLElement,
@@ -43,82 +58,134 @@ export class WatchlistTab {
         private readonly openers: WatchlistOpeners,
         private readonly isPhone: () => boolean,
         private readonly sources: CardSources,
+        private readonly store: ListStateStore,
+        private readonly credits: TabCredits,
     ) {
+        this.state = { ...store.load(), query: "", selecting: false, selected: new Set(), toolbarExpanded: false };
         host.addClass("hoard-watchlist");
-        this.renderHeader(host.createDiv({ cls: "hoard-watchlist__header" }));
+        this.toolbar = new TabToolbar(host.createDiv({ cls: "hoard-watchlist__header" }), this.toolbarHost());
         this.body = host.createDiv({ cls: "hoard-watchlist__body" });
-        this.grid = new CardGrid(this.body, this.gridOptions());
-        this.unsubscribe = [entries.onChange(() => this.render()), settings.onChange(() => this.render())];
+        this.unsubscribe = [
+            entries.onChange(() => this.render()),
+            settings.onChange(() => this.render()),
+            // new names only matter to a search
+            credits.onChange(() => {
+                if (this.state.query.trim()) this.render();
+            }),
+        ];
+        this.render();
+    }
+
+    /** Sets the search, shows it in the search box and redraws. */
+    searchFor(query: string): void {
+        this.state.query = query;
+        this.toolbar.setQuery(query);
         this.render();
     }
 
     destroy(): void {
         for (const off of this.unsubscribe.splice(0)) off();
-        this.grid.destroy();
+        this.dropView();
         this.host.empty();
         this.host.removeClass("hoard-watchlist");
     }
 
-    /** On the phone "+" is an icon with an accessible name; elsewhere it carries its label. */
-    private renderHeader(header: HTMLElement): void {
-        const label = t("list.add");
-        let btn: HTMLButtonElement;
-        if (this.isPhone()) {
-            btn = createIconButton(header, { icon: "plus", label, cls: "hoard-watchlist__add hoard-watchlist__add--icon", variant: "framed" });
-        } else {
-            btn = header.createEl("button", { cls: "hoard-watchlist__add mod-cta", attr: { type: "button" } });
-            setIcon(btn.createSpan({ cls: "hoard-watchlist__add-icon" }), "plus");
-            btn.createSpan({ text: label });
-        }
-        btn.addEventListener("click", () => this.openers.openAdd());
+    /** Applies and keeps a change of the stored state, then redraws toolbar and view. */
+    private change(part: Partial<StoredListState>): void {
+        Object.assign(this.state, part);
+        this.store.save(part).catch((error: unknown) => console.error("[Hoard] could not save the list state", error));
+        this.toolbar.update();
+        this.render();
     }
 
-    /** Redraws in place: the grid keeps its scroll position. */
+    private selection(): SelectionHooks {
+        const { selecting, selected } = this.state;
+        return { selecting, isSelected: (id) => selected.has(id), onToggle: () => undefined, onToggleMany: () => undefined };
+    }
+
     private render(): void {
         const settings = this.settings.get();
-        const options = this.gridOptions();
-        const key = `${options.minCardWidth}|${options.textHeight ?? 0}`;
-        if (key !== this.optionsKey) {
-            this.optionsKey = key;
-            this.grid.setOptions(options);
-        }
         const today = toIsoDate(new Date());
-        const models = orderNewestFirst(this.entries.list()).map((e) => toCardModel(e, settings, today));
-        this.toggleEmpty(models.length === 0);
-        this.grid.setItems(models);
-    }
-
-    private gridOptions(): CardGridOptions {
-        const settings = this.settings.get();
-        const textStyle = settings.cardTextStyle;
-        const refresh = (what: "poster" | "rating") => (id: string): void => {
-            void refreshWithNotice(id, what, () => this.sources.refresh(id, what));
-        };
-        const menu = [
-            { label: t("list.card.edit"), run: (id: string) => this.openers.openEdit(id) },
-            { label: t("list.card.refreshPoster"), run: refresh("poster") },
-            { label: t("list.card.refreshRating"), run: refresh("rating") },
-        ];
-        return {
-            minCardWidth: cardSizeToMinWidth(this.isPhone() ? settings.cardSizePhone : settings.cardSize),
-            textHeight: textStyle === "under" ? CARD_TEXT_UNDER_HEIGHT : 0,
-            render: (model) => {
-                // the grid builds only the cards in view: one without a cover asks for it now
-                if (!model.coverUrl) this.sources.queueCover(model.id);
-                return renderPosterCard(model, { textStyle, menuLabel: t("list.card.moreActions"), onOpen: (id) => this.openers.openDetail(id), menu });
-            },
-        };
-    }
-
-    private toggleEmpty(empty: boolean): void {
-        if (!empty) {
-            this.emptyEl?.remove();
-            this.emptyEl = null;
+        const all = this.entries.list();
+        const { filters, query, sort, layout } = this.state;
+        const matched = matchedIds(all, query, (e) => this.credits.of(e));
+        const visible = visibleEntries(all, filters, matched, today);
+        const compare = withTitleTie(entryComparator(sort, { priorities: settings.priorities.map((p) => p.name), today }));
+        const selection = this.selection();
+        if (this.state.view === "list") {
+            this.listView().show({ rows: visible.sort(compare).map((e) => toRowModel(e, settings, today)), selection });
             return;
         }
-        if (this.emptyEl) return;
-        this.emptyEl = this.body.createDiv({ cls: "hoard-watchlist__empty" });
-        setIcon(this.emptyEl.createDiv({ cls: "hoard-watchlist__empty-icon" }), "film");
-        this.emptyEl.createEl("p", { cls: "hoard-watchlist__empty-text", text: t("list.empty") });
+        const narrowed = matched !== null || hasActiveFilter(filters);
+        const sections = buildShelves(all, new Set(visible.map((e) => e.id)), layout, compare, today, narrowed);
+        this.cardsView().show({ sections, count: visible.length, settings, today, selection });
+    }
+
+    private cardsView(): CardsView {
+        if (this.cards) return this.cards;
+        this.dropView();
+        this.cards = new CardsView(this.body, this.isPhone, this.openers, this.sources, () => this.openShelfCustomize());
+        return this.cards;
+    }
+
+    private listView(): ListView {
+        if (this.list) return this.list;
+        this.dropView();
+        this.list = new ListView(this.body, this.isPhone, (id) => this.openers.openDetail(id));
+        return this.list;
+    }
+
+    private dropView(): void {
+        this.cards?.destroy();
+        this.list?.destroy();
+        this.cards = null;
+        this.list = null;
+    }
+
+    /** Every change in the dialog applies and is kept at once; the view redraws behind it. */
+    private openShelfCustomize(): void {
+        const setLayout = (layout: ShelfLayoutEntry[]): void => this.change({ layout });
+        this.openers.openShelfCustomize({
+            title: t("list.rows.customize"),
+            hint: t("list.rows.hint"),
+            moveUp: t("list.rows.moveUp"),
+            moveDown: t("list.rows.moveDown"),
+            rows: () => this.state.layout.map((e) => ({ id: e.id, label: shelfLabel(e.id), enabled: e.enabled })),
+            onToggle: (id, on) => setLayout(toggleShelf(this.state.layout, id, on, SHELF_REGISTRY)),
+            onMove: (id, by) => setLayout(moveShelf(this.state.layout, id, by)),
+        });
+    }
+
+    private toolbarHost(): ToolbarHost {
+        const copy = (f: ListFilters): ListFilters => structuredClone(f);
+        return {
+            phone: this.isPhone(),
+            state: () => this.state,
+            onQuery: (query) => {
+                this.state.query = query;
+                this.render();
+            },
+            onHelp: () => this.openers.openSearchHelp(searchHelpTexts(), searchHelpFields((e) => this.credits.of(e))),
+            onAdd: () => this.openers.openAdd(),
+            onToggleExpanded: (expanded) => {
+                this.state.toolbarExpanded = expanded;
+            },
+            onApplyPreset: () => {
+                if (this.state.preset) this.change({ filters: copy(this.state.preset) });
+            },
+            onClearFilters: () => this.change({ filters: copy(NO_FILTERS) }),
+            openFilters: (anchor) =>
+                openWatchlistFilters(anchor, {
+                    entries: this.entries.list(),
+                    settings: this.settings.get(),
+                    filters: this.state.filters,
+                    hasPreset: this.state.preset !== null,
+                    onApply: (filters) => this.change({ filters }),
+                    onSavePreset: (preset) => this.change({ preset }),
+                    onDeletePreset: () => this.change({ preset: null }),
+                }),
+            openSort: (anchor) => openWatchlistSort(anchor, this.state.sort, (sort: SortChoice) => this.change({ sort })),
+            openView: (anchor) => openViewMenu(anchor, this.state.view, (view) => this.change({ view })),
+        };
     }
 }
