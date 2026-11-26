@@ -120,10 +120,18 @@ afterEach(() => {
 });
 
 describe("HoardSettingsTab", () => {
-    it("ends with the maintenance group, whose button hands the rewrite to the app", () => {
+    it("ends with two collapsed quick info sections", () => {
+        const { tab } = mountSettings();
+        const defs = tab.getSettingDefinitions();
+        const last = defs[defs.length - 1] as { heading?: string; items?: { name: string }[] } | undefined;
+        expect(last?.heading).toBe("Quick info");
+        expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Sources"]);
+    });
+
+    it("has the maintenance group before the quick info, whose button hands the rewrite to the app", () => {
         const { tab, maintenance } = mountSettings();
         const headings = tab.getSettingDefinitions().flatMap((i) => ("heading" in i && i.heading ? [i.heading] : []));
-        expect(headings.slice(-2)).toEqual(["Sources", "Maintenance"]);
+        expect(headings.slice(-3)).toEqual(["Sources", "Maintenance", "Quick info"]);
         renderRow(row(tab, "Rewrite all note properties", "Maintenance")).controlEl.querySelector("button")?.click();
         expect(maintenance.rewriteAll).toHaveBeenCalledTimes(1);
     });

@@ -6,6 +6,7 @@ import { ControlBindings, type Mutate } from "./controls";
 import { displayGroup } from "./displayRows";
 import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
 import { addPriorityGroup, prioritiesList } from "./priorityRows";
+import { quickInfoGroup } from "./quickInfo";
 import { ratingTiersGroup } from "./ratingRows";
 import type { RowContext } from "./rowContext";
 import { seasonPaletteList } from "./seasonRows";
@@ -49,6 +50,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             foldersGroup(ctx),
             sourcesGroup(ctx, this.sources),
             maintenanceGroup(ctx, this.maintenance),
+            quickInfoGroup(ctx),
         ];
     }
 
