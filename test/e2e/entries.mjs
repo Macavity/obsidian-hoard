@@ -7,7 +7,8 @@ import { click, renderFrame, waitForSelector } from "./ui.mjs";
 
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
-const BODY = ".hoard-watchlist__body";
+/** The card view's scroller: every shelf and grid sits in it. */
+const SCROLLER = ".hoard-watchlist__shelves";
 export const DETAIL = ".modal .hoard-detail";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,8 +24,10 @@ export async function until(what, fn, timeoutMs = 10000) {
 }
 
 /** Properties as raw `key: value` text (nested lines kept), their order, and the body after the closing `---`. */
-export function readNote(id) {
-    const text = readFileSync(fileOf(id), "utf8");
+export const readNote = (id) => parseNote(readFileSync(fileOf(id), "utf8"));
+
+/** readNote on a note's text. */
+export function parseNote(text) {
     const end = text.indexOf("\n---\n", 4);
     const props = new Map();
     let key = null;
@@ -74,14 +77,14 @@ export async function openPanel() {
 export const closePanel = () => evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
 
 /**
- * Scrolls the grid until the card of `id` is in it (the grid holds only the visible rows). Chromium fires the scroll
+ * Scrolls the shelves until a grid holds the card of `id` (a grid holds only the visible rows). Chromium fires the scroll
  * event on the next frame, which a covered window never runs: it is fired here, as that frame would.
  */
-async function scrollToCard(id) {
+export async function scrollToCard(id) {
     const card = `.hoard-card-grid > [data-id='${id}']`;
     await until(`card ${id}`, () =>
         evalJs(`(() => {
-    const body = document.querySelector(${JSON.stringify(BODY)});
+    const body = document.querySelector(${JSON.stringify(SCROLLER)});
     if (!body) return 'false';
     if (body.querySelector(${JSON.stringify(card)})) return 'true';
     body.scrollTop = body.scrollTop + body.clientHeight / 2 >= body.scrollHeight - body.clientHeight ? 0 : body.scrollTop + body.clientHeight / 2;

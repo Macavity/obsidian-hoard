@@ -9,6 +9,12 @@ import { isRefreshing, refreshWithNotice, setBusy } from "./refreshAction";
 
 export type CreditField = "director" | "cast";
 
+/** What a name can be searched as: the credit fields and the studio. */
+export type CreditKind = CreditField | "studio";
+
+/** A click on a name. */
+export type OnCredit = (kind: CreditKind, name: string) => void;
+
 const STUDIO_LIMIT = 3;
 const CREDITS_LIMIT = 4;
 
@@ -42,9 +48,10 @@ function withoutAdded(e: WatchEntry, field: CreditField, name: string): WatchEnt
 }
 
 /** One name, then `separator` ('' after the last), then its "x" when hand-added. */
-function renderName(list: HTMLElement, credit: Credit, remove: (() => void) | null, separator: string): void {
+function renderName(list: HTMLElement, credit: Credit, onClick: () => void, remove: (() => void) | null, separator: string): void {
     const item = list.createSpan({ cls: "hoard-credits__name" });
-    item.createSpan({ cls: "hoard-credits__name-text", text: credit.name });
+    const name = item.createEl("button", { cls: "hoard-credits__name-text", text: credit.name, attr: { type: "button" } });
+    name.addEventListener("click", onClick);
     // the separator sits right behind the name; the "x" comes after it
     if (separator) item.appendText(separator);
     if (remove) {
@@ -69,18 +76,18 @@ function renderToggle(list: HTMLElement, row: Row, open: Set<string>, collapsibl
 }
 
 /** The names of `row` (all once opened), "x" on hand-added director and cast names, then the toggle. */
-function renderNames(list: HTMLElement, row: Row, open: Set<string>, editor: DetailEditor, repaint: () => void): void {
+function renderNames(list: HTMLElement, row: Row, open: Set<string>, editor: DetailEditor, onCredit: OnCredit, repaint: () => void): void {
     const key = row.key;
     const shown = open.has(key) ? row.names : row.names.slice(0, row.limit);
     const separator = key === "studio" ? " ·" : ",";
     shown.forEach((credit, i) => {
         const remove = credit.manual && key !== "studio" ? () => void editor.edit((e) => withoutAdded(e, key, credit.name)) : null;
-        renderName(list, credit, remove, i < shown.length - 1 ? separator : "");
+        renderName(list, credit, () => onCredit(key, credit.name), remove, i < shown.length - 1 ? separator : "");
     });
     renderToggle(list, row, open, key !== "studio", repaint);
 }
 
-function renderRow(host: HTMLElement, row: Row, editor: DetailEditor, repaint: () => void): void {
+function renderRow(host: HTMLElement, row: Row, editor: DetailEditor, onCredit: OnCredit, repaint: () => void): void {
     const el = host.createDiv({ cls: "hoard-credits__row" });
     const head = el.createDiv({ cls: "hoard-credits__label" });
     if (row.onAdd) {
@@ -90,7 +97,7 @@ function renderRow(host: HTMLElement, row: Row, editor: DetailEditor, repaint: (
     head.createSpan({ cls: "hoard-credits__label-text", text: row.label });
     const list = el.createDiv({ cls: "hoard-credits__names" });
     if (row.names.length === 0) list.createSpan({ cls: "hoard-credits__none", text: "—" });
-    else renderNames(list, row, expanded(host), editor, repaint);
+    else renderNames(list, row, expanded(host), editor, onCredit, repaint);
 }
 
 const asCredits = (names: readonly string[]): Credit[] => names.map((name) => ({ name, manual: false }));
@@ -107,13 +114,13 @@ export function renderCreditsRefresh(host: HTMLElement, editor: DetailEditor, so
 }
 
 /** Desktop: the studios under the title, three shown; "+N more" shows the rest. Nothing without a studio. */
-export function paintStudio(host: HTMLElement, editor: DetailEditor, sources: DetailSources): void {
+export function paintStudio(host: HTMLElement, editor: DetailEditor, sources: DetailSources, onCredit: OnCredit): void {
     host.empty();
     const entry = editor.current();
     const { studio } = shownCredits(entry, sources.data(entry));
     if (studio.length === 0) return;
     const row: Row = { key: "studio", label: "", names: asCredits(studio), limit: STUDIO_LIMIT };
-    renderNames(host.createDiv({ cls: "hoard-credits__names" }), row, expanded(host), editor, () => paintStudio(host, editor, sources));
+    renderNames(host.createDiv({ cls: "hoard-credits__names" }), row, expanded(host), editor, onCredit, () => paintStudio(host, editor, sources, onCredit));
 }
 
 /**
@@ -126,10 +133,11 @@ export function paintCredits(
     editor: DetailEditor,
     sources: DetailSources,
     onAdd: (field: CreditField, saved: () => void) => void,
+    onCredit: OnCredit,
     phone: boolean,
 ): void {
     host.empty();
-    const repaint = (): void => paintCredits(host, editor, sources, onAdd, phone);
+    const repaint = (): void => paintCredits(host, editor, sources, onAdd, onCredit, phone);
     // after a name was saved, its row shows every name, so the new one is not hidden behind "+N more"
     const showOpen = (key: CreditField): void => {
         expanded(host).add(key);
@@ -140,11 +148,11 @@ export function paintCredits(
     if (phone) {
         if (shown.studio.length > 0) {
             const label = t("detail.credits.studio", { count: shown.studio.length });
-            renderRow(host, { key: "studio", label, names: asCredits(shown.studio), limit: STUDIO_LIMIT }, editor, repaint);
+            renderRow(host, { key: "studio", label, names: asCredits(shown.studio), limit: STUDIO_LIMIT }, editor, onCredit, repaint);
         }
     } else {
         renderCreditsRefresh(host, editor, sources, repaint);
     }
-    renderRow(host, { key: "director", label: t("detail.credits.director"), names: shown.director, limit: CREDITS_LIMIT, onAdd: () => onAdd("director", () => showOpen("director")) }, editor, repaint);
-    renderRow(host, { key: "cast", label: t("detail.credits.cast"), names: shown.cast, limit: CREDITS_LIMIT, onAdd: () => onAdd("cast", () => showOpen("cast")) }, editor, repaint);
+    renderRow(host, { key: "director", label: t("detail.credits.director"), names: shown.director, limit: CREDITS_LIMIT, onAdd: () => onAdd("director", () => showOpen("director")) }, editor, onCredit, repaint);
+    renderRow(host, { key: "cast", label: t("detail.credits.cast"), names: shown.cast, limit: CREDITS_LIMIT, onAdd: () => onAdd("cast", () => showOpen("cast")) }, editor, onCredit, repaint);
 }

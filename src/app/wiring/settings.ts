@@ -1,6 +1,7 @@
 import type { EventRef, Plugin, Vault } from "obsidian";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
+import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { t } from "../../shared/i18n";
@@ -96,7 +97,14 @@ export function lazySourcesActions(wired: () => SourcesActions | undefined): Sou
     };
 }
 
-/** Registers the settings tab on the started settings and the wired sources; the host removes it on unload. */
-export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions): void {
-    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources));
+/** The maintenance actions of a wiring that may not exist yet; until then a rewrite does nothing. */
+export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefined): MaintenanceActions {
+    return {
+        rewriteAll: () => wired()?.rewriteAll(),
+    };
+}
+
+/** Registers the settings tab on the started settings and the wired actions; the host removes it on unload. */
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance));
 }

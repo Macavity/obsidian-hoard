@@ -10,6 +10,8 @@ export const PROPS = {
     status: "Status",
     priority: "Priority",
     rating: "Rating",
+    favorite: "Favorite",
+    dateFavorited: "Date Favorited",
     progress: "Progress",
     totalEpisodes: "Total Episodes",
     runtime: "Runtime",
@@ -17,6 +19,7 @@ export const PROPS = {
     dateFinished: "Date Finished",
     dateAdded: "Date Added",
     dateModified: "Date Modified",
+    lastWatched: "Last Watched",
     releaseDate: "Release Date",
     url: "URL",
     cover: "Cover",
@@ -69,7 +72,7 @@ function readId(v: unknown): number | undefined {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-function readList(v: unknown): string[] {
+export function readList(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => readText(item)?.trim() || []);
 }
@@ -140,6 +143,9 @@ export function entryFromProps(id: string, type: WatchType, props: unknown): Wat
         dateFinished: text(PROPS.dateFinished),
         dateAdded: text(PROPS.dateAdded),
         dateModified: text(PROPS.dateModified),
+        lastWatched: text(PROPS.lastWatched),
+        favorite: p[PROPS.favorite] === true,
+        dateFavorited: text(PROPS.dateFavorited),
         releaseDate: text(PROPS.releaseDate),
         url: text(PROPS.url),
         cover: text(PROPS.cover),
@@ -182,7 +188,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
 /**
  * The properties of an entry's note in the order of a new note. Always present: Name, Type, Status, Rating,
  * Progress, Total Episodes (series and anime), Runtime, the four dates (empty as null). Present only with a
- * value: Priority (after Status), then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. `today` decides which seasons count.
+ * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. `today` decides which seasons count.
  */
 export function entryToProps(entry: WatchEntry, today: string): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
@@ -192,6 +198,7 @@ export function entryToProps(entry: WatchEntry, today: string): Record<string, u
         [PROPS.status]: entry.status,
         ...withValue(PROPS.priority, entry.priority),
         [PROPS.rating]: entry.rating,
+        ...(entry.favorite ? { [PROPS.favorite]: true, ...withValue(PROPS.dateFavorited, entry.dateFavorited) } : {}),
         [PROPS.progress]: progressPercent(entry, today),
         ...(episodic ? { [PROPS.totalEpisodes]: totalEpisodes(entry, today) } : {}),
         [PROPS.runtime]: entry.runtime,
@@ -199,6 +206,7 @@ export function entryToProps(entry: WatchEntry, today: string): Record<string, u
         [PROPS.dateFinished]: entry.dateFinished || null,
         [PROPS.dateAdded]: entry.dateAdded,
         [PROPS.dateModified]: entry.dateModified,
+        ...withValue(PROPS.lastWatched, entry.lastWatched),
         ...withValue(PROPS.releaseDate, entry.releaseDate),
         ...withValue(PROPS.cover, entry.cover),
         ...withValue(PROPS.url, entry.url),

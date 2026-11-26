@@ -423,6 +423,7 @@ export class MenuItem {
     title = "";
     titleEl: HTMLElement = document.createElement("div");
     checked: boolean | null = null;
+    icon: string | null = null;
     private handler: ((evt: MouseEvent | KeyboardEvent) => unknown) | null = null;
 
     setTitle(title: string | DocumentFragment): this {
@@ -433,6 +434,11 @@ export class MenuItem {
 
     setChecked(checked: boolean | null): this {
         this.checked = checked;
+        return this;
+    }
+
+    setIcon(icon: string | null): this {
+        this.icon = icon;
         return this;
     }
 

@@ -1,24 +1,24 @@
 // Step "statusEpisode": the detail view of a series ticks the next episode (Season 2, episode 4) and changes the status
 // through the pill. The note on disk then differs in exactly `Seasons` (Season 2 watched "1-4", Season 1 untouched),
-// `Progress`, `Status` and `Date Modified`; the body stays. The note is written back at the end, so the phone variant
+// `Progress`, `Status`, `Date Modified` and `Last Watched` (the tick stamps it); the body stays. The note is written back at the end, so the phone variant
 // starts from the same state.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, VAULT_PATH, waitFor } from "../../../scripts/lib/cli.mjs";
+import { scrollToCard } from "../entries.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
 const ID = "Series/Severance";
 const FILE = join(VAULT_PATH, "Hoard", `${ID}.md`);
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
-const CARD = `.hoard-card-grid > [data-id='${ID}']`;
 const DETAIL = ".modal .hoard-detail";
 const NEXT_EPISODE = `${DETAIL} .hoard-episodes__cell:not(.is-watched)`;
 const STATUS = `${DETAIL} .hoard-detail__status`;
 const PICK = "[data-hoard-smoke='menu-pick']";
 /** The status label in English and German. */
 const DROPPED = ["Dropped", "Abgebrochen"];
-const EXPECTED_CHANGES = ["Date Modified", "Progress", "Seasons", "Status"];
+const EXPECTED_CHANGES = ["Date Modified", "Last Watched", "Progress", "Seasons", "Status"];
 
 /** waitFor with the awaited state in its error. */
 async function until(what, fn, timeoutMs = 10000) {
@@ -83,8 +83,7 @@ async function openDetail() {
     await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
     evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
     evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
-    await waitForSelector(CARD);
-    await click(CARD);
+    await click(await scrollToCard(ID));
     await waitForSelector(`${DETAIL} .hoard-episodes__cell`);
 }
 

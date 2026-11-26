@@ -26,8 +26,9 @@ function setup(start: WatchEntry, data?: SourceData, outcome: RefreshOutcome = "
 function credits(start: WatchEntry, data?: SourceData, opts: { phone?: boolean; outcome?: RefreshOutcome } = {}) {
     const s = setup(start, data, opts.outcome);
     const onAdd = vi.fn();
-    paintCredits(s.host, s.editor, s.sources, onAdd, opts.phone ?? false);
-    return { ...s, onAdd };
+    const onCredit = vi.fn();
+    paintCredits(s.host, s.editor, s.sources, onAdd, onCredit, opts.phone ?? false);
+    return { ...s, onAdd, onCredit };
 }
 
 const rows = (host: HTMLElement): HTMLElement[] => Array.from(host.querySelectorAll<HTMLElement>(".hoard-credits__row"));
@@ -123,7 +124,7 @@ describe("paintCredits", () => {
 describe("paintStudio", () => {
     it("shows three studios; \"+N more\" shows the rest for good", () => {
         const s = setup(movie({ studio: ["S1", "S2", "S3", "S4", "S5"] }));
-        paintStudio(s.host, s.editor, s.sources);
+        paintStudio(s.host, s.editor, s.sources, vi.fn());
         expect(names(s.host)).toEqual(["S1", "S2", "S3"]);
         more(s.host)?.click();
         expect(names(s.host)).toEqual(["S1", "S2", "S3", "S4", "S5"]);
@@ -132,7 +133,28 @@ describe("paintStudio", () => {
 
     it("stays empty without a studio", () => {
         const s = setup(movie());
-        paintStudio(s.host, s.editor, s.sources);
+        paintStudio(s.host, s.editor, s.sources, vi.fn());
         expect(s.host.childElementCount).toBe(0);
+    });
+});
+
+describe("clickable names", () => {
+    it("are buttons that hand kind and name on; a hand-added name too, its \"x\" still removes it", () => {
+        const { host, onCredit, entry } = credits(movie({ addedCast: ["Carrie-Anne Moss"], addedDirector: [] }), { ...emptySourceData(), cast: ["Keanu Reeves"], director: ["Lana Wachowski"] });
+        const nameButton = (row: number, text: string): HTMLButtonElement | undefined =>
+            Array.from(rows(host)[row]?.querySelectorAll<HTMLButtonElement>("button.hoard-credits__name-text") ?? []).find((b) => b.textContent === text);
+        nameButton(0, "Lana Wachowski")?.click();
+        nameButton(1, "Carrie-Anne Moss")?.click();
+        expect(onCredit.mock.calls).toEqual([["director", "Lana Wachowski"], ["cast", "Carrie-Anne Moss"]]);
+        rows(host)[1]?.querySelector<HTMLButtonElement>(".hoard-credits__remove")?.click();
+        expect(entry().addedCast).toEqual([]);
+    });
+
+    it("also work for the studio names", () => {
+        const s = setup(movie(), { ...emptySourceData(), studio: ["Warner"] });
+        const onCredit = vi.fn();
+        paintStudio(s.host, s.editor, s.sources, onCredit);
+        s.host.querySelector<HTMLButtonElement>("button.hoard-credits__name-text")?.click();
+        expect(onCredit).toHaveBeenCalledWith("studio", "Warner");
     });
 });

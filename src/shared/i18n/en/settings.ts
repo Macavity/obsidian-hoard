@@ -9,6 +9,8 @@ const settings = {
         seasonColors: "Season colors",
         folders: "Folders",
         sources: "Sources",
+        maintenance: "Maintenance",
+        quickInfo: "Quick info",
     },
     autoComplete: {
         name: "Auto-complete on last episode",
@@ -109,6 +111,40 @@ const settings = {
                 other: "Ask the sources about {count} titles with a source id, one after the other? This can take a while.",
             },
             confirmSkipped: "{skipped} without a source id will be skipped.",
+        },
+    },
+    quickInfo: {
+        watchlist: {
+            title: "Watchlist",
+            season: {
+                heading: "Add a season by hand",
+                s1: "Open the entry and choose Edit. The Seasons box takes one line per season.",
+                s2: "A line reads \"Name: episodes\", for example \"Season 3: 10\".",
+                s3: "Skipped episodes go in parentheses after the count, a release date at the end: \"Season 3: 10 (4,6-7) [2027-03-01]\".",
+                s4: "Lines of another form are ignored. Save changes keeps the progress of the season at the same position.",
+            },
+        },
+        sources: {
+            title: "Sources",
+            l1: "Anime: Tenrai (MyAnimeList data), no key needed.",
+            l2: "Films and series: Cinemeta needs no key. TMDB and OMDb need a key of your own.",
+            l3: "Every available source contributes; for each field the first one in the fixed order delivers: search, seasons, posters, cast, director and trailer from TMDB, then Cinemeta, then OMDb.",
+            l4: "Community ratings: the IMDb rating from OMDb, else Cinemeta; the Rotten Tomatoes score from OMDb only; the MAL score of anime from Tenrai.",
+            l5: "A TMDB key adds collections and studios, which no other source has. An OMDb key adds the Rotten Tomatoes score.",
+            l6: "Pasting a link: an AniList link is turned into its MyAnimeList id, and the data still comes from Tenrai. Source data is only fetched for an entry that has a source id or a link to derive it from.",
+            l7: "If no source delivers, you can always add the entry by hand.",
+        },
+    },
+    maintenance: {
+        rewrite: {
+            name: "Rewrite all note properties",
+            desc: "Writes the Hoard properties of every note again from what Hoard reads, including the ones Bases uses, and adds those older notes lack. Values Hoard cannot read, your own properties, the note text and Date Modified stay as they are.",
+            button: "Rewrite properties",
+            confirmTitle: "Rewrite all note properties",
+            confirm: {
+                one: "Rewrite the properties of {count} note? Values Hoard cannot read, your own properties and the note text stay as they are.",
+                other: "Rewrite the properties of {count} notes? Values Hoard cannot read, your own properties and the note text stay as they are.",
+            },
         },
     },
 } as const;

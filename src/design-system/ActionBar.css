@@ -1,0 +1,30 @@
+/* Selection action bar (src/design-system/ActionBar.ts) */
+
+.hoard-action-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+button.hoard-action-bar__delete {
+    width: 28px;
+    height: 28px;
+    color: var(--text-error);
+}
+
+button.hoard-action-bar__delete:hover {
+    background: var(--background-modifier-error-hover);
+    color: var(--text-on-accent);
+}
+
+button.hoard-action-bar__delete svg {
+    width: 16px;
+    height: 16px;
+}
+
+.hoard-action-bar__status {
+    min-width: 0;
+    max-width: 160px;
+    height: 28px;
+    font-size: var(--font-ui-small);
+}

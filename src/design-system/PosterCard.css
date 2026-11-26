@@ -1,5 +1,5 @@
 /* Poster card (src/design-system/PosterCard.ts): 2:3 poster with letter placeholder, cover, status badge,
-   ⋮ menu, and title / type / year / progress either over the poster or in a block under it.
+   corner icon, ⋮ menu, selected state, and title / type / year / progress either over the poster or in a block under it.
    Text over the poster sits on a dark scrim, so it is light whatever the theme or the cover. */
 
 .hoard-card {
@@ -164,6 +164,36 @@
     text-overflow: ellipsis;
 }
 
+/* icon marker (e.g. a filled heart) in the poster's top-right corner; the ⋮ button moves below it */
+.hoard-card__corner {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--hoard-card-scrim);
+    color: var(--hoard-card-on-scrim);
+}
+
+.hoard-card__corner svg {
+    width: 14px;
+    height: 14px;
+    fill: currentcolor;
+}
+
+.has-corner button.hoard-card__menu-btn {
+    top: 32px;
+}
+
+.hoard-card.has-corner .hoard-card-menu {
+    top: 60px;
+    max-height: calc(100% - 64px);
+}
+
 /* ⋮ over the poster's corner; shown on hover, always on touch screens */
 button.hoard-card__menu-btn {
     position: absolute;
@@ -225,4 +255,12 @@ button.hoard-card__menu-btn:focus-visible {
 
 .hoard-card-menu__item:hover {
     background-color: var(--background-modifier-hover);
+}
+
+/* selected in selection mode: accent ring on the poster; after the hover rules so a hover or a touch
+   screen's sticky hover keeps it */
+.hoard-card.is-selected,
+.hoard-card__cell.is-selected > .hoard-card {
+    border-color: var(--interactive-accent);
+    box-shadow: 0 0 0 2px var(--interactive-accent);
 }

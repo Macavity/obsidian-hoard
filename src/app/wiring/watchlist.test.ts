@@ -12,7 +12,19 @@ import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
-import { registerWatchlistView, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
+import { createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
+
+/** Every shelf off: the tab shows one flat grid. */
+const memoryListState = (): ListStateStore =>
+    new ListStateStore({
+        get: <T>(_key: string, read: (v: unknown) => T | undefined) =>
+            read({ layout: ["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "byType"].map((id) => ({ id, enabled: false })) }),
+        set: () => Promise.resolve(),
+    });
+const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
+const nothingDone = () => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
+const noBulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
 
 async function wire(files: Record<string, string> = {}) {
     const fake = createFakeApp(files);
@@ -49,14 +61,62 @@ describe("wireWatchlist", () => {
     });
 });
 
+describe("tabBulk", () => {
+    it("sets the status of the selection through the writer, stamping Last Watched, and moves deleted notes to the trash", async () => {
+        const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\nStatus: Watching\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
+        expect(await bulk.setStatus(["Movie/Heat", "Movie/Gone"], "Completed")).toEqual({ done: 1, failed: 1, failedIds: ["Movie/Gone"] });
+        await vi.waitFor(() => expect(reader.get("Movie/Heat")?.status).toBe("Completed"));
+        expect(reader.get("Movie/Heat")?.lastWatched).not.toBe("");
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 2, failed: 0, failedIds: [] });
+        expect(fake.files.has("Hoard/Movie/Heat.md")).toBe(false);
+    });
+
+    it("shows no notice per note whose properties cannot be written: the run reports them", async () => {
+        const { fake, reader, writer, notify } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const broken = Object.assign(new Error("bad yaml"), { name: "YAMLParseError" });
+        vi.spyOn(fake.app.fileManager, "processFrontMatter").mockRejectedValue(broken);
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
+        expect(await bulk.setStatus(["Movie/Heat", "Movie/Ran"], "Dropped")).toEqual({ done: 0, failed: 2, failedIds: ["Movie/Heat", "Movie/Ran"] });
+        expect(notify).not.toHaveBeenCalled();
+    });
+
+    it("names the hidden ones in the delete question, and only then", async () => {
+        const { fake, reader, writer } = await wire();
+        const bulk = tabBulk(fake.app, { reader, writer }, { removed: vi.fn() });
+        const question = async (count: number, hidden: number): Promise<string> => {
+            const answer = bulk.confirmDelete(count, hidden);
+            const text = document.body.querySelector(".modal .hoard-confirm__body")?.textContent ?? "";
+            document.body.querySelector<HTMLButtonElement>(".modal .mod-warning")?.click();
+            expect(await answer).toBe(true);
+            return text;
+        };
+        expect(await question(3, 2)).toBe("Delete 3 selected items (2 of them hidden)? This cannot be undone.");
+        expect(await question(1, 1)).toBe("Delete 1 selected item (hidden by the search or filter)? This cannot be undone.");
+        expect(await question(3, 0)).toBe("Delete 3 selected items? This cannot be undone.");
+    });
+
+    it("drops the collapsed seasons of every title it really removed", async () => {
+        const { fake, reader, writer } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Movie/Ran.md": "---\nName: Ran\n---\n" });
+        const folds = { removed: vi.fn() };
+        const remove = writer.remove.bind(writer);
+        vi.spyOn(writer, "remove").mockImplementation((id) => (id === "Movie/Ran" ? Promise.reject(new Error("locked")) : remove(id)));
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const bulk = tabBulk(fake.app, { reader, writer }, folds);
+        expect(await bulk.remove(["Movie/Heat", "Movie/Ran"])).toEqual({ done: 1, failed: 1, failedIds: ["Movie/Ran"] });
+        expect(folds.removed.mock.calls).toEqual([["Movie/Heat"]]);
+    });
+});
+
 describe("registerWatchlistView", () => {
     async function registered(workspace: Record<string, unknown> = {}) {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn() };
+        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), toggleFavorite: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
-        registerWatchlistView(host as never, reader, settings.settings, openers, cards);
+        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
         return { plugin, ws, openers };
     }
 
@@ -122,6 +182,7 @@ describe("watchlistOpeners", () => {
             renameKey: vi.fn(() => Promise.resolve()),
         };
         const folds = storedSeasonFolds(store);
+        const search = { searchFor: vi.fn() };
         const sources = {
             gateway: {
                 search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })),
@@ -133,7 +194,7 @@ describe("watchlistOpeners", () => {
             refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
-        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources) };
+        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search), search };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -143,6 +204,15 @@ describe("watchlistOpeners", () => {
         document.body.empty();
     });
 
+    it("opens the search help and the rows dialog on the app", async () => {
+        const { openers: o } = await openers();
+        o.openSearchHelp({ title: "Search tips", intro: "", examples: [], searches: "", numberRanges: "", note: "" }, [{ name: "title", text: true, number: false }]);
+        expect(document.body.querySelector(".hoard-search-help")).not.toBeNull();
+        const rows = [{ id: "favorites", label: "Favorites", enabled: true }];
+        o.openShelfCustomize({ title: "Rows", hint: "", moveUp: "", moveDown: "", rows: () => rows, onToggle: vi.fn(), onMove: vi.fn() });
+        expect(document.body.querySelector(".hoard-shelf-customize__name")?.textContent).toBe("Favorites");
+    });
+
     it("opens the detail view of an entry, nothing for an unknown id", async () => {
         const { openers: o } = await openers();
         o.openDetail("Movie/Gone");
@@ -150,6 +220,22 @@ describe("watchlistOpeners", () => {
         o.openDetail("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
         expect(detail()?.querySelector(".hoard-detail__progress .hoard-episodes__mark-watched")?.textContent).toBe("Mark as watched");
+    });
+
+    it("closes the detail view and sets the tab search when a credit name is clicked", async () => {
+        const { openers: o, sources, search } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
+        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null }));
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail .hoard-credits__name-text");
+        expect(search.searchFor).toHaveBeenCalledWith('director:"Michael Mann"');
+        expect(detail()).toBeNull();
+    });
+
+    it("toggles the favourite through the writer without the Date Modified stamp", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.toggleFavorite("Movie/Heat");
+        await vi.waitFor(() => expect(reader.get("Movie/Heat")?.favorite).toBe(true));
+        expect(fake.files.get("Hoard/Movie/Heat.md")).not.toContain("Date Modified");
     });
 
     it("shows the cached source data under the entry's source key and asks for what is due", async () => {
@@ -318,7 +404,8 @@ describe("watchlistOpeners", () => {
     it("puts the card of a hand-added entry first in the open tab (watchlist-tab R8)", async () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, { queueCover: vi.fn(), refresh: vi.fn() });
+        const cards = { queueCover: vi.fn(), refresh: vi.fn() };
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
@@ -327,5 +414,55 @@ describe("watchlistOpeners", () => {
         addByHand("Newest Title");
         await vi.waitFor(() => expect(titles()).toEqual(["Newest Title", "Heat"]));
         await view.onClose();
+    });
+});
+
+describe("listCredits", () => {
+    const cached = { director: ["Cached Director"], cast: ["Cached Cast"], studio: ["Cached Studio"] } as unknown as SourceData;
+
+    it("gives the names the detail view shows: override or cache, plus the hand-added ones", () => {
+        const cache = { get: vi.fn((_key: string): SourceData | undefined => cached), onChange: vi.fn(() => () => undefined) };
+        const credits = listCredits({ cache });
+        expect(credits.of(movie({ imdbId: "tt1", director: ["Own"], addedCast: ["Added"] }))).toEqual({
+            director: ["Own"],
+            cast: ["Cached Cast", "Added"],
+            studio: ["Cached Studio"],
+        });
+        expect(cache.get).toHaveBeenCalledWith("imdb:tt1");
+    });
+
+    it("reads no cache for an entry without a source, and passes the cache's changes on", () => {
+        const off = vi.fn();
+        const cache = { get: vi.fn((_key: string): SourceData | undefined => cached), onChange: vi.fn(() => off) };
+        const credits = listCredits({ cache });
+        expect(credits.of(movie())).toEqual({ director: [], cast: [], studio: [] });
+        expect(cache.get).not.toHaveBeenCalled();
+        const cb = vi.fn();
+        expect(credits.onChange(cb)).toBe(off);
+        expect(cache.onChange).toHaveBeenCalledWith(cb);
+    });
+});
+
+describe("createTabSearch", () => {
+    it("hands a search to the attached tab, drops it without one, and forgets a tab that left", () => {
+        const search = createTabSearch();
+        const tab = { searchFor: vi.fn() };
+        search.searchFor("a");
+        const detach = search.attach(tab);
+        search.searchFor("b");
+        detach();
+        search.searchFor("c");
+        expect(tab.searchFor.mock.calls).toEqual([["b"]]);
+    });
+
+    it("keeps a newer tab when an older one detaches late", () => {
+        const search = createTabSearch();
+        const old = { searchFor: vi.fn() };
+        const fresh = { searchFor: vi.fn() };
+        const detachOld = search.attach(old);
+        search.attach(fresh);
+        detachOld();
+        search.searchFor("x");
+        expect(fresh.searchFor).toHaveBeenCalledWith("x");
     });
 });

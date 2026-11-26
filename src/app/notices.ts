@@ -1,5 +1,6 @@
 import { Notice } from "obsidian";
 import { t, type TranslationKey } from "../shared/i18n";
+import { failedNotes } from "../shared/i18n/failedNotes";
 import type { StorageNotice } from "../shared/storage/storageTypes";
 
 /** Text key of each storage notice code and the name its detail fills in. */
@@ -43,14 +44,14 @@ export function showNothingToRefresh(): void {
     new Notice(t("notices.refresh.nothing"));
 }
 
-export interface RefreshProgressNotice {
+export interface ProgressNotice {
     update(done: number, total: number): void;
     close(): void;
 }
 
-/** The lasting notice of a running "Refresh all titles": the count so far and a Cancel button. */
-export function showRefreshProgress(onCancel: () => void): RefreshProgressNotice {
-    const label = createSpan({ cls: "hoard-refresh-progress__label" });
+/** A lasting notice of a running batch: the count so far from `key` and a Cancel button. */
+function progressNotice(key: TranslationKey, onCancel: () => void): ProgressNotice {
+    const label = createSpan({ cls: "hoard-progress-notice__label" });
     const cancel = createEl("button", { text: t("common.cancel"), attr: { type: "button" } });
     cancel.addEventListener("click", () => {
         cancel.disabled = true;
@@ -58,12 +59,34 @@ export function showRefreshProgress(onCancel: () => void): RefreshProgressNotice
     });
     const notice = new Notice(createFragment((frag) => frag.append(label, " ", cancel)), 0);
     return {
-        update: (done, total) => label.setText(t("notices.refresh.progress", { done, total })),
+        update: (done, total) => label.setText(t(key, { done, total })),
         close: () => notice.hide(),
     };
+}
+
+/** The lasting notice of a running "Refresh all titles". */
+export function showRefreshProgress(onCancel: () => void): ProgressNotice {
+    return progressNotice("notices.refresh.progress", onCancel);
 }
 
 /** The end of "Refresh all titles": what was done and what was left. */
 export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { refreshed: number; failed: number; skipped: number; cancelled: boolean }): void {
     new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
+}
+
+/** "Rewrite all note properties" found no note. */
+export function showNothingToRewrite(): void {
+    new Notice(t("notices.rewrite.nothing"));
+}
+
+/** The lasting notice of a running "Rewrite all note properties". */
+export function showRewriteProgress(onCancel: () => void): ProgressNotice {
+    return progressNotice("notices.rewrite.progress", onCancel);
+}
+
+/** The end of "Rewrite all note properties": how many were written and how many failed, naming the failed notes. */
+export function showRewriteResult({ done, failed, failedIds, cancelled }: { done: number; failed: number; failedIds: readonly string[]; cancelled: boolean }): void {
+    const params = { rewritten: done, failed };
+    if (failedIds.length === 0) new Notice(t(cancelled ? "notices.rewrite.cancelled" : "notices.rewrite.done", params));
+    else new Notice(t(cancelled ? "notices.rewrite.cancelledFailed" : "notices.rewrite.doneFailed", { ...params, names: failedNotes(failedIds) }));
 }

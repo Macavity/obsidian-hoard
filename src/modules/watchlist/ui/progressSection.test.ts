@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { movie, series } from "../domain/entryFakes";
 import type { Season, WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
@@ -43,6 +43,7 @@ function fakeWriter() {
         queueSave: vi.fn((_before: WatchEntry, _after: WatchEntry): void => undefined),
         saveQuiet: vi.fn(),
         flush: vi.fn(() => Promise.resolve()),
+        rewrite: vi.fn(),
         nameTaken: vi.fn(() => false),
     } satisfies WatchlistWrite;
 }
@@ -161,6 +162,33 @@ describe("progress section: queue and flush", () => {
         expect(writer.queueSave).toHaveBeenCalledTimes(1);
         expect(writer.queueSave.mock.calls[0]?.[0]).toBe(entry);
         expect(cell(host, 0, 10).textContent).toBe("10");
+    });
+});
+
+describe("progress section: last watched", () => {
+    const NOW = new Date("2026-11-24T10:00:00.000Z");
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("stamps a new tick and a filled season, but not a tick taken back", () => {
+        const { host, writer } = mount(twoSeasons());
+        cell(host, 0, 2).click();
+        expect(lastQueued(writer).after.lastWatched).toBe("");
+        cell(host, 0, 2).click();
+        expect(lastQueued(writer).after.lastWatched).toBe(NOW.toISOString());
+        fill(host, 1).click();
+        expect(lastQueued(writer).after.lastWatched).toBe(NOW.toISOString());
+    });
+
+    it("stamps a film marked as watched", () => {
+        const { host, view } = mount(movie());
+        host.querySelector<HTMLElement>(".hoard-episodes__mark-watched")?.click();
+        expect(view.edit.mock.calls[0]?.[0](movie()).lastWatched).toBe(NOW.toISOString());
     });
 });
 

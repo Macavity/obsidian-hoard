@@ -1,19 +1,65 @@
-/* Watchlist tab (src/modules/watchlist/ui/WatchlistTab.ts): a header with "+" over the card grid, which
-   scrolls on its own; the hint for an empty library takes the grid's place. */
+/* Watchlist tab (src/modules/watchlist/ui/WatchlistTab.ts, tabToolbar.ts): the toolbar over the view, which
+   fills the rest of the tab and scrolls on its own. */
 
 .hoard-watchlist {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--size-4-3);
-    min-height: 0;
+    gap: var(--size-4-2);
 }
 
 .hoard-watchlist__header {
-    display: flex;
     flex-shrink: 0;
-    align-items: center;
-    justify-content: flex-end;
+}
+
+/* selected titles the search or filter hides: a warning between toolbar and view, gone while it is empty */
+.hoard-watchlist__hidden-selected {
+    flex-shrink: 0;
+    padding: var(--size-4-1) var(--size-4-2);
+    border-left: 3px solid var(--color-orange);
+    border-radius: var(--radius-s);
+    background-color: color-mix(in srgb, var(--color-orange) 12%, transparent);
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-watchlist__hidden-selected:empty {
+    display: none;
+}
+
+/* toolbar actions: element-qualified so core's button styling does not win */
+button.hoard-watchlist__saved-filter,
+button.hoard-watchlist__filters,
+button.hoard-watchlist__clear-filters,
+button.hoard-watchlist__sort,
+button.hoard-watchlist__select-all,
+button.hoard-watchlist__select {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+button.hoard-watchlist__saved-filter.is-active {
+    background-color: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+button.hoard-watchlist__filters {
+    position: relative;
+}
+
+.hoard-watchlist__filter-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--interactive-accent);
+}
+
+button.hoard-watchlist__clear-filters {
+    color: var(--text-muted);
+}
+
+button.hoard-watchlist__view {
+    margin-left: auto;
 }
 
 button.hoard-watchlist__add {
@@ -42,33 +88,13 @@ button.hoard-watchlist__add--icon svg {
     height: var(--icon-m);
 }
 
-/* room for the hover lift and shadow of the cards, which the scroller would clip */
-.hoard-watchlist__body {
-    flex: 1;
-    min-height: 0;
-    padding: var(--size-4-1) var(--size-2-1);
-}
-
-.hoard-watchlist__empty {
+/* the line over both views: the count, and in the card view the rows gear at the far right */
+.hoard-watchlist__count {
     display: flex;
-    flex-direction: column;
-    gap: var(--size-4-2);
+    flex-shrink: 0;
     align-items: center;
-    padding: var(--size-4-12) var(--size-4-4);
+    justify-content: space-between;
+    min-height: var(--size-4-8);
     color: var(--text-muted);
-    text-align: center;
-}
-
-.hoard-watchlist__empty-icon {
-    display: inline-flex;
-    color: var(--text-faint);
-}
-
-.hoard-watchlist__empty-icon svg {
-    width: var(--size-4-12);
-    height: var(--size-4-12);
-}
-
-.hoard-watchlist__empty-text {
-    margin: 0;
+    font-size: var(--font-ui-small);
 }

@@ -14,6 +14,12 @@ export interface EntryEdit {
     seasons?: SeasonLine[];
 }
 
+/** The entry as a favourite or not; a new favourite takes `now` as its date, an existing one keeps its date. */
+export function withFavorite(e: WatchEntry, on: boolean, now: Date): WatchEntry {
+    if (!on) return { ...e, favorite: false, dateFavorited: "" };
+    return { ...e, favorite: true, dateFavorited: (e.favorite && e.dateFavorited) || now.toISOString() };
+}
+
 /**
  * The entry after an edit from the edit form, applied to `current` (the entry as it is when the save runs), so a
  * change made elsewhere meanwhile stays. A film has no seasons: one that becomes a film drops them (the note keeps its

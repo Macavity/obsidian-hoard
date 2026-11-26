@@ -101,6 +101,10 @@ const detail = {
         addFailed: "None of the titles could be fetched. Check your connection and try again.",
     },
     remove: "Remove",
+    favorite: {
+        add: "Add to favorites",
+        remove: "Remove from favorites",
+    },
     edit: "Edit",
     removeConfirm: {
         title: "Remove entry",

@@ -5,13 +5,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, VAULT_PATH, waitFor } from "../../../scripts/lib/cli.mjs";
+import { scrollToCard } from "../entries.mjs";
 import { click, press, type, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Unseen";
 const FILE = join(VAULT_PATH, "Hoard", `${ID}.md`);
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
-const CARD = `.hoard-card-grid > [data-id='${ID}']`;
 const DETAIL = ".modal .hoard-detail";
 const STATUS = `${DETAIL} .hoard-detail__status`;
 const STAR = `${DETAIL} .hoard-detail__rating .hoard-star-rating__star:nth-child(3)`;
@@ -123,8 +123,7 @@ async function openDetail() {
     await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
     evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
     evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
-    await waitForSelector(CARD);
-    await click(CARD);
+    await click(await scrollToCard(ID));
     await waitForSelector(DETAIL);
     // the notes field is filled from the note asynchronously
     await until("notes read from the note", () => evalJs(`document.querySelector(${JSON.stringify(NOTES)})?.value ?? ''`).length > 0);

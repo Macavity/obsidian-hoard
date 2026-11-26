@@ -60,5 +60,8 @@
     "homepage": "https://github.com/Macavity/obsidian-hoard#readme",
     "engines": {
         "node": ">=22"
+    },
+    "dependencies": {
+        "fuse.js": "^7.5.0"
     }
 }

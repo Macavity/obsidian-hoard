@@ -5,10 +5,3 @@
     flex-direction: column;
     overflow: hidden;
 }
-
-.hoard-view__content {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-}

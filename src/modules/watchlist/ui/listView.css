@@ -1,0 +1,48 @@
+/* List view (src/modules/watchlist/ui/listView.ts, rowCells.ts): the count line over the table, which scrolls
+   on its own; a title cell holds the title, a badge line and the progress bar. */
+
+.hoard-watchlist__table {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.hoard-watchlist__row-title {
+    overflow: hidden;
+    color: var(--text-normal);
+    font-weight: var(--font-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-watchlist__row-badges {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.hoard-watchlist__row-progress {
+    height: 3px;
+    margin-top: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--background-modifier-border);
+}
+
+.hoard-watchlist__row-progress-fill {
+    width: var(--hoard-watchlist-row-progress, 0);
+    height: 100%;
+    background-color: var(--interactive-accent);
+}
+
+.hoard-watchlist__row-year,
+.hoard-watchlist__row-arrived {
+    white-space: nowrap;
+}
+
+.hoard-watchlist__row-rating {
+    color: var(--hoard-watchlist-row-rating, var(--text-normal));
+    font-weight: var(--font-medium);
+}

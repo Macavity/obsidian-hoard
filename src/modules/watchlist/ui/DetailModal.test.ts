@@ -74,8 +74,12 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
             return Promise.resolve();
         }),
         queueSave: vi.fn(),
-        saveQuiet: vi.fn(),
+        saveQuiet: vi.fn((before: WatchEntry, after: WatchEntry) => {
+            store.map.set(before.id, after);
+            return Promise.resolve({ id: before.id, ok: true });
+        }),
         flush: vi.fn(() => Promise.resolve()),
+        rewrite: vi.fn(),
         nameTaken: vi.fn(() => false),
     } satisfies WatchlistWrite;
 }
@@ -107,6 +111,7 @@ function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; 
         renamed: vi.fn(),
         removed: vi.fn(),
         addCredit: vi.fn(),
+        searchCredit: vi.fn(),
     } satisfies DetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
     const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress, opts.sources ?? NO_SOURCES, opts.collections ?? NO_COLLECTIONS);
@@ -290,7 +295,14 @@ describe("DetailModal status (R3, R8)", () => {
         expect(after.priority).toBe("");
         expect(after.seasons[0]?.watched).toHaveLength(3);
         expect(after.dateFinished).toBe("");
+        expect(after.lastWatched).not.toBe("");
         expect(text(el, ".hoard-detail__priority")).toBe("No priority");
+    });
+
+    it("does not stamp Last Watched for a status other than Completed", async () => {
+        const { el, writer } = openDetail(movie());
+        await pick(el, ".hoard-detail__status", "Dropped");
+        expect(lastSave(writer).after.lastWatched).toBe("");
     });
 
     it("leaves To be released for any status, the release date stays", async () => {
@@ -416,7 +428,7 @@ describe("DetailModal notes (R6)", () => {
         const entry = movie();
         store.map.set(entry.id, entry);
         const writer = { ...fakeWriter(store, new Map()), readNotes: vi.fn(() => Promise.reject(new Error("io"))) };
-        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn(), addCredit: vi.fn() };
+        const actions = { openEdit: vi.fn(), openNote: vi.fn(() => true), confirmRemove: vi.fn(() => Promise.resolve(false)), renamed: vi.fn(), removed: vi.fn(), addCredit: vi.fn(), searchCredit: vi.fn() };
         const modal = new DetailModal({} as App, entry, store, writer, { get: () => SETTINGS }, actions, () => false, () => ({ refresh: vi.fn(), destroy: vi.fn() }), NO_SOURCES, NO_COLLECTIONS);
         modals.push(modal);
         modal.open();
@@ -844,5 +856,58 @@ describe("DetailModal collection", () => {
         expect(collections.open).toHaveBeenCalledWith(matrix, expect.any(Function));
         collections.open.mock.calls[0]?.[1]();
         expect(modal.containerEl.isConnected).toBe(false);
+    });
+});
+
+describe("DetailModal favourite", () => {
+    const heart = (el: HTMLElement): HTMLButtonElement => q<HTMLButtonElement>(el, ".hoard-detail__favorite");
+
+    it("sits between Remove and Edit, muted and labelled while the entry is no favourite", () => {
+        const { el } = openDetail(movie());
+        const footer = q(el, ".hoard-detail__footer");
+        const order = Array.from(footer.children, (c) => c.classList.contains("hoard-detail__favorite") ? "heart" : c.classList.contains("hoard-detail__footer-actions") ? "actions" : "remove");
+        expect(order).toEqual(["remove", "heart", "actions"]);
+        expect(heart(el).classList.contains("is-active")).toBe(false);
+        expect(heart(el).getAttribute("aria-label")).toBe("Add to favorites");
+        expect(heart(el).getAttribute("data-icon")).toBe("heart");
+    });
+
+    it("toggles from the footer without a second write while one runs, and keeps Date Modified", async () => {
+        const { el, writer, store } = openDetail(movie({ id: "Movie/Heat" }));
+        heart(el).click();
+        heart(el).click();
+        await settle();
+        expect(writer.saveQuiet).toHaveBeenCalledTimes(1);
+        expect(writer.save).not.toHaveBeenCalled();
+        expect(store.map.get("Movie/Heat")?.favorite).toBe(true);
+        expect(heart(el).classList.contains("is-active")).toBe(true);
+        expect(heart(el).getAttribute("aria-label")).toBe("Remove from favorites");
+        heart(el).click();
+        await settle();
+        expect(writer.saveQuiet).toHaveBeenCalledTimes(2);
+        expect(heart(el).classList.contains("is-active")).toBe(false);
+    });
+
+    it("shows a notice when the favourite could not be saved, and allows a new try", async () => {
+        const { el, writer } = openDetail(movie({ id: "Movie/Heat" }));
+        writer.saveQuiet.mockReturnValueOnce(Promise.resolve({ id: "Movie/Heat", ok: false }));
+        heart(el).click();
+        await settle();
+        expect(Notice.shown).toEqual(["Could not save the favorite."]);
+        expect(heart(el).classList.contains("is-active")).toBe(false);
+        heart(el).click();
+        await settle();
+        expect(writer.saveQuiet).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("DetailModal credit click", () => {
+    it("closes the view and hands the clicked name to the tab search", () => {
+        const sources: DetailSources = { ...NO_SOURCES, data: () => ({ ...emptySourceData(), director: ["Michael Mann"], cast: ["Al Pacino"], studio: ["Warner"] }) };
+        const { el, actions, modal } = openDetail(movie(), { sources });
+        const names = Array.from(el.querySelectorAll<HTMLElement>(".hoard-credits__name-text"));
+        names.find((n) => n.textContent === "Michael Mann")?.click();
+        expect(modal.containerEl.isConnected).toBe(false);
+        expect(actions.searchCredit).toHaveBeenCalledWith("director", "Michael Mann");
     });
 });

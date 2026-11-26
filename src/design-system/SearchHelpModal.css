@@ -1,0 +1,93 @@
+/* Search help dialog (src/design-system/SearchHelpModal.ts). */
+
+.hoard-search-help__intro {
+    margin-bottom: var(--size-4-3);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-search-help__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2-2);
+}
+
+.hoard-search-help__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--size-2-3) var(--size-4-3);
+    padding: var(--size-2-2) var(--size-4-2);
+    border-radius: var(--radius-s);
+    background: var(--background-modifier-hover);
+}
+
+.hoard-search-help__query {
+    flex: 0 0 auto;
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+    white-space: pre;
+}
+
+.hoard-search-help__says {
+    flex: 1 1 12em;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    line-height: var(--line-height-tight);
+}
+
+/* syntax colours: field prefix, operator, value */
+.hoard-search-help__query-field {
+    color: var(--color-blue);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-search-help__query-operator {
+    color: var(--color-orange);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-search-help__query-value {
+    color: var(--color-green);
+}
+
+.hoard-search-help__query-punctuation {
+    color: var(--text-faint);
+}
+
+.hoard-search-help__fields {
+    margin-top: var(--size-4-3);
+}
+
+.hoard-search-help__fields-title {
+    margin: var(--size-4-2) 0 var(--size-2-2);
+    color: var(--text-faint);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.hoard-search-help__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-2-2);
+}
+
+.hoard-search-help__chip {
+    padding: 1px var(--size-2-3);
+    border-radius: var(--radius-s);
+    background: var(--background-modifier-hover);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+}
+
+.hoard-search-help__note {
+    margin-top: var(--size-4-3);
+    padding-top: var(--size-4-2);
+    border-top: 1px solid var(--background-modifier-border);
+    color: var(--text-faint);
+    font-size: var(--font-ui-smaller);
+    line-height: var(--line-height-tight);
+}

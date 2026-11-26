@@ -23,15 +23,28 @@ export function parseArgs(argv) {
  * `dev:mobile` reloads the app. The page it replaces still answers for a moment, and while the new one loads every CLI
  * command answers "Command … not found": wait for the page in the wanted mode with the plugin loaded.
  */
-function untilReady(mobile, withPlugin = true) {
-    return waitFor(() => {
-        try {
-            const ready = withPlugin ? LOADED : "String(app.workspace.layoutReady)";
-            return evalJs(`String(app.isMobile === ${mobile} && ${ready} === 'true')`) === "true";
-        } catch {
-            return false;
-        }
-    }, 30000, 500);
+async function untilReady(mobile, withPlugin = true) {
+    const ready = withPlugin ? LOADED : "String(app.workspace.layoutReady)";
+    try {
+        return await waitFor(() => {
+            try {
+                return evalJs(`String(app.isMobile === ${mobile} && ${ready} === 'true')`) === "true";
+            } catch {
+                return false;
+            }
+        }, 30000, 500);
+    } catch (e) {
+        throw new Error(`${mobile ? "phone" : "desktop"} mode not ready (${appState()}): ${e.message}`);
+    }
+}
+
+/** What the app reports while it should be ready, for the timeout message. */
+function appState() {
+    try {
+        return evalJs("JSON.stringify({ isMobile: app.isMobile, layoutReady: app.workspace.layoutReady, hoard: !!app.plugins.plugins['hoard'], visibility: document.visibilityState })");
+    } catch (e) {
+        return `no answer: ${e.message}`;
+    }
 }
 
 /**

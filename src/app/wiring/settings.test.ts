@@ -8,7 +8,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -182,12 +182,24 @@ describe("lazySourcesActions", () => {
     });
 });
 
+describe("lazyMaintenanceActions", () => {
+    it("does nothing before the watchlist is wired and hands over once it is", () => {
+        const rewriteAll = vi.fn();
+        let current: { rewriteAll: () => void } | undefined;
+        const actions = lazyMaintenanceActions(() => current);
+        expect(() => actions.rewriteAll()).not.toThrow();
+        current = { rewriteAll };
+        actions.rewriteAll();
+        expect(rewriteAll).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("registerSettingsTab", () => {
     async function withTab(files: Record<string, string> = {}) {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
         const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources);
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { rewriteAll: () => undefined });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

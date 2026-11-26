@@ -139,6 +139,24 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(HEAT)).toEqual({ ...note, Cover: "https://img.example/p.jpg", "IMDb ID": "tt1" });
     });
 
+    it("saveQuiet toggles exactly Favorite and Date Favorited and leaves Date Modified", async () => {
+        const note = { Name: "Heat", "Date Modified": "2026-01-01T00:00:00.000Z" };
+        const f = make({ [HEAT]: stringifyNote(note) });
+        const before = f.get("Movie/Heat");
+        await f.writer.saveQuiet(before, { ...before, favorite: true, dateFavorited: STAMP });
+        expect(f.props(HEAT)).toEqual({ ...note, Favorite: true, "Date Favorited": STAMP });
+        const fav = f.get("Movie/Heat");
+        await f.writer.saveQuiet(fav, { ...fav, favorite: false, dateFavorited: "" });
+        expect(f.props(HEAT)).toEqual(note);
+    });
+
+    it("writes Last Watched with a stamped episode tick", async () => {
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1" }] }) });
+        const before = f.get("Series/Dark");
+        await f.writer.save(before, { ...before, seasons: [{ ...before.seasons[0]!, watched: [1, 2] }], lastWatched: STAMP });
+        expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
+    });
+
     it("saveQuiet leaves a note alone when nothing changed", async () => {
         const f = make({ [HEAT]: "---\nName: Heat\n---\n" });
         const before = f.get("Movie/Heat");
@@ -289,6 +307,17 @@ describe("WatchlistWriter: a note that cannot be updated (R5)", () => {
         expect(await f.writer.save(before, { ...before, rating: 3 })).toEqual({ id: "Movie/Heat", ok: false });
         expect(f.notify).toHaveBeenCalledWith("write-failed", "Heat");
         expect(f.notify).not.toHaveBeenCalledWith("invalid-yaml", "Heat");
+    });
+
+    it("in a bulk run, returns a failed save as not ok without a notice", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }), [DARK]: stringifyNote({ Name: "Dark", Type: "Series" }) });
+        const heat = f.get("Movie/Heat");
+        const dark = f.get("Series/Dark");
+        failNextFrontmatterWrite(f);
+        expect(await f.writer.save(heat, { ...heat, rating: 3 }, { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
+        f.fake.externalDelete(DARK);
+        expect(await f.writer.save(dark, { ...dark, rating: 2 }, { bulk: true })).toEqual({ id: "Series/Dark", ok: false });
+        expect(f.notify).not.toHaveBeenCalled();
     });
 
     it("reports an edit of a note that is gone", async () => {
@@ -596,6 +625,84 @@ describe("WatchlistWriter: remove and names", () => {
         expect(f.writer.nameTaken("dark")).toBe(true);
         expect(f.writer.nameTaken("DARK", "Series/Dark")).toBe(false);
         expect(f.writer.nameTaken("Heat")).toBe(false);
+    });
+});
+
+describe("WatchlistWriter.rewrite: every own property from what was read", () => {
+    it("rewrites the own properties and leaves the rest of the note alone", async () => {
+        const f = make({ [HEAT]: "---\nName: Heat\nStatus: Completed\nMine: keep\nRating: \"oops\"\nDate Modified: 2026-01-01T00:00:00.000Z\n---\n\nbody\n" });
+        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: true });
+        const fm = f.props(HEAT);
+        expect(fm.Mine).toBe("keep");
+        expect(fm.Rating).toBe("oops");
+        expect(fm["Date Modified"]).toBe("2026-01-01T00:00:00.000Z");
+        expect(fm.Type).toBe("Movie");
+        expect(fm.Progress).toBe(100);
+        expect(fm.Runtime).toBe(0);
+        expect(f.text(HEAT).slice(f.text(HEAT).indexOf("---\n", 4) + 4)).toBe("\nbody\n");
+        expect(f.notify).not.toHaveBeenCalled();
+    });
+
+    it("writes the derived properties from the seasons and normalizes readable values", async () => {
+        const note = { Name: "Dark", "TMDB ID": "42", Progress: "oops", "Total Episodes": 3, Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-5" }] };
+        const f = make({ [DARK]: stringifyNote(note) });
+        await f.writer.rewrite("Series/Dark");
+        expect(f.props(DARK)).toMatchObject({ Type: "Series", "TMDB ID": 42, Progress: 50, "Total Episodes": 10 });
+    });
+
+    it("keeps Seasons, Progress and Total Episodes when the season list cannot be read", async () => {
+        const note = { Name: "Dark", Progress: 50, "Total Episodes": 12, Seasons: "oops" };
+        const f = make({ [DARK]: stringifyNote(note) });
+        await f.writer.rewrite("Series/Dark");
+        expect(f.props(DARK)).toMatchObject({ Type: "Series", Progress: 50, "Total Episodes": 12, Seasons: "oops" });
+    });
+
+    it("keeps unknown and unreadable fields of a season and the elements the reader skipped", async () => {
+        const seasons = [{ Name: "Season 1", Episodes: 10, Watched: "x", Extra: 1, "Release Date": 2020 }, { Name: "Broken" }];
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Seasons: seasons }) });
+        await f.writer.rewrite("Series/Dark");
+        expect(f.props(DARK).Seasons).toEqual([{ Name: "Season 1", Episodes: 10, Watched: "x", Extra: 1, "Release Date": "2020" }, { Name: "Broken" }]);
+    });
+
+    it("invents no property the entry has only when set, removes none, and writes no implicit season", async () => {
+        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Priority: "", "Total Episodes": 10, "Date Favorited": "2026-01-01" }) });
+        await f.writer.rewrite("Series/Dark");
+        const fm = f.props(DARK);
+        expect(fm.Priority).toBe("");
+        expect(fm["Date Favorited"]).toBe("2026-01-01");
+        expect(fm).not.toHaveProperty("Cover");
+        expect(fm).not.toHaveProperty("Favorite");
+        expect(fm).not.toHaveProperty("Seasons");
+        expect(fm["Total Episodes"]).toBe(10);
+    });
+
+    it("updates the reader inside the write", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 4 }) });
+        await f.writer.rewrite("Movie/Heat");
+        expect(f.reader.get("Movie/Heat")?.rating).toBe(4);
+        expect(f.ensureBase).toHaveBeenCalled();
+    });
+
+    it("fails without creating a note when the file or the entry is gone", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        f.fake.externalDelete(HEAT);
+        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
+        expect(await f.writer.rewrite("Movie/Nope")).toEqual({ id: "Movie/Nope", ok: false });
+        expect(f.fake.files.has(HEAT)).toBe(false);
+    });
+
+    it("fails when the note cannot be updated", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        failNextFrontmatterWrite(f);
+        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
+        expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
+    });
+
+    it("in a bulk run, fails without a notice when the note cannot be updated", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        failNextFrontmatterWrite(f);
+        expect(await f.writer.rewrite("Movie/Heat", { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
+        expect(f.notify).not.toHaveBeenCalled();
     });
 });
 

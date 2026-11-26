@@ -12,6 +12,8 @@ export default {
         seasonColors: "Season-Farben",
         folders: "Ordner",
         sources: "Quellen",
+        maintenance: "Wartung",
+        quickInfo: "Kurzinfo",
     },
     autoComplete: {
         name: "Letzte Episode schließt ab",
@@ -112,6 +114,40 @@ export default {
                 other: "Die Quellen zu {count} Titeln mit Quell-ID nacheinander abfragen? Das kann dauern.",
             },
             confirmSkipped: "{skipped} ohne Quell-ID werden übersprungen.",
+        },
+    },
+    quickInfo: {
+        watchlist: {
+            title: "Watchlist",
+            season: {
+                heading: "Eine Season von Hand hinzufügen",
+                s1: "Eintrag öffnen und Bearbeiten wählen. Das Feld Seasons nimmt eine Zeile je Season.",
+                s2: "Eine Zeile lautet „Name: Episoden“, zum Beispiel „Season 3: 10“.",
+                s3: "Übersprungene Episoden stehen in runden Klammern hinter der Anzahl, ein Erscheinungsdatum am Ende: „Season 3: 10 (4,6-7) [2027-03-01]“.",
+                s4: "Zeilen anderer Form werden ignoriert. Beim Speichern behält jede Season den Fortschritt der Season an derselben Stelle.",
+            },
+        },
+        sources: {
+            title: "Quellen",
+            l1: "Anime: Tenrai (MyAnimeList-Daten), ohne Key.",
+            l2: "Filme und Serien: Cinemeta braucht keinen Key. TMDB und OMDb brauchen einen eigenen Key.",
+            l3: "Jede verfügbare Quelle trägt bei; je Feld liefert die erste in fester Reihenfolge: Suche, Seasons, Poster, Besetzung, Regie und Trailer von TMDB, dann Cinemeta, dann OMDb.",
+            l4: "Community-Bewertungen: die IMDb-Bewertung von OMDb, sonst Cinemeta; der Rotten-Tomatoes-Wert nur von OMDb; der MAL-Wert bei Anime von Tenrai.",
+            l5: "Ein TMDB-Key ergänzt Collections und Studios, die keine andere Quelle hat. Ein OMDb-Key ergänzt den Rotten-Tomatoes-Wert.",
+            l6: "Link einfügen: Ein AniList-Link wird in seine MyAnimeList-ID umgewandelt, die Daten kommen weiterhin von Tenrai. Quelldaten werden nur für einen Eintrag geholt, der eine Quell-ID hat oder einen Link, aus dem sie sich ableiten lässt.",
+            l7: "Liefert keine Quelle, lässt sich der Eintrag immer von Hand anlegen.",
+        },
+    },
+    maintenance: {
+        rewrite: {
+            name: "Alle Notiz-Eigenschaften neu schreiben",
+            desc: "Schreibt die Hoard-Eigenschaften jeder Notiz neu aus dem, was Hoard liest, auch die für Bases, und ergänzt, was älteren Notizen fehlt. Werte, die Hoard nicht lesen kann, eigene Eigenschaften, der Notiztext und Date Modified bleiben, wie sie sind.",
+            button: "Eigenschaften neu schreiben",
+            confirmTitle: "Alle Notiz-Eigenschaften neu schreiben",
+            confirm: {
+                one: "Die Eigenschaften von {count} Notiz neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
+                other: "Die Eigenschaften von {count} Notizen neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
+            },
         },
     },
 } as const satisfies DeepPartial<typeof enSettings>;

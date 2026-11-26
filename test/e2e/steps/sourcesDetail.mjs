@@ -46,10 +46,10 @@ function checkCreditsLayout() {
     assert(bad.length === 0, `credits layout: ${bad.join(" | ")}`);
 }
 
-/** The footer buttons (Remove, collection, Edit) share one row. */
+/** The footer buttons (Remove, heart, collection, Edit) share one row: the smaller heart is centred on it. */
 function checkFooterRow() {
-    const tops = JSON.parse(evalJs(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${DETAIL} .hoard-detail__footer button`)})].map((b) => Math.round(b.getBoundingClientRect().top)))`));
-    assert(tops.length >= 2 && Math.max(...tops) - Math.min(...tops) <= 2, `footer buttons in one row: tops ${tops.join(", ")}`);
+    const mids = JSON.parse(evalJs(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${DETAIL} .hoard-detail__footer button`)})].map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }))`));
+    assert(mids.length >= 2 && Math.max(...mids) - Math.min(...mids) <= 2, `footer buttons in one row: centres ${mids.join(", ")}`);
 }
 
 async function matrix(ctx, omdbKey) {

@@ -4,7 +4,9 @@ import { foldersGroup, progressGroup } from "./behaviourRows";
 import { statusColorsGroup, typeColorsGroup } from "./colorRows";
 import { ControlBindings, type Mutate } from "./controls";
 import { displayGroup } from "./displayRows";
+import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
 import { addPriorityGroup, prioritiesList } from "./priorityRows";
+import { quickInfoGroup } from "./quickInfo";
 import { ratingTiersGroup } from "./ratingRows";
 import type { RowContext } from "./rowContext";
 import { seasonPaletteList } from "./seasonRows";
@@ -12,7 +14,8 @@ import { type SourcesActions, sourcesGroup } from "./sourceRows";
 
 /**
  * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
- * the synced settings; API keys go through `sources` into the device's secret storage.
+ * the synced settings; API keys go through `sources` into the device's secret storage; `maintenance` runs the
+ * work on every note in the app.
  */
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
@@ -22,6 +25,7 @@ export class HoardSettingsTab extends PluginSettingTab {
         plugin: Plugin,
         private readonly settings: SettingsRead & SettingsWrite,
         private readonly sources: SourcesActions,
+        private readonly maintenance: MaintenanceActions,
     ) {
         super(app, plugin);
     }
@@ -45,6 +49,8 @@ export class HoardSettingsTab extends PluginSettingTab {
             seasonPaletteList(ctx),
             foldersGroup(ctx),
             sourcesGroup(ctx, this.sources),
+            maintenanceGroup(ctx, this.maintenance),
+            quickInfoGroup(ctx),
         ];
     }
 

@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { assert, evalJs, obs, VAULT_PATH, waitFor } from "../../../scripts/lib/cli.mjs";
+import { scrollToCard } from "../entries.mjs";
 import { click, type, waitForSelector } from "../ui.mjs";
 
 const NAME = "Smoke Manual Title";
@@ -16,7 +17,6 @@ const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
 const ADD = ".hoard-watchlist__add";
 const FORM = ".modal .hoard-form";
-const CARD = `.hoard-card-grid > [data-id='${ID}']`;
 const DETAIL = ".modal .hoard-detail";
 /** Property set of a new film note, in order (unit-entries-from-notes § Wörtlich; Priority keeps its preset Medium). */
 const EXPECTED_KEYS = ["Name", "Type", "Status", "Priority", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified"];
@@ -103,7 +103,7 @@ async function add(ctx) {
     ctx.shot("filled");
     await click(`${FORM} .modal-button-container .mod-cta`);
     await until("note created", () => existsSync(fileOf(ID)));
-    await waitForSelector(CARD);
+    await scrollToCard(ID);
     await until("add dialog closed", () => dialogGone());
     // the detail view of the new entry opens after adding
     await waitForSelector(DETAIL);

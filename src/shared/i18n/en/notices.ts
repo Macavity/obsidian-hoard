@@ -18,6 +18,23 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    rewrite: {
+        nothing: "No notes to rewrite.",
+        progress: "Rewriting properties… {done} / {total}",
+        done: "Done: {rewritten} rewritten, {failed} failed",
+        cancelled: "Cancelled: {rewritten} rewritten, {failed} failed",
+        doneFailed: "Done: {rewritten} notes rewritten, {failed} failed: {names}.",
+        cancelledFailed: "Cancelled: {rewritten} notes rewritten, {failed} failed: {names}.",
+    },
+    favorite: {
+        failed: "Could not save the favorite.",
+    },
+    bulk: {
+        removed: { one: "Deleted {count} title.", other: "Deleted {count} titles." },
+        removeFailed: "Deleted {done}, {failed} could not be deleted: {names}. See the developer console for details.",
+        statusSet: { one: "Set {status} on {count} title.", other: "Set {status} on {count} titles." },
+        statusFailed: "Set {status} on {done}, {failed} failed: {names}. See the developer console for details.",
+    },
     api: {
         requestFailed: "The request failed. Check your connection.",
         unknownService: "The service",

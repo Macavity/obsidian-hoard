@@ -1,7 +1,9 @@
 // PosterCard: the poster card of a card grid (`hoard-card`). Letter placeholder, cover image,
-// status badge, title / type badge / year / progress bar, and a ⋮ menu. It knows no Type: the
+// status badge, corner icon, title / type badge / year / progress bar, a ⋮ menu, and a selected
+// state. It knows no Type: the
 // caller resolves every label and colour into a CardModel.
 
+import { setIcon } from "obsidian";
 import { createIconButton } from "./IconButton";
 import { isWebAddress } from "../shared/domain/webAddress";
 import { renderTypeBadge } from "./TypeBadge";
@@ -18,6 +20,10 @@ export interface CardModel {
     /** 0..100, clamped; undefined = no progress bar. */
     progress?: number;
     placeholderColor: string;
+    /** Icon marker in the poster's top corner (e.g. a filled heart); `label` is its accessible name. */
+    corner?: { icon: string; label: string };
+    /** Selection mode: true/false shows the state (`is-selected`, `aria-pressed`); undefined = not selecting. */
+    selected?: boolean;
 }
 
 export interface CardMenuItem {
@@ -33,6 +39,8 @@ export interface PosterCardOptions {
     onOpen(id: string): void;
     /** Empty for no ⋮ button. */
     menu: readonly CardMenuItem[];
+    /** Menu per card; replaces `menu` when set. Empty for no ⋮ button. */
+    menuFor?(model: CardModel): readonly CardMenuItem[];
 }
 
 /** Height (px) of the text block under the poster in `under` mode; must match `.hoard-card__info` in card.css. */
@@ -47,11 +55,27 @@ export function renderPosterCard(model: CardModel, opts: PosterCardOptions): HTM
 
     renderPoster(card, model);
     if (model.status) renderStatus(card, model.status);
+    if (model.corner) renderCorner(card, model.corner);
     renderText(cell ? cell.createDiv({ cls: "hoard-card__info" }) : card.createDiv({ cls: "hoard-card__overlay" }), model);
-    if (opts.menu.length > 0) renderMenuButton(card, model.id, opts);
+    const menu = opts.menuFor ? opts.menuFor(model) : opts.menu;
+    if (menu.length > 0) renderMenuButton(card, model.id, opts.menuLabel, menu);
+    if (model.selected !== undefined) markSelection(root, model.selected);
 
     makeOpenable(root, () => opts.onOpen(model.id));
     return root;
+}
+
+function renderCorner(card: HTMLElement, corner: NonNullable<CardModel["corner"]>): void {
+    card.addClass("has-corner");
+    const el = card.createSpan({ cls: "hoard-card__corner", attr: { role: "img", "aria-label": corner.label } });
+    setIcon(el, corner.icon);
+}
+
+/** In selection mode the card is a toggle: the class drives the look, aria-pressed the meaning. */
+function markSelection(root: HTMLElement, selected: boolean): void {
+    root.toggleClass("is-selected", selected);
+    root.setAttr("role", "button");
+    root.setAttr("aria-pressed", String(selected));
 }
 
 function renderPoster(card: HTMLElement, model: CardModel): void {
@@ -97,11 +121,11 @@ function makeOpenable(root: HTMLElement, open: () => void): void {
     });
 }
 
-function renderMenuButton(card: HTMLElement, id: string, opts: PosterCardOptions): void {
-    const btn = createIconButton(card, { icon: "more-vertical", label: opts.menuLabel, cls: "hoard-card__menu-btn" });
+function renderMenuButton(card: HTMLElement, id: string, label: string, items: readonly CardMenuItem[]): void {
+    const btn = createIconButton(card, { icon: "more-vertical", label, cls: "hoard-card__menu-btn" });
     btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        toggleCardMenu(card, btn, id, opts.menu);
+        toggleCardMenu(card, btn, id, items);
     });
 }
 
