@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "Q205739": {
+      "type": "item",
+      "id": "Q205739",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Alan Moore"
+        }
+      }
+    },
+    "Q20744752": {
+      "type": "item",
+      "id": "Q20744752",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "James Tynion IV"
+        }
+      }
+    },
+    "Q2924461": {
+      "type": "item",
+      "id": "Q2924461",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "DC Comics"
+        }
+      }
+    },
+    "Q351829": {
+      "type": "item",
+      "id": "Q351829",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Mark Buckingham"
+        }
+      }
+    },
+    "Q3806796": {
+      "type": "item",
+      "id": "Q3806796",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Jamie Delano"
+        }
+      }
+    },
+    "Q541374": {
+      "type": "item",
+      "id": "Q541374",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Garth Ennis"
+        }
+      }
+    },
+    "Q6254890": {
+      "type": "item",
+      "id": "Q6254890",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "John Ridgway"
+        }
+      }
+    },
+    "Q7334231": {
+      "type": "item",
+      "id": "Q7334231",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Riley Rossmo"
+        }
+      }
+    },
+    "Q8003099": {
+      "type": "item",
+      "id": "Q8003099",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Will Simpson"
+        }
+      }
+    }
+  }
+}

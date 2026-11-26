@@ -1,7 +1,8 @@
 import { ApiError, httpError, type ApiSource } from './apiError';
 
 export interface HttpRequest { url: string; headers?: Record<string, string>; method?: string; body?: string }
-export interface HttpResponse { status: number; text: string }
+/** `headers` (names lower-cased) is filled by transports that can read them, e.g. for `Retry-After`. */
+export interface HttpResponse { status: number; text: string; headers?: Record<string, string> }
 
 /** The transport. Resolves for every status; rejects only when no answer came. Injected, so the clients stay pure. */
 export type Http = (req: HttpRequest) => Promise<HttpResponse>;

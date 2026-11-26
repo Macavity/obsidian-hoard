@@ -36,7 +36,9 @@ export type SourcesHost = { app: { secretStorage?: SecretBackend } };
 /** Obsidian's request, which answers every status instead of throwing; the transport of every source client. */
 export const obsidianHttp: Http = async (req) => {
     const res = await requestUrl({ url: req.url, method: req.method, headers: req.headers, body: req.body, throw: false });
-    return { status: res.status, text: res.text };
+    const sent: Record<string, string> | undefined = res.headers; // a test double may leave it out
+    const headers = Object.fromEntries(Object.entries(sent ?? {}).map(([name, value]) => [name.toLowerCase(), value]));
+    return { status: res.status, text: res.text, headers };
 };
 
 const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey", "comicVineKey"];
