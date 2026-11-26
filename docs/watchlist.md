@@ -1,6 +1,6 @@
 # Watchlist
 
-The `watchlist` module owns `Movie`, `Series` and `Anime`. This page holds the decisions that the code cannot explain.
+The `watchlist` module owns `Movie`, `Series` and `Anime`. This page holds the decisions that the code cannot explain. The Hoard view has two tabs, Watchlist and Comics; the list machinery both use is shared (see `module-cut.md`), and the decisions below on library, bulk runs and careful writing hold for both. Comic-specific ones are in `comics.md`.
 
 ## Careful writing
 
@@ -29,5 +29,5 @@ The note is the user's record (see `values.md`), so a write changes as little as
 - **A list row opens the detail view.** There is no inline editing in the list.
 - **Bulk status goes through the same rules as a single change**, including completion and `Last Watched`.
 - **The selection survives search and filter.** A warning line over the view counts the selected titles they hide, and the delete question names them too.
-- **A bulk run reports once.** Bulk status, bulk delete and "Rewrite all note properties" show no notice per failed note; the result notice counts the failures and names the first five notes.
+- **A bulk run reports once.** Bulk status, bulk delete and "Rewrite all note properties" (which, like "Refresh all titles", runs over the watchlist and the comics together) show no notice per failed note; the result notice counts the failures and names the first five notes.
 - **"Rewrite all note properties"** keeps what it could not read, foreign properties and the body, and does not stamp `Date Modified`.
