@@ -1,21 +1,31 @@
 /* List header toolbar (src/design-system/ListToolbar.ts) */
 
-.hoard-toolbar {
+/* desktop: in a narrow view the actions wrap below the search instead of squeezing it */
+.hoard-toolbar,
+.hoard-toolbar__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--size-4-2);
+}
+
+.hoard-toolbar {
     min-width: 0;
 }
 
 .hoard-toolbar__search {
-    flex: 1;
-    min-width: 0;
+    display: flex;
+    flex: 1 1 200px;
+    min-width: 160px;
 }
 
-.hoard-toolbar__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--size-4-2);
+/* a wrapped "+" keeps to the right edge */
+.hoard-toolbar__trailing {
+    margin-left: auto;
+}
+
+.hoard-toolbar--phone {
+    flex-wrap: nowrap;
 }
 
 /* phone: both panes overlap in one fixed-height slot, only opacity animates */
@@ -30,6 +40,8 @@
     position: absolute;
     inset: 0;
     display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
     align-items: center;
     gap: var(--size-4-2);
 
