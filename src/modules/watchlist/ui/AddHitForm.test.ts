@@ -5,7 +5,7 @@ import type { MediaDetails } from "../../../shared/api/mediaTypes";
 import type { AddHit } from "../../add/exports";
 import { hitIdOf } from "../domain/hitId";
 import { type HitFormBase, mountHitForm } from "./AddHitForm";
-import { formDriver } from "./formDriver";
+import { formDriver } from "../../../../test/helpers/formDriver";
 
 const BASE: HitFormBase = {
     settings: { priorities: [], ratingTiers: [], halfStarRatings: false, dateFormat: "iso" },

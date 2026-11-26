@@ -6,7 +6,8 @@ import { memStore } from "../../../test/helpers/listTabHarness";
 import { fakeComic } from "../../modules/comics/domain/entryFakes";
 import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
-import { comicsViewTab, wireComics } from "./comics";
+import { comicsAddProvider, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { addDialog } from "./addDialog";
 import { startSettings } from "./settings";
 
 async function wire(files: Record<string, string> = {}) {
@@ -47,21 +48,65 @@ describe("comicsViewTab", () => {
         const wired = await wire({ "Hoard/Comics/Solo.md": SOLO });
         const flat = COMIC_LIST_STATE.registry.ids.map((id) => ({ id, enabled: false }));
         const state = new ListStateStore(memStore(COMIC_LIST_STATE.storeKey, { layout: flat }), COMIC_LIST_STATE);
-        const tab = comicsViewTab(wired.fake.app, wired.reader, wired.writer, wired.settings.settings, state, () => true);
+        const { app } = wired.fake;
+        const { reader, writer } = wired;
+        const dialog = addDialog(app, [comicsAddProvider(wired, wired.settings.settings)], () => (id) => openers.openDetail(id), () => false);
+        const openers = comicsOpeners(app, reader, writer, wired.settings.settings, () => true, () => dialog("comic"));
+        const tab = comicsViewTab(app, reader, writer, wired.settings.settings, state, openers);
         const host = document.body.createDiv();
         return { ...wired, tab, host, view: tab.mount(host) };
     }
 
-    it("is the Comics tab and shows the comics without + or Edit; a card opens the detail view", async () => {
+    it("is the Comics tab with its comics and a +; a card opens the detail view, which has an Edit button", async () => {
         const { tab, host, view } = await mounted();
         expect([tab.id, tab.label, tab.icon]).toEqual(["comics", "Comics", "book-open"]);
         expect(host.querySelector(".hoard-card__title")?.textContent).toBe("Solo");
-        expect(host.querySelector(".hoard-list__add")).toBeNull();
+        expect(host.querySelector(".hoard-list__add")).not.toBeNull();
         host.querySelector<HTMLElement>(".hoard-card")?.click();
         expect(document.body.querySelector(".modal .hoard-detail__title")?.textContent).toBe("Solo");
-        expect(document.body.querySelector(".modal .hoard-detail__footer .mod-cta")).toBeNull();
+        expect(document.body.querySelector(".modal .hoard-detail__footer .mod-cta")).not.toBeNull();
         view.destroy();
         expect(host.childElementCount).toBe(0);
+    });
+
+    it("adds a comic by hand behind + and opens its detail view", async () => {
+        const { host, fake, reader, view } = await mounted();
+        host.querySelector<HTMLElement>(".hoard-list__add")?.click();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Add a title");
+        Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-add-wizard__manual button")).find((b) => b.textContent === "Add Comic by hand")?.click();
+        const title = document.body.querySelector<HTMLInputElement>('.hoard-form [aria-label="Title"]');
+        if (!title) throw new Error("no title field");
+        title.value = "Tower of God";
+        title.dispatchEvent(new Event("input"));
+        document.body.querySelector<HTMLElement>(".hoard-form .mod-cta")?.click();
+        await vi.waitFor(() => expect(fake.files.has("Hoard/Comics/Tower of God.md")).toBe(true));
+        expect(reader.get("Comics/Tower of God")).toMatchObject({ status: "Plan to read" });
+        expect(document.body.querySelector(".hoard-add-wizard")).toBeNull();
+        await vi.waitFor(() => expect(document.body.querySelector(".hoard-detail__title")?.textContent).toBe("Tower of God"));
+        view.destroy();
+    });
+
+    it("edits a comic from the card menu, and from the detail view", async () => {
+        const { host, fake, reader, view } = await mounted();
+        host.querySelector<HTMLElement>(".hoard-card__menu-btn")?.click();
+        const edit = Array.from(host.querySelectorAll<HTMLElement>(".hoard-card-menu__item")).find((i) => i.textContent === "Edit");
+        edit?.click();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Solo");
+        const type = (label: string, value: string): void => {
+            const f = document.body.querySelector<HTMLInputElement>(`.hoard-form [aria-label="${label}"]`);
+            if (!f) throw new Error(`no field ${label}`);
+            f.value = value;
+            f.dispatchEvent(new Event("input"));
+        };
+        type("Chapters read", "7");
+        Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-form button")).find((b) => b.textContent === "Save changes")?.click();
+        await vi.waitFor(() => expect(reader.get("Comics/Solo")?.chaptersRead).toBe(7));
+        expect(fake.files.get("Hoard/Comics/Solo.md")).toContain("Chapters Read: 7");
+        await vi.waitFor(() => expect(document.body.querySelector(".modal-title")).toBeNull());
+        host.querySelector<HTMLElement>(".hoard-card")?.click();
+        document.body.querySelector<HTMLElement>(".hoard-detail__footer .mod-cta")?.click();
+        expect(document.body.querySelector(".modal-title")?.textContent).toBe("Edit: Solo");
+        view.destroy();
     });
 
     it("removes a note from the detail view after the question", async () => {
@@ -77,7 +122,7 @@ describe("comicsViewTab", () => {
     it("toggles the favourite through the writer", async () => {
         const { host, reader, view } = await mounted();
         host.querySelector<HTMLElement>(".hoard-card__menu-btn")?.click();
-        host.querySelector<HTMLElement>(".hoard-card-menu__item")?.click();
+        Array.from(host.querySelectorAll<HTMLElement>(".hoard-card-menu__item")).find((i) => i.textContent !== "Edit")?.click();
         await vi.waitFor(() => expect(reader.get("Comics/Solo")?.favorite).toBe(true));
         view.destroy();
     });

@@ -1,7 +1,7 @@
 import type { App } from "obsidian";
 import { Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
-import { AddWizardModal } from "../../modules/add/ui/AddWizardModal";
+import type { AddProvider } from "../../modules/add/exports";
 import type { SettingsRead } from "../../modules/settings/exports";
 import { sourceKeyOf } from "../../modules/watchlist/domain/sourceKey";
 import type { SourceCache } from "../../modules/watchlist/services/SourceCache";
@@ -125,11 +125,16 @@ function detailCollections(app: App, watchlist: WatchlistWiring, settings: Setti
     };
 }
 
+/** The watchlist's side of the add dialog, on the sources and the writer. */
+export function watchlistAddProvider(watchlist: WatchlistWiring, settings: SettingsRead, sources: WatchlistSources): AddProvider {
+    return createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
+}
+
 /**
- * Where a card, "+" and the command "Add title" lead: the detail view of the entry, with its progress section and the
- * collapsed seasons kept on the device, and the edit form, from the card menu and the detail view alike; a new id
- * from the edit form takes the collapsed seasons along. "+" and the command open the add dialog; the detail view of
- * a title opens once it is added. A film's detail view shows its TMDB collection.
+ * Where a card and "+" lead: the detail view of the entry, with its progress section and the collapsed seasons kept on
+ * the device, and the edit form, from the card menu and the detail view alike; a new id from the edit form takes the
+ * collapsed seasons along. "+" runs `openAdd`, the add dialog of both owners. A film's detail view shows its TMDB
+ * collection.
  */
 export function watchlistOpeners(
     app: App,
@@ -139,6 +144,7 @@ export function watchlistOpeners(
     folds: StoredSeasonFolds,
     sources: WatchlistSources,
     tabSearch: Pick<TabSearch, "searchFor">,
+    openAdd: () => void,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
@@ -160,12 +166,11 @@ export function watchlistOpeners(
         if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail, collections).open();
     };
     const collections = detailCollections(app, watchlist, settings, sources, openDetail);
-    const provider = createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
     return {
         openDetail,
         openEdit,
         toggleFavorite: (id) => toggleFavorite(id, watchlist.reader, watchlist.writer, () => new Date()),
-        openAdd: () => new AddWizardModal(app, [provider], { onAdded: (done) => openDetail(done.id) }, isPhone).open(),
+        openAdd,
         openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
         openShelfCustomize: (opts) => openShelfCustomize(app, opts),
     };

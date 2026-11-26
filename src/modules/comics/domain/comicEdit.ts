@@ -1,0 +1,66 @@
+import type { ComicDraft } from "./newComic";
+import type { ComicEntry } from "./model";
+import { toChapterMode, toVolumeMode, trackingMode } from "./progress";
+import { withReleaseDate } from "./release";
+
+/** The draft the edit form starts from: the entry as it is. An unknown status is kept as written. */
+export function draftOf(e: ComicEntry): ComicDraft {
+    return {
+        name: e.name,
+        author: [...e.author],
+        category: [...e.category],
+        status: e.status,
+        rating: e.rating,
+        mode: trackingMode(e),
+        chaptersRead: e.chaptersRead,
+        totalChapters: e.totalChapters,
+        volumeCount: e.volumes.length,
+        cover: e.cover,
+        url: e.url,
+        dateStarted: e.dateStarted,
+        releaseDate: e.releaseDate,
+        malId: e.malId,
+        comicVineId: e.comicVineId,
+        wikidataId: e.wikidataId,
+    };
+}
+
+/** True when the draft takes the volumes away: a comic with volumes switched to chapters. */
+export function losesVolumes(before: ComicEntry, draft: ComicDraft): boolean {
+    return trackingMode(before) === "volumes" && draft.mode === "chapters";
+}
+
+/** The mode switch: volumes are created or removed, the chapter counter stays; a comic already in the mode is left alone. */
+function withMode(e: ComicEntry, draft: ComicDraft): ComicEntry {
+    const mode = trackingMode(e);
+    if (draft.mode === "volumes" && mode === "chapters") return toVolumeMode(e, draft.volumeCount);
+    if (draft.mode === "chapters" && mode === "volumes") return toChapterMode(e);
+    return e;
+}
+
+/**
+ * The entry after an edit, applied to `before` (the entry as it is when the save runs): the fields of the draft
+ * replace theirs, everything the form does not show stays. A release date that changed to a future one sets
+ * To be released (the date wins over a status picked in the same edit); one that did not change never touches the status.
+ */
+export function applyEdit(before: ComicEntry, draft: ComicDraft, today: string): ComicEntry {
+    // volumes keep their own count; the chapter counter of a comic that stays in volume mode is not on the form
+    const keepChapters = trackingMode(before) === "volumes" && draft.mode === "volumes";
+    const edited: ComicEntry = {
+        ...before,
+        name: draft.name,
+        author: draft.author,
+        category: draft.category,
+        status: draft.status,
+        rating: draft.rating,
+        cover: draft.cover,
+        url: draft.url,
+        dateStarted: draft.dateStarted,
+        malId: draft.malId,
+        comicVineId: draft.comicVineId,
+        wikidataId: draft.wikidataId,
+        ...(keepChapters ? {} : { chaptersRead: draft.chaptersRead, totalChapters: draft.totalChapters }),
+    };
+    const moded = withMode(edited, draft);
+    return draft.releaseDate === before.releaseDate ? moded : withReleaseDate(moded, draft.releaseDate, today);
+}

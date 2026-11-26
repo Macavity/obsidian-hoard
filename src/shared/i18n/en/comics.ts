@@ -74,6 +74,22 @@ const comics = {
             releases: "{name} (releases {date})",
         },
     },
+    form: {
+        author: "Author",
+        authorPlaceholder: "Add an author",
+        mode: "Track by",
+        modeChapters: "Chapters",
+        modeVolumes: "Volumes",
+        volumeCount: "Number of volumes",
+        malId: "MAL ID",
+        comicVineId: "Comic Vine ID",
+        wikidataId: "Wikidata ID",
+        loseVolumes: {
+            title: "Track by chapters?",
+            body: '"{name}" is tracked by volumes. Switching to chapters removes the volumes and their read marks; the chapter counter stays.',
+            button: "Remove volumes",
+        },
+    },
     card: {
         chapters: "Ch. {read}/{total}",
         chaptersRead: "Ch. {read}",

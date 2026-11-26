@@ -10,4 +10,17 @@ describe("orderKinds", () => {
         expect(orderKinds(["movie", "movie", "anime"])).toEqual(["anime", "movie"]);
         expect(orderKinds([])).toEqual([]);
     });
+
+    it("puts comics after the movies", () => {
+        expect(orderKinds(["comic", "movie", "anime"])).toEqual(["anime", "movie", "comic"]);
+    });
+
+    it("puts the kind asked for first and keeps the order of the rest", () => {
+        expect(orderKinds(["movie", "comic", "anime", "series"], "comic")).toEqual(["comic", "anime", "series", "movie"]);
+        expect(orderKinds(["anime", "series"], "series")).toEqual(["series", "anime"]);
+    });
+
+    it("ignores a first kind that is not offered", () => {
+        expect(orderKinds(["anime", "series"], "comic")).toEqual(["anime", "series"]);
+    });
 });

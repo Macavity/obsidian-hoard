@@ -74,6 +74,22 @@ export default {
             releases: "{name} (erscheint {date})",
         },
     },
+    form: {
+        author: "Autor",
+        authorPlaceholder: "Autor hinzufügen",
+        mode: "Verfolgen nach",
+        modeChapters: "Kapiteln",
+        modeVolumes: "Bänden",
+        volumeCount: "Anzahl Bände",
+        malId: "MAL-ID",
+        comicVineId: "Comic-Vine-ID",
+        wikidataId: "Wikidata-ID",
+        loseVolumes: {
+            title: "Nach Kapiteln verfolgen?",
+            body: "„{name}“ wird nach Bänden verfolgt. Der Wechsel zu Kapiteln entfernt die Bände und ihre Gelesen-Haken; der Kapitelzähler bleibt.",
+            button: "Bände entfernen",
+        },
+    },
     card: {
         chapters: "Kap. {read}/{total}",
         chaptersRead: "Kap. {read}",

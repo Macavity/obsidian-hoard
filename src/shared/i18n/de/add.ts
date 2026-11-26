@@ -24,7 +24,7 @@ export default {
         manualAs: "{kind} von Hand hinzufügen",
         noMatches: "Keine Treffer.",
         inLibrary: "In der Bibliothek",
-        kind: { anime: "Anime", series: "Serien", movie: "Filme" },
-        kindOne: { anime: "Anime", series: "Serie", movie: "Film" },
+        kind: { anime: "Anime", series: "Serien", movie: "Filme", comic: "Comics" },
+        kindOne: { anime: "Anime", series: "Serie", movie: "Film", comic: "Comic" },
     },
 } as const;

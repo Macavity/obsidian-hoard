@@ -24,8 +24,8 @@ const add = {
         manualAs: "Add {kind} by hand",
         noMatches: "No matches.",
         inLibrary: "In library",
-        kind: { anime: "Anime", series: "Series", movie: "Movies" },
-        kindOne: { anime: "Anime", series: "Series", movie: "Movie" },
+        kind: { anime: "Anime", series: "Series", movie: "Movies", comic: "Comics" },
+        kindOne: { anime: "Anime", series: "Series", movie: "Movie", comic: "Comic" },
     },
 } as const;
 

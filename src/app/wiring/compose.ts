@@ -1,5 +1,5 @@
 import type { Plugin } from "obsidian";
-import { parseYaml, stringifyYaml } from "obsidian";
+import { Platform, parseYaml, stringifyYaml } from "obsidian";
 import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageNotice } from "../notices";
 import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
@@ -16,10 +16,12 @@ import type { ReadonlySettings, SettingsRead } from "../../modules/settings/expo
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { App } from "obsidian";
 import type { ViewTab } from "../../design-system/ViewTabs";
-import { type ComicsWiring, comicsViewTab, wireComics } from "./comics";
+import { type ComicsWiring, comicsAddProvider, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { addDialog, kindOfTab } from "./addDialog";
 import { registerHoardView } from "./hoardView";
 import { openNote } from "./owners";
-import { type WatchlistWiring, createTabSearch, listCredits, tabBulk, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import { openTabId } from "../HoardView";
+import { type WatchlistWiring, createTabSearch, listCredits, tabBulk, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
@@ -59,8 +61,9 @@ const nothingDone = (): Promise<{ done: number; failed: number; failedIds: strin
 /** An empty comics tab, for comics that could not be wired: nothing to save, its list state in memory only. */
 function emptyComicsTab(app: App, settings: SettingsRead): ViewTab {
     const lost = (): Promise<{ id: string; ok: boolean }> => Promise.resolve({ id: "", ok: false });
-    const writer = { save: lost, saveQuiet: lost, remove: () => Promise.resolve(), setNotes: () => Promise.resolve(), readNotes: () => Promise.resolve(""), queueSave: none, flush: () => Promise.resolve() };
-    return comicsViewTab(app, noEntries, writer, settings, new ListStateStore(memoryStore, COMIC_LIST_STATE), () => false);
+    const writer = { save: lost, saveQuiet: lost, remove: () => Promise.resolve(), setNotes: () => Promise.resolve(), readNotes: () => Promise.resolve(""), queueSave: none, flush: () => Promise.resolve(), nameTaken: () => false };
+    const openers = comicsOpeners(app, noEntries, writer, settings, () => false);
+    return comicsViewTab(app, noEntries, writer, settings, new ListStateStore(memoryStore, COMIC_LIST_STATE), openers);
 }
 
 /**
@@ -119,12 +122,20 @@ async function start(plugin: Plugin): Promise<Started | null> {
         wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search);
+        const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics, settings.settings)] : [])];
+        // the owners are built below; the dialog asks for them once something is added
+        const addTitle = addDialog(plugin.app, providers, (kind) => (id) => (kind === "comic" ? comicOpeners?.openDetail(id) : openers.openDetail(id)), () => Platform.isPhone);
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search, () => addTitle());
+        const comicOpeners = comics
+            ? comicsOpeners(plugin.app, comics.reader, comics.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"))
+            : undefined;
         const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
-        const comicsTab = comics
-            ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), (id) => openNote(plugin.app, settings.layout, id))
-            : emptyComicsTab(plugin.app, settings.settings);
-        registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => openers.openAdd());
+        const comicsTab =
+            comics && comicOpeners
+                ? comicsViewTab(plugin.app, comics.reader, comics.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), comicOpeners)
+                : emptyComicsTab(plugin.app, settings.settings);
+        // the command opens the dialog with the kind of the open tab on top
+        registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => addTitle(kindOfTab(openTabId(local))));
         startReading(comics ? [watchlist.reader, comics.reader] : [watchlist.reader]);
         sources.refresh.fillMissingSeasons();
         const stopSources = (): void => {

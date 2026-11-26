@@ -10,7 +10,7 @@ import { idsOfHitId } from "../domain/hitId";
 import type { WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import { type AddFormOptions, type AddPrefill, mountAddForm } from "./AddForm";
-import type { FormHandle } from "./entryFormFields";
+import type { FormHandle } from "../../../design-system/FormShell";
 
 const TYPE_OF_KIND: Record<MediaKind, WatchType> = { movie: "Movie", series: "Series", anime: "Anime" };
 
@@ -41,7 +41,7 @@ async function settled(details: Promise<LookupResult<MediaDetails>>): Promise<Me
  */
 export function mountHitForm(
     host: HTMLElement,
-    ctx: Pick<AddFormContext, "kind" | "hit" | "query">,
+    ctx: Pick<AddFormContext, "hit" | "query"> & { kind: MediaKind },
     details: Promise<LookupResult<MediaDetails>> | null,
     base: HitFormBase,
     save: HitFormSave,

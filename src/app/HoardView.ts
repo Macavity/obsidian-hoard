@@ -11,6 +11,11 @@ export const HOARD_ICON = "tv";
 /** The device key of the tab open last. */
 const TAB_KEY = "tab";
 
+/** The id of the tab open last on this device; '' when none was kept (the first tab then opens). */
+export function openTabId(local: Pick<LocalStore, "get">): string {
+    return local.get(TAB_KEY, (v) => (typeof v === "string" ? v : undefined)) ?? "";
+}
+
 /** The Hoard view: one tab of the workspace with a tab per owner; the tab open last reopens on this device. */
 export class HoardView extends ItemView {
     private content: { destroy(): void } | null = null;
@@ -39,7 +44,7 @@ export class HoardView extends ItemView {
         this.content?.destroy();
         this.contentEl.empty();
         this.contentEl.addClass("hoard-view");
-        const active = this.local.get(TAB_KEY, (v) => (typeof v === "string" ? v : undefined)) ?? "";
+        const active = openTabId(this.local);
         const keep = (id: string): void => {
             this.local.set(TAB_KEY, id).catch((error: unknown) => console.error("[Hoard] could not keep the open tab", error));
         };

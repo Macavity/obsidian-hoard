@@ -3,7 +3,7 @@ import { Notice } from "../../../../test/__mocks__/obsidian";
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import type { EntryDraft } from "../domain/newEntry";
 import { type AddFormOptions, type AddFormSettings, mountAddForm } from "./AddForm";
-import { formDriver } from "./formDriver";
+import { formDriver } from "../../../../test/helpers/formDriver";
 
 const SETTINGS: AddFormSettings = {
     priorities: [{ name: "Low", color: "#111111" }, { name: "Medium", color: "#222222" }, { name: "High", color: "#333333" }],

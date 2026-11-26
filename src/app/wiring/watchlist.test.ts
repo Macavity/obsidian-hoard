@@ -15,7 +15,8 @@ import { startSettings } from "./settings";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { registerHoardView } from "./hoardView";
-import { createTabSearch, listCredits, tabBulk, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import { addDialog } from "./addDialog";
+import { createTabSearch, listCredits, tabBulk, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 import { memStore } from "../../../test/helpers/listTabHarness";
 
 /** Every shelf off: the tab shows one flat grid. */
@@ -198,7 +199,9 @@ describe("watchlistOpeners", () => {
             refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
-        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search), search };
+        const dialog = addDialog(app, [watchlistAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const openers = watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search, () => dialog());
+        return { ...wired, openFile, workspace, local, store, sources, openers, search };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();

@@ -173,4 +173,74 @@ describe("compose", () => {
         expect(view.contentEl.querySelector(".hoard-shelf__empty")?.textContent).toBe("No favorites yet; mark a comic as favorite to see it here.");
         await view.onClose();
     });
+
+    describe("the add dialog", () => {
+        const sections = (): string[] => Array.from(document.body.querySelectorAll(".hoard-result-sections__label"), (l) => l.textContent ?? "");
+        const clickTab = (view: HoardView, index: number): void => view.contentEl.querySelectorAll<HTMLElement>(".hoard-view-tabs__tab")[index]?.click();
+
+        async function composed() {
+            const { fake, plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+            Object.assign(fake.app.workspace, { getLeavesOfType: () => [{}], revealLeaf: () => Promise.resolve() });
+            await compose(plugin).unload();
+            return { fake, plugin, view: await openedView(plugin) };
+        }
+
+        afterEach(() => {
+            document.body.empty();
+        });
+
+        it("opens from the watchlist tab with the watchlist kinds on top and the comics last", async () => {
+            const { view } = await composed();
+            view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
+            expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics"]);
+            await view.onClose();
+        });
+
+        it("opens from the comics tab with comics on top", async () => {
+            const { view } = await composed();
+            clickTab(view, 1);
+            view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
+            expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies"]);
+            await view.onClose();
+        });
+
+        it("is opened by the command Add title with the kind of the open tab on top", async () => {
+            const { plugin, view } = await composed();
+            const command = (plugin as unknown as Plugin).commands.find((c) => c.id === "add-title");
+            command?.callback?.();
+            await vi.waitFor(() => expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics"]));
+            document.body.empty();
+            clickTab(view, 1);
+            command?.callback?.();
+            await vi.waitFor(() => expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies"]));
+            await view.onClose();
+        });
+
+        it("opens the detail view of the comic after adding one, from the watchlist tab as well", async () => {
+            const { fake, view } = await composed();
+            view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
+            Array.from(document.body.querySelectorAll<HTMLElement>(".hoard-add-wizard__manual button")).find((b) => b.textContent === "Add Comic by hand")?.click();
+            const title = document.body.querySelector<HTMLInputElement>('.hoard-form [aria-label="Title"]');
+            if (!title) throw new Error("no title field");
+            title.value = "Tower of God";
+            title.dispatchEvent(new Event("input"));
+            document.body.querySelector<HTMLElement>(".hoard-form .mod-cta")?.click();
+            await vi.waitFor(() => expect(fake.files.has("Hoard/Comics/Tower of God.md")).toBe(true));
+            await vi.waitFor(() => expect(document.body.querySelector(".hoard-detail__title")?.textContent).toBe("Tower of God"));
+            expect(document.body.querySelector(".hoard-detail .hoard-chapter-counter, .hoard-detail [data-action='chapter-plus']")).not.toBeNull();
+            await view.onClose();
+        });
+
+        it("leaves the comics out of the dialog when they cannot be wired", async () => {
+            const { fake, plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
+            vi.spyOn(ComicsWriter.prototype, "start").mockImplementation(() => { throw new Error("broken"); });
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
+            Object.assign(fake.app.workspace, { getLeavesOfType: () => [{}], revealLeaf: () => Promise.resolve() });
+            await compose(plugin).unload();
+            const view = await openedView(plugin);
+            view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
+            expect(sections()).toEqual(["Anime", "Series", "Movies"]);
+            await view.onClose();
+        });
+    });
 });
