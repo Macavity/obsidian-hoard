@@ -1,6 +1,8 @@
 // CardGrid: a flat poster grid that keeps only the visible rows (plus overscan) in the document.
-// It scrolls at its host: the grid element reserves the full height, its padding-top moves the
-// materialised rows to their place. The window maths lives in GridWindow.ts.
+// It hangs in a mount and windows against a scroller (by default the mount itself, which then gets
+// the host class). Several grids and other content may share one scroller: each one computes its
+// window from its own place in the scrolled content. The grid element reserves the full height, its
+// padding-top moves the materialised rows to their place. The window maths lives in GridWindow.ts.
 
 import { computeGridWindow, planWindowChange, type GridWindow, type WindowChange } from "./GridWindow";
 import type { CardModel } from "./PosterCard";
@@ -43,8 +45,29 @@ export interface CardGridOptions {
     render(model: CardModel): HTMLElement;
 }
 
+/**
+ * Top of `el`'s border box in `scroller`'s scrolled content, from the offset chain (offsetTop ignores
+ * scrolling). Fast path: the scroller is positioned, so the chain ends at it. Otherwise both chains
+ * run to the same root and the scroller's own top and border are subtracted.
+ */
+function offsetInScroller(el: HTMLElement, scroller: HTMLElement): number {
+    let top = 0;
+    let node: Element | null = el;
+    while (node instanceof HTMLElement && node !== scroller) {
+        top += node.offsetTop;
+        node = node.offsetParent;
+    }
+    if (node === scroller) return top;
+    let scrollerTop = scroller.clientTop;
+    for (let n: Element | null = scroller; n instanceof HTMLElement; n = n.offsetParent) scrollerTop += n.offsetTop;
+    return top - scrollerTop;
+}
+
 export class CardGrid {
     private readonly grid: HTMLElement;
+    private readonly scroller: HTMLElement;
+    /** The grid owns the scroller (it is the mount) and so sets its host class. */
+    private readonly ownsScroller: boolean;
     private readonly resizeObserver: ResizeObserver;
     private readonly onScroll = (): void => this.update();
     private items: readonly CardModel[] = [];
@@ -54,15 +77,23 @@ export class CardGrid {
     private first = -1;
     private last = -1;
 
+    /**
+     * `mount` holds the grid and gives its width; `scroller` scrolls (default: `mount`). A separate
+     * scroller is styled by the caller and must contain `mount`.
+     */
     constructor(
-        private readonly host: HTMLElement,
+        private readonly mount: HTMLElement,
         private opts: CardGridOptions,
+        scroller?: HTMLElement,
     ) {
-        host.addClass("hoard-card-grid-host");
-        this.grid = host.createDiv({ cls: "hoard-card-grid" });
-        host.addEventListener("scroll", this.onScroll, { passive: true });
+        this.scroller = scroller ?? mount;
+        this.ownsScroller = this.scroller === mount;
+        if (this.ownsScroller) mount.addClass("hoard-card-grid-host");
+        this.grid = mount.createDiv({ cls: "hoard-card-grid" });
+        this.scroller.addEventListener("scroll", this.onScroll, { passive: true });
         this.resizeObserver = new ResizeObserver(() => this.redraw());
-        this.resizeObserver.observe(host);
+        this.resizeObserver.observe(mount);
+        if (!this.ownsScroller) this.resizeObserver.observe(this.scroller);
     }
 
     /** Shows `items`, rebuilding the visible cards; the scroll position stays. */
@@ -78,32 +109,32 @@ export class CardGrid {
     }
 
     destroy(): void {
-        this.host.removeEventListener("scroll", this.onScroll);
+        this.scroller.removeEventListener("scroll", this.onScroll);
         this.resizeObserver.disconnect();
         this.grid.remove();
-        this.host.removeClass("hoard-card-grid-host");
+        if (this.ownsScroller) this.mount.removeClass("hoard-card-grid-host");
     }
 
     private redraw(): void {
-        const scrollTop = this.host.scrollTop;
+        const scrollTop = this.scroller.scrollTop;
         this.width = this.contentWidth();
         this.first = -1;
         this.last = -1;
         this.update();
-        this.host.scrollTop = scrollTop;
+        this.scroller.scrollTop = scrollTop;
     }
 
     private contentWidth(): number {
-        const style = this.host.win.getComputedStyle(this.host);
+        const style = this.mount.win.getComputedStyle(this.mount);
         const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-        return Math.max(0, this.host.clientWidth - padding);
+        return Math.max(0, this.mount.clientWidth - padding);
     }
 
     private update(): void {
         const metrics = computeGridMetrics(this.width, this.opts.minCardWidth, this.opts.textHeight ?? 0);
-        // the host is the grid's offset parent (CardGrid.css), so offsetTop is its place in the scrolled content
-        const localScrollTop = this.host.scrollTop - this.grid.offsetTop;
-        const win = computeGridWindow(localScrollTop, this.host.clientHeight, metrics, this.items.length, OVERSCAN_ROWS);
+        // a grid entirely above or below the viewport (± overscan) gets an empty window and renders nothing
+        const localScrollTop = this.scroller.scrollTop - offsetInScroller(this.grid, this.scroller);
+        const win = computeGridWindow(localScrollTop, this.scroller.clientHeight, metrics, this.items.length, OVERSCAN_ROWS);
         this.applyLayout(win, metrics);
         const change = planWindowChange({ first: this.first, last: this.last }, { first: win.firstIndex, last: win.lastIndex });
         if (change.kind === "none") return;

@@ -142,3 +142,105 @@ describe("CardGrid", () => {
         expect(cards(host)).toHaveLength(0);
     });
 });
+
+/** A mount inside `parent` with a fixed client width. */
+function sizedMount(parent: HTMLElement, width: number): HTMLElement {
+    const mount = parent.createDiv();
+    Object.defineProperty(mount, "clientWidth", { configurable: true, value: width });
+    return mount;
+}
+
+/** Fakes the layout box offsets happy-dom does not compute: `el` sits `top` px into `parent`'s padding box. */
+function placeAt(el: HTMLElement, parent: HTMLElement, top: () => number): void {
+    Object.defineProperty(el, "offsetTop", { configurable: true, get: top });
+    Object.defineProperty(el, "offsetParent", { configurable: true, value: parent });
+}
+
+const heightOf = (mount: HTMLElement): number => px(gridOf(mount), "--hoard-card-grid-height");
+
+describe("CardGrid in a shared scroller", () => {
+    it("windows two grids inside one scroller independently", () => {
+        const scroller = sizedHost({ width: 600, height: 400 });
+        const mountA = sizedMount(scroller, 600);
+        const mountB = sizedMount(scroller, 600);
+        const a = new CardGrid(mountA, { minCardWidth: 160, render }, scroller);
+        const b = new CardGrid(mountB, { minCardWidth: 160, render }, scroller);
+        placeAt(gridOf(mountA), scroller, () => 0);
+        a.setItems(models(200));
+        // b sits right under a; the fake keeps that place once a is destroyed
+        const aHeight = heightOf(mountA);
+        placeAt(gridOf(mountB), scroller, () => aHeight);
+        b.setItems(models(200, "B"));
+        expect(cards(mountA).length).toBeGreaterThan(0);
+        expect(cards(mountA).length).toBeLessThan(60);
+        // b lies below the visible area
+        expect(cards(mountB)).toHaveLength(0);
+
+        scrollTo(scroller, aHeight + 10);
+        expect(cards(mountB)[0]?.textContent).toBe("B 0");
+        // only a's two overscan rows above the viewport are left
+        expect(cards(mountA).length).toBeLessThanOrEqual(6);
+        scrollTo(scroller, aHeight + 1000);
+        expect(cards(mountA)).toHaveLength(0);
+
+        a.destroy();
+        expect(mountA.querySelector(".hoard-card-grid")).toBeNull();
+        scrollTo(scroller, aHeight + heightOf(mountB) / 2);
+        expect(cards(mountB).length).toBeGreaterThan(0);
+        expect(cards(mountB)[0]?.textContent).not.toBe("B 0");
+        b.destroy();
+    });
+
+    it("measures its place through every offset parent up to the scroller", () => {
+        const scroller = sizedHost({ width: 600, height: 400 });
+        const wrapper = scroller.createDiv();
+        const mount = sizedMount(wrapper, 600);
+        const grid = new CardGrid(mount, { minCardWidth: 160, render }, scroller);
+        placeAt(gridOf(mount), wrapper, () => 300);
+        placeAt(wrapper, scroller, () => 1100);
+        grid.setItems(models(200));
+        // 1400px down: beyond the 400px viewport plus two overscan rows of 300px and the partial row
+        expect(cards(mount)).toHaveLength(0);
+        scrollTo(scroller, 1400);
+        expect(cards(mount)[0]?.textContent).toBe("Title 0");
+        grid.destroy();
+    });
+
+    it("measures against an unpositioned scroller through the common offset root", () => {
+        const scroller = sizedHost({ width: 600, height: 400 });
+        const mount = sizedMount(scroller, 600);
+        const grid = new CardGrid(mount, { minCardWidth: 160, render }, scroller);
+        placeAt(gridOf(mount), document.body, () => 1500);
+        placeAt(scroller, document.body, () => 100);
+        Object.defineProperty(document.body, "offsetParent", { configurable: true, value: null });
+        grid.setItems(models(200));
+        expect(cards(mount)).toHaveLength(0);
+        scrollTo(scroller, 1400);
+        expect(cards(mount)[0]?.textContent).toBe("Title 0");
+        grid.destroy();
+        Reflect.deleteProperty(document.body, "offsetParent");
+    });
+
+    it("leaves the scroller's classes alone and keeps the scroller's own content on destroy", () => {
+        const scroller = sizedHost({ width: 600, height: 400 });
+        scroller.addClass("hoard-card-grid-host");
+        const other = scroller.createDiv({ cls: "other" });
+        const mount = sizedMount(scroller, 600);
+        const grid = new CardGrid(mount, { minCardWidth: 160, render }, scroller);
+        grid.setItems(models(10));
+        grid.destroy();
+        expect(scroller.classList.contains("hoard-card-grid-host")).toBe(true);
+        expect(mount.classList.contains("hoard-card-grid-host")).toBe(false);
+        expect(scroller.contains(other)).toBe(true);
+        expect(scroller.contains(mount)).toBe(true);
+    });
+
+    it("uses the mount's width, not the scroller's", () => {
+        const scroller = sizedHost({ width: 900, height: 400 });
+        const mount = sizedMount(scroller, 360);
+        const grid = new CardGrid(mount, { minCardWidth: 160, render }, scroller);
+        grid.setItems(models(10));
+        expect(getComputedStyle(gridOf(mount)).getPropertyValue("--hoard-card-grid-columns")).toBe("2");
+        grid.destroy();
+    });
+});

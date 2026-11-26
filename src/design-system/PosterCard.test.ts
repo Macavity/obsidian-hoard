@@ -86,6 +86,39 @@ describe("renderPosterCard: content", () => {
     });
 });
 
+describe("renderPosterCard: corner and selection", () => {
+    it("shows a corner icon with its accessible label on the poster", () => {
+        const el = renderPosterCard(model({ corner: { icon: "heart", label: "Favorite" } }), options({ textStyle: "under" }));
+        const corner = el.querySelector(".hoard-card > .hoard-card__corner");
+        expect(corner?.getAttribute("data-icon")).toBe("heart");
+        expect(corner?.getAttribute("aria-label")).toBe("Favorite");
+        expect(corner?.getAttribute("role")).toBe("img");
+        expect(el.querySelector(".hoard-card")?.classList.contains("has-corner")).toBe(true);
+    });
+
+    it("has no corner without one in the model", () => {
+        const el = renderPosterCard(model(), options());
+        expect(el.querySelector(".hoard-card__corner")).toBeNull();
+        expect(el.classList.contains("has-corner")).toBe(false);
+    });
+
+    it("marks a selected card and exposes the state as pressed", () => {
+        const on = renderPosterCard(model({ selected: true }), options({ textStyle: "under" }));
+        const off = renderPosterCard(model({ selected: false }), options());
+        expect(on.classList.contains("is-selected")).toBe(true);
+        expect(on.getAttribute("aria-pressed")).toBe("true");
+        expect(on.getAttribute("role")).toBe("button");
+        expect(off.classList.contains("is-selected")).toBe(false);
+        expect(off.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("has no pressed state outside selection", () => {
+        const el = renderPosterCard(model(), options());
+        expect(el.hasAttribute("aria-pressed")).toBe(false);
+        expect(el.hasAttribute("role")).toBe(false);
+    });
+});
+
 describe("renderPosterCard: cover", () => {
     it("shows an http cover over the placeholder", () => {
         const el = renderPosterCard(model({ coverUrl: "https://x/y.jpg" }), options());
@@ -191,6 +224,24 @@ describe("renderPosterCard: open and menu", () => {
         expect(b.querySelector(".hoard-card-menu")).toBeNull();
         a.remove();
         b.remove();
+    });
+
+    it("takes the menu per card from menuFor instead of menu", () => {
+        const run = vi.fn();
+        const menuFor = vi.fn((m: CardModel) => [{ label: `Remove ${m.title}`, run }]);
+        const el = mounted(renderPosterCard(model(), options({ menuFor })));
+        expect(menuFor).toHaveBeenCalledWith(expect.objectContaining({ id: "Series/Severance" }));
+        click(el.querySelector(".hoard-card__menu-btn"));
+        const items = el.querySelectorAll(".hoard-card-menu__item");
+        expect(Array.from(items, (i) => i.textContent)).toEqual(["Remove Severance"]);
+        click(items[0] ?? null);
+        expect(run).toHaveBeenCalledWith("Series/Severance");
+        el.remove();
+    });
+
+    it("has no menu button when menuFor gives no items", () => {
+        const el = renderPosterCard(model(), options({ menuFor: () => [] }));
+        expect(el.querySelector(".hoard-card__menu-btn")).toBeNull();
     });
 
     it("toggles the menu with its own button", () => {

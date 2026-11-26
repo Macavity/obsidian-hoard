@@ -1,0 +1,93 @@
+/* Shelf pieces (src/design-system/Shelf.ts): header `Label (N)` with an optional tri-state box, one
+   non-wrapping strip of fixed-width cards, and a muted empty hint. */
+
+.hoard-shelf__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 2px 4px;
+    color: var(--text-normal);
+    font-size: var(--font-ui-medium);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-shelf__label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.hoard-shelf__count {
+    flex: 0 0 auto;
+    margin-left: -8px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-medium);
+    white-space: pre;
+}
+
+/* element-qualified so core's button styling does not win */
+button.hoard-shelf__select {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--background-modifier-border-hover);
+    border-radius: var(--radius-s);
+    background-color: var(--background-primary);
+    box-shadow: none;
+    color: var(--text-on-accent);
+    font-size: var(--font-ui-smaller);
+    line-height: 1;
+}
+
+button.hoard-shelf__select.is-all,
+button.hoard-shelf__select.is-partial {
+    border-color: var(--interactive-accent);
+    background-color: var(--interactive-accent);
+}
+
+.hoard-shelf__empty {
+    padding: 4px 2px 8px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-shelf__strip {
+    /* scrollbar thumb hidden until hover or focus; same size in both states so nothing shifts */
+    --hoard-shelf-strip-thumb: transparent;
+
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    overflow: auto hidden;
+
+    /* room for the card's hover lift */
+    padding: 4px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hoard-shelf-strip-thumb) transparent;
+}
+
+/* direct children only: in text-under mode the cell wraps the card */
+.hoard-shelf__strip > .hoard-card,
+.hoard-shelf__strip > .hoard-card__cell {
+    flex: 0 0 var(--hoard-shelf-card-width, 160px);
+    width: var(--hoard-shelf-card-width, 160px);
+}
+
+.hoard-shelf__strip:hover,
+.hoard-shelf__strip:focus-within {
+    --hoard-shelf-strip-thumb: var(--scrollbar-thumb-bg);
+}
+
+/* webkit path, for iOS and older Chromium */
+.hoard-shelf__strip::-webkit-scrollbar {
+    height: 8px;
+    background: transparent;
+}
+
+.hoard-shelf__strip::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background-color: var(--hoard-shelf-strip-thumb);
+}

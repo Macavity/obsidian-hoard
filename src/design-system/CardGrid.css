@@ -1,7 +1,8 @@
 /* Windowed card grid (src/design-system/CardGrid.ts). The grid reserves the full scroll height; only the
    visible rows are in it, moved to their place by padding-top. All sizes come from CardGrid's maths. */
 
-/* the host scrolls and is the grid's offset parent, which CardGrid's scroll maths relies on */
+/* a grid that scrolls its own mount; a shared scroller gets this class from the caller. Positioned, so
+   the offset chain CardGrid measures with ends at the scroller. */
 .hoard-card-grid-host {
     position: relative;
     overflow-y: auto;
