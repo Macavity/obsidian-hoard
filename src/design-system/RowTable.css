@@ -1,0 +1,76 @@
+/* Windowed row table (src/design-system/RowTable.ts). The body reserves the full scroll height; only the
+   visible rows are in it, moved to their place by padding-top. Columns come from RowTable's custom properties. */
+
+.hoard-row-table {
+    /* the container of the narrow query below: it follows the pane, not the viewport */
+    container: hoard-row-table / inline-size;
+}
+
+.hoard-row-table__header,
+.hoard-row {
+    display: grid;
+    grid-template-columns: var(--hoard-row-table-columns, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    box-sizing: border-box;
+    padding: 0 8px;
+}
+
+.hoard-row-table__header {
+    height: 32px;
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    color: var(--text-muted);
+    background: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.hoard-row-table__body {
+    box-sizing: border-box;
+    height: var(--hoard-row-table-height, auto);
+
+    /* padding-top, not translateY: a transform makes Chromium report stationary rows as layout shift */
+    padding-top: var(--hoard-row-table-offset, 0);
+}
+
+.hoard-row {
+    height: var(--hoard-row-table-row-height, 40px);
+    cursor: pointer;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.hoard-row:hover {
+    background: var(--background-modifier-hover);
+}
+
+.hoard-row-table__cell,
+.hoard-row-table__head-cell {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-row-table__select {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hoard-row-table__empty {
+    padding: 24px 8px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+/* the table's own width (556px = the old 600px viewport breakpoint minus the view padding) */
+@container hoard-row-table (max-width: 556px) {
+    .hoard-row-table__header,
+    .hoard-row {
+        grid-template-columns: var(--hoard-row-table-columns-narrow, 1fr);
+    }
+
+    .hoard-row-table [data-narrow-hide] {
+        display: none;
+    }
+}
