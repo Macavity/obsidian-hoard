@@ -30,6 +30,14 @@ A section of a series or anime with its own episodes, its own progress and its o
 
 A section of a manga or comic with its own chapters, its own progress and its own release date; the counterpart of a season. When the split into volumes is unknown, the entry is tracked by a plain chapter count.
 
+### Shelf
+
+A row of the card view: a strip such as "Recently added", or a grouping of the library by Type, status or Category. The user switches shelves on and off and orders them.
+
+### Favourite
+
+An entry the user marked with the heart. It has its own shelf and filter.
+
 ### Progress
 
 How far the user has got through an entry. What it consists of follows from the Type: none for a film, episodes per Season, chapters per Volume.

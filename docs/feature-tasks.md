@@ -26,12 +26,13 @@ The tasks follow the packages of the copy list, so each package comes over in on
     - Favourites, with their shelf.
     - Filter and shelf by Category.
     - A click on a credit filters the list.
-    - Maintenance: rewrite all note properties, recreate missing notes. The spec settles what the cache must hold for the second.
-    - Hint banner and the quick info page in the settings.
+    - Maintenance: rewrite all note properties.
+    - The quick info page in the settings. The hint banner and its switch are not part of it: the watchlist never had one, so they wait in the backlog with Comics.
 
 ## Decided against
 
 - The status does not fall back to "Plan to watch" once a release date has passed. "To be released" is set once and then left to the user.
+- "Recreate missing notes": the earlier version's action did nothing in practice, and the cache holds no user values to recreate a note from.
 - "Create folders now" and the subfolder option, the top credits count, the support link.
 
 ## Backlog
@@ -40,6 +41,8 @@ In scope, not cut into tasks yet, built after the three tasks above:
 
 - Comics (tab, chapters and volumes, sources, Source kind to Category).
 - Dashboard.
+- The "Recommended" shelf.
+- The hint banner with its switch, together with Comics.
 - Visual regression tests, once the layout is stable.
 
 ## Synchronised settings

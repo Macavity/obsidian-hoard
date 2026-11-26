@@ -18,3 +18,14 @@ The note is the user's record (see `values.md`), so a write changes as little as
 - **What the sources write to the note:** cover, source ids and seasons, because progress and cards hang on them. They are written without stamping `Date Modified`, as they are not the user's edit. Everything else from the sources stays in the cache.
 - **Seasons are merged additively:** missing seasons are added, counts only raised, empty release dates filled; watched and skipped episodes are never touched.
 - A cover is filled when empty; "refresh all titles" fills empty covers only.
+
+## Library
+
+- **There is no watch history.** "Recently watched" comes from `Last Watched`, falling back to `Date Finished`; an entry with neither is not on it.
+- **The "Recently …" strips take the ten newest of the whole library first**, and search and filter narrow them afterwards. A search therefore never pulls older titles into a strip.
+- **By type, By status and By Category exclude each other.** With all three off there is one flat grid of all titles.
+- **UI state stays on the device:** view, filters, sorting, shelf layout and the one saved filter preset. The search is never stored.
+- **A click on a credit searches that field** (director, cast or studio) with the exact name.
+- **A list row opens the detail view.** There is no inline editing in the list.
+- **Bulk status goes through the same rules as a single change**, including completion and `Last Watched`.
+- **"Rewrite all note properties"** keeps what it could not read, foreign properties and the body, and does not stamp `Date Modified`.

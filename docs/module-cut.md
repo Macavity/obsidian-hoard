@@ -38,6 +38,7 @@ Rules for those edges:
 
 `settings` and `watchlist` are the first modules, and the pattern for every further one (`add` followed):
 
+- A settings action that needs `watchlist` (rewrite all note properties) is built in `app/wiring` and handed to `settings`, so `settings` still imports no module.
 - A module that reads another gets a type-only edge to it and imports only from its `exports.ts`. `settings` imports no module, so there is no cycle.
 - `settings` exports its values read-only and a read role; changing settings stays inside `settings` and `app`.
 - A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.
