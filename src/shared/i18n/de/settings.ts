@@ -6,6 +6,7 @@ export default {
         progress: "Fortschritt und Bewertung",
         display: "Darstellung",
         statusColors: "Statusfarben",
+        comicStatusColors: "Comic-Statusfarben",
         typeColors: "Typfarben",
         priorities: "Prioritäten",
         ratingTiers: "Bewertungsstufen",
@@ -16,12 +17,12 @@ export default {
         quickInfo: "Kurzinfo",
     },
     autoComplete: {
-        name: "Letzte Episode schließt ab",
-        desc: "Setzt den Status auf „Abgeschlossen“, sobald alle Episoden gesehen sind.",
+        name: "Letzte Episode oder letztes Kapitel schließt ab",
+        desc: "Setzt den Status auf „Abgeschlossen“, sobald alle Episoden, Kapitel oder Bände erledigt sind.",
     },
     finishDate: {
         name: "Enddatum automatisch setzen",
-        desc: "Trägt das heutige Datum als Enddatum ein, wenn ein Titel abgeschlossen wird.",
+        desc: "Trägt das heutige Datum als Enddatum ein, wenn ein Eintrag abgeschlossen wird.",
     },
     numbering: {
         name: "Episodennummerierung",

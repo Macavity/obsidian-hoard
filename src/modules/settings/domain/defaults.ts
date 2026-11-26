@@ -14,6 +14,13 @@ export function defaultSettings(): HoardSettings {
             "To be released": "#E8873A",
             "Dropped": "#E24B4A",
         },
+        comicStatusColors: {
+            "Reading": "#1D9E75",
+            "Plan to read": "#00A9A5",
+            "Completed": "#378ADD",
+            "To be released": "#E8873A",
+            "Dropped": "#E24B4A",
+        },
         typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
         priorities: [
             { name: "Low", color: "#888780" },

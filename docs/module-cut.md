@@ -44,4 +44,4 @@ Rules for those edges:
 - A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.
 - A module gets an `exports.ts` with its first consumer outside `app`, not before. `add` got its `exports.ts` with `watchlist`, its first consumer.
 - `add` is the module that owners call: it defines `AddProvider`, `watchlist` implements it through a type-only edge, and `app` constructs the dialog. `add` imports only `design-system` and `shared`.
-- The status names are written twice, in `watchlist` (which owns them, for the rules) and in `settings` (as keys of the colours), because `settings` cannot import `watchlist`. A type test keeps the two lists equal.
+- The status names are written twice, in `watchlist` and `comics` (which own them, for the rules) and in `settings` (as keys of the colours), because `settings` cannot import either. A type test per owner keeps the lists equal (`cardModel.test.ts`, `comics/domain/model.test.ts`).

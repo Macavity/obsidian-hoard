@@ -11,6 +11,7 @@ describe("validateSettings", () => {
         const custom = {
             ...defaultSettings(),
             statusColors: { ...defaultSettings().statusColors, Watching: "#000000" },
+            comicStatusColors: { ...defaultSettings().comicStatusColors, Reading: "#010101" },
             typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444" },
             priorities: [{ name: "Urgent", color: "#FF0000" }],
             ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `L${n}`, color: `#00000${n}` })),
@@ -44,6 +45,7 @@ describe("validateSettings", () => {
     // One broken value per field: that field falls back, every other field keeps its value.
     const broken: [keyof ReturnType<typeof defaultSettings>, unknown][] = [
         ["statusColors", "red"],
+        ["comicStatusColors", "red"],
         ["typeColors", ["#000000"]],
         ["priorities", "Low"],
         ["ratingTiers", null],
@@ -131,6 +133,27 @@ describe("validateSettings", () => {
         const s = validateSettings({ statusColors: { Watching: "#000000", Dropped: "" }, typeColors: { Anime: 5, Movie: "#111111" } });
         expect(s.statusColors).toEqual({ ...DEFAULT_SETTINGS.statusColors, Watching: "#000000" });
         expect(s.typeColors).toEqual({ ...DEFAULT_SETTINGS.typeColors, Movie: "#111111" });
+    });
+
+    it("fills comic status colours a stored file lacks", () => {
+        const s = validateSettings({ statusColors: defaultSettings().statusColors });
+        expect(Object.keys(s.comicStatusColors)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
+        expect(s.comicStatusColors).toEqual(DEFAULT_SETTINGS.comicStatusColors);
+    });
+
+    it("costs a bad comic status colour only its own entry", () => {
+        const s = validateSettings({ comicStatusColors: { Reading: "#000000", Dropped: "nope", Rewatch: "#111111" } });
+        expect(s.comicStatusColors).toEqual({ ...DEFAULT_SETTINGS.comicStatusColors, Reading: "#000000" });
+        expect(s.comicStatusColors).not.toHaveProperty("Rewatch");
+    });
+
+    it("colours the comic statuses like their watchlist counterparts", () => {
+        const { statusColors: w, comicStatusColors: c } = DEFAULT_SETTINGS;
+        expect(c.Reading).toBe(w.Watching);
+        expect(c["Plan to read"]).toBe(w["Plan to watch"]);
+        expect(c.Completed).toBe(w.Completed);
+        expect(c["To be released"]).toBe(w["To be released"]);
+        expect(c.Dropped).toBe(w.Dropped);
     });
 
     it("ignores status and type names it does not know", () => {

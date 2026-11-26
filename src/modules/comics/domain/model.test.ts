@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { ReadonlySettings } from "../../settings/exports";
 import { TYPE_FOLDERS, VaultLayout } from "../../../shared/storage/VaultLayout";
-import { COMIC_FOLDER, COMIC_STATUSES, PICKABLE_COMIC_STATUSES, isComicStatus } from "./model";
+import { COMIC_FOLDER, COMIC_STATUSES, type ComicStatus, PICKABLE_COMIC_STATUSES, isComicStatus } from "./model";
 
 describe("comic folder", () => {
     it("is one of the type folders, and the comics read only it", () => {
@@ -19,5 +20,12 @@ describe("comic statuses", () => {
     it("recognises only the known statuses", () => {
         expect(isComicStatus("Reading")).toBe(true);
         expect(isComicStatus("Watching")).toBe(false);
+    });
+});
+
+describe("status names", () => {
+    it("are the same in the comics rules and in the colour settings", () => {
+        // two literal lists, one per module; a status added to only one of them fails the typecheck here
+        expectTypeOf<keyof ReadonlySettings["comicStatusColors"]>().toEqualTypeOf<ComicStatus>();
     });
 });

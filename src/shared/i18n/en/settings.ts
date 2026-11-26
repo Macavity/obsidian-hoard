@@ -3,6 +3,7 @@ const settings = {
         progress: "Progress and ratings",
         display: "Display",
         statusColors: "Status colors",
+        comicStatusColors: "Comic status colours",
         typeColors: "Type colors",
         priorities: "Priorities",
         ratingTiers: "Rating tiers",
@@ -13,12 +14,12 @@ const settings = {
         quickInfo: "Quick info",
     },
     autoComplete: {
-        name: "Auto-complete on last episode",
-        desc: "Mark a title as completed when all its episodes are watched.",
+        name: "Complete automatically on the last episode or chapter",
+        desc: "Mark an entry as completed when all its episodes, chapters or volumes are done.",
     },
     finishDate: {
         name: "Set finish date automatically",
-        desc: "Record today's date as the finish date when a title is completed.",
+        desc: "Record today's date as the finish date when an entry is completed.",
     },
     numbering: {
         name: "Episode numbering",

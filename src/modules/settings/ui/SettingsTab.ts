@@ -1,7 +1,7 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
 import { foldersGroup, progressGroup } from "./behaviourRows";
-import { statusColorsGroup, typeColorsGroup } from "./colorRows";
+import { comicStatusColorsGroup, statusColorsGroup, typeColorsGroup } from "./colorRows";
 import { ControlBindings, type Mutate } from "./controls";
 import { displayGroup } from "./displayRows";
 import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
@@ -42,6 +42,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             progressGroup(ctx),
             displayGroup(ctx),
             statusColorsGroup(ctx),
+            comicStatusColorsGroup(ctx),
             typeColorsGroup(ctx),
             prioritiesList(ctx),
             addPriorityGroup(ctx),

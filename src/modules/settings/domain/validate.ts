@@ -78,6 +78,7 @@ export function storedTenraiEndpoint(v: unknown): string {
 function validateColors(r: Record<string, unknown>, d: HoardSettings) {
     return {
         statusColors: readColorMap(r.statusColors, d.statusColors),
+        comicStatusColors: readColorMap(r.comicStatusColors, d.comicStatusColors),
         typeColors: readColorMap(r.typeColors, d.typeColors),
         priorities: readPriorities(r.priorities, d.priorities),
         ratingTiers: readRatingTiers(r.ratingTiers, d.ratingTiers),

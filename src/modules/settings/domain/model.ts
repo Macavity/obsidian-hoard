@@ -5,6 +5,9 @@ import type { TypeFolder } from "../../../shared/storage/VaultLayout";
 /** The fixed watch statuses; only their colour is a setting. */
 export type StatusName = "Watching" | "Plan to watch" | "Completed" | "To be released" | "Dropped";
 
+/** The fixed comic statuses; only their colour is a setting. */
+export type ComicStatusName = "Reading" | "Plan to read" | "Completed" | "To be released" | "Dropped";
+
 /** A user-defined value with its colour, e.g. a priority. */
 export interface ColoredName {
     name: string;
@@ -23,6 +26,7 @@ export type CardTextStyle = "under" | "inside";
 /** Every setting of the plugin; all of them sync through the `hoard:` block of the base file. */
 export interface HoardSettings {
     statusColors: Record<StatusName, string>;
+    comicStatusColors: Record<ComicStatusName, string>;
     typeColors: Record<TypeFolder, string>;
     priorities: ColoredName[];
     /** Always five, one per star. */
