@@ -5,6 +5,7 @@ import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { markDetailRoot } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
+import { withFavorite } from "../domain/entryEdit";
 import type { WatchEntry } from "../domain/model";
 import { sourceKeyOf } from "../domain/sourceKey";
 import type { SettingsRead } from "../../settings/exports";
@@ -12,8 +13,8 @@ import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import { type CollectionButton, mountCollectionButton } from "./collectionButton";
 import type { DetailCollections, DetailEditor, DetailSettings, DetailSources } from "./detailContext";
-import { type CreditField, paintCredits, paintStudio, renderCreditsRefresh } from "./detailCredits";
-import { type NotesField, paintDates, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
+import { type CreditField, type CreditKind, paintCredits, paintStudio, renderCreditsRefresh } from "./detailCredits";
+import { type NotesField, paintDates, paintFavorite, paintRating, renderDates, renderFooter, renderNotes } from "./detailFields";
 import { paintBadges, paintCover, paintTitle } from "./detailHeader";
 import { paintRatings } from "./detailSources";
 import { paintStats } from "./detailStatsView";
@@ -50,6 +51,8 @@ export interface DetailActions {
     removed(id: string): void;
     /** Adds a director or cast name to entry `id` by hand. */
     addCredit(id: string, field: CreditField, saved: () => void): void;
+    /** Sets the tab's search to the name of a director, cast member or studio; the detail view is closed by then. */
+    searchCredit(kind: CreditKind, name: string): void;
 }
 
 /** The parts that are redrawn after a change. */
@@ -87,6 +90,9 @@ export class DetailModal extends Modal implements DetailEditor {
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
     private removed = false;
+    private heart: HTMLElement | null = null;
+    /** A favourite save is running: further clicks on the heart are ignored. */
+    private savingFavorite = false;
 
     constructor(
         app: App,
@@ -114,7 +120,7 @@ export class DetailModal extends Modal implements DetailEditor {
     }
 
     edit(change: (e: WatchEntry) => WatchEntry): Promise<void> {
-        return this.enqueue(() => this.save(change));
+        return this.enqueue(async () => void (await this.save(change)));
     }
 
     override onOpen(): void {
@@ -139,6 +145,7 @@ export class DetailModal extends Modal implements DetailEditor {
         this.progress = null;
         this.collection?.destroy();
         this.collection = null;
+        this.heart = null;
         this.parts = null;
         this.contentEl.empty();
     }
@@ -166,8 +173,9 @@ export class DetailModal extends Modal implements DetailEditor {
         this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress };
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         this.dates = renderDates(root.createDiv({ cls: "hoard-detail__dates" }), this);
-        const collection = renderFooter(root, () => this.remove(), () => this.openEdit());
-        this.collection = mountCollectionButton(collection, this.current(), () => this.entries.list(), this.collections, () => this.close());
+        const footer = renderFooter(root, { onRemove: () => this.remove(), onFavorite: () => void this.toggleFavorite(), onEdit: () => this.openEdit() });
+        this.heart = footer.favorite;
+        this.collection = mountCollectionButton(footer.collection, this.current(), () => this.entries.list(), this.collections, () => this.close());
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
     }
@@ -199,6 +207,7 @@ export class DetailModal extends Modal implements DetailEditor {
         if (this.isPhone()) renderCreditsRefresh(parts.badges, this, this.sources, () => this.paintSources());
         paintStats(parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
         paintRating(parts.rating, this);
+        if (this.heart) paintFavorite(this.heart, this.current().favorite);
         this.paintSources();
     }
 
@@ -212,9 +221,14 @@ export class DetailModal extends Modal implements DetailEditor {
         const parts = this.parts;
         if (!parts) return;
         const phone = this.isPhone();
-        if (parts.studio) paintStudio(parts.studio, this, this.sources);
+        if (parts.studio) paintStudio(parts.studio, this, this.sources, (kind, name) => this.searchCredit(kind, name));
         paintRatings(parts.community, this, this.sources, phone);
-        paintCredits(parts.credits, this, this.sources, (field, saved) => this.actions.addCredit(this.id, field, saved), phone);
+        paintCredits(parts.credits, this, this.sources, (field, saved) => this.actions.addCredit(this.id, field, saved), (kind, name) => this.searchCredit(kind, name), phone);
+    }
+
+    private searchCredit(kind: CreditKind, name: string): void {
+        this.close();
+        this.actions.searchCredit(kind, name);
     }
 
     /** Runs `task` after every earlier save, so each starts from the state the one before left. */
@@ -230,19 +244,32 @@ export class DetailModal extends Modal implements DetailEditor {
      * properties are not valid YAML), the change applies to the last state shown and the writer reports why it
      * cannot write it; the view keeps showing what the note holds.
      */
-    private async save(change: (e: WatchEntry) => WatchEntry): Promise<void> {
+    private async save(change: (e: WatchEntry) => WatchEntry, stamp = true): Promise<boolean> {
         await this.writer.flush();
         const before = this.current();
         const after = change(before);
-        const { id, ok } = await this.writer.save(before, after);
+        const { id, ok } = await (stamp ? this.writer.save(before, after) : this.writer.saveQuiet(before, after));
         if (ok) {
             this.entry = { ...after, id };
             if (id !== this.id) this.moveTo(id);
         }
-        if (!this.parts) return;
+        if (!this.parts) return ok;
         this.paint(this.parts);
         paintDates(this.dates, this.current());
         this.progress?.refresh();
+        return ok;
+    }
+
+    /** Flips the favourite without stamping `Date Modified`; one save at a time, a failed one shows a notice. */
+    private async toggleFavorite(): Promise<void> {
+        if (this.savingFavorite) return;
+        this.savingFavorite = true;
+        let saved = false;
+        await this.enqueue(async () => {
+            saved = await this.save((e) => withFavorite(e, !e.favorite, new Date()), false);
+        });
+        this.savingFavorite = false;
+        if (!saved) new Notice(t("notices.favorite.failed"));
     }
 
     private moveTo(id: string): void {

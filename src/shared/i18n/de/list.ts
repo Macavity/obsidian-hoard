@@ -7,6 +7,9 @@ export default {
         edit: "Bearbeiten",
         refreshPoster: "Poster auffrischen",
         refreshRating: "Bewertung auffrischen",
+        favorite: "Favorit",
+        addFavorite: "Zu Favoriten hinzufügen",
+        removeFavorite: "Aus Favoriten entfernen",
     },
     shelves: {
         favorites: "Favoriten",

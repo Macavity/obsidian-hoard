@@ -18,6 +18,9 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    favorite: {
+        failed: "Could not save the favorite.",
+    },
     bulk: {
         removed: { one: "Deleted {count} title.", other: "Deleted {count} titles." },
         removeFailed: "Deleted {done}, {failed} could not be deleted. See the developer console for details.",

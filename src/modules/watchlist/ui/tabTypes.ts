@@ -15,6 +15,8 @@ export type TabSettings = RowSettings & Pick<ReadonlySettings, "cardSize" | "car
 export interface WatchlistOpeners {
     openDetail(id: string): void;
     openEdit(id: string): void;
+    /** Flips the favourite of the entry; a failed save shows a notice. */
+    toggleFavorite(id: string): void;
     openAdd(): void;
     openSearchHelp(texts: SearchHelpTexts, fields: readonly SearchHelpField[]): void;
     openShelfCustomize(opts: ShelfCustomizeOptions): void;

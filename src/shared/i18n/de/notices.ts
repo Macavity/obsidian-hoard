@@ -18,6 +18,9 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    favorite: {
+        failed: "Der Favorit konnte nicht gespeichert werden.",
+    },
     bulk: {
         removed: { one: "{count} Titel gelöscht.", other: "{count} Titel gelöscht." },
         removeFailed: "{done} gelöscht, {failed} konnten nicht gelöscht werden. Details stehen in der Entwicklerkonsole.",

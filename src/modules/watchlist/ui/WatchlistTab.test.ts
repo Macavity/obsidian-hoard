@@ -79,9 +79,10 @@ function mountTab(list: WatchEntry[], opts: MountOptions = {}) {
     const read: WatchlistRead = { list: () => entries.value, get: (id) => entries.value.find((e) => e.id === id), onChange: (cb) => entries.onChange(cb) };
     const settings = new Source(tabSettings(opts.settings));
     const creditsChanged = new Source(0);
-    const opened = { detail: vi.fn(), edit: vi.fn(), add: vi.fn(), help: vi.fn(), shelves: vi.fn((_o: ShelfCustomizeOptions) => undefined) };
+    const opened = { favorite: vi.fn(), detail: vi.fn(), edit: vi.fn(), add: vi.fn(), help: vi.fn(), shelves: vi.fn((_o: ShelfCustomizeOptions) => undefined) };
     const openers: WatchlistOpeners = {
         openDetail: opened.detail,
+        toggleFavorite: opened.favorite,
         openEdit: opened.edit,
         openAdd: opened.add,
         openSearchHelp: opened.help,
@@ -190,11 +191,26 @@ describe("WatchlistTab", () => {
         expect(opened.detail).toHaveBeenCalledWith("Movie/Heat");
     });
 
+    it("marks a favourite card and offers the toggle in its menu", () => {
+        const { host, opened } = mountTab([fav("Heat"), plain("Ran")]);
+        const cardOf = (name: string): HTMLElement => Array.from(host.querySelectorAll<HTMLElement>(".hoard-card")).find((c) => c.querySelector(".hoard-card__title")?.textContent === name) as HTMLElement;
+        expect(cardOf("Heat").querySelector(".hoard-card__corner")?.getAttribute("aria-label")).toBe("Favorite");
+        expect(cardOf("Ran").querySelector(".hoard-card__corner")).toBeNull();
+        const items = (name: string): HTMLElement[] => {
+            click(cardOf(name).querySelector(".hoard-card__menu-btn"));
+            return Array.from(host.querySelectorAll<HTMLElement>(".hoard-card-menu__item"));
+        };
+        const heat = items("Heat");
+        expect(heat.map((el) => el.textContent)).toContain("Remove from favorites");
+        click(heat.find((el) => el.textContent === "Remove from favorites"));
+        expect(opened.favorite).toHaveBeenCalledWith("Movie/Heat");
+    });
+
     it("opens the edit form from the card menu without opening the detail view (R6)", () => {
         const { host, opened } = mountTab([movie({ id: "Movie/Heat" })]);
         click(host.querySelector(".hoard-card__menu-btn"));
         const items = Array.from(host.querySelectorAll(".hoard-card-menu__item"));
-        expect(items.map((el) => el.textContent)).toEqual(["Edit", "Refresh poster", "Refresh rating"]);
+        expect(items.map((el) => el.textContent)).toEqual(["Edit", "Add to favorites", "Refresh poster", "Refresh rating"]);
         click(items[0]);
         expect(opened.edit).toHaveBeenCalledWith("Movie/Heat");
         expect(opened.detail).not.toHaveBeenCalled();

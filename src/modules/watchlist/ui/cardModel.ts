@@ -40,6 +40,7 @@ export function toCardModel(entry: WatchEntry, settings: CardSettings, today: st
         status: statusOf(entry, settings),
         progress: progressOf(entry, today),
         placeholderColor: typeColor,
+        ...(entry.favorite ? { corner: { icon: "heart", label: t("list.card.favorite") } } : {}),
     };
 }
 

@@ -64,7 +64,7 @@ export class CardsView {
     constructor(
         parent: HTMLElement,
         private readonly isPhone: () => boolean,
-        private readonly openers: Pick<WatchlistOpeners, "openDetail" | "openEdit">,
+        private readonly openers: Pick<WatchlistOpeners, "openDetail" | "openEdit" | "toggleFavorite">,
         private readonly sources: CardSources,
         onCustomize: () => void,
     ) {
@@ -150,8 +150,11 @@ export class CardsView {
                 if (selection.selecting) selection.onToggle(id);
                 else openers.openDetail(id);
             },
-            menu: [
+            menu: [],
+            // the corner heart marks a favourite, so the card model says which toggle to offer
+            menuFor: (model) => [
                 { label: t("list.card.edit"), run: (id: string) => openers.openEdit(id) },
+                { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id: string) => openers.toggleFavorite(id) },
                 { label: t("list.card.refreshPoster"), run: refresh("poster") },
                 { label: t("list.card.refreshRating"), run: refresh("rating") },
             ],

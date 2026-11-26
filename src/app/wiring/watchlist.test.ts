@@ -13,7 +13,7 @@ import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
 import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
-import { listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** Every shelf off: the tab shows one flat grid. */
 const memoryListState = (): ListStateStore =>
@@ -78,9 +78,9 @@ describe("registerWatchlistView", () => {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
-        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
+        const openers = { openDetail: vi.fn(), openEdit: vi.fn(), toggleFavorite: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
-        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk });
+        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
         return { plugin, ws, openers };
     }
 
@@ -146,6 +146,7 @@ describe("watchlistOpeners", () => {
             renameKey: vi.fn(() => Promise.resolve()),
         };
         const folds = storedSeasonFolds(store);
+        const search = { searchFor: vi.fn() };
         const sources = {
             gateway: {
                 search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })),
@@ -157,7 +158,7 @@ describe("watchlistOpeners", () => {
             refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
-        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources) };
+        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search), search };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -183,6 +184,22 @@ describe("watchlistOpeners", () => {
         o.openDetail("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__title")?.textContent).toBe("Heat");
         expect(detail()?.querySelector(".hoard-detail__progress .hoard-episodes__mark-watched")?.textContent).toBe("Mark as watched");
+    });
+
+    it("closes the detail view and sets the tab search when a credit name is clicked", async () => {
+        const { openers: o, sources, search } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
+        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null }));
+        o.openDetail("Movie/Heat");
+        click(".hoard-detail .hoard-credits__name-text");
+        expect(search.searchFor).toHaveBeenCalledWith('director:"Michael Mann"');
+        expect(detail()).toBeNull();
+    });
+
+    it("toggles the favourite through the writer without the Date Modified stamp", async () => {
+        const { openers: o, fake, reader } = await openers();
+        o.toggleFavorite("Movie/Heat");
+        await vi.waitFor(() => expect(reader.get("Movie/Heat")?.favorite).toBe(true));
+        expect(fake.files.get("Hoard/Movie/Heat.md")).not.toContain("Date Modified");
     });
 
     it("shows the cached source data under the entry's source key and asks for what is due", async () => {
@@ -352,7 +369,7 @@ describe("watchlistOpeners", () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk });
+        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);
@@ -387,5 +404,29 @@ describe("listCredits", () => {
         const cb = vi.fn();
         expect(credits.onChange(cb)).toBe(off);
         expect(cache.onChange).toHaveBeenCalledWith(cb);
+    });
+});
+
+describe("createTabSearch", () => {
+    it("hands a search to the attached tab, drops it without one, and forgets a tab that left", () => {
+        const search = createTabSearch();
+        const tab = { searchFor: vi.fn() };
+        search.searchFor("a");
+        const detach = search.attach(tab);
+        search.searchFor("b");
+        detach();
+        search.searchFor("c");
+        expect(tab.searchFor.mock.calls).toEqual([["b"]]);
+    });
+
+    it("keeps a newer tab when an older one detaches late", () => {
+        const search = createTabSearch();
+        const old = { searchFor: vi.fn() };
+        const fresh = { searchFor: vi.fn() };
+        const detachOld = search.attach(old);
+        search.attach(fresh);
+        detachOld();
+        search.searchFor("x");
+        expect(fresh.searchFor).toHaveBeenCalledWith("x");
     });
 });

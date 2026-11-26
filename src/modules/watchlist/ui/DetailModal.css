@@ -238,12 +238,14 @@ textarea.hoard-detail__notes-input {
 }
 
 .hoard-detail__footer {
+    flex-wrap: wrap;
+    align-items: center;
     position: sticky;
     bottom: calc(-1 * var(--hoard-detail-scroll-padding));
     z-index: 1;
     display: flex;
     justify-content: space-between;
-    gap: var(--size-4-3);
+    gap: var(--size-4-2) var(--size-4-3);
     margin-top: auto;
     margin-bottom: calc(-1 * var(--hoard-detail-scroll-padding));
     padding-top: var(--size-4-3);
@@ -260,6 +262,24 @@ textarea.hoard-detail__notes-input {
     align-items: center;
     gap: var(--size-4-2);
     min-width: 0;
+}
+
+/* favourite heart between Remove and the actions: muted, red and filled once active */
+button.hoard-detail__favorite {
+    width: 30px;
+    height: 30px;
+}
+
+button.hoard-detail__favorite svg {
+    width: 18px;
+    height: 18px;
+    fill: var(--hoard-favorite-fill, none);
+}
+
+button.hoard-detail__favorite.is-active {
+    color: var(--text-error);
+
+    --hoard-favorite-fill: currentcolor;
 }
 
 .hoard-detail__collection:empty {

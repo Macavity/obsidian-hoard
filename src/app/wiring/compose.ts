@@ -9,7 +9,7 @@ import { refreshAllAction } from "./refreshAllAction";
 import { type SettingsWiring, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
-import { type WatchlistWiring, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { type WatchlistWiring, createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
 
 /** What the composition hands back to the lifecycle shell. */
 export interface Composition {
@@ -42,7 +42,7 @@ function registerEmptyView(plugin: Plugin): void {
     const settings = defaultSettings();
     const entries = { list: () => [], get: () => undefined, onChange: () => () => undefined };
     const none = (): undefined => undefined;
-    const openers = { openDetail: none, openEdit: none, openAdd: showLoadFailed, openSearchHelp: none, openShelfCustomize: none };
+    const openers = { openDetail: none, toggleFavorite: none, openEdit: none, openAdd: showLoadFailed, openSearchHelp: none, openShelfCustomize: none };
     const sources = { queueCover: none, refresh: () => Promise.resolve("noid" as const) };
     // nothing to keep: the list state lives in memory only
     const state = new ListStateStore({ get: none, set: () => Promise.resolve() });
@@ -50,7 +50,7 @@ function registerEmptyView(plugin: Plugin): void {
     const nothingDone = (): Promise<{ done: number; failed: number }> => Promise.resolve({ done: 0, failed: 0 });
     const bulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
     try {
-        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => none }, openers, sources, { state, credits, bulk });
+        registerWatchlistView(plugin, entries, { get: () => settings, onChange: () => none }, openers, sources, { state, credits, bulk, search: createTabSearch() });
     } catch (error) {
         console.error("[Hoard] could not register the view", error);
     }
@@ -75,8 +75,9 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint });
         const refreshAll = refreshAllAction(plugin.app, watchlist.reader, sources.refresh, sources.cache);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources);
-        const list = { state: new ListStateStore(local), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist) };
+        const search = createTabSearch();
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, storedSeasonFolds(local), sources, search);
+        const list = { state: new ListStateStore(local), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist), search };
         registerWatchlistView(plugin, watchlist.reader, settings.settings, openers, sources.refresh, list);
         startReading(watchlist);
         sources.refresh.fillMissingSeasons();

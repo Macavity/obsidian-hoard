@@ -7,6 +7,9 @@ const list = {
         edit: "Edit",
         refreshPoster: "Refresh poster",
         refreshRating: "Refresh rating",
+        favorite: "Favorite",
+        addFavorite: "Add to favorites",
+        removeFavorite: "Remove from favorites",
     },
     shelves: {
         favorites: "Favorites",

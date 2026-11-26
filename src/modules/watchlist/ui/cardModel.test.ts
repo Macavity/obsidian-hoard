@@ -87,6 +87,13 @@ describe("status names", () => {
     });
 });
 
+describe("favourite corner", () => {
+    it("marks a favourite with a heart and leaves other entries without a corner", () => {
+        expect(toCardModel(movie({ favorite: true }), settings(), "2026-01-01").corner).toEqual({ icon: "heart", label: "Favorite" });
+        expect(toCardModel(movie(), settings(), "2026-01-01").corner).toBeUndefined();
+    });
+});
+
 describe("missingPartCard", () => {
     it("shows a collection part as a film that is not added yet", () => {
         const part = { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "https://img/r.jpg", ownedId: null };

@@ -101,6 +101,10 @@ export default {
         addFailed: "Keiner der Titel konnte geladen werden. Prüfe die Verbindung und versuche es erneut.",
     },
     remove: "Entfernen",
+    favorite: {
+        add: "Zu Favoriten hinzufügen",
+        remove: "Aus Favoriten entfernen",
+    },
     edit: "Bearbeiten",
     removeConfirm: {
         title: "Eintrag entfernen",

@@ -1,6 +1,8 @@
 // Rating, notes, dates and footer of the detail view (R5–R8, R11, R12, R14).
 
+import { setTooltip } from "obsidian";
 import { type DatePickerHandle, createDatePicker } from "../../../design-system/DatePicker";
+import { createIconButton } from "../../../design-system/IconButton";
 import { renderStarRating } from "../../../design-system/StarRating";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t, type TranslationKey } from "../../../shared/i18n";
@@ -102,15 +104,38 @@ export function paintDates(fields: readonly DatePickerHandle[], entry: WatchEntr
     DATE_FIELDS.forEach((f, i) => fields[i]?.setValue(entry[f.key]));
 }
 
+/** What the footer buttons do. */
+export interface FooterHandlers {
+    onRemove: () => void;
+    onFavorite: () => void;
+    onEdit: () => void;
+}
+
+/** The parts of the footer the detail view keeps: the slot of the collection button and the heart. */
+export interface FooterParts {
+    collection: HTMLElement;
+    favorite: HTMLButtonElement;
+}
+
+/** The heart shows whether the entry is a favourite: filled and red when it is, tooltip and label name the next click. */
+export function paintFavorite(btn: HTMLElement, on: boolean): void {
+    const label = t(on ? "detail.favorite.remove" : "detail.favorite.add");
+    btn.toggleClass("is-active", on);
+    btn.setAttr("aria-label", label);
+    setTooltip(btn, label);
+}
+
 /**
- * Remove, and at the other end Edit with a slot before it for the collection button, which is returned; the footer
- * stays at the bottom of the scrolling dialog (R11, R12, R14).
+ * Remove, the favourite heart between the two, and at the other end Edit with a slot before it for the collection
+ * button; the footer stays at the bottom of the scrolling dialog (R11, R12, R14).
  */
-export function renderFooter(host: HTMLElement, onRemove: () => void, onEdit: () => void): HTMLElement {
+export function renderFooter(host: HTMLElement, handlers: FooterHandlers): FooterParts {
     const footer = host.createDiv({ cls: "hoard-detail__footer" });
-    footer.createEl("button", { cls: "mod-warning", text: t("detail.remove"), attr: { type: "button" } }).addEventListener("click", onRemove);
+    footer.createEl("button", { cls: "mod-warning", text: t("detail.remove"), attr: { type: "button" } }).addEventListener("click", handlers.onRemove);
+    const favorite = createIconButton(footer, { icon: "heart", label: t("detail.favorite.add"), cls: "hoard-detail__favorite" });
+    favorite.addEventListener("click", handlers.onFavorite);
     const actions = footer.createDiv({ cls: "hoard-detail__footer-actions" });
     const slot = actions.createDiv({ cls: "hoard-detail__collection" });
-    actions.createEl("button", { cls: "mod-cta", text: t("detail.edit"), attr: { type: "button" } }).addEventListener("click", onEdit);
-    return slot;
+    actions.createEl("button", { cls: "mod-cta", text: t("detail.edit"), attr: { type: "button" } }).addEventListener("click", handlers.onEdit);
+    return { collection: slot, favorite };
 }

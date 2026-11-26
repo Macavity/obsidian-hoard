@@ -13,6 +13,7 @@ import { removeMany, setStatusMany } from "../../modules/watchlist/services/bulk
 import { createPartAdder } from "../../modules/watchlist/ui/collectionAdd";
 import { CollectionModal } from "../../modules/watchlist/ui/CollectionModal";
 import type { DetailCollections, DetailSources } from "../../modules/watchlist/ui/detailContext";
+import { toggleFavorite } from "../../modules/watchlist/ui/favoriteAction";
 import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
@@ -23,6 +24,7 @@ import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watch
 import { type TabCredits, WatchlistTab } from "../../modules/watchlist/ui/WatchlistTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
+import { creditQuery } from "../../modules/watchlist/domain/listSearch";
 import { shownCredits } from "../../modules/watchlist/domain/shown";
 import { toIsoDate } from "../../shared/domain/date";
 import { t } from "../../shared/i18n";
@@ -91,6 +93,29 @@ function detailSources(sources: WatchlistSources): DetailSources {
     };
 }
 
+/**
+ * The search of the open watchlist tab, for the detail view, which the wiring opens and the tab does not know: the
+ * tab registers itself when the view mounts and leaves when it is destroyed. A search without an open tab is dropped.
+ */
+export interface TabSearch {
+    /** Sets the search of the open tab; returns the unregister. */
+    attach(tab: Pick<WatchlistTab, "searchFor">): () => void;
+    searchFor(query: string): void;
+}
+
+export function createTabSearch(): TabSearch {
+    let current: Pick<WatchlistTab, "searchFor"> | null = null;
+    return {
+        attach: (tab) => {
+            current = tab;
+            return () => {
+                if (current === tab) current = null;
+            };
+        },
+        searchFor: (query) => current?.searchFor(query),
+    };
+}
+
 /** The names each entry shows in the detail view (override or cache, plus hand-added), for the list search. */
 export function listCredits(sources: Pick<WatchlistSources, "cache">): TabCredits {
     return {
@@ -136,6 +161,7 @@ export function watchlistOpeners(
     layout: () => VaultLayout,
     folds: StoredSeasonFolds,
     sources: WatchlistSources,
+    tabSearch: Pick<TabSearch, "searchFor">,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
@@ -149,6 +175,7 @@ export function watchlistOpeners(
         renamed: (from, to) => folds.renamed(from, to),
         removed: (id) => folds.removed(id),
         addCredit: (id, field, saved) => openAddCredit(app, id, field, watchlist.reader, watchlist.writer, detail, isPhone(), saved),
+        searchCredit: (kind, name) => tabSearch.searchFor(creditQuery(kind, name)),
     };
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
     const openDetail = (id: string): void => {
@@ -160,6 +187,7 @@ export function watchlistOpeners(
     return {
         openDetail,
         openEdit,
+        toggleFavorite: (id) => toggleFavorite(id, watchlist.reader, watchlist.writer, () => new Date()),
         openAdd: () => new AddWizardModal(app, [provider], { onAdded: (done) => openDetail(done.id) }, isPhone).open(),
         openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
         openShelfCustomize: (opts) => openShelfCustomize(app, opts),
@@ -189,11 +217,21 @@ export function registerWatchlistView(
     settings: SettingsRead,
     openers: WatchlistOpeners,
     cards: CardSources,
-    list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk },
+    list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk; search: TabSearch },
 ): void {
     plugin.registerView(
         HOARD_VIEW_TYPE,
-        (leaf) => new HoardView(leaf, (host) => new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits, list.bulk)),
+        (leaf) =>
+            new HoardView(leaf, (host) => {
+                const tab = new WatchlistTab(host, entries, settings, openers, isPhone, cards, list.state, list.credits, list.bulk);
+                const detach = list.search.attach(tab);
+                return {
+                    destroy: () => {
+                        detach();
+                        tab.destroy();
+                    },
+                };
+            }),
     );
     const show = (): Promise<void> =>
         openHoardView(plugin.app.workspace).catch((error: unknown) => console.error("[Hoard] could not open the view", error));
