@@ -8,8 +8,7 @@ import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { refreshAllAction } from "./refreshAllAction";
-import { rewriteAllAction } from "./rewriteAllAction";
+import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
@@ -64,30 +63,6 @@ function startReading(readers: readonly { start(): void }[]): void {
         }
     }
     if (failed) showLoadFailed();
-}
-
-/**
- * Asks for missing seasons now and, while the vault is still being indexed, after each batch the index delivers. A
- * vault opened for the first time has the layout ready before its notes are read, so the first pass sees only some of
- * them. Asking again costs nothing: a series already asked for is not due.
- */
-function fillSeasonsAtStart(plugin: Plugin, fill: () => void): void {
-    const { vault, metadataCache } = plugin.app;
-    /** A vault that cannot be read has nothing more to deliver; the readers have reported it. */
-    const indexed = (): boolean => {
-        try {
-            return vault.getMarkdownFiles().every((file) => metadataCache.getFileCache(file) !== null);
-        } catch {
-            return true;
-        }
-    };
-    fill();
-    if (indexed()) return;
-    const ref = metadataCache.on("resolved", () => {
-        fill();
-        if (indexed()) metadataCache.offref(ref);
-    });
-    plugin.registerEvent(ref);
 }
 
 const none = (): undefined => undefined;
@@ -151,8 +126,8 @@ function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalSto
 
 /** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
 function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: ComicsParts | null) {
-    const owners = [watchlistBulkOwner(watchlist.reader, watchlist.writer, sources.refresh, sources.cache)];
-    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.owner.writer, comics.sources.refresh, comics.sources.cache));
+    const owners = [watchlistBulkOwner(watchlist.reader, sources.refresh, sources.cache)];
+    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.sources.refresh, comics.sources.cache));
     return owners;
 }
 
@@ -180,8 +155,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const owners = bulkOwners(watchlist, sources, comics);
         const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
-        const rewriteAll = rewriteAllAction(plugin.app, owners);
-        wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
+        const missingTotals = missingTotalsAction(plugin.app, owners);
+        wiredMaintenance = { fetchMissingTotals: () => missingTotals.start() };
         const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
         wiredAgents = agentActions(skills);
         const search = createTabSearch();
@@ -201,12 +176,11 @@ async function start(plugin: Plugin): Promise<Started | null> {
         // the command opens the dialog with the kind of the open tab on top
         registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => addTitle(kindOfTab(openTabId(local))));
         startReading(comics ? [watchlist.reader, comics.owner.reader] : [watchlist.reader]);
-        fillSeasonsAtStart(plugin, () => sources.refresh.fillMissingSeasons());
         const stopSources = (): void => {
             sources.stop();
             comics?.sources.stop();
             refreshAll.stop();
-            rewriteAll.stop();
+            missingTotals.stop();
             skills.stop();
         };
         return { settings, watchlist, comics: comics?.owner ?? null, stopSources };

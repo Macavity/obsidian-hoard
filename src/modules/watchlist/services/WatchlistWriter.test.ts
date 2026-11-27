@@ -100,15 +100,15 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
     });
 
-    it("ticking an episode changes exactly Seasons, Progress and Date Modified", async () => {
-        const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Progress: 16, "Total Episodes": 19, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
+    it("ticking an episode changes exactly Seasons and Date Modified", async () => {
+        const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
         const f = make({ [DARK]: stringifyNote(note) });
         const before = f.get("Series/Dark");
         await f.writer.save(before, { ...before, seasons: [{ ...before.seasons[0]!, watched: [1, 2, 3, 4] }] });
-        expect(f.props(DARK)).toEqual({ ...note, Progress: 21, "Date Modified": STAMP, Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
+        expect(f.props(DARK)).toEqual({ ...note, "Date Modified": STAMP, Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
     });
 
-    it("writes the implicit season of Total Episodes only with the first progress write", async () => {
+    it("leaves a former Total Episodes untouched and writes Seasons only with the first progress write", async () => {
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", "Total Episodes": 24 }) });
         const before = f.get("Series/Dark");
         const { id } = await f.writer.save(before, { ...before, rating: 3 });
@@ -126,8 +126,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         const before = f.get("Series/Dark");
         const { id } = await f.writer.save(before, { ...before, type: "Movie", seasons: [] });
         expect(id).toBe("Movie/Dark");
-        expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons });
-        expect(f.props("Hoard/Movie/Dark.md")).not.toHaveProperty("Total Episodes");
+        expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons, "Total Episodes": 3 });
     });
 });
 
@@ -304,7 +303,7 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         expect(id).toBe("Movie/Heat");
         expect(f.fake.app.vault.getAbstractFileByPath("Hoard/Movie")).not.toBeNull();
         expect(Object.keys(f.props(HEAT))).toEqual([
-            "Name", "Type", "Status", "Priority", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
+            "Name", "Type", "Status", "Priority", "Rating", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
         ]);
         expect(f.text(HEAT)).toMatch(/---\n\n## Notes\n\n\n$/);
         expect(f.reader.get("Movie/Heat")?.priority).toBe("Medium");
@@ -316,61 +315,5 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         const id = await f.writer.create(series([{ episodes: 24 }], { name: "Dark" }));
         expect(id).toBe("Series/Dark 2");
         expect(f.props("Hoard/Series/Dark 2.md")).toMatchObject({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 24 }] });
-    });
-});
-
-describe("WatchlistWriter.rewrite: every own property from what was read", () => {
-    it("rewrites the own properties and leaves the rest of the note alone", async () => {
-        const f = make({ [HEAT]: "---\nName: Heat\nStatus: Completed\nMine: keep\nRating: \"oops\"\nDate Modified: 2026-01-01T00:00:00.000Z\n---\n\nbody\n" });
-        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: true });
-        const fm = f.props(HEAT);
-        expect(fm.Mine).toBe("keep");
-        expect(fm.Rating).toBe("oops");
-        expect(fm["Date Modified"]).toBe("2026-01-01T00:00:00.000Z");
-        expect(fm.Type).toBe("Movie");
-        expect(fm.Progress).toBe(100);
-        expect(fm.Runtime).toBe(0);
-        expect(f.text(HEAT).slice(f.text(HEAT).indexOf("---\n", 4) + 4)).toBe("\nbody\n");
-        expect(f.notify).not.toHaveBeenCalled();
-    });
-
-    it("writes the derived properties from the seasons and normalizes readable values", async () => {
-        const note = { Name: "Dark", "TMDB ID": "42", Progress: "oops", "Total Episodes": 3, Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-5" }] };
-        const f = make({ [DARK]: stringifyNote(note) });
-        await f.writer.rewrite("Series/Dark");
-        expect(f.props(DARK)).toMatchObject({ Type: "Series", "TMDB ID": 42, Progress: 50, "Total Episodes": 10 });
-    });
-
-    it("keeps Seasons, Progress and Total Episodes when the season list cannot be read", async () => {
-        const note = { Name: "Dark", Progress: 50, "Total Episodes": 12, Seasons: "oops" };
-        const f = make({ [DARK]: stringifyNote(note) });
-        await f.writer.rewrite("Series/Dark");
-        expect(f.props(DARK)).toMatchObject({ Type: "Series", Progress: 50, "Total Episodes": 12, Seasons: "oops" });
-    });
-
-    it("keeps unknown and unreadable fields of a season and the elements the reader skipped", async () => {
-        const seasons = [{ Name: "Season 1", Episodes: 10, Watched: "x", Extra: 1, "Release Date": 2020 }, { Name: "Broken" }];
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Seasons: seasons }) });
-        await f.writer.rewrite("Series/Dark");
-        expect(f.props(DARK).Seasons).toEqual([{ Name: "Season 1", Episodes: 10, Watched: "x", Extra: 1, "Release Date": "2020" }, { Name: "Broken" }]);
-    });
-
-    it("invents no property the entry has only when set, removes none, and writes no implicit season", async () => {
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Priority: "", "Total Episodes": 10, "Date Favorited": "2026-01-01" }) });
-        await f.writer.rewrite("Series/Dark");
-        const fm = f.props(DARK);
-        expect(fm.Priority).toBe("");
-        expect(fm["Date Favorited"]).toBe("2026-01-01");
-        expect(fm).not.toHaveProperty("Cover");
-        expect(fm).not.toHaveProperty("Favorite");
-        expect(fm).not.toHaveProperty("Seasons");
-        expect(fm["Total Episodes"]).toBe(10);
-    });
-
-    it("updates the reader inside the write", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 4 }) });
-        await f.writer.rewrite("Movie/Heat");
-        expect(f.reader.get("Movie/Heat")?.rating).toBe(4);
-        expect(f.ensureBase).toHaveBeenCalled();
     });
 });

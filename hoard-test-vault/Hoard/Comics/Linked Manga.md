@@ -2,7 +2,6 @@
 Name: Linked Manga
 Status: Reading
 Rating: 0
-Progress: 0
 Chapters Read: 3
 Total Chapters: 0
 Date Started: 2026-11-05

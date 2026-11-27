@@ -3,7 +3,6 @@ Name: Fresh Release
 Type: Movie
 Status: Plan to watch
 Rating: 0
-Progress: 0
 Runtime: 100
 Date Started:
 Date Finished:

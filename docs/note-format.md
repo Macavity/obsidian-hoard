@@ -21,7 +21,6 @@ A comic note is in `Comics/`, whatever its origin. Properties: the base ones (`N
 - `MAL ID`, `Comic Vine ID`, `Wikidata ID`: source ids.
 - `Chapters Read`, `Total Chapters`: chapter counter; a total of 0 or none is unknown.
 - `Volumes`: list of `{Name, Read, Release Date}`.
-- `Volumes Read`, `Total Volumes`, `Progress`: derived, written for Bases, never read back.
 - `Last Read`: ISO timestamp, written when chapters read rise, a volume is newly ticked or the entry becomes Completed. Taking back does not touch it.
 - No priority. A `Priority` already in the note stays as a foreign property.
 
@@ -30,6 +29,6 @@ A comic note is in `Comics/`, whatever its origin. Properties: the base ones (`N
 ## Principles
 
 - **Notes hold plain, stable values.** Dates are always `YYYY-MM-DD`, and status and priority are stored as written, never translated. Display settings and the UI language change only what is shown.
-- **Derived values are written for Bases, never read back.** Progress and totals follow from the seasons, or from the chapters or volumes of a comic.
+- **Hoard stores no calculated values.** Progress and totals follow from the seasons, or from the chapters or volumes of a comic, and are computed when a title is shown. A stored copy goes stale (hand edits, migration, a release date that passes), the display computes anyway and Hoard's own base does not use them; a stale value is worse than none.
 - **Reading is tolerant and never writes.** A missing or unreadable value costs only its own field. Nothing is re-evaluated or repaired on read.
 - **What the plugin does not understand stays in the note.**

@@ -6,7 +6,7 @@ const SEASONS: ListCodec<Season> = { readable: (raw) => readSeason(raw) !== unde
 
 /**
  * The `Seasons` value of a note after an edit from `before` to `after`: field by field on the note's own season
- * objects, see `patchList`. A note whose list does not match `before` (none, implied by `Total Episodes`, or
+ * objects, see `patchList`. A note whose list does not match `before` (none or
  * unreadable as a whole) gets the full list of `after`.
  */
 export function patchSeasons(raw: unknown, before: readonly Season[], after: readonly Season[]): unknown[] {

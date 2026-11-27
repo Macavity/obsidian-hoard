@@ -3,8 +3,6 @@ Name: Rewatch Club
 Type: Anime
 Status: Watching
 Rating: 0
-Progress: 25
-Total Episodes: 12
 Runtime: 24
 Date Started: 2026-11-20
 Date Finished:

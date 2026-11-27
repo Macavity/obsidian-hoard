@@ -2,14 +2,23 @@ import { describe, expect, it } from "vitest";
 import { fakeComic } from "./entryFakes";
 import { COMIC_PROPS, comicFromProps, comicToProps } from "./entryProps";
 
-const TODAY = "2026-11-26";
-
 describe("comicToProps / comicFromProps", () => {
-    it("round-trips and writes derived counts it never reads back", () => {
-        const e = fakeComic({ volumes: [{ name: "Volume 1", read: true, releaseDate: "" }, { name: "Volume 2", read: false, releaseDate: "" }] });
-        const props = comicToProps(e, TODAY);
-        expect(props).toMatchObject({ "Volumes Read": 1, "Total Volumes": 2 });
-        expect(comicFromProps(e.id, { ...props, "Volumes Read": 99 })).toEqual(e);
+    it("writes no Progress and no volume counts, in either mode", () => {
+        const byVolumes = comicToProps(fakeComic({ volumes: [{ name: "1", read: true, releaseDate: "" }] }));
+        const byChapters = comicToProps(fakeComic({ chaptersRead: 3, totalChapters: 10 }));
+        for (const props of [byVolumes, byChapters]) {
+            expect(props).not.toHaveProperty("Progress");
+            expect(props).not.toHaveProperty("Volumes Read");
+            expect(props).not.toHaveProperty("Total Volumes");
+        }
+        expect(byChapters).toMatchObject({ "Chapters Read": 3, "Total Chapters": 10 });
+    });
+
+    it("reads a comic the same with and without the former derived keys", () => {
+        const base = { Name: "Berserk", Status: "Reading", Volumes: [{ Name: "1", Read: true }] };
+        expect(comicFromProps("Comics/Berserk", { ...base, Progress: 5, "Volumes Read": 9, "Total Volumes": 9 })).toEqual(
+            comicFromProps("Comics/Berserk", base),
+        );
     });
 
     it("round-trips every field", () => {
@@ -35,27 +44,27 @@ describe("comicToProps / comicFromProps", () => {
             chaptersRead: 40,
             totalChapters: 380,
         });
-        expect(comicFromProps(e.id, comicToProps(e, TODAY))).toEqual(e);
+        expect(comicFromProps(e.id, comicToProps(e))).toEqual(e);
     });
 
-    it("writes progress and the chapter counters in chapter mode, and no volume counts", () => {
-        const props = comicToProps(fakeComic({ chaptersRead: 1, totalChapters: 4 }), TODAY);
-        expect(props).toMatchObject({ "Progress": 25, "Chapters Read": 1, "Total Chapters": 4 });
+    it("writes the chapter counters in chapter mode, and no volume counts", () => {
+        const props = comicToProps(fakeComic({ chaptersRead: 1, totalChapters: 4 }));
+        expect(props).toMatchObject({ "Chapters Read": 1, "Total Chapters": 4 });
         expect(props).not.toHaveProperty(COMIC_PROPS.volumes);
-        expect(props).not.toHaveProperty(COMIC_PROPS.totalVolumes);
+        expect(props).not.toHaveProperty("Progress");
     });
 
     it("keeps a chapter counter next to the volumes, and leaves out a zero one", () => {
         const vols = [{ name: "Volume 1", read: false, releaseDate: "2027-01-01" }];
-        expect(comicToProps(fakeComic({ chaptersRead: 12, volumes: vols }), TODAY)).toMatchObject({ "Chapters Read": 12, "Total Volumes": 0 });
-        expect(comicToProps(fakeComic({ volumes: vols }), TODAY)).not.toHaveProperty(COMIC_PROPS.chaptersRead);
-        expect(comicToProps(fakeComic({ volumes: vols }), TODAY)[COMIC_PROPS.volumes]).toEqual([
+        expect(comicToProps(fakeComic({ chaptersRead: 12, volumes: vols }))).toMatchObject({ "Chapters Read": 12 });
+        expect(comicToProps(fakeComic({ volumes: vols }))).not.toHaveProperty(COMIC_PROPS.chaptersRead);
+        expect(comicToProps(fakeComic({ volumes: vols }))[COMIC_PROPS.volumes]).toEqual([
             { "Name": "Volume 1", "Read": false, "Release Date": "2027-01-01" },
         ]);
     });
 
     it("writes no Type and empty dates as null", () => {
-        const props = comicToProps(fakeComic(), TODAY);
+        const props = comicToProps(fakeComic());
         expect(props).not.toHaveProperty("Type");
         expect(props).toMatchObject({ "Date Started": null, "Date Finished": null });
     });

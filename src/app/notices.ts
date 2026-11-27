@@ -1,7 +1,6 @@
 import { Notice } from "obsidian";
 import type { TargetOutcome } from "../modules/agent-skills/services/SkillInstaller";
 import { t, type TranslationKey } from "../shared/i18n";
-import { failedNotes } from "../shared/i18n/failedNotes";
 import type { StorageNotice } from "../shared/storage/storageTypes";
 
 /** Text key of each storage notice code and the name its detail fills in. */
@@ -65,6 +64,11 @@ function progressNotice(key: TranslationKey, onCancel: () => void): ProgressNoti
     };
 }
 
+/** "Fetch missing source data" found no title with a source id that lacks them. */
+export function showNothingMissing(): void {
+    new Notice(t("notices.missingTotals.nothing"));
+}
+
 /** The lasting notice of a running "Refresh all titles". */
 export function showRefreshProgress(onCancel: () => void): ProgressNotice {
     return progressNotice("notices.refresh.progress", onCancel);
@@ -75,25 +79,13 @@ export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { r
     new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
 }
 
+/** The end of "Fetch missing source data": what was fetched and what failed. */
+export function showMissingTotalsResult({ refreshed, failed, cancelled }: { refreshed: number; failed: number; cancelled: boolean }): void {
+    new Notice(t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed }));
+}
+
 /** The end of "Install Hoard agent skills": one line per target, saying whether it was written. */
 export function showSkillsInstalled(outcomes: readonly TargetOutcome[]): void {
     const lines = outcomes.map((o) => (o.ok ? t("notices.skills.ok", { target: o.target }) : t("notices.skills.failed", { target: o.target, error: o.error ?? "" })));
     new Notice([t("notices.skills.title"), ...lines].join("\n"));
-}
-
-/** "Rewrite all note properties" found no note. */
-export function showNothingToRewrite(): void {
-    new Notice(t("notices.rewrite.nothing"));
-}
-
-/** The lasting notice of a running "Rewrite all note properties". */
-export function showRewriteProgress(onCancel: () => void): ProgressNotice {
-    return progressNotice("notices.rewrite.progress", onCancel);
-}
-
-/** The end of "Rewrite all note properties": how many were written and how many failed, naming the failed notes. */
-export function showRewriteResult({ done, failed, failedIds, cancelled }: { done: number; failed: number; failedIds: readonly string[]; cancelled: boolean }): void {
-    const params = { rewritten: done, failed };
-    if (failedIds.length === 0) new Notice(t(cancelled ? "notices.rewrite.cancelled" : "notices.rewrite.done", params));
-    else new Notice(t(cancelled ? "notices.rewrite.cancelledFailed" : "notices.rewrite.doneFailed", { ...params, names: failedNotes(failedIds) }));
 }

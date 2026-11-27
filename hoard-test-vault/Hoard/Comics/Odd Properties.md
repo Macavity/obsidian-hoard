@@ -4,7 +4,6 @@ Status: Plan to read
 Rating: abc
 Priority: High
 Mood: rainy
-Progress: 0
 Chapters Read: 0
 Total Chapters: 0
 Date Started:

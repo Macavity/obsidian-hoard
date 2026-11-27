@@ -2,9 +2,6 @@
 Name: Paper Lanterns
 Status: Reading
 Rating: 0
-Progress: 67
-Volumes Read: 2
-Total Volumes: 3
 Date Started: 2026-09-15
 Date Finished:
 Date Added: 2026-09-15T09:00:00.000Z

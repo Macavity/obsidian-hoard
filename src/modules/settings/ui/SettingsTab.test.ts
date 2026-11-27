@@ -29,7 +29,7 @@ function mountSettings(initial?: HoardSettings) {
     const write = fakeSettings(initial);
     const plugin = new Plugin();
     const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
-    const maintenance = { rewriteAll: vi.fn() };
+    const maintenance = { fetchMissingTotals: vi.fn() };
     const agents = { installSkills: vi.fn(() => Promise.resolve()), skillsStatus: vi.fn(() => Promise.resolve("missing" as const)) };
     const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance, agents);
     return { tab, write, maintenance, agents };
@@ -129,12 +129,12 @@ describe("HoardSettingsTab", () => {
         expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Chapters or volumes", "Sources"]);
     });
 
-    it("has the maintenance group before the quick info, whose button hands the rewrite to the app", () => {
+    it("has the maintenance group before the quick info, whose button hands the fetch of missing totals to the app", () => {
         const { tab, maintenance } = mountSettings();
         const headings = tab.getSettingDefinitions().flatMap((i) => ("heading" in i && i.heading ? [i.heading] : []));
         expect(headings.slice(-4)).toEqual(["Sources", "Agents", "Maintenance", "Quick info"]);
-        renderRow(row(tab, "Rewrite all note properties", "Maintenance")).controlEl.querySelector("button")?.click();
-        expect(maintenance.rewriteAll).toHaveBeenCalledTimes(1);
+        renderRow(row(tab, "Fetch missing source data", "Maintenance")).controlEl.querySelector("button")?.click();
+        expect(maintenance.fetchMissingTotals).toHaveBeenCalledTimes(1);
     });
 
     it("has the agents group, whose button hands the install to the app", () => {

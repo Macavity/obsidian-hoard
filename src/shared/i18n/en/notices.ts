@@ -18,18 +18,15 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    missingTotals: {
+        nothing: "No title lacks seasons or a chapter total, so there is nothing to fetch.",
+        done: "Done: {refreshed} fetched, {failed} failed",
+        cancelled: "Cancelled: {refreshed} fetched, {failed} failed",
+    },
     skills: {
         title: "Hoard agent skills",
         ok: "{target}: installed",
         failed: "{target}: failed ({error})",
-    },
-    rewrite: {
-        nothing: "No notes to rewrite.",
-        progress: "Rewriting properties… {done} / {total}",
-        done: "Done: {rewritten} rewritten, {failed} failed",
-        cancelled: "Cancelled: {rewritten} rewritten, {failed} failed",
-        doneFailed: "Done: {rewritten} notes rewritten, {failed} failed: {names}.",
-        cancelledFailed: "Cancelled: {rewritten} notes rewritten, {failed} failed: {names}.",
     },
     favorite: {
         failed: "Could not save the favorite.",

@@ -37,7 +37,6 @@ import type { ViewTab } from "../../design-system/ViewTabs";
 import { confirmBulkDelete, openNote, type OwnerHost, wireOwner } from "./owners";
 import type { StoredSeasonFolds } from "./seasonFolds";
 import type { RefreshOwner } from "./refreshAllAction";
-import type { RewriteOwner } from "./rewriteAllAction";
 import type { SettingsWiring } from "./settings";
 
 export interface WatchlistWiring {
@@ -52,19 +51,18 @@ export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, 
 
 const isPhone = (): boolean => Platform.isPhone;
 
-/** The watchlist as "Refresh all titles" and "Rewrite all note properties" see it. */
+/** The watchlist as "Refresh all titles" and "Fetch missing source data" see it. */
 export function watchlistBulkOwner(
     entries: Pick<WatchlistRead, "list">,
-    writer: Pick<WatchlistWriter, "rewrite">,
     refresh: Pick<SourceRefreshService, "refreshEntry">,
     cache: Pick<SourceCache, "prune">,
-): RefreshOwner & RewriteOwner {
+): RefreshOwner {
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (sourceKeyOf(e) ? [e.id] : [])),
+        idsMissingTotals: () => entries.list().flatMap((e) => (e.type !== "Movie" && e.seasons.length === 0 && sourceKeyOf(e) ? [e.id] : [])),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => sourceKeyOf(e) ?? []))),
-        rewrite: (id, opts) => writer.rewrite(id, opts),
     };
 }
 

@@ -47,8 +47,8 @@ export function snapshot() {
 export const changedNotes = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).sort();
 
 /**
- * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link, Breaking
- * Bad's seasons) and when a detail view opens (Alien's TMDB id from its IMDb id). A spec sees them change under it.
+ * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link) and when a
+ * detail view opens (Alien's TMDB id from its IMDb id, Breaking Bad's seasons). A spec sees them change under it.
  */
 const FILLED_BY_SOURCES = ["Anime/Frieren", "Movie/Alien", "Series/Breaking Bad"];
 

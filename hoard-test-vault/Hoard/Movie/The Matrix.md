@@ -3,7 +3,6 @@ Name: The Matrix
 Type: Movie
 Status: Completed
 Rating: 5
-Progress: 100
 Runtime: 136
 Date Started: 2025-06-01
 Date Finished: 2025-06-01

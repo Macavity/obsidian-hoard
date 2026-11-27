@@ -184,13 +184,13 @@ describe("lazySourcesActions", () => {
 
 describe("lazyMaintenanceActions", () => {
     it("does nothing before the watchlist is wired and hands over once it is", () => {
-        const rewriteAll = vi.fn();
-        let current: { rewriteAll: () => void } | undefined;
+        const fetchMissingTotals = vi.fn();
+        let current: { fetchMissingTotals: () => void } | undefined;
         const actions = lazyMaintenanceActions(() => current);
-        expect(() => actions.rewriteAll()).not.toThrow();
-        current = { rewriteAll };
-        actions.rewriteAll();
-        expect(rewriteAll).toHaveBeenCalledTimes(1);
+        expect(() => actions.fetchMissingTotals()).not.toThrow();
+        current = { fetchMissingTotals };
+        actions.fetchMissingTotals();
+        expect(fetchMissingTotals).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -223,7 +223,7 @@ describe("registerSettingsTab", () => {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
         const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { rewriteAll: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

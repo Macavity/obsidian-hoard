@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
-import { movie } from "../../modules/watchlist/domain/entryFakes";
+import { movie, series } from "../../modules/watchlist/domain/entryFakes";
 import type { SourceData } from "../../modules/watchlist/domain/sourceData";
 import type { SourceIds } from "../../modules/watchlist/domain/sourceKey";
 import { detailsOf, hitOf } from "../../shared/api/fields";
@@ -16,7 +16,7 @@ import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { registerHoardView } from "./hoardView";
 import { addDialog } from "./addDialog";
-import { createTabSearch, listCredits, tabBulk, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import { createTabSearch, listCredits, tabBulk, watchlistBulkOwner, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 import { memStore } from "../../../test/helpers/listTabHarness";
 
 /** Every shelf off: the tab shows one flat grid. */
@@ -472,5 +472,19 @@ describe("createTabSearch", () => {
         detachOld();
         search.searchFor("x");
         expect(fresh.searchFor).toHaveBeenCalledWith("x");
+    });
+});
+
+describe("watchlistBulkOwner", () => {
+    it("counts series and anime with a source id and no seasons as lacking totals", () => {
+        const entries = [
+            series([], { id: "Series/NoSeasons", imdbId: "tt1" }),
+            series([{ episodes: 3 }], { id: "Series/Has", imdbId: "tt2" }),
+            series([], { id: "Series/NoId" }),
+            series([], { id: "Anime/Bare", type: "Anime", malId: 5 }),
+            movie({ id: "Movie/M", imdbId: "tt3" }),
+        ];
+        const owner = watchlistBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
+        expect(owner.idsMissingTotals()).toEqual(["Series/NoSeasons", "Anime/Bare"]);
     });
 });

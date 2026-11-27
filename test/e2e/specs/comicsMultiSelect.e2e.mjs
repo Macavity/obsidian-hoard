@@ -45,8 +45,8 @@ describe(STEP, () => {
             const now = readNote(id);
             expect(changedKeys(was.props, now.props)).toEqual(["Date Modified", "Last Read", "Status"]);
             expect(now.body).toBe(was.body);
-            // a status picked by hand does not move the progress
-            expect(now.props.get("Progress")).toBe(was.props.get("Progress"));
+            // no calculated value is written with the status
+            expect(now.props.has("Progress")).toBe(false);
         }
         // the selection stays after the status
         expect(await count(".hoard-list__shelves .is-selected")).toBeGreaterThan(0);

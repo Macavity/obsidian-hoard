@@ -1,7 +1,7 @@
 // Step "comicsVolumes": the detail view of a volume-mode comic (three released volumes, two read, a fourth that releases
 // in 2099). The future volume is shown as upcoming and cannot be ticked: a click leaves the note byte-identical. Ticking
 // the third volume reads every released one and completes the comic (Status Completed, Date Finished today, Last Read
-// stamped, Volumes Read and Progress follow); the future volume stays unread and uncounted. "None" reopens it, "All"
+// stamped, every released volume ticked); the future volume stays unread and uncounted. "None" reopens it, "All"
 // completes it again without ever ticking the future volume. "Set finish date automatically" is on for the spec.
 // The text below the properties stays.
 import { browser, expect } from "@wdio/globals";
@@ -66,10 +66,8 @@ describe(STEP, () => {
     it("ticking the third volume completes the comic", async () => {
         await click(CELL(3));
         await until("Status: Completed on disk", () => readNote(ID).props.get("Status") === "Completed", 15000);
-        completed = expectNote(before, ["Date Finished", "Date Modified", "Last Read", "Progress", "Status", "Volumes", "Volumes Read"], ["true", "true", "true", "false"]);
-        expect(completed.props.get("Volumes Read")).toBe("3");
-        expect(completed.props.get("Total Volumes")).toBe("3");
-        expect(completed.props.get("Progress")).toBe("100");
+        completed = expectNote(before, ["Date Finished", "Date Modified", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
+        expect(flags(completed.props.get("Volumes"))).toEqual(["true", "true", "true", "false"]);
         expect(completed.props.get("Date Finished")).toBe(daysAgo(0));
         expect(completed.props.get("Last Read")).not.toBe(before.props.get("Last Read"));
         await shot(STEP, "completed");
@@ -78,9 +76,8 @@ describe(STEP, () => {
     it("None reopens it and keeps Last Read", async () => {
         await click(NONE);
         await until("Status: Reading on disk", () => readNote(ID).props.get("Status") === "Reading", 15000);
-        cleared = expectNote(completed, ["Date Finished", "Date Modified", "Progress", "Status", "Volumes", "Volumes Read"], ["false", "false", "false", "false"]);
-        expect(cleared.props.get("Volumes Read")).toBe("0");
-        expect(cleared.props.get("Progress")).toBe("0");
+        cleared = expectNote(completed, ["Date Finished", "Date Modified", "Status", "Volumes"], ["false", "false", "false", "false"]);
+        expect(flags(cleared.props.get("Volumes"))).toEqual(["false", "false", "false", "false"]);
         expect(cleared.props.get("Date Finished")).toBe("");
         // taking volumes back keeps Last Read
         expect(cleared.props.get("Last Read")).toBe(completed.props.get("Last Read"));
@@ -90,7 +87,7 @@ describe(STEP, () => {
     it("All completes it again without ticking the future volume", async () => {
         await click(ALL);
         await until("Status: Completed on disk", () => readNote(ID).props.get("Status") === "Completed", 15000);
-        const now = expectNote(cleared, ["Date Finished", "Date Modified", "Last Read", "Progress", "Status", "Volumes", "Volumes Read"], ["true", "true", "true", "false"]);
+        const now = expectNote(cleared, ["Date Finished", "Date Modified", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
         expect(now.props.get("Date Finished")).toBe(daysAgo(0));
         const future = await cell(4);
         expect(future?.read).toBe(false);

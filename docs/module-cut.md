@@ -27,7 +27,7 @@ There is no import between the owners, in either direction. What both need was t
 - **Device source cache** (`shared/services`): API data per source id with a retry state per field; each owner has its own, with its own key space.
 - **List logic** (`shared/listing`): shelves, filter state, saved list state and its tolerant reading, search and sorting. Each owner keeps its own state key on the device.
 - **List building blocks** (`design-system`): the tab, cards, list, toolbar, selection, count line, popovers, the detail frame and form building blocks. CSS classes carry the prefix `hoard-list__`, not an owner's. The two-tab bar of the Hoard view lives there too.
-- **Bulk runs** (`shared/services`, `app/wiring`): "Refresh all titles" and "Rewrite all note properties" run over every owner, one entry at a time.
+- **Bulk runs** (`shared/services`, `app/wiring`): "Refresh all titles" and "Fetch missing source data" run over every owner, one entry at a time.
 
 What only one owner uses (credits, trailers, collections, episode grid for the watchlist; volume grid and chapter counter for comics) stayed where it is.
 
@@ -51,7 +51,7 @@ Rules for those edges:
 
 `settings` and `watchlist` are the first modules, and the pattern for every further one (`add` followed):
 
-- A settings action that needs `watchlist` (rewrite all note properties) is built in `app/wiring` and handed to `settings`, so `settings` still imports no module.
+- A settings action that needs `watchlist` ("Fetch missing source data") is built in `app/wiring` and handed to `settings`, so `settings` still imports no module.
 - A module that reads another gets a type-only edge to it and imports only from its `exports.ts`. `settings` imports no module, so there is no cycle.
 - `settings` exports its values read-only and a read role; changing settings stays inside `settings` and `app`.
 - A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.

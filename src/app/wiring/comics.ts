@@ -25,7 +25,6 @@ import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
-import type { RewriteOwner } from "./rewriteAllAction";
 import type { SettingsWiring } from "./settings";
 
 export interface ComicsWiring {
@@ -65,19 +64,19 @@ export function comicTabSources(sources: ComicViewSources): ComicTabSources {
     };
 }
 
-/** The comics as "Refresh all titles" and "Rewrite all note properties" see them. */
+/** The comics as "Refresh all titles" and "Fetch missing source data" see them. */
 export function comicsBulkOwner(
     entries: Pick<ComicsRead, "list">,
-    writer: Pick<ComicsWrite, "rewrite">,
     refresh: Pick<ComicRefreshService, "refreshEntry">,
     cache: Pick<ComicSourceCache, "prune">,
-): RefreshOwner & RewriteOwner {
+): RefreshOwner {
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (leadSourceKey(e) ? [e.id] : [])),
+        // Adoption can only raise the chapter total of a comic without volumes.
+        idsMissingTotals: () => entries.list().flatMap((e) => (leadSourceKey(e) && e.volumes.length === 0 && e.totalChapters === 0 ? [e.id] : [])),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => comicSourceKeys(comicIdsOf(e))))),
-        rewrite: (id, opts) => writer.rewrite(id, opts),
     };
 }
 

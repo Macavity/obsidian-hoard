@@ -4,7 +4,6 @@ Type: Movie
 Status: Plan to watch
 Priority: Medium
 Rating: 0
-Progress: 0
 Runtime: 116
 Date Started:
 Date Finished:

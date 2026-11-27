@@ -181,14 +181,14 @@ export default {
         },
     },
     maintenance: {
-        rewrite: {
-            name: "Alle Notiz-Eigenschaften neu schreiben",
-            desc: "Schreibt die Hoard-Eigenschaften jeder Notiz neu aus dem, was Hoard liest, auch die für Bases, und ergänzt, was älteren Notizen fehlt. Werte, die Hoard nicht lesen kann, eigene Eigenschaften, der Notiztext und Date Modified bleiben, wie sie sind.",
-            button: "Eigenschaften neu schreiben",
-            confirmTitle: "Alle Notiz-Eigenschaften neu schreiben",
+        missingTotals: {
+            name: "Fehlende Quelldaten abrufen",
+            desc: "Holt die Staffeln von Serien und Anime sowie die Kapitelsumme von Comics für Titel mit Quell-ID, denen sie fehlen. Titel, die sie haben, werden nicht abgefragt.",
+            button: "Abrufen",
+            confirmTitle: "Fehlende Quelldaten abrufen",
             confirm: {
-                one: "Die Eigenschaften von {count} Notiz neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
-                other: "Die Eigenschaften von {count} Notizen neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
+                one: "Die Quellen zu {count} Titel, dem Staffeln oder die Kapitelsumme fehlen, nacheinander abfragen? Das kann dauern.",
+                other: "Die Quellen zu {count} Titeln, denen Staffeln oder die Kapitelsumme fehlen, nacheinander abfragen? Das kann dauern.",
             },
         },
     },

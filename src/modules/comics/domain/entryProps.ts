@@ -1,6 +1,6 @@
 import { isRecord } from "../../../shared/util/isRecord";
 import type { ComicEntry, Volume } from "./model";
-import { progressPercent, readCount, totalCount, trackingMode } from "./progress";
+import { trackingMode } from "./progress";
 
 /** Property names of a comic note. Constants only; the order of `comicToProps` is the order of a new note. */
 export const COMIC_PROPS = {
@@ -9,11 +9,8 @@ export const COMIC_PROPS = {
     rating: "Rating",
     favorite: "Favorite",
     dateFavorited: "Date Favorited",
-    progress: "Progress",
     chaptersRead: "Chapters Read",
     totalChapters: "Total Chapters",
-    volumesRead: "Volumes Read",
-    totalVolumes: "Total Volumes",
     dateStarted: "Date Started",
     dateFinished: "Date Finished",
     dateAdded: "Date Added",
@@ -61,7 +58,7 @@ function sourceId(v: unknown): number {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-export function readTexts(v: unknown): string[] {
+function readTexts(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => text(item).trim() || []);
 }
@@ -130,32 +127,29 @@ export function volumeToProps(v: Volume): Record<string, unknown> {
     };
 }
 
-/** The counters of the mode: chapters, or the volume counts with a chapter counter that is kept only when set. */
-function countProps(e: ComicEntry, today: string): Record<string, unknown> {
+/** The chapter counters: always in chapters mode, otherwise only when set. Volume counts are derived, never written. */
+function countProps(e: ComicEntry): Record<string, unknown> {
     if (trackingMode(e) === "chapters") {
         return { [COMIC_PROPS.chaptersRead]: e.chaptersRead, [COMIC_PROPS.totalChapters]: e.totalChapters };
     }
     return {
         ...optional(COMIC_PROPS.chaptersRead, e.chaptersRead),
         ...optional(COMIC_PROPS.totalChapters, e.totalChapters),
-        [COMIC_PROPS.volumesRead]: readCount(e, today),
-        [COMIC_PROPS.totalVolumes]: totalCount(e, today),
     };
 }
 
 /**
- * The properties of a comic note in the order of a new note. Always present: Name, Status, Rating, Progress, the
- * counters of the mode, the four dates (empty as null). Present only with a value: Favorite with Date Favorited,
- * Last Read, Release Date, Cover, URL, Category, Author, source ids, Volumes. `today` decides which volumes count.
+ * The properties of a comic note in the order of a new note. Always present: Name, Status, Rating, the
+ * chapter counters of the mode, the four dates (empty as null). Present only with a value: Favorite with Date Favorited,
+ * Last Read, Release Date, Cover, URL, Category, Author, source ids, Volumes. Progress and volume counts are derived, never written.
  */
-export function comicToProps(entry: ComicEntry, today: string): Record<string, unknown> {
+export function comicToProps(entry: ComicEntry): Record<string, unknown> {
     return {
         [COMIC_PROPS.name]: entry.name,
         [COMIC_PROPS.status]: entry.status,
         [COMIC_PROPS.rating]: entry.rating,
         ...(entry.favorite ? { [COMIC_PROPS.favorite]: true, ...optional(COMIC_PROPS.dateFavorited, entry.dateFavorited) } : {}),
-        [COMIC_PROPS.progress]: progressPercent(entry, today),
-        ...countProps(entry, today),
+        ...countProps(entry),
         [COMIC_PROPS.dateStarted]: entry.dateStarted || null,
         [COMIC_PROPS.dateFinished]: entry.dateFinished || null,
         [COMIC_PROPS.dateAdded]: entry.dateAdded,

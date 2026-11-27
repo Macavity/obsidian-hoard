@@ -2,7 +2,6 @@
 Name: Endless Tide
 Status: Reading
 Rating: 3
-Progress: 0
 Chapters Read: 57
 Total Chapters: 0
 Date Started: 2026-10-01

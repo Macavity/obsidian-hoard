@@ -24,8 +24,6 @@ const EXPECTED_KEYS = [
     "Status",
     "Priority",
     "Rating",
-    "Progress",
-    "Total Episodes",
     "Runtime",
     "Date Started",
     "Date Finished",
@@ -129,7 +127,10 @@ describe(STEP, () => {
         expect([props.get("Name"), props.get("Type"), props.get("Status")]).toEqual(["Firefly", "Series", "Plan to watch"]);
         expect(props.get("Cover")).toMatch(/^https:\/\//);
         expect(props.get("Seasons").split("\n  - ").length - 1).toBeGreaterThanOrEqual(1);
-        expect(Number(props.get("Total Episodes"))).toBeGreaterThanOrEqual(14);
+        const episodes = [...props.get("Seasons").matchAll(/Episodes: (\d+)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+        expect(episodes).toBeGreaterThanOrEqual(14);
+        expect(props.has("Progress")).toBe(false);
+        expect(props.has("Total Episodes")).toBe(false);
         expect(listOf(props.get("Category"))).toEqual([]);
     });
 });

@@ -4,7 +4,6 @@ Type: Series
 Status: Plan to watch
 Priority: Medium
 Rating: 0
-Progress: 0
 Runtime: 47
 Date Started:
 Date Finished:
@@ -16,4 +15,4 @@ IMDb ID: tt0903747
 
 ## Notes
 
-Series with an IMDb id and no seasons: the plugin fetches its seasons when it starts.
+Series with an IMDb id and no seasons: the plugin fetches its seasons when it is opened.

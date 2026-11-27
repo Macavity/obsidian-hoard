@@ -14,18 +14,20 @@ const ctx: RowContext = {
 };
 
 describe("maintenanceGroup", () => {
-    it("rewrites all note properties through the app", () => {
-        const rewriteAll = vi.fn();
-        const group = maintenanceGroup(ctx, { rewriteAll });
+    it("holds exactly the fetch of missing totals", () => {
+        const group = maintenanceGroup(ctx, { fetchMissingTotals: vi.fn() });
         expect(group.heading).toBe("Maintenance");
-        const def = group.items?.find((i) => "name" in i && i.name === "Rewrite all note properties");
-        if (!def || !("render" in def) || !def.render) throw new Error("no rewrite row");
+        expect(group.items?.map((i) => ("name" in i ? i.name : undefined))).toEqual(["Fetch missing source data"]);
+    });
+
+    it("fetches missing totals through the app", () => {
+        const fetchMissingTotals = vi.fn();
+        const group = maintenanceGroup(ctx, { fetchMissingTotals });
+        const def = group.items?.find((i) => "name" in i && i.name === "Fetch missing source data");
+        if (!def || !("render" in def) || !def.render) throw new Error("no totals row");
         const setting = new Setting(document.createElement("div"));
         def.render(setting as unknown as ObsidianSetting, {} as SettingGroup);
-        expect(setting.descEl.textContent).toContain("Date Modified stay as they are");
-        const button = setting.controlEl.querySelector("button");
-        expect(button?.textContent).toBe("Rewrite properties");
-        button?.click();
-        expect(rewriteAll).toHaveBeenCalledTimes(1);
+        setting.controlEl.querySelector("button")?.click();
+        expect(fetchMissingTotals).toHaveBeenCalledTimes(1);
     });
 });

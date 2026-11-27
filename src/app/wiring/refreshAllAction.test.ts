@@ -1,10 +1,10 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../test/__mocks__/obsidian";
-import { movie } from "../../modules/watchlist/domain/entryFakes";
+import { movie, series } from "../../modules/watchlist/domain/entryFakes";
 import { fakeComic } from "../../modules/comics/domain/entryFakes";
 import type { EntryRefreshOutcome } from "../../shared/services/refreshAll";
-import { refreshAllAction } from "./refreshAllAction";
+import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
 import { watchlistBulkOwner } from "./watchlist";
 import { comicsBulkOwner } from "./comics";
 
@@ -22,8 +22,7 @@ const press = (text: string): void => {
 function setup(entries = [withId(1), withId(2), noId], outcome: (id: string) => Promise<EntryRefreshOutcome> = (id) => Promise.resolve(id === noId.id ? "noid" : "done")) {
     const refreshEntry = vi.fn(outcome);
     const prune = vi.fn(() => Promise.resolve());
-    const rewrite = () => Promise.resolve({ id: "", ok: true });
-    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { rewrite }, { refreshEntry }, { prune })]);
+    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { refreshEntry }, { prune })]);
     return { act, refreshEntry, prune };
 }
 
@@ -118,11 +117,10 @@ describe("refreshAllAction", () => {
         const comicRefresh = vi.fn((id: string) => Promise.resolve<EntryRefreshOutcome>(id === "Comics/Hand" ? "noid" : "done"));
         const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
         const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
-        const rewrite = () => Promise.resolve({ id: "", ok: true });
         const comics = [fakeComic({ id: "Comics/Saga", malId: 3, wikidataId: "Q1" }), fakeComic({ id: "Comics/Hand" })];
         const act = refreshAllAction(app, [
-            watchlistBulkOwner({ list: () => [withId(1)] }, { rewrite }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
-            comicsBulkOwner({ list: () => comics }, { rewrite }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+            watchlistBulkOwner({ list: () => [withId(1)] }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
         ]);
         act.start();
         expect(modal()?.textContent).toContain("2 titles with a source id");
@@ -133,5 +131,58 @@ describe("refreshAllAction", () => {
         expect(comicRefresh.mock.calls).toEqual([["Comics/Saga"], ["Comics/Hand"]]);
         expect(watchPrune).toHaveBeenCalledWith(new Set(["imdb:tt1"]));
         expect(comicPrune).toHaveBeenCalledWith(new Set(["mal-manga:3", "wikidata:Q1"]));
+    });
+});
+
+describe("missingTotalsAction", () => {
+    it("refreshes only the titles that lack totals, of every owner, and does not prune", async () => {
+        const watchRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const comicRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const watch = [series([], { id: "Series/A", imdbId: "tt1" }), series([{ episodes: 3 }], { id: "Series/B", imdbId: "tt2" }), withId(3)];
+        const comics = [fakeComic({ id: "Comics/X", malId: 1, totalChapters: 9 }), fakeComic({ id: "Comics/Y", malId: 2 })];
+        const act = missingTotalsAction(app, [
+            watchlistBulkOwner({ list: () => watch }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+        ]);
+        act.start();
+        expect(modal()?.textContent).toContain("2 titles that lack seasons or a chapter total");
+        press("Fetch");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 fetched, 0 failed"));
+        expect(watchRefresh.mock.calls).toEqual([["Series/A"]]);
+        expect(comicRefresh.mock.calls).toEqual([["Comics/Y"]]);
+        expect(watchPrune).not.toHaveBeenCalled();
+        expect(comicPrune).not.toHaveBeenCalled();
+    });
+
+    it("ends a cancelled run with its own result text, without a skipped part", async () => {
+        const release: Array<() => void> = [];
+        const refreshEntry = vi.fn(() => new Promise<EntryRefreshOutcome>((resolve) => release.push(() => resolve("done"))));
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { id: "Series/A", imdbId: "tt1" }), series([], { id: "Series/B", imdbId: "tt2" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        press("Fetch");
+        await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
+        Notice.all.find((n) => n.messageEl.querySelector("button"))?.messageEl.querySelector("button")?.click();
+        release[0]?.();
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Cancelled: 1 fetched, 0 failed"));
+    });
+
+    it("says so and asks nothing when no title lacks totals", () => {
+        const refreshEntry = vi.fn();
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        expect(modal()).toBeNull();
+        expect(Notice.shown).toEqual(["No title lacks seasons or a chapter total, so there is nothing to fetch."]);
+        expect(refreshEntry).not.toHaveBeenCalled();
+    });
+
+    it("asks nothing after a no", async () => {
+        const refreshEntry = vi.fn();
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        press("Cancel");
+        await vi.waitFor(() => expect(modal()).toBeNull());
+        expect(refreshEntry).not.toHaveBeenCalled();
     });
 });

@@ -1,5 +1,5 @@
 // Step "comicsChapters": the detail view of a chapter-mode comic with an unknown total (57 chapters read). A total typed
-// into the plain field changes exactly Total Chapters, Progress and Date Modified. With "Set finish date automatically"
+// into the plain field changes exactly Total Chapters and Date Modified. With "Set finish date automatically"
 // on (the spec flips it), "+1" up to the total completes it:
 // Status Completed, Date Finished today, Last Read stamped, nothing else. "−1" opens it again: Status Reading, the finish
 // date gone, Last Read as it was. The text below the properties stays.
@@ -48,12 +48,11 @@ describe(STEP, () => {
         expect(await value(READ)).toBe("57");
     });
 
-    it("a typed total changes exactly Total Chapters, Progress and Date Modified", async () => {
+    it("a typed total changes exactly Total Chapters and Date Modified", async () => {
         await typeInto(TOTAL, "58", { replace: true });
         await press("Enter");
         await until("Total Chapters: 58 on disk", () => readNote(ID).props.get("Total Chapters") === "58", 15000);
-        withTotal = expectChanges(before, ["Date Modified", "Progress", "Total Chapters"]);
-        expect(withTotal.props.get("Progress")).toBe("98");
+        withTotal = expectChanges(before, ["Date Modified", "Total Chapters"]);
         expect(withTotal.props.get("Status")).toBe("Reading");
         await shot(STEP, "total");
     });
@@ -61,9 +60,8 @@ describe(STEP, () => {
     it("+1 up to the total completes it", async () => {
         await click(PLUS);
         await until("Status: Completed on disk", () => readNote(ID).props.get("Status") === "Completed", 15000);
-        completed = expectChanges(withTotal, ["Chapters Read", "Date Finished", "Date Modified", "Last Read", "Progress", "Status"]);
+        completed = expectChanges(withTotal, ["Chapters Read", "Date Finished", "Date Modified", "Last Read", "Status"]);
         expect(completed.props.get("Chapters Read")).toBe("58");
-        expect(completed.props.get("Progress")).toBe("100");
         expect(completed.props.get("Date Finished")).toBe(daysAgo(0));
         expect(completed.props.get("Last Read")).not.toBe(withTotal.props.get("Last Read"));
         expect(completed.props.get("Last Read")).not.toBe("");
@@ -75,7 +73,7 @@ describe(STEP, () => {
     it("-1 opens it again and keeps Last Read", async () => {
         await click(MINUS);
         await until("Status: Reading on disk", () => readNote(ID).props.get("Status") === "Reading", 15000);
-        const now = expectChanges(completed, ["Chapters Read", "Date Finished", "Date Modified", "Progress", "Status"]);
+        const now = expectChanges(completed, ["Chapters Read", "Date Finished", "Date Modified", "Status"]);
         expect(now.props.get("Chapters Read")).toBe("57");
         expect(now.props.get("Date Finished")).toBe("");
         // taking a chapter back keeps Last Read

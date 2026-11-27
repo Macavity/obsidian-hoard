@@ -2,7 +2,6 @@
 Name: Ember Road
 Status: Reading
 Rating: 0
-Progress: 30
 Chapters Read: 12
 Total Chapters: 40
 Date Started: 2026-11-10

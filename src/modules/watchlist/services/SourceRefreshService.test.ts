@@ -110,7 +110,6 @@ describe("SourceRefreshService", () => {
         expect(await service.refreshEntry("Movie/Gone")).toBe("noid");
         service.refreshDue("Movie/Heat");
         service.queueCover("Movie/Heat");
-        service.fillMissingSeasons();
         await settled();
         expect(gateway.details).not.toHaveBeenCalled();
     });
@@ -261,20 +260,6 @@ describe("SourceRefreshService", () => {
         expect(gateway.details).toHaveBeenCalledTimes(1);
     });
 
-    it("fills the seasons of series with an id and none in the note, additively", async () => {
-        const dark = series([], { imdbId: "tt5753856" });
-        const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
-        const details = found({ ...noDetails, seasons: [{ number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" }] });
-        const { service, gateway, note, settled } = await setup({ entries: [dark, kept, matrix(), series([], { id: "Series/NoId" })], details });
-        service.fillMissingSeasons();
-        await settled();
-        expect(gateway.details).toHaveBeenCalledTimes(1);
-        expect(note(dark.id)?.seasons).toEqual([{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "2017-12-01" }]);
-        service.fillMissingSeasons();
-        await settled();
-        expect(gateway.details).toHaveBeenCalledTimes(1);
-    });
-
     it("merges seasons on a full refresh and never lowers a count", async () => {
         const kept = series([{ episodes: 10, watched: [1, 2] }], { imdbId: "tt1" });
         const details = found({ ...noDetails, posterUrl: "https://api.example/p.jpg", seasons: [{ number: 1, name: "Season 1", episodes: 8, releaseDate: "" }, { number: 2, name: "Season 2", episodes: 6, releaseDate: "" }] });
@@ -300,5 +285,36 @@ describe("SourceRefreshService", () => {
         await settled();
         expect(gateway.details).toHaveBeenCalledTimes(2);
         error.mockRestore();
+    });
+});
+
+describe("refreshDue and seasons", () => {
+    const season = { number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" };
+
+    it("fetches the seasons of a series that has none, additively, in one lookup", async () => {
+        const dark = series([], { imdbId: "tt5753856" });
+        const { service, gateway, note, settled } = await setup({ entries: [dark], details: found({ ...noDetails, seasons: [season] }) });
+        service.refreshDue(dark.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        expect(note(dark.id)?.seasons).toEqual([{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "2017-12-01" }]);
+    });
+
+    it("does not ask again once the seasons were asked for", async () => {
+        const dark = series([], { imdbId: "tt5753856" });
+        const { service, gateway, settled } = await setup({ entries: [dark], details: found({ ...noDetails, seasons: [season] }) });
+        service.refreshDue(dark.id);
+        await settled();
+        service.refreshDue(dark.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves the seasons of a series that has some as they are", async () => {
+        const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
+        const { service, note, settled } = await setup({ entries: [kept], details: found({ ...noDetails, seasons: [{ ...season, episodes: 12 }] }) });
+        service.refreshDue(kept.id);
+        await settled();
+        expect(note(kept.id)?.seasons[0]?.episodes).toBe(10);
     });
 });

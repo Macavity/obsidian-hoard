@@ -1,7 +1,6 @@
 import { isRecord } from "../../../shared/util/isRecord";
 import { MAX_EPISODE, formatRange, parseRange } from "./episodeRange";
 import type { Season, WatchEntry, WatchType } from "./model";
-import { progressPercent, totalEpisodes } from "./progress";
 
 /** Property names of an entry note. Constants only; the order of `entryToProps` is the order of a new note. */
 export const PROPS = {
@@ -12,8 +11,6 @@ export const PROPS = {
     rating: "Rating",
     favorite: "Favorite",
     dateFavorited: "Date Favorited",
-    progress: "Progress",
-    totalEpisodes: "Total Episodes",
     runtime: "Runtime",
     dateStarted: "Date Started",
     dateFinished: "Date Finished",
@@ -72,7 +69,7 @@ function readId(v: unknown): number | undefined {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-export function readList(v: unknown): string[] {
+function readList(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => readText(item)?.trim() || []);
 }
@@ -100,21 +97,14 @@ export function readSeason(v: unknown): Season | undefined {
 
 const outOfBounds = (s: Season): boolean => s.episodes > MAX_EPISODE || s.skipped.some((n) => n > s.episodes);
 
-/** One implicit "Season 1" from `Total Episodes`, for a series note without a season list. */
-function implicitSeason(v: unknown): Season[] {
-    const episodes = readCount(v);
-    if (!episodes || episodes > MAX_EPISODE) return [];
-    return [{ name: "Season 1", episodes, watched: [], skipped: [], releaseDate: "" }];
-}
-
 /**
- * Seasons of a series or anime. A missing or empty list falls back to `Total Episodes`; an element without
+ * Seasons of a series or anime. A missing or empty list means no seasons; an element without
  * name or count is dropped; a count above the limit or a skip beyond its season makes the whole list unreadable.
  */
 function readSeasons(props: Record<string, unknown>): Season[] {
     const raw = props[PROPS.seasons];
     if (raw === undefined || raw === null || (Array.isArray(raw) && raw.length === 0)) {
-        return implicitSeason(props[PROPS.totalEpisodes]);
+        return [];
     }
     const items: unknown[] = Array.isArray(raw) ? raw : [];
     const seasons = items.flatMap((item) => readSeason(item) ?? []);
@@ -187,10 +177,10 @@ export function seasonToProps(s: Season): Record<string, unknown> {
 
 /**
  * The properties of an entry's note in the order of a new note. Always present: Name, Type, Status, Rating,
- * Progress, Total Episodes (series and anime), Runtime, the four dates (empty as null). Present only with a
- * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. `today` decides which seasons count.
+ * Runtime, the four dates (empty as null). Present only with a
+ * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. Progress and totals are derived, never written.
  */
-export function entryToProps(entry: WatchEntry, today: string): Record<string, unknown> {
+export function entryToProps(entry: WatchEntry): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
     return {
         [PROPS.name]: entry.name,
@@ -199,8 +189,6 @@ export function entryToProps(entry: WatchEntry, today: string): Record<string, u
         ...withValue(PROPS.priority, entry.priority),
         [PROPS.rating]: entry.rating,
         ...(entry.favorite ? { [PROPS.favorite]: true, ...withValue(PROPS.dateFavorited, entry.dateFavorited) } : {}),
-        [PROPS.progress]: progressPercent(entry, today),
-        ...(episodic ? { [PROPS.totalEpisodes]: totalEpisodes(entry, today) } : {}),
         [PROPS.runtime]: entry.runtime,
         [PROPS.dateStarted]: entry.dateStarted || null,
         [PROPS.dateFinished]: entry.dateFinished || null,

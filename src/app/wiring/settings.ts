@@ -99,10 +99,10 @@ export function lazySourcesActions(wired: () => SourcesActions | undefined): Sou
     };
 }
 
-/** The maintenance actions of a wiring that may not exist yet; until then a rewrite does nothing. */
+/** The maintenance actions of a wiring that may not exist yet; until then a click does nothing. */
 export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefined): MaintenanceActions {
     return {
-        rewriteAll: () => wired()?.rewriteAll(),
+        fetchMissingTotals: () => wired()?.fetchMissingTotals(),
     };
 }
 

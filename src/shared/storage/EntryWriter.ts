@@ -1,6 +1,5 @@
 import { TFile } from "obsidian";
 import type { EventRef, FileManager, TAbstractFile, Vault } from "obsidian";
-import { toIsoDate } from "../domain/date";
 import type { EntryBase } from "../domain/entry";
 import { safeName } from "../domain/safeName";
 import { changedKeys } from "../util/changedKeys";
@@ -41,12 +40,6 @@ export interface EntryWrite<E> {
     save(before: E, after: E, opts?: WriteOptions): Promise<SaveResult>;
     /** Like `save`, without the stamps: for writes the sources make, which are not the user's edits. */
     saveQuiet(before: E, after: E): Promise<SaveResult>;
-    /**
-     * Writes every own property of the note again from what the reader makes of it, the derived ones for Bases
-     * included, in one pass and without the `Date Modified` stamp. Values the reader could not read, foreign
-     * properties and the text stay as they are. Not `ok` when the entry or its note is gone; never creates a note.
-     */
-    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -67,7 +60,7 @@ export interface EntryWriterSpec<E> {
     /** The folder a note of the entry lies in. */
     folderOf(entry: E): TypeFolder;
     /** The note properties of an entry, in the order of a new note. */
-    toProps(entry: E, today: string): Fm;
+    toProps(entry: E): Fm;
     /** The property that holds `dateModified`; `setNotes` stamps it. */
     dateModifiedProp: string;
     /** Applied to `after` before a stamped save: `Date Modified` and the owner's use stamps. */
@@ -76,8 +69,6 @@ export interface EntryWriterSpec<E> {
     patchProp?(key: string, current: unknown, next: unknown, before: E, after: E): unknown;
     /** Properties a save of `after` never touches, though they changed: they stay in the note, unread. */
     keptProps?(after: E): readonly string[];
-    /** Writes every own property of the note again from what the reader makes of it, in place on `raw` (see `rewrite`). */
-    rewriteProps(raw: Fm, entry: E, today: string): void;
 }
 
 /** The entries the writer reads names from and hands every own write to. */
@@ -138,7 +129,7 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const path = freeNotePath(this.vault, this.pathFor(entry));
         await ensureFolder(this.vault, parentOf(path));
         const id = this.layout().idFromPath(path);
-        const props = this.spec.toProps({ ...entry, id }, toIsoDate(this.now()));
+        const props = this.spec.toProps({ ...entry, id });
         // index first, so the create event finds nothing new
         this.entries.noteOwnWrite(id, props);
         try {
@@ -171,27 +162,6 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
         return this.serial({ before: held?.before ?? before, after }, false, stamp, notify);
-    }
-
-    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult> {
-        const notify = this.reporter(opts);
-        const run = this.chain.then(() => this.rewriteNow(id, notify));
-        this.chain = run.catch(() => undefined);
-        return run;
-    }
-
-    /** A missing note is not reported here: the caller counts it as failed. */
-    private async rewriteNow(id: string, notify: Notify): Promise<SaveResult> {
-        const entry = this.entries.get(id);
-        const file = noteFile(this.vault, this.layout().pathOf(id));
-        if (!entry || !file) return { id, ok: false };
-        const today = toIsoDate(this.now());
-        const ok = await updateFrontMatter(this.fileManager, file, notify, (raw) => {
-            this.spec.rewriteProps(raw, entry, today);
-            this.entries.noteOwnWrite(id, { ...raw });
-        });
-        if (ok) await this.baseReady();
-        return { id, ok };
     }
 
     async setNotes(id: string, text: string): Promise<void> {
@@ -303,11 +273,10 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const file = this.fileOf(before.id, notify);
         if (!file) return { id: before.id, ok: false };
         const now = this.now();
-        const today = toIsoDate(now);
-        const unstamped = this.spec.toProps({ ...after, dateModified: before.dateModified }, today);
-        const changed = this.changed(this.spec.toProps(before, today), unstamped, after);
+        const unstamped = this.spec.toProps({ ...after, dateModified: before.dateModified });
+        const changed = this.changed(this.spec.toProps(before), unstamped, after);
         if (changed.length === 0) return { id: before.id, ok: true };
-        const to = stamp ? this.spec.toProps(this.spec.stamp(before, after, now), today) : unstamped;
+        const to = stamp ? this.spec.toProps(this.spec.stamp(before, after, now)) : unstamped;
         // the stamps go after the edit's own keys, so a property they add comes last in the note
         const keys = stamp ? [...new Set([...changed, ...this.changed(unstamped, to, after)])] : changed;
         let written: Fm = {};

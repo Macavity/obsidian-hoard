@@ -3,8 +3,6 @@ Name: Two Seasons
 Type: Series
 Status: Watching
 Rating: 0
-Progress: 75
-Total Episodes: 10
 Runtime: 24
 Date Started: 2026-11-10
 Date Finished:

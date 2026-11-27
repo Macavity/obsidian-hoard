@@ -65,9 +65,6 @@ const SPEC: EntryWriterSpec<TestEntry> = {
     toProps: testToProps,
     dateModifiedProp: "Date Modified",
     stamp: (_before, after, now) => ({ ...after, dateModified: now.toISOString() }),
-    rewriteProps: (raw, e) => {
-        raw.Type = e.type;
-    },
 };
 
 /** A test entry of `type` with plain defaults. */
@@ -380,29 +377,5 @@ describe("EntryWriter: remove and names", () => {
         expect(f.writer.nameTaken("dark")).toBe(true);
         expect(f.writer.nameTaken("DARK", "Series/Dark")).toBe(false);
         expect(f.writer.nameTaken("Heat")).toBe(false);
-    });
-});
-
-describe("EntryWriter.rewrite: every own property from what was read", () => {
-    it("fails without creating a note when the file or the entry is gone", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        f.fake.externalDelete(HEAT);
-        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
-        expect(await f.writer.rewrite("Movie/Nope")).toEqual({ id: "Movie/Nope", ok: false });
-        expect(f.fake.files.has(HEAT)).toBe(false);
-    });
-
-    it("fails when the note cannot be updated", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
-    });
-
-    it("in a bulk run, fails without a notice when the note cannot be updated", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.rewrite("Movie/Heat", { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).not.toHaveBeenCalled();
     });
 });

@@ -1,5 +1,5 @@
 // Step "statusEpisode": the detail view of a series ticks the next episode (Season 2, episode 4) and
-// changes the status through the pill. The note on disk then differs in exactly `Seasons`, `Progress`, `Status`,
+// changes the status through the pill. The note on disk then differs in exactly `Seasons`, `Status`,
 // `Date Modified` and `Last Watched`; the body stays. No restore at the end: every variant has its own copy of the vault.
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
@@ -12,7 +12,7 @@ const NEXT_EPISODE = `${DETAIL} .hoard-episodes__cell:not(.is-watched)`;
 const STATUS = `${DETAIL} .hoard-detail__status`;
 /** The status label in English and German. */
 const DROPPED = ["Dropped", "Abgebrochen"];
-const EXPECTED_CHANGES = ["Date Modified", "Last Watched", "Progress", "Seasons", "Status"];
+const EXPECTED_CHANGES = ["Date Modified", "Last Watched", "Seasons", "Status"];
 
 /** The `Watched` range text of each season in the nested `Seasons` list, quotes stripped. */
 const watchedPerSeason = (seasons) =>
@@ -22,7 +22,7 @@ const watchedPerSeason = (seasons) =>
         .map((block) => /Watched:\s*"?([^"\n]*)"?/.exec(block)?.[1]?.trim() ?? "");
 
 describe("statusEpisode", () => {
-    it("ticks the next episode and drops the series; the note on disk changes in exactly five properties", async () => {
+    it("ticks the next episode and drops the series; the note on disk changes in exactly four properties", async () => {
         const before = readNote(ID);
         expect(before.props.get("Status")).toBe("Watching");
         expect(watchedPerSeason(before.props.get("Seasons"))).toEqual(["1-9", "1-3"]);
@@ -48,7 +48,7 @@ describe("statusEpisode", () => {
         const after = readNote(ID);
         expect(changedKeys(before.props, after.props)).toEqual(EXPECTED_CHANGES);
         expect(watchedPerSeason(after.props.get("Seasons"))).toEqual(["1-9", "1-4"]);
-        expect(after.props.get("Progress")).toBe("68");
+        expect(after.props.has("Progress")).toBe(false);
         expect(after.body).toBe(before.body);
     });
 });

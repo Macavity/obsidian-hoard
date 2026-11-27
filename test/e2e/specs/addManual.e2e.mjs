@@ -20,8 +20,8 @@ const FORM = ".modal .hoard-form";
 const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:nth-child(3)";
 const SAVE = `${FORM} .modal-button-container .mod-cta`;
 /** Property set of a new film note, in order (unit-entries-from-notes § Wörtlich; Priority keeps its preset Medium). */
-const EXPECTED_KEYS = ["Name", "Type", "Status", "Priority", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified"];
-const EXPECTED_VALUES = { Name: NAME, Type: "Movie", Status: "Watching", Priority: "Medium", Rating: "0", Progress: "0", Runtime: "0", "Date Started": "", "Date Finished": "" };
+const EXPECTED_KEYS = ["Name", "Type", "Status", "Priority", "Rating", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified"];
+const EXPECTED_VALUES = { Name: NAME, Type: "Movie", Status: "Watching", Priority: "Medium", Rating: "0", Runtime: "0", "Date Started": "", "Date Finished": "" };
 
 /** Accessible names of the fields in English and German. */
 const LABELS = { Type: ["Type", "Typ"], Title: ["Title", "Titel"], Status: ["Status"] };
@@ -79,6 +79,7 @@ describe(STEP, () => {
 
         const { props, body } = readNote(ID);
         expect([...props.keys()]).toEqual(EXPECTED_KEYS);
+        expect(props.has("Progress")).toBe(false);
         for (const [key, value] of Object.entries(EXPECTED_VALUES)) expect(`${key}: ${props.get(key)}`).toBe(`${key}: ${value}`);
         expect(props.get("Date Added")).not.toBe("");
         expect(props.get("Date Modified")).toBe(props.get("Date Added"));

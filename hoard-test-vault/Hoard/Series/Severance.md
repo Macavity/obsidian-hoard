@@ -4,8 +4,6 @@ Type: Series
 Status: Watching
 Priority: High
 Rating: 5
-Progress: 63
-Total Episodes: 19
 Runtime: 50
 Date Started: 2026-10-01
 Date Finished:

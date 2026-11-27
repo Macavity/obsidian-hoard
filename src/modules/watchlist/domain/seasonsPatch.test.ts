@@ -44,7 +44,7 @@ describe("patchSeasons", () => {
     it("writes the full list when the note has none or one that does not match", () => {
         const after = [season({ episodes: 24, watched: [1] })];
         const full = [{ Name: "Season 1", Episodes: 24, Watched: "1" }];
-        // implicit "Season 1" from Total Episodes: no list in the note yet
+        // no list in the note yet
         expect(patchSeasons(undefined, [season({ episodes: 24 })], after)).toEqual(full);
         expect(patchSeasons([{ Name: "Season 1", Episodes: 99999 }], [], after)).toEqual(full);
     });

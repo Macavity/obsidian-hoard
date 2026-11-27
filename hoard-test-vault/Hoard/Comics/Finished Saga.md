@@ -2,7 +2,6 @@
 Name: Finished Saga
 Status: Completed
 Rating: 4
-Progress: 100
 Chapters Read: 30
 Total Chapters: 30
 Date Started: 2026-08-01
