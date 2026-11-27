@@ -33,9 +33,9 @@ describe("agentsGroup", () => {
     });
 
     it.each([
-        ["missing", "Not installed.", "Install Hoard Agent Skills"],
-        ["current", "Installed and up to date.", "Install Hoard Agent Skills"],
-        ["outdated", "Installed, an update is available.", "Update Hoard Agent Skills"],
+        ["missing", "Not installed.", "Install Hoard agent skills"],
+        ["current", "Installed and up to date.", "Install Hoard agent skills"],
+        ["outdated", "Installed, an update is available.", "Update Hoard agent skills"],
     ] as const)("shows the %s status", async (status, desc, label) => {
         const { setting, button } = mount([status]);
         await vi.waitFor(() => expect(setting.descEl.textContent).toContain(desc));
@@ -51,7 +51,7 @@ describe("agentsGroup", () => {
         expect(installSkills).toHaveBeenCalledTimes(1);
         expect(skillsStatus).toHaveBeenCalledTimes(1);
         close();
-        await vi.waitFor(() => expect(button.textContent).toBe("Update Hoard Agent Skills"));
+        await vi.waitFor(() => expect(button.textContent).toBe("Update Hoard agent skills"));
         expect(setting.descEl.textContent).toContain("Installed, an update is available.");
     });
 

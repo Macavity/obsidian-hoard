@@ -53,13 +53,13 @@ export interface CardGridOptions {
 function offsetInScroller(el: HTMLElement, scroller: HTMLElement): number {
     let top = 0;
     let node: Element | null = el;
-    while (node instanceof HTMLElement && node !== scroller) {
+    while (node?.instanceOf(HTMLElement) && node !== scroller) {
         top += node.offsetTop;
         node = node.offsetParent;
     }
     if (node === scroller) return top;
     let scrollerTop = scroller.clientTop;
-    for (let n: Element | null = scroller; n instanceof HTMLElement; n = n.offsetParent) scrollerTop += n.offsetTop;
+    for (let n: Element | null = scroller; n?.instanceOf(HTMLElement); n = n.offsetParent) scrollerTop += n.offsetTop;
     return top - scrollerTop;
 }
 

@@ -3,7 +3,7 @@ const settings = {
         progress: "Progress and ratings",
         display: "Display",
         statusColors: "Status colors",
-        comicStatusColors: "Comic status colours",
+        comicStatusColors: "Comic status colors",
         typeColors: "Type colors",
         priorities: "Priorities",
         ratingTiers: "Rating tiers",
@@ -159,8 +159,8 @@ const settings = {
         install: {
             name: "Agent skills",
             desc: "Gives an AI agent in this vault the instructions to move your titles from another plugin into Hoard notes.",
-            button: "Install Hoard Agent Skills",
-            update: "Update Hoard Agent Skills",
+            button: "Install Hoard agent skills",
+            update: "Update Hoard agent skills",
         },
         status: {
             missing: "Not installed.",
@@ -168,7 +168,7 @@ const settings = {
             outdated: "Installed, an update is available.",
         },
         modal: {
-            title: "Install Hoard Agent Skills",
+            title: "Install Hoard agent skills",
             intro: "Writes the skill into <folder>/hoard-migrate/ in your vault. An existing copy there is replaced.",
             other: "Other folder, relative to the vault",
             placeholder: "e.g. .codex/skills",

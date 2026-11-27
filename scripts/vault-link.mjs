@@ -65,13 +65,17 @@ function linkExists(target) {
     let st = null;
     try {
         st = lstatSync(target);
-    } catch {}
+    } catch {
+        // missing target: nothing linked yet
+    }
     if (!st) return false;
     if (!st.isSymbolicLink()) throw new Error(`${target} exists and is not a symlink; remove it manually.`);
     let real = null;
     try {
         real = realpathSync(target);
-    } catch {}
+    } catch {
+        // dangling link: re-linked below
+    }
     if (real === realpathSync(DIST)) return true;
     console.log(`re-linking ${target} (was ${readlinkSync(target)})`);
     unlinkSync(target);

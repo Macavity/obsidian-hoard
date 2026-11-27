@@ -1,3 +1,4 @@
+import { isInside } from "./isInside";
 import { excludeAllOptions, includeAllOptions, isSectionAllIncluded, toggleSectionAll, type DraftSection } from "./filterDraft";
 
 export interface FilterOption {
@@ -198,7 +199,7 @@ export function openFilterPanel(anchor: HTMLElement, opts: FilterPanelOptions): 
 
     let timer = 0;
     const onOutside = (evt: MouseEvent): void => {
-        if (evt.target instanceof Node && panel.contains(evt.target)) return;
+        if (isInside(panel, evt.target)) return;
         handle.close();
     };
     const handle = {

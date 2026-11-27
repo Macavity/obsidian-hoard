@@ -23,7 +23,7 @@ export interface SkillWriter {
     state(targets: readonly string[]): Promise<SkillState>;
 }
 
-/** The "Install Hoard Agent Skills" action: dialog, install, remembered targets and the result report. */
+/** The "Install Hoard agent skills" action: dialog, install, remembered targets and the result report. */
 export function skillInstallAction(
     installer: SkillWriter,
     store: SkillStore,
