@@ -29,7 +29,7 @@ Hoard talks to the network only to fetch title data and images. No telemetry, no
 
 - at start, for a series or anime whose note has no seasons yet;
 - when a card without a cover comes into view;
-- when you open a detail view: details not fetched yet, and a rating older than 30 days. With a TMDB key, a film's detail view also asks for its collection.
+- when you open a detail view: details not fetched yet, and a rating older than 30 days.
 
 | Source | Used for | Key |
 | --- | --- | --- |
