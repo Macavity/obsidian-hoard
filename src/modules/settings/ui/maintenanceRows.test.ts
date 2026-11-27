@@ -17,13 +17,13 @@ describe("maintenanceGroup", () => {
     it("holds exactly the fetch of missing totals", () => {
         const group = maintenanceGroup(ctx, { fetchMissingTotals: vi.fn() });
         expect(group.heading).toBe("Maintenance");
-        expect(group.items?.map((i) => ("name" in i ? i.name : undefined))).toEqual(["Fetch missing totals"]);
+        expect(group.items?.map((i) => ("name" in i ? i.name : undefined))).toEqual(["Fetch missing source data"]);
     });
 
     it("fetches missing totals through the app", () => {
         const fetchMissingTotals = vi.fn();
         const group = maintenanceGroup(ctx, { fetchMissingTotals });
-        const def = group.items?.find((i) => "name" in i && i.name === "Fetch missing totals");
+        const def = group.items?.find((i) => "name" in i && i.name === "Fetch missing source data");
         if (!def || !("render" in def) || !def.render) throw new Error("no totals row");
         const setting = new Setting(document.createElement("div"));
         def.render(setting as unknown as ObsidianSetting, {} as SettingGroup);

@@ -133,7 +133,7 @@ describe("HoardSettingsTab", () => {
         const { tab, maintenance } = mountSettings();
         const headings = tab.getSettingDefinitions().flatMap((i) => ("heading" in i && i.heading ? [i.heading] : []));
         expect(headings.slice(-4)).toEqual(["Sources", "Agents", "Maintenance", "Quick info"]);
-        renderRow(row(tab, "Fetch missing totals", "Maintenance")).controlEl.querySelector("button")?.click();
+        renderRow(row(tab, "Fetch missing source data", "Maintenance")).controlEl.querySelector("button")?.click();
         expect(maintenance.fetchMissingTotals).toHaveBeenCalledTimes(1);
     });
 

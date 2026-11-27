@@ -19,7 +19,7 @@ const notices = {
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
     missingTotals: {
-        nothing: "No title lacks its totals, so there is nothing to fetch.",
+        nothing: "No title lacks seasons or a chapter total, so there is nothing to fetch.",
         done: "Done: {refreshed} fetched, {failed} failed",
         cancelled: "Cancelled: {refreshed} fetched, {failed} failed",
     },

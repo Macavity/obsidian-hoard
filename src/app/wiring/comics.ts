@@ -64,7 +64,7 @@ export function comicTabSources(sources: ComicViewSources): ComicTabSources {
     };
 }
 
-/** The comics as "Refresh all titles" and "Fetch missing totals" see them. */
+/** The comics as "Refresh all titles" and "Fetch missing source data" see them. */
 export function comicsBulkOwner(
     entries: Pick<ComicsRead, "list">,
     refresh: Pick<ComicRefreshService, "refreshEntry">,

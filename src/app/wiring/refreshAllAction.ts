@@ -102,7 +102,7 @@ export function refreshAllAction(app: App, owners: readonly RefreshOwner[]): Ref
     return oneRunAtATime((unloaded) => run(app, owners, refreshAllSpec, unloaded), "[Hoard] could not refresh all titles");
 }
 
-/** The maintenance button "Fetch missing totals": only the titles that lack them, every owner in one run, no pruning. */
+/** The maintenance button "Fetch missing source data": only the titles that lack them, every owner in one run, no pruning. */
 export function missingTotalsAction(app: App, owners: readonly RefreshOwner[]): BulkAction {
     return oneRunAtATime((unloaded) => run(app, owners, missingTotalsSpec, unloaded), "[Hoard] could not fetch missing totals");
 }

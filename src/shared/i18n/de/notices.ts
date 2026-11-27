@@ -19,7 +19,7 @@ export default {
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
     missingTotals: {
-        nothing: "Keinem Titel fehlen Summen, es gibt nichts abzurufen.",
+        nothing: "Keinem Titel fehlen Staffeln oder die Kapitelsumme, es gibt nichts abzurufen.",
         done: "Fertig: {refreshed} abgerufen, {failed} fehlgeschlagen",
         cancelled: "Abgebrochen: {refreshed} abgerufen, {failed} fehlgeschlagen",
     },

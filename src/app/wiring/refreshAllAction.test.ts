@@ -147,7 +147,7 @@ describe("missingTotalsAction", () => {
             comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
         ]);
         act.start();
-        expect(modal()?.textContent).toContain("2 titles that lack their totals");
+        expect(modal()?.textContent).toContain("2 titles that lack seasons or a chapter total");
         press("Fetch");
         await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 fetched, 0 failed"));
         expect(watchRefresh.mock.calls).toEqual([["Series/A"]]);
@@ -173,7 +173,7 @@ describe("missingTotalsAction", () => {
         const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
         act.start();
         expect(modal()).toBeNull();
-        expect(Notice.shown).toEqual(["No title lacks its totals, so there is nothing to fetch."]);
+        expect(Notice.shown).toEqual(["No title lacks seasons or a chapter total, so there is nothing to fetch."]);
         expect(refreshEntry).not.toHaveBeenCalled();
     });
 

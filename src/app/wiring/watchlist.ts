@@ -51,7 +51,7 @@ export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, 
 
 const isPhone = (): boolean => Platform.isPhone;
 
-/** The watchlist as "Refresh all titles" and "Fetch missing totals" see it. */
+/** The watchlist as "Refresh all titles" and "Fetch missing source data" see it. */
 export function watchlistBulkOwner(
     entries: Pick<WatchlistRead, "list">,
     refresh: Pick<SourceRefreshService, "refreshEntry">,

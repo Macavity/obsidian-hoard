@@ -64,7 +64,7 @@ function progressNotice(key: TranslationKey, onCancel: () => void): ProgressNoti
     };
 }
 
-/** "Fetch missing totals" found no title with a source id that lacks them. */
+/** "Fetch missing source data" found no title with a source id that lacks them. */
 export function showNothingMissing(): void {
     new Notice(t("notices.missingTotals.nothing"));
 }
@@ -79,7 +79,7 @@ export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { r
     new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
 }
 
-/** The end of "Fetch missing totals": what was fetched and what failed. */
+/** The end of "Fetch missing source data": what was fetched and what failed. */
 export function showMissingTotalsResult({ refreshed, failed, cancelled }: { refreshed: number; failed: number; cancelled: boolean }): void {
     new Notice(t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed }));
 }

@@ -1,4 +1,4 @@
-/** A bulk action of the settings over every owner: "Refresh all titles", "Fetch missing totals". */
+/** A bulk action of the settings over every owner: "Refresh all titles", "Fetch missing source data". */
 export interface BulkAction {
     start(): void;
     /** The plugin unloads: a run stops after the entry in flight and closes its notice; no run starts any more. */

@@ -1,5 +1,5 @@
-// Step "missingTotals": the settings tab has "Fetch missing totals" under Maintenance. A click asks with the number of
-// titles that lack their totals, or says there is nothing to fetch; the spec cancels, so no note changes.
+// Step "missingTotals": the settings tab has "Fetch missing source data" under Maintenance. A click asks with the number of
+// titles that lack seasons or a chapter total, or says there is nothing to fetch; the spec cancels, so no note changes.
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
 import { mark, markSourceRow, openSettings } from "../entries.mjs";
@@ -8,7 +8,7 @@ import { shot, until } from "../support.mjs";
 import { click, count, texts } from "../ui.mjs";
 
 const STEP = "missingTotals";
-const ROW = ["Fetch missing totals", "Fehlende Summen abrufen"];
+const ROW = ["Fetch missing source data", "Fehlende Quelldaten abrufen"];
 const NOTHING = ["nothing to fetch", "nichts abzurufen"];
 const CANCEL = ["Cancel", "Abbrechen"];
 const row = "[data-hoard-smoke='row-missingTotals']";
