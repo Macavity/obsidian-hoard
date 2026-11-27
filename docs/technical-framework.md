@@ -12,7 +12,7 @@ The tooling is copied from the earlier version. A 1:1 copy is the default; a dev
 - **Layers inside a module.** `ui/` may import values (functions, constants, enums) from the `services/` of its own module, not only types. Creating instances stays restricted to `src/app`.
 - **Tests.** A test file sits next to its source file (`Foo.ts`, `Foo.test.ts`) and belongs to the zone of its module. `test/` holds only shared helpers (fakes, DOM helpers, the Obsidian mock) and `architecture.test.ts`. It imports nothing from `src`; fakes for domain types live in their module. Every zone may import `test/`, but ESLint allows that only in `*.test.ts`.
 - **Zones.** The repo starts with the frame only: `app`, `design-system`, `shared`, `styles`, `tooling`, `test-helpers`. Module zones and their edges come with each module; see `module-cut.md`. Each component's stylesheet sits beside it; the `styles` zone only holds the entry that sets their order.
-- **Gate.** No git hooks and no agent hook. The gate is the CI job on the pull request plus the verification step before opening one: typecheck, lint, tests, `fallow audit`. The verification step also runs the smoke, which needs a running Obsidian and therefore stays out of CI; see below.
+- **Gate.** No git hooks and no agent hook. The gate is the CI job on the pull request plus the verification step before opening one: typecheck, lint, tests, `fallow audit`. The verification step also runs the smoke, which runs locally in Docker (faster than CI) and therefore stays out of CI; see below.
 - **Dropped.** `npm-proxy.mjs` (replaced by `packageManager` and `engines`), `lint-wrapper.mjs` (replaced by a plain command chain), `.coderabbit.yaml`, unused devDependencies. The pnpm overrides are derived anew from `pnpm audit`, not copied.
 
 ## Mobile, test vault and smoke
@@ -20,9 +20,9 @@ The tooling is copied from the earlier version. A 1:1 copy is the default; a dev
 All three are elementary parts of the framework, present from the start.
 
 - **Mobile.** The plugin is not desktop-only, and `src` uses no desktop-only API. Every feature task delivers its behaviour in the phone layout too; a task that works on desktop only is unfinished. Phone first: there is no tablet CSS ahead of need.
-- **Test vault.** A vault inside the repo, with the scripts to link, open, reset and reload it. The technical framework task brings the vault (nearly empty) and the scripts. Every feature task adds hand-written notes for its cases, edge cases included (broken properties, a minimal note).
-- **Smoke.** Flows played in a running Obsidian against the test vault. The technical framework task brings the runner and one step: the plugin loads without an error. Every feature task adds the flows for its behaviour. Every flow also runs at phone width.
-- **Smoke steps** check the note on disk, not only the UI: exactly the expected properties change, everything else stays byte-identical.
+- **Test vault.** A vault inside the repo, with the scripts to link, open, reset and reload it for manual testing; the smoke runs on a temporary copy instead. The technical framework task brings the vault (nearly empty) and the scripts. Every feature task adds hand-written notes for its cases, edge cases included (broken properties, a minimal note).
+- **Smoke.** Flows played in Obsidian against a temporary copy of the test vault: WebdriverIO specs in a Docker container, with a native desktop variant (`pnpm smoke:native`). The technical framework task brings the runner and one step: the plugin loads without an error. Every feature task adds the flows for its behaviour. Every flow also runs at phone width.
+- **Smoke specs** check the note on disk, not only the UI: exactly the expected properties change, everything else stays byte-identical.
 - **Screenshots.** A pull request needs screenshots. The smoke takes them at the key states of the flows a task adds, on desktop and at phone width, and they go into the pull request together with the smoke result.
 - **No visual regression for now.** Comparing styles or pixels between two builds pays off once the layout is stable; until then every task changes the UI on purpose.
 
