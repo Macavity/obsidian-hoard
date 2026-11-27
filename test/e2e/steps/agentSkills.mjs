@@ -12,7 +12,8 @@ import { click, closeModals, renderFrame, waitForSelector } from "../ui.mjs";
 const ROW_NAMES = ["Agent skills", "Agent-Skills"];
 const ROW = "[data-hoard-smoke='row-agents']";
 const BUTTON = `${ROW} button`;
-const DIALOG = ".modal-container:last-child";
+// by its own content, not by position: a notice container may follow the dialog in the body
+const DIALOG = ".modal-container:has(input[data-folder])";
 const NOT_INSTALLED = ["Not installed.", "Nicht installiert."];
 const UP_TO_DATE = ["Installed and up to date.", "Installiert und aktuell."];
 const UPDATE_LABELS = ["Update Hoard Agent Skills", "Hoard Agent Skills aktualisieren"];
@@ -41,7 +42,8 @@ function checkFiles() {
     assert(version === manifestVersion(), `SKILL.md carries the manifest version ${manifestVersion()} (found ${version})`);
     assert(!text.includes("{{"), "SKILL.md has no unreplaced placeholder");
     const refs = join(SKILL_DIR, "references");
-    assert(existsSync(refs) && readdirSync(refs).some((f) => f.endsWith(".md")), "references/ holds markdown files");
+    const expected = ["known-sources.md", "note-format.md", "pitfalls.md"];
+    assert(existsSync(refs) && expected.every((f) => readdirSync(refs).includes(f)), `references/ holds ${expected.join(", ")}`);
     assert(!existsSync(join(VAULT_PATH, ".claude", "skills", "hoard-migrate")), ".claude/skills was not written");
 }
 
