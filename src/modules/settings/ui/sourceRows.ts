@@ -1,30 +1,38 @@
-import { Notice, type Setting, type SettingDefinitionGroup, type SettingDefinitionRender } from "obsidian";
+import type { SecretComponent, Setting, SettingDefinitionGroup, SettingDefinitionRender } from "obsidian";
 import { TENRAI_BASE, resolveTenraiEndpoint } from "../../../shared/api/tenraiApi";
 import { type TranslationKey, t } from "../../../shared/i18n";
 import { storedTenraiEndpoint } from "../domain/validate";
 import type { RowContext } from "./rowContext";
 
 export type TestedSource = "tmdb" | "omdb" | "tenrai" | "comicvine";
-/** The keys the device keeps in its secret storage. */
+/** The keys the device reads from its secret storage. */
 export type KeyName = "tmdbKey" | "omdbKey" | "tenraiKey" | "comicVineKey";
+/** Which secret a key is read from, whether the user picked it, and whether this device holds a value for it. */
+export interface SecretState {
+    name: string;
+    custom: boolean;
+    found: boolean;
+}
 export type SourceTestResult = { ok: true } | { ok: false; text: string };
 
 /** What the sources group needs from the app; the settings module imports no other module. */
 export interface SourcesActions {
-    /** The key this device holds; '' when none. */
-    key(name: KeyName): string;
-    /** Stores a key in the device's secret storage; false when the device would not keep it (it then lasts for the session). */
-    setKey(name: KeyName, value: string): Promise<boolean>;
-    /** Asks the source with the stored key; never rejects. */
+    /** The secret a key is read from on this device; never its value. */
+    secret(name: KeyName): SecretState;
+    /** Keeps the picked secret name on this device; null returns to the default name. */
+    setSecret(name: KeyName, secretName: string | null): Promise<void>;
+    /** The sources rows close: a secret created or changed meanwhile is picked up. */
+    closed(): void;
+    /** Asks the source with the key in use; never rejects. */
     test(source: TestedSource): Promise<SourceTestResult>;
     refreshAll(): void;
 }
 
+/** Builds Obsidian's secret picker in a row's control element; the tab owns the app it needs. */
+export type SecretPicker = (el: HTMLElement) => SecretComponent;
+
 type Tone = "" | "pending" | "ok" | "warn" | "error";
 type Show = (text: string, tone?: Tone) => void;
-
-/** Quiet period before a typed key is stored. */
-const KEY_SAVE_DELAY_MS = 500;
 
 /** A status line under the row's description; a problem reads in the host's warning colour. */
 function statusLine(setting: Setting, desc: string): Show {
@@ -37,54 +45,34 @@ function statusLine(setting: Setting, desc: string): Show {
     };
 }
 
-/** A masked key field; the trimmed key is stored once typing rests, before a test and when the row is torn down. */
-function keyField(setting: Setting, actions: SourcesActions, name: KeyName, onEdit: (value: string) => void): () => Promise<void> {
-    let pending: string | null = null;
-    let timer = 0;
-    let warned = false;
-    const logged = (e: unknown): void => console.error("[Hoard] could not store the key", e);
-    const store = async (): Promise<void> => {
-        window.clearTimeout(timer);
-        if (pending === null) return;
-        const value = pending;
-        pending = null;
-        if (!(await actions.setKey(name, value)) && !warned) {
-            warned = true;
-            new Notice(t("settings.sources.notStored"));
-        }
-    };
-    setting.addText((text) => {
-        Object.assign(text.inputEl, { type: "password", autocomplete: "off", spellcheck: false });
-        text.setValue(actions.key(name)).onChange((v) => {
-            pending = v.trim();
-            onEdit(pending);
-            window.clearTimeout(timer);
-            timer = window.setTimeout(() => void store().catch(logged), KEY_SAVE_DELAY_MS);
-        });
-    });
-    return store;
+interface TestButton {
+    /** Marks the shown outcome stale: a running test no longer reports. */
+    drop(): void;
+    /** Applies `enabled` again, e.g. after another secret was picked. */
+    sync(): void;
 }
 
-/**
- * A "Test" button: runs only on click and shows the outcome, unless an edit since the click made it stale.
- * Returns the function that marks the shown outcome stale.
- */
-function testButton(setting: Setting, show: Show, run: () => Promise<SourceTestResult>): () => void {
+/** A "Test" button: runs only on click and shows the outcome, unless a change since the click made it stale. */
+function testButton(setting: Setting, show: Show, enabled: () => boolean, run: () => Promise<SourceTestResult>): TestButton {
     let round = 0;
-    setting.addButton((button) => button.setButtonText(t("settings.sources.test")).onClick(async () => {
-        const mine = ++round;
-        button.setDisabled(true);
-        show(t("settings.sources.status.checking"), "pending");
-        try {
-            const result = await run();
-            if (mine !== round) return;
-            if (result.ok) show(t("settings.sources.status.working"), "ok");
-            else show(result.text, "error");
-        } finally {
-            button.setDisabled(false);
-        }
-    }));
-    return () => { round++; };
+    let sync = (): void => undefined;
+    setting.addButton((button) => {
+        sync = () => void button.setDisabled(!enabled());
+        button.setButtonText(t("settings.sources.test")).onClick(async () => {
+            const mine = ++round;
+            button.setDisabled(true);
+            show(t("settings.sources.status.checking"), "pending");
+            try {
+                const result = await run();
+                if (mine !== round) return;
+                if (result.ok) show(t("settings.sources.status.working"), "ok");
+                else show(result.text, "error");
+            } finally {
+                sync();
+            }
+        });
+    });
+    return { drop: () => void round++, sync: () => sync() };
 }
 
 interface KeyRow {
@@ -92,31 +80,41 @@ interface KeyRow {
     desc: TranslationKey;
     secret: KeyName;
     source: TestedSource;
-    /** The status before a test, from the typed key. */
-    idle(key: string): string;
+    /** The source answers without a key, so its test never waits for one. */
+    keyless?: boolean;
 }
 
-const keyStatus = (key: string): string => t(key ? "settings.sources.status.keySet" : "settings.sources.status.noKey");
+/** The status before a test. The picker never shows which secret it holds, so a picked one is named here. */
+function idleStatus(row: KeyRow, state: SecretState): [string, Tone] {
+    if (state.custom && state.name && !state.found) return [t("settings.sources.status.secretMissing", { name: state.name }), "warn"];
+    if (row.keyless) return [t("settings.sources.status.notTested"), ""];
+    if (!state.found) return [t("settings.sources.status.noKey"), ""];
+    const set = t("settings.sources.status.keySet");
+    return [state.custom ? `${set} · ${state.name}` : set, ""];
+}
 
-/** A key with its explanation, the Test button and the status. `stale` receives the reset of the shown status. */
-function keyRow(actions: SourcesActions, row: KeyRow, stale?: (reset: () => void) => void): SettingDefinitionRender {
+/**
+ * A key with its explanation, Obsidian's secret picker, the Test button and the status. Picking a secret stores its
+ * name and sends no request. `stale` receives the reset of the shown status.
+ */
+function keyRow(picker: SecretPicker, actions: SourcesActions, row: KeyRow, stale?: (reset: () => void) => void): SettingDefinitionRender {
     return {
         name: row.name,
         render: (setting) => {
             const show = statusLine(setting, t(row.desc));
-            let drop = (): void => undefined;
-            const reset = (key: string): void => {
-                drop();
-                show(row.idle(key));
+            const state = (): SecretState => actions.secret(row.secret);
+            setting.addComponent((el) => picker(el).setValue(state().name).onChange((name) => {
+                actions.setSecret(row.secret, name).then(reset, (e: unknown) => console.error("[Hoard] could not keep the picked secret", e));
+            }));
+            const test = testButton(setting, show, () => row.keyless === true || state().found, () => actions.test(row.source));
+            const reset = (): void => {
+                test.drop();
+                show(...idleStatus(row, state()));
+                test.sync();
             };
-            const store = keyField(setting, actions, row.secret, reset);
-            drop = testButton(setting, show, async () => {
-                await store();
-                return actions.test(row.source);
-            });
-            reset(actions.key(row.secret));
-            stale?.(() => reset(""));
-            return () => void store().catch((e: unknown) => console.error("[Hoard] could not store the key", e));
+            reset();
+            stale?.(reset);
+            return () => actions.closed();
         },
     };
 }
@@ -155,25 +153,26 @@ function refreshAllRow(actions: SourcesActions): SettingDefinitionRender {
 }
 
 /**
- * Keys, Cinemeta, the Tenrai endpoint, the comic sources and the refresh of every title. A test runs only on click
+ * Secrets for the keys, Cinemeta, the Tenrai endpoint, the comic sources and the refresh of every title. A test runs only on click
  * and is not kept.
  */
-export function sourcesGroup(ctx: RowContext, actions: SourcesActions): SettingDefinitionGroup {
+export function sourcesGroup(ctx: RowContext, picker: SecretPicker, actions: SourcesActions): SettingDefinitionGroup {
     let tenraiStale = (): void => undefined;
     return {
         type: "group",
         heading: t("settings.heading.sources"),
         items: [
-            keyRow(actions, { name: "TMDB", desc: "settings.sources.tmdb", secret: "tmdbKey", source: "tmdb", idle: keyStatus }),
-            keyRow(actions, { name: "OMDb", desc: "settings.sources.omdb", secret: "omdbKey", source: "omdb", idle: keyStatus }),
+            keyRow(picker, actions, { name: "TMDB", desc: "settings.sources.tmdb", secret: "tmdbKey", source: "tmdb" }),
+            keyRow(picker, actions, { name: "OMDb", desc: "settings.sources.omdb", secret: "omdbKey", source: "omdb" }),
             { name: "Cinemeta", desc: t("settings.sources.cinemeta") },
             endpointRow(ctx, () => tenraiStale()),
             keyRow(
+                picker,
                 actions,
-                { name: t("settings.sources.tenraiKey"), desc: "settings.sources.tenraiKeyDesc", secret: "tenraiKey", source: "tenrai", idle: () => t("settings.sources.status.notTested") },
+                { name: t("settings.sources.tenraiKey"), desc: "settings.sources.tenraiKeyDesc", secret: "tenraiKey", source: "tenrai", keyless: true },
                 (reset) => { tenraiStale = reset; },
             ),
-            keyRow(actions, { name: "Comic Vine", desc: "settings.sources.comicVine", secret: "comicVineKey", source: "comicvine", idle: keyStatus }),
+            keyRow(picker, actions, { name: "Comic Vine", desc: "settings.sources.comicVine", secret: "comicVineKey", source: "comicvine" }),
             { name: "Wikidata", desc: t("settings.sources.wikidata") },
             refreshAllRow(actions),
         ],

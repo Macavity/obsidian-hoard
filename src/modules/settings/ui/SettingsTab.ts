@@ -1,4 +1,4 @@
-import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
+import { type App, type Plugin, PluginSettingTab, SecretComponent, type SettingDefinitionItem } from "obsidian";
 import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
 import { type AgentActions, agentsGroup } from "./agentRows";
 import { foldersGroup, progressGroup } from "./behaviourRows";
@@ -12,7 +12,7 @@ import { quickInfoGroup } from "./quickInfo";
 import { ratingTiersGroup } from "./ratingRows";
 import type { RowContext } from "./rowContext";
 import { seasonPaletteList } from "./seasonRows";
-import { type SourcesActions, sourcesGroup } from "./sourceRows";
+import { type SecretPicker, type SourcesActions, sourcesGroup } from "./sourceRows";
 
 /**
  * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
@@ -21,6 +21,7 @@ import { type SourcesActions, sourcesGroup } from "./sourceRows";
  */
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
+    private readonly secretPicker: SecretPicker;
 
     constructor(
         app: App,
@@ -31,6 +32,7 @@ export class HoardSettingsTab extends PluginSettingTab {
         private readonly agents: AgentActions,
     ) {
         super(app, plugin);
+        this.secretPicker = (el) => new SecretComponent(app, el);
     }
 
     override getSettingDefinitions(): SettingDefinitionItem[] {
@@ -53,7 +55,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             seasonPaletteList(ctx),
             foldersGroup(ctx),
             kindCategoriesGroup(ctx),
-            sourcesGroup(ctx, this.sources),
+            sourcesGroup(ctx, this.secretPicker, this.sources),
             agentsGroup(ctx, this.agents),
             maintenanceGroup(ctx, this.maintenance),
             quickInfoGroup(ctx),

@@ -95,11 +95,11 @@ const settings = {
         comicVine: "Adds western comic series to the comic search, with cover, issue count and publisher. Without a key comics come from Tenrai and Wikidata only.",
         wikidata: "Needs no key. Comic series, graphic novels, webcomics and comic strips with authors, start year and the cover of their Wikipedia article.",
         test: "Test",
-        notStored: "Hoard could not store the key on this device. It works until Obsidian closes.",
         status: {
             noKey: "No key",
             keySet: "Key set · not tested",
             notTested: "Not tested",
+            secretMissing: "Secret “{name}” not found on this device",
             checking: "Checking…",
             working: "Working",
             defaultEndpoint: "Using Tenrai (default)",

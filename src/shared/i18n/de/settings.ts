@@ -98,11 +98,11 @@ export default {
         comicVine: "Nimmt westliche Comic-Serien in die Comic-Suche auf, mit Cover, Anzahl der Hefte und Verlag. Ohne Key kommen Comics nur von Tenrai und Wikidata.",
         wikidata: "Braucht keinen Key. Comic-Serien, Graphic Novels, Webcomics und Comicstrips mit Autoren, Startjahr und dem Cover ihres Wikipedia-Artikels.",
         test: "Testen",
-        notStored: "Hoard konnte den Key auf diesem Gerät nicht speichern. Er gilt, bis Obsidian geschlossen wird.",
         status: {
             noKey: "Kein Key",
             keySet: "Key gesetzt · ungetestet",
             notTested: "Ungetestet",
+            secretMissing: "Secret „{name}“ auf diesem Gerät nicht gefunden",
             checking: "Prüfe…",
             working: "Funktioniert",
             defaultEndpoint: "Nutzt Tenrai (Standard)",

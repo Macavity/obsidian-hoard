@@ -11,25 +11,27 @@ import { resolveTenraiEndpoint, TENRAI_GAP_MS, testTenrai } from "../../shared/a
 import { testTmdbKey } from "../../shared/api/tmdbApi";
 import { apiErrorShort } from "../../shared/i18n/apiErrorText";
 import type { LocalStore } from "../../shared/storage/LocalStore";
-import { type SecretBackend, type SecretKey, SecretStore, type SecretValues } from "../../shared/storage/SecretStore";
+import { SecretNames } from "../../shared/storage/SecretNames";
+import { SECRET_KEYS, type SecretBackend, SecretStore, type SecretValues } from "../../shared/storage/SecretStore";
 import type { WatchlistWiring } from "./watchlist";
 
 /** What the rest of the app uses from the sources wiring. */
 export interface SourcesWiring {
-    secrets: SecretStore;
     cache: SourceCache;
     gateway: SourceGateway;
     refresh: SourceRefreshService;
+    /** The keys this device holds right now, read from the secrets the user picked. */
+    keys(): SecretValues;
     /**
-     * Stores the keys and makes every field that waited for a key due again. Returns the keys the device would not
-     * keep; those hold for this session only, never in data.json or the vault.
+     * Compares the keys with the ones last seen; after a change every field that waited for a key is due again.
+     * Hoard writes no secret, so this runs at start, after a picked secret and when the settings close.
      */
-    setKeys(values: SecretValues): Promise<SecretKey[]>;
-    /** Key access and key tests, for the settings tab; "Refresh all titles" is added by the composition, which owns the dialog. */
+    syncKeys(): Promise<void>;
+    /** The picked secrets and the key tests, for the settings tab; "Refresh all titles" is added by the composition, which owns the dialog. */
     actions: Omit<SourcesActions, "refreshAll">;
     /** Every Tenrai request of the plugin goes through this pace, the comics' included. */
     tenraiPace: <T>(task: () => Promise<T>) => Promise<T>;
-    /** Runs after every change of the keys, once the watchlist's waiting fields are due again. */
+    /** Runs after every change `syncKeys` finds, once the watchlist's waiting fields are due again. */
     onKeysChanged(cb: () => Promise<void>): void;
     /** The plugin unloads: background fetches that have not started are dropped. */
     stop(): void;
@@ -45,10 +47,8 @@ export const obsidianHttp: Http = async (req) => {
     return { status: res.status, text: res.text, headers };
 };
 
-const SECRET_KEYS: readonly SecretKey[] = ["tmdbKey", "omdbKey", "tenraiKey", "comicVineKey"];
-
-/** An Obsidian without secret storage keeps nothing, so every key is reported and lives for the session. */
-const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null, setSecret: () => undefined };
+/** An Obsidian without secret storage holds no key. */
+const NO_SECRET_STORAGE: SecretBackend = { getSecret: () => null };
 
 /** A keyed source without a key fails its test as such, without a request. */
 function keyed(source: "tmdb" | "omdb", key: string, test: (http: Http, key: string) => Promise<void>): Promise<void> {
@@ -56,8 +56,16 @@ function keyed(source: "tmdb" | "omdb", key: string, test: (http: Http, key: str
     return test(obsidianHttp, key);
 }
 
-/** The settings tab's view of the sources: keys through `setKeys`, tests on the keys in use. */
-function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["setKeys"], endpoint: () => string, comicVine: () => Promise<void>): SourcesWiring["actions"] {
+interface ActionParts {
+    names: SecretNames;
+    current: () => SecretValues;
+    syncKeys: () => Promise<void>;
+    endpoint: () => string;
+    comicVine: () => Promise<void>;
+}
+
+/** The settings tab's view of the sources: which secret each key reads, and tests on the keys in use. */
+function sourcesActions({ names, current, syncKeys, endpoint, comicVine }: ActionParts): SourcesWiring["actions"] {
     const run = (source: TestedSource): Promise<void> => {
         const v = current();
         if (source === "tmdb") return keyed("tmdb", v.tmdbKey ?? "", testTmdbKey);
@@ -66,8 +74,12 @@ function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["set
         return testTenrai(obsidianHttp, resolveTenraiEndpoint(endpoint(), v.tenraiKey ?? ""));
     };
     return {
-        key: (name) => current()[name] ?? "",
-        setKey: async (name, value) => (await setKeys({ [name]: value })).length === 0,
+        secret: (name) => ({ name: names.name(name), custom: names.isCustom(name), found: current()[name] !== undefined }),
+        setSecret: async (name, secretName) => {
+            await names.set(name, secretName);
+            await syncKeys();
+        },
+        closed: () => void syncKeys().catch((error: unknown) => console.error("[Hoard] could not refresh the keys", error)),
         test: async (source): Promise<SourceTestResult> => {
             try {
                 await run(source);
@@ -80,17 +92,17 @@ function sourcesActions(current: () => SecretValues, setKeys: SourcesWiring["set
 }
 
 /**
- * Builds the source cache, the gateway and the refresh service on the device store and the watchlist. Keys come
- * from Obsidian's secret storage, a key the device would not keep from the session. `endpoint` is the Tenrai
+ * Builds the source cache, the gateway and the refresh service on the device store and the watchlist. Keys are read
+ * from Obsidian's secret storage under the names this device picked; a missing secret is no key. `endpoint` is the Tenrai
  * endpoint setting ('' = default); `comicVine` tests the Comic Vine key, which the comics' sources own.
  */
 export function wireSources(
     plugin: SourcesHost,
     parts: { local: LocalStore; watchlist: WatchlistWiring; endpoint: () => string; comicVine?: () => Promise<void> },
 ): SourcesWiring {
-    const secrets = new SecretStore(plugin.app.secretStorage ?? NO_SECRET_STORAGE);
-    const session: SecretValues = {};
-    const current = (): SecretValues => ({ ...secrets.read(), ...session });
+    const names = new SecretNames(parts.local);
+    const secrets = new SecretStore(plugin.app.secretStorage ?? NO_SECRET_STORAGE, (key) => names.name(key));
+    const current = (): SecretValues => secrets.read();
     const keys = () => {
         const v = current();
         return { tmdb: v.tmdbKey ?? "", omdb: v.omdbKey ?? "", tenrai: v.tenraiKey ?? "" };
@@ -102,26 +114,22 @@ export function wireSources(
     const { reader, writer } = parts.watchlist;
     const queue = new ApiCheckQueue();
     const refresh = new SourceRefreshService(reader, writer, cache, gateway, queue);
-    const setKeys = async (values: SecretValues): Promise<SecretKey[]> => {
-        const failed = secrets.write(values);
-        for (const key of SECRET_KEYS) {
-            const value = values[key]?.trim();
-            if (value === undefined) continue;
-            if (failed.includes(key)) session[key] = value;
-            else delete session[key];
-        }
+    let seen: SecretValues = {};
+    const syncKeys = async (): Promise<void> => {
+        const now = current();
+        if (SECRET_KEYS.every((key) => now[key] === seen[key])) return;
+        seen = now;
         await cache.resetNoKey();
         for (const cb of keysChanged) await cb();
-        return failed;
     };
     const comicVine = parts.comicVine ?? (() => Promise.reject(new ApiError("comicvine", "network", "comicvine is not wired")));
     return {
-        secrets,
         cache,
         gateway,
         refresh,
-        setKeys,
-        actions: sourcesActions(current, setKeys, parts.endpoint, comicVine),
+        keys: current,
+        syncKeys,
+        actions: sourcesActions({ names, current, syncKeys, endpoint: parts.endpoint, comicVine }),
         tenraiPace,
         onKeysChanged: (cb) => void keysChanged.push(cb),
         stop: () => queue.stop(),

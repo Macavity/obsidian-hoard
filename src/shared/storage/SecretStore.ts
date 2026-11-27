@@ -1,58 +1,38 @@
-/** API keys live in Obsidian's secret storage under fixed Hoard-owned ids, never in a note or data.json. */
+/** API keys live in Obsidian's secret storage, never in a note or data.json. Hoard reads them by name and writes none. */
 
 export type SecretKey = 'tmdbKey' | 'omdbKey' | 'tenraiKey' | 'comicVineKey';
 
-/** Setting key -> secret id (lowercase alphanumeric with dashes, as Obsidian requires). */
-const SECRET_IDS: Readonly<Record<SecretKey, string>> = {
+/** Setting key -> the secret name used while the user picked no other (lowercase alphanumeric with dashes). */
+export const DEFAULT_SECRET_NAMES: Readonly<Record<SecretKey, string>> = {
     tmdbKey: 'hoard-tmdb-key',
     omdbKey: 'hoard-omdb-key',
     tenraiKey: 'hoard-tenrai-key',
     comicVineKey: 'hoard-comicvine-key',
 };
 
-const SECRET_KEYS: readonly SecretKey[] = ['tmdbKey', 'omdbKey', 'tenraiKey', 'comicVineKey'];
+export const SECRET_KEYS: readonly SecretKey[] = ['tmdbKey', 'omdbKey', 'tenraiKey', 'comicVineKey'];
 
 /** The slice of `app.secretStorage` Hoard uses. */
 export interface SecretBackend {
     getSecret(id: string): string | null;
-    setSecret(id: string, value: string): void;
 }
 
 export type SecretValues = Partial<Record<SecretKey, string>>;
 
 export class SecretStore {
-    constructor(private readonly backend: SecretBackend) {}
+    constructor(
+        private readonly backend: SecretBackend,
+        private readonly names: (key: SecretKey) => string,
+    ) {}
 
-    private get(key: SecretKey): string {
-        return this.backend.getSecret(SECRET_IDS[key]) ?? '';
-    }
-
-    /** Only keys that hold a non-empty value. */
+    /** Only keys that are linked to a name and whose secret exists on this device with a non-empty value; values are trimmed. */
     read(): SecretValues {
         const out: SecretValues = {};
         for (const key of SECRET_KEYS) {
-            const v = this.get(key);
+            const name = this.names(key);
+            const v = name ? this.backend.getSecret(name)?.trim() : undefined;
             if (v) out[key] = v;
         }
         return out;
-    }
-
-    /**
-     * Writes only trimmed values that differ from storage; never logs values. Returns the keys
-     * whose value is not in storage afterwards (a device without secure storage refuses writes).
-     */
-    write(values: SecretValues): SecretKey[] {
-        const failed: SecretKey[] = [];
-        for (const key of SECRET_KEYS) {
-            const v = values[key]?.trim();
-            if (v === undefined || v === this.get(key)) continue;
-            try {
-                this.backend.setSecret(SECRET_IDS[key], v);
-            } catch {
-                // reported below through the read-back
-            }
-            if (this.get(key) !== v) failed.push(key);
-        }
-        return failed;
     }
 }

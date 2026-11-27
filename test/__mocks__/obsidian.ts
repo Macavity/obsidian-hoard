@@ -356,6 +356,42 @@ export class Setting {
         cb(new ButtonComponent(this.controlEl));
         return this;
     }
+
+    addComponent<T>(cb: (el: HTMLElement) => T): this {
+        cb(this.controlEl);
+        return this;
+    }
+}
+
+/** The secret pickers by their element, so a test can pick a secret as the dialog would. */
+export const secretComponents = new WeakMap<Element, SecretComponent>();
+
+/** Obsidian's secret picker: it holds a secret name, never shows it, and reports only a pick or a clear. */
+export class SecretComponent {
+    value = "";
+    private readonly el: HTMLElement;
+    private cb: ((value: string | null) => unknown) | undefined;
+
+    constructor(_app: unknown, containerEl: HTMLElement) {
+        this.el = containerEl.createDiv("setting-secret-value");
+        secretComponents.set(this.el, this);
+    }
+
+    setValue(value: string): this {
+        this.value = value;
+        return this;
+    }
+
+    onChange(cb: (value: string | null) => unknown): this {
+        this.cb = cb;
+        return this;
+    }
+
+    /** The user saved a secret in the dialog (its name) or cleared the link (null). */
+    pick(value: string | null): void {
+        this.value = value ?? "";
+        this.cb?.(value);
+    }
 }
 
 /** The host renders the definitions; the mock only records that the tab asked for a new rendering. */

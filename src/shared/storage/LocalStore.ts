@@ -14,8 +14,8 @@ interface LocalData {
 }
 
 /**
- * Device-local key-value store for UI state (e.g. collapsed seasons). Settings never live here: they
- * sync through the base file. Data of a newer plugin version is never written over; changes then
+ * Device-local key-value store for UI state (e.g. collapsed seasons) and the names of the secrets this
+ * device reads its keys from. Settings never live here: they sync through the base file. Data of a newer plugin version is never written over; changes then
  * last for the session only.
  */
 export class LocalStore {

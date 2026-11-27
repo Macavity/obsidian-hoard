@@ -112,7 +112,10 @@ interface ComicsParts {
 function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalStore, sources: SourcesWiring): ComicsParts | null {
     try {
         const owner = wireComics(plugin, settings, showStorageNotice);
-        const keys = () => ({ comicVine: sources.actions.key("comicVineKey"), tenrai: sources.actions.key("tenraiKey") });
+        const keys = () => {
+            const v = sources.keys();
+            return { comicVine: v.comicVineKey ?? "", tenrai: v.tenraiKey ?? "" };
+        };
         const endpoint = (): string => settings.settings.get().tenraiEndpoint;
         const comicSources = wireComicSources({ local, comics: owner, keys, endpoint, tenrai: sources.tenraiPace });
         sources.onKeysChanged(() => comicSources.cache.resetNoKey());
@@ -152,6 +155,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         let comics: ComicsParts | null = null;
         const sources = wireSources(plugin, { local, watchlist, endpoint: () => settings.settings.get().tenraiEndpoint, comicVine: () => testComicVine(comics?.sources ?? null) });
         comics = tryWireComics(plugin, settings, local, sources);
+        // a secret may have appeared since the last session without Hoard seeing it
+        void sources.syncKeys().catch((error: unknown) => console.error("[Hoard] could not refresh the keys", error));
         const owners = bulkOwners(watchlist, sources, comics);
         const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
