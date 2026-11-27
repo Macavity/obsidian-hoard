@@ -43,7 +43,7 @@ describe(STEP, () => {
         // the phone keeps the ribbon in a drawer; the command is its way in
         if (variant() === "phone") await runCommand();
         else await click(RIBBON);
-        await waitForSelector(".hoard-watchlist .hoard-card");
+        await waitForSelector(".hoard-list .hoard-card");
         expect(await leafCount()).toBe(1);
     });
 

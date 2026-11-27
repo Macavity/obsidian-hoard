@@ -35,7 +35,7 @@ const EXPECTED = [
 /** Opens the sort popover, sets the select of row `row` to `key` and waits for the popover to close. */
 async function pick(row, key) {
     await showActions();
-    await click(".hoard-watchlist__sort");
+    await click(".hoard-list__sort");
     await waitForSelector(POPOVER);
     await assertInViewport(POPOVER);
     if (row === 0) await shot(STEP, "popover");
@@ -57,7 +57,7 @@ describe(STEP, () => {
 
     it("shows the default directions and closes on an outside mousedown", async () => {
         await showActions();
-        await click(".hoard-watchlist__sort");
+        await click(".hoard-list__sort");
         await waitForSelector(POPOVER);
         expect(await texts(`${POPOVER} .hoard-sort-popover__row button`)).toEqual(["↓", "↑"]);
         await shot(STEP, "sorted-popover");

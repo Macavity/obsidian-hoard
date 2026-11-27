@@ -18,8 +18,8 @@ const ANIME = ["Anime/Cowboy Bebop", "Anime/Frieren", "Anime/Rewatch Club"];
 const OPEN = "Anime/Rewatch Club";
 const DOOMED = "Movie/Fresh Release";
 const DOOMED_CARD = `[data-shelf='recentlyReleased'] .hoard-shelf__strip > [data-id='${DOOMED}']`;
-const WARNING = ".hoard-watchlist__hidden-selected";
-const SELECTED = ".hoard-watchlist__shelves .is-selected";
+const WARNING = ".hoard-list__hidden-selected";
+const SELECTED = ".hoard-list__shelves .is-selected";
 
 const warningText = () => browser.execute((sel) => window.document.querySelector(sel)?.textContent ?? "", WARNING);
 
@@ -46,7 +46,7 @@ describe(STEP, () => {
         before = snapshot();
         await openLibrary();
         await showActions();
-        await click(".hoard-watchlist__select");
+        await click(".hoard-list__select");
         // entering the selection mode repaints the headers and drops a mark set just before: mark and click again then
         await clickMarked("box on the Anime header", markAnimeBox, "[data-hoard-smoke='anime-box']");
         await until("Anime box ticked", () =>
@@ -109,7 +109,7 @@ describe(STEP, () => {
 
     it("None empties the selection; one card deleted moves its note to the trash", async () => {
         await showActions();
-        await click(".hoard-watchlist__select-all"); // "None" while something is selected
+        await click(".hoard-list__select-all"); // "None" while something is selected
         await until("selection empty", async () => (await count(SELECTED)) === 0);
         await click(DOOMED_CARD);
         await until(`${DOOMED} selected`, () => browser.execute((sel) => !!window.document.querySelector(sel)?.classList.contains("is-selected"), DOOMED_CARD));
@@ -122,7 +122,7 @@ describe(STEP, () => {
         expect(await browser.executeObsidian(({ app }) => app.vault.getConfig("trashOption"))).toBe("local");
         await until("note in the vault's trash", () => existsSync(join(vaultPath(), ".trash", "Fresh Release.md")));
         await until("card gone", async () => (await count(`[data-id='${DOOMED}']`)) === 0);
-        expect(await count(".hoard-watchlist__select")).toBe(1);
+        expect(await count(".hoard-list__select")).toBe(1);
         await shot(STEP, "deleted");
     });
 

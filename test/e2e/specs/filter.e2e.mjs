@@ -19,7 +19,7 @@ const WITHOUT_COMPLETED = ALL_TITLES - 5;
 
 async function openFilterPanel() {
     await showActions();
-    await click(".hoard-watchlist__filters");
+    await click(".hoard-list__filters");
     await waitForSelector(PANEL);
     await assertInViewport(PANEL);
 }
@@ -50,8 +50,8 @@ describe(STEP, () => {
         await click(`${PANEL} .hoard-filter-panel__apply`);
         await until("panel closed", async () => (await count(PANEL)) === 0);
         await untilCount(WITHOUT_COMPLETED);
-        await waitForSelector(".hoard-watchlist__filter-dot");
-        await waitForSelector(".hoard-watchlist__clear-filters");
+        await waitForSelector(".hoard-list__filter-dot");
+        await waitForSelector(".hoard-list__clear-filters");
         await shot(STEP, "applied");
     });
 
@@ -59,24 +59,24 @@ describe(STEP, () => {
         await openFilterPanel();
         await clickByText(`${PANEL} .hoard-filter-panel__top button`, SAVE, "save-preset");
         await until("panel closed after Save", async () => (await count(PANEL)) === 0);
-        await waitForSelector(".hoard-watchlist__saved-filter.is-active");
+        await waitForSelector(".hoard-list__saved-filter.is-active");
 
-        await click(".hoard-watchlist__clear-filters");
+        await click(".hoard-list__clear-filters");
         await untilCount(ALL_TITLES, "all titles after clear");
-        expect(await count(".hoard-watchlist__filter-dot")).toBe(0);
-        expect(await count(".hoard-watchlist__saved-filter.is-active")).toBe(0);
+        expect(await count(".hoard-list__filter-dot")).toBe(0);
+        expect(await count(".hoard-list__saved-filter.is-active")).toBe(0);
 
-        await click(".hoard-watchlist__saved-filter");
+        await click(".hoard-list__saved-filter");
         await untilCount(WITHOUT_COMPLETED, "preset applied");
-        await waitForSelector(".hoard-watchlist__saved-filter.is-active");
+        await waitForSelector(".hoard-list__saved-filter.is-active");
         await shot(STEP, "preset");
     });
 
     it("Delete removes the preset", async () => {
         await openFilterPanel();
         await clickByText(`${PANEL} .hoard-filter-panel__top button`, DELETE, "delete-preset");
-        await until("saved filter gone", async () => (await count(".hoard-watchlist__saved-filter")) === 0);
-        await click(".hoard-watchlist__clear-filters");
+        await until("saved filter gone", async () => (await count(".hoard-list__saved-filter")) === 0);
+        await click(".hoard-list__clear-filters");
         await untilCount(ALL_TITLES, "all titles at the end");
     });
 

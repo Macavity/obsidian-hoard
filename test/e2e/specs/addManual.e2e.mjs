@@ -14,10 +14,10 @@ const NAME = "Smoke Manual Title";
 const RENAMED = `${NAME} Edited`;
 const ID = `Movie/${NAME}`;
 const RENAMED_ID = `Movie/${RENAMED}`;
-const ADD = ".hoard-watchlist__add";
+const ADD = ".hoard-list__add";
 const FORM = ".modal .hoard-form";
-/** The last "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies). */
-const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:last-child";
+/** The third "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies, Comics). */
+const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:nth-child(3)";
 const SAVE = `${FORM} .modal-button-container .mod-cta`;
 /** Property set of a new film note, in order (unit-entries-from-notes § Wörtlich; Priority keeps its preset Medium). */
 const EXPECTED_KEYS = ["Name", "Type", "Status", "Priority", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified"];

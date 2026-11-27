@@ -47,7 +47,7 @@ describe(STEP, () => {
     it("an IMDb link and a MAL link open step 2 prefilled; Back returns to the search", async () => {
         tmdbKey = await hasKey("TMDB");
         await openPanel();
-        await click(".hoard-watchlist__add");
+        await click(".hoard-list__add");
         await waitForSelector(QUERY);
         await linkOpensForm("https://www.imdb.com/title/tt0133093/", "The Matrix", "Movie", "imdb");
         await linkOpensForm("https://myanimelist.net/anime/1/Cowboy_Bebop", "Cowboy Bebop", "Anime", "mal");

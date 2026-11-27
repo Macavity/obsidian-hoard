@@ -11,7 +11,7 @@ export { count, texts };
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
 /** The card view's scroller: every shelf and grid sits in it. */
-const SCROLLER = ".hoard-watchlist__shelves";
+const SCROLLER = ".hoard-list__shelves";
 export const DETAIL = ".modal .hoard-detail";
 
 /** The note `id` ("Movie/Unseen") in this variant's vault copy. */
@@ -63,24 +63,30 @@ export async function openPanel() {
     await untilIndexed();
     await closePanel();
     await browser.executeObsidianCommand(COMMAND);
-    await waitForSelector(".hoard-watchlist__add");
+    await waitForSelector(".hoard-list__add");
 }
 
-/** Scrolls the shelves until a grid holds the card of `id` (a grid holds only the visible rows); returns its selector. */
+/**
+ * Scrolls the shelves a screen at a time until a grid holds the card of `id` (a grid holds only the rows in view), from
+ * the top again after the end; returns its selector. The phone's single column makes the shelves long.
+ */
 export async function scrollToCard(id) {
     const card = `.hoard-card-grid > [data-id='${id}']`;
-    await until(`card ${id}`, () =>
-        browser.execute(
-            (scroller, sel) => {
-                const body = window.document.querySelector(scroller);
-                if (!body) return false;
-                if (body.querySelector(sel)) return true;
-                body.scrollTop = body.scrollTop + body.clientHeight / 2 >= body.scrollHeight - body.clientHeight ? 0 : body.scrollTop + body.clientHeight / 2;
-                return false;
-            },
-            SCROLLER,
-            card,
-        ),
+    await until(
+        `card ${id}`,
+        () =>
+            browser.execute(
+                (scroller, sel) => {
+                    const body = window.document.querySelector(scroller);
+                    if (!body) return false;
+                    if (body.querySelector(sel)) return true;
+                    body.scrollTop = body.scrollTop + body.clientHeight >= body.scrollHeight - 1 ? 0 : body.scrollTop + body.clientHeight;
+                    return false;
+                },
+                SCROLLER,
+                card,
+            ),
+        30000,
     );
     return card;
 }
@@ -138,6 +144,17 @@ export const gone = async (selector) => (await count(selector)) === 0;
 /** True when a notice with one of `labels` in its text is shown. */
 export const noticeShown = async (labels) => (await texts(".notice")).some((text) => labels.some((l) => text.includes(l)));
 
+/** Waits until the element lies horizontally inside the window: the phone slides the settings pane in. */
+export const untilInView = (selector) =>
+    until(`${selector} in view`, () =>
+        browser.execute((sel) => {
+            const el = window.document.querySelector(sel);
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            return r.left >= 0 && r.right <= window.innerWidth;
+        }, selector),
+    );
+
 /** Opens the Hoard settings tab in the main window (the test vault's app.json turns the popout off). */
 export async function openSettings() {
     assert(!(await browser.executeObsidian(({ app }) => app.setting.shouldUsePopout())), "settings open in the main window (settingsPopoutWindow: false in app.json)");
@@ -146,6 +163,13 @@ export async function openSettings() {
         app.setting.openTabById("hoard");
     });
     await until("sources rows", () => markSourceRow("TMDB", "row-tmdb"));
+    await untilInView("[data-hoard-smoke='row-tmdb']");
+}
+
+/** Closes the settings and waits until the phone has removed them and their backdrop, which would cover what comes next. */
+async function closeSettings() {
+    await browser.executeObsidian(({ app }) => app.setting.close());
+    await until("settings closed", () => gone(".modal-container, .modal-bg"));
 }
 
 /** Marks the settings row named one of `names` (a string or a list) with `data-hoard-smoke=<smoke>`. */
@@ -168,8 +192,27 @@ export async function hasKey(source) {
         const status = await browser.execute(() => window.document.querySelector("[data-hoard-smoke='key-probe'] .hoard-source-status")?.textContent ?? "");
         return !NO_KEY.includes(status);
     } finally {
-        await browser.executeObsidian(({ app }) => app.setting.close());
-        // the phone removes the closed settings and their backdrop some frames later; the backdrop would cover what comes next
-        await until("settings closed", () => gone(".modal-container, .modal-bg"));
+        await closeSettings();
+    }
+}
+
+/** The synced settings in this variant's vault copy: the `hoard:` block of Hoard.base. */
+export const baseFile = () => join(vaultPath(), "Hoard", "Hoard.base");
+
+/**
+ * Sets the switch of the settings row named one of `labels` to `on` through the settings tab, waits until the line
+ * `  <key>: <on>` is in Hoard.base and closes the settings.
+ */
+export async function setSwitch(key, labels, on) {
+    await openSettings();
+    try {
+        await until(`row ${labels[0]}`, () => markSourceRow(labels, "switch-row"));
+        const box = "[data-hoard-smoke='switch-row'] .checkbox-container";
+        await untilInView(box);
+        const enabled = await browser.execute((sel) => window.document.querySelector(sel)?.classList.contains("is-enabled") ?? false, box);
+        if (enabled !== on) await click(box);
+        await until(`${key}: ${on} in Hoard.base`, () => readFileSync(baseFile(), "utf8").includes(`  ${key}: ${on}\n`), 15000);
+    } finally {
+        await closeSettings();
     }
 }

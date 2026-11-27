@@ -82,6 +82,24 @@ export async function click(selector) {
 /** Types `text` into the focused element. */
 export const type = (text) => browser.keys([...text]);
 
+/**
+ * Types `text` into the text field `selector` after clicking it: appended at the end, or replacing what the field holds
+ * with `replace`. A text field commits on Enter or when it loses the focus; the caller presses Enter where it matters.
+ */
+export async function typeInto(selector, text, { replace = false } = {}) {
+    await click(selector);
+    await browser.execute(
+        (sel, all) => {
+            const el = window.document.querySelector(sel);
+            if (all) el.select();
+            else el.setSelectionRange(el.value.length, el.value.length);
+        },
+        selector,
+        replace,
+    );
+    await type(text);
+}
+
 /** WebDriver key codes of the keys the specs press. */
 const KEYS = { Enter: "\uE007", Escape: "\uE00C", Tab: "\uE004" };
 

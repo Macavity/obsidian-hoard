@@ -7,7 +7,7 @@
 import { browser, expect } from "@wdio/globals";
 import { after, describe, it } from "mocha";
 import { DETAIL, readNote } from "../entries.mjs";
-import { ALL_TITLES, daysAgo, openLibrary, ownChanges, rowIds, shownColumns, snapshot, switchView, TABLE, untilCount, writeNote } from "../library.mjs";
+import { ALL_TITLES, daysAgo, openLibrary, ownChanges, rowIds, rowOf, shownColumns, snapshot, switchView, TABLE, untilCount, writeNote } from "../library.mjs";
 import { assert, shot, sleep, until, variant } from "../support.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
@@ -36,25 +36,6 @@ const contentSize = (size) =>
         if (wanted) win.setContentSize(...wanted);
         return win.getContentSize();
     }, size);
-
-/** Scrolls the table until the row of `id` is drawn; returns its selector. */
-async function rowOf(id) {
-    const row = `${TABLE} .hoard-row[data-row-id='${id}']`;
-    await until(`row ${id}`, () =>
-        browser.execute(
-            (table, sel) => {
-                const t = window.document.querySelector(table);
-                if (t.querySelector(sel)) return true;
-                t.scrollTop = t.scrollTop + t.clientHeight >= t.scrollHeight - 1 ? 0 : t.scrollTop + t.clientHeight / 2;
-                t.dispatchEvent(new Event("scroll"));
-                return !!t.querySelector(sel);
-            },
-            TABLE,
-            row,
-        ),
-    );
-    return row;
-}
 
 describe(STEP, () => {
     let before;
@@ -95,7 +76,7 @@ describe(STEP, () => {
 
     it("marks the recently released title as recently arrived", async () => {
         const row = await rowOf(FRESH);
-        const arrived = await browser.execute((sel) => window.document.querySelector(sel)?.textContent ?? "", `${row} .hoard-watchlist__row-arrived`);
+        const arrived = await browser.execute((sel) => window.document.querySelector(sel)?.textContent ?? "", `${row} .hoard-list__row-arrived`);
         expect(arrived).toMatch(/Recently arrived|Gerade erschienen/);
         await shot(STEP, "arrived");
     });

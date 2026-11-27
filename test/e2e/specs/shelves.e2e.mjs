@@ -116,7 +116,7 @@ describe(STEP, () => {
     });
 
     it("the rows dialog switches By category on (By type off) and moves Recently released up", async () => {
-        await click(".hoard-watchlist__customize");
+        await click(".hoard-list__customize");
         await waitForSelector(DIALOG);
         await until("rows in the dialog", async () => (await markRow(LABELS.byCategory, "row-category")) && (await markRow(LABELS.recentlyReleased, "row-released")));
         await shot(STEP, "dialog");

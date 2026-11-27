@@ -5,21 +5,24 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative } from "node:path";
 import { browser } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
-import { closePanel, count, mark, openPanel } from "./entries.mjs";
+import { closePanel, count, DETAIL, mark, openPanel, scrollToCard, setSwitch } from "./entries.mjs";
 import { assert, loaded, sleep, until, variant, vaultPath } from "./support.mjs";
 import { click, type, waitForSelector } from "./ui.mjs";
 
-export const SHELVES = ".hoard-watchlist__shelves";
-export const TABLE = ".hoard-watchlist__table";
+export const SHELVES = ".hoard-list__shelves";
+export const TABLE = ".hoard-list__table";
 export const SEARCH = ".hoard-search__input";
 const root = () => join(vaultPath(), "Hoard");
 
 /** Titles in the test vault (the note with invalid YAML is none). */
 export const ALL_TITLES = 19;
 
+/** Comics in the test vault. */
+export const ALL_COMICS = 11;
+
 /** The number on the count line ("19 titles"), NaN without one. */
 export const countLine = async () =>
-    Number(/\d+/.exec(await browser.execute(() => window.document.querySelector(".hoard-watchlist__count-text")?.textContent ?? ""))?.[0] ?? NaN);
+    Number(/\d+/.exec(await browser.execute(() => window.document.querySelector(".hoard-list__count-text")?.textContent ?? ""))?.[0] ?? NaN);
 
 /** Waits until the count line shows `n`. */
 export const untilCount = (n, what = `count line ${n}`) => until(what, async () => (await countLine()) === n);
@@ -87,7 +90,38 @@ export function daysAgo(days) {
 /** Opens the Hoard view on its cards and waits until the shelves are drawn. */
 export async function openLibrary() {
     await openPanel();
-    await waitForSelector(".hoard-watchlist__count-text");
+    await waitForSelector(".hoard-list__count-text");
+}
+
+const TAB_LABELS = { watchlist: ["Watchlist"], comics: ["Comics"] };
+
+/** Switches the Hoard view to the tab `id` ("watchlist" or "comics") and waits until it is the active one. */
+export async function selectTab(id) {
+    await until(`tab ${id}`, () => mark(".hoard-view-tabs__tab", TAB_LABELS[id], "view-tab"));
+    await click("[data-hoard-smoke='view-tab']");
+    await until(`tab ${id} active`, () =>
+        browser.execute(() => window.document.querySelector("[data-hoard-smoke='view-tab']")?.getAttribute("aria-selected") === "true"),
+    );
+    await waitForSelector(".hoard-list__count-text");
+}
+
+/** Opens the Hoard view on the comics tab and waits until the count line shows every comic. */
+export async function openComics() {
+    await openLibrary();
+    await selectTab("comics");
+    await untilCount(ALL_COMICS, "comics on the count line");
+}
+
+const FINISH_DATE = ["Set finish date automatically", "Enddatum automatisch setzen"];
+
+/** Turns "Set finish date automatically" on (the vault has it off) through the settings tab. */
+export const finishDateOn = () => setSwitch("setFinishDateAutomatically", FINISH_DATE, true);
+
+/** Opens the Hoard view on the comics tab and the detail view of the comic `id`. */
+export async function openComicDetail(id) {
+    await openComics();
+    await click(await gridCard(id));
+    await waitForSelector(DETAIL);
 }
 
 /** Disables and enables the plugin and opens the view again: what survives comes from the device's data. */
@@ -136,7 +170,7 @@ export async function switchView(view) {
     const native = await browser.executeObsidian(({ app }) => app.vault.getConfig("nativeMenus"));
     assert(variant() === "phone" || native === false, "menus drawn in the page (nativeMenus: false in app.json)");
     await showActions();
-    await click(".hoard-watchlist__view");
+    await click(".hoard-list__view");
     await pickMenuItem(view === "list" ? ["List", "Liste"] : ["Cards", "Karten"]);
     await waitForSelector(view === "list" ? ".hoard-row-table" : SHELVES);
 }
@@ -174,7 +208,7 @@ export async function assertInViewport(selector) {
 /** The shelves in order: id, header texts and the ids of a strip. */
 export const shelves = () =>
     browser.execute((sel) =>
-        [...window.document.querySelectorAll(`${sel} > .hoard-watchlist__shelf`)].map((s) => ({
+        [...window.document.querySelectorAll(`${sel} > .hoard-list__shelf`)].map((s) => ({
             id: s.dataset.shelf,
             headers: [...s.querySelectorAll(".hoard-shelf__header")].map((h) => h.textContent.trim()),
             strip: [...s.querySelectorAll(".hoard-shelf__strip > [data-id]")].map((c) => c.dataset.id),
@@ -216,7 +250,7 @@ export async function gridIds() {
     const seen = {};
     const read = () =>
         browser.execute((sel) =>
-            [...window.document.querySelectorAll(`${sel} .hoard-watchlist__grid`)].map((g) => {
+            [...window.document.querySelectorAll(`${sel} .hoard-list__grid`)].map((g) => {
                 let h = g.previousElementSibling;
                 while (h && !h.classList.contains("hoard-shelf__header")) h = h.previousElementSibling;
                 return { header: h ? h.textContent.trim() : "", ids: [...g.querySelectorAll(".hoard-card-grid > [data-id]")].map((c) => c.dataset.id) };
@@ -232,22 +266,7 @@ export async function gridIds() {
 }
 
 /** Scrolls the shelves until a card of `id` in a grid is drawn; returns its selector. */
-export async function gridCard(id) {
-    const card = `.hoard-card-grid > [data-id='${id}']`;
-    await until(`grid card ${id}`, () =>
-        browser.execute(
-            (sel, c) => {
-                const s = window.document.querySelector(sel);
-                if (s.querySelector(c)) return true;
-                s.scrollTop = s.scrollTop + s.clientHeight >= s.scrollHeight - 1 ? 0 : s.scrollTop + s.clientHeight / 2;
-                return false;
-            },
-            SHELVES,
-            card,
-        ),
-    );
-    return card;
-}
+export const gridCard = scrollToCard;
 
 // --- list view ------------------------------------------------------------------------------------------------------
 
@@ -259,6 +278,25 @@ export async function rowIds() {
         for (const id of ids) if (!seen.includes(id)) seen.push(id);
     });
     return seen;
+}
+
+/** Scrolls the table until the row of `id` is drawn; returns its selector. */
+export async function rowOf(id) {
+    const row = `${TABLE} .hoard-row[data-row-id='${id}']`;
+    await until(`row ${id}`, () =>
+        browser.execute(
+            (table, sel) => {
+                const t = window.document.querySelector(table);
+                if (t.querySelector(sel)) return true;
+                t.scrollTop = t.scrollTop + t.clientHeight >= t.scrollHeight - 1 ? 0 : t.scrollTop + t.clientHeight / 2;
+                t.dispatchEvent(new Event("scroll"));
+                return !!t.querySelector(sel);
+            },
+            TABLE,
+            row,
+        ),
+    );
+    return row;
 }
 
 /** Header cells shown (a hidden column has no box). */

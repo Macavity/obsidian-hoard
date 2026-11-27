@@ -1,5 +1,5 @@
 // Step "addSearch": "+" opens the add dialog. A search answers in the sections Anime, Series and
-// Movies (without a key through Cinemeta and Tenrai), and the anime the library holds is marked. A series hit opens
+// Movies (without a key through Cinemeta and Tenrai), Comics last when the comic sources find the title too, and the anime the library holds is marked. A series hit opens
 // step 2 prefilled; adding it opens its detail view, and the note on disk has exactly the properties a search adds:
 // ids, cover and seasons, none of the data that stays in the device cache.
 import { existsSync } from "node:fs";
@@ -83,7 +83,7 @@ describe(STEP, () => {
     it("searches Cowboy Bebop: hits in Anime, Series and Movies in that order, the library's anime marked", async () => {
         expect(existsSync(fileOf(ID))).toBe(false);
         await openPanel();
-        await click(".hoard-watchlist__add");
+        await click(".hoard-list__add");
         await waitForSelector(QUERY);
         await shot(STEP, "open");
         await search("Cowboy Bebop");
@@ -95,7 +95,9 @@ describe(STEP, () => {
             },
             40000,
         );
-        expect(await sectionOrder()).toEqual(["anime", "series", "movie"]);
+        // the comic sources may know the title as well (a manga of the same name): their section comes last
+        const order = await sectionOrder();
+        expect(order.filter((k, i) => k !== "comic" || i !== order.length - 1)).toEqual(["anime", "series", "movie"]);
         const marked = await texts(`${SECTION("anime")} .hoard-result-card.is-marked .hoard-result-card__title`);
         expect(marked).toContain("Cowboy Bebop");
         expect(await textOutsideCards()).toEqual([]);

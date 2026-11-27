@@ -5,8 +5,8 @@
 // a notice each: the run shows exactly one notice, which names both.
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
-import { noticeShown, openSettings, parseNote, readNote } from "../entries.mjs";
-import { ALL_TITLES, changedNotes, snapshot, writeNote } from "../library.mjs";
+import { openSettings, parseNote, readNote } from "../entries.mjs";
+import { ALL_COMICS, ALL_TITLES, changedNotes, snapshot, writeNote } from "../library.mjs";
 import { assert, failures, shot, sleep, until, variant } from "../support.mjs";
 import { click, waitForSelector } from "../ui.mjs";
 
@@ -37,6 +37,9 @@ const watchNotices = () =>
         });
         w.__hoardSmokeObserver.observe(window.document.body, { childList: true, subtree: true });
     });
+
+/** True once a notice with one of `labels` was shown since `watchNotices`, even if it has faded out by now. */
+const noticeSeen = (labels) => browser.execute((wanted) => (window.__hoardSmokeNotices ?? []).some((n) => wanted.some((l) => n.textContent.includes(l))), labels);
 
 /** The texts of the notices since `watchNotices`, without the progress notice. */
 const notices = (progress) =>
@@ -97,7 +100,7 @@ describe(STEP, () => {
         await click("[data-hoard-smoke='rewrite']");
         await waitForSelector(".modal .hoard-confirm__body");
         const body = await browser.execute(() => window.document.querySelector(".modal .hoard-confirm__body").textContent);
-        const titles = ALL_TITLES + BROKEN.length;
+        const titles = ALL_TITLES + ALL_COMICS + BROKEN.length;
         assert(new RegExp(`\\b${titles}\\b`).test(body), `the question counts ${titles} notes (${body})`);
         await shot(STEP, "confirm");
     });
@@ -105,7 +108,7 @@ describe(STEP, () => {
     it("rewrites with exactly one notice naming both broken notes", async () => {
         await watchNotices();
         await click(".modal .hoard-confirm__body ~ .modal-button-container .mod-warning");
-        await until("done notice", () => noticeShown(DONE), 30000);
+        await until("done notice", () => noticeSeen(DONE), 30000);
         await sleep(1000);
         await shot(STEP, "done");
         shown = await notices(PROGRESS);
