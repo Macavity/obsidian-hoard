@@ -1,9 +1,12 @@
-// Helpers for the steps that work on entries of the test vault: notes on disk, the Hoard view, the detail view and the
+// Helpers for the specs that work on entries of the test vault: notes on disk, the Hoard view, the detail view and the
 // sources settings. Selectors are the plugin's own classes; texts are matched in English and German.
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { assert, evalJs, VAULT_PATH, waitFor } from "../../scripts/lib/cli.mjs";
-import { click, renderFrame, waitForSelector } from "./ui.mjs";
+import { browser } from "@wdio/globals";
+import { assert, until, vaultPath } from "./support.mjs";
+import { click, count, texts, waitForSelector } from "./ui.mjs";
+
+export { count, texts };
 
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
@@ -11,17 +14,8 @@ const COMMAND = "hoard:open-panel";
 const SCROLLER = ".hoard-watchlist__shelves";
 export const DETAIL = ".modal .hoard-detail";
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const fileOf = (id) => join(VAULT_PATH, "Hoard", `${id}.md`);
-
-/** waitFor with the awaited state in its error. */
-export async function until(what, fn, timeoutMs = 10000) {
-    try {
-        return await waitFor(fn, timeoutMs, 250);
-    } catch (e) {
-        throw new Error(`${what}: ${e.message}`);
-    }
-}
+/** The note `id` ("Movie/Unseen") in this variant's vault copy. */
+export const fileOf = (id) => join(vaultPath(), "Hoard", `${id}.md`);
 
 /** Properties as raw `key: value` text (nested lines kept), their order, and the body after the closing `---`. */
 export const readNote = (id) => parseNote(readFileSync(fileOf(id), "utf8"));
@@ -49,48 +43,44 @@ export const listOf = (raw) =>
         .map((l) => /^\s*-\s*"?(.*?)"?$/.exec(l)?.[1] ?? "")
         .filter((s) => s !== "");
 
+/** The keys whose value differs between two property maps, gone or new ones included, sorted. */
 export const changedKeys = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).sort();
 
-const known = (id) => evalJs(`String(!!app.vault.getAbstractFileByPath('Hoard/${id}.md'))`) === "true";
+/** Closes every Hoard view. */
+export const closePanel = () => browser.executeObsidian(({ app }, view) => app.workspace.detachLeavesOfType(view), VIEW);
 
-/** Writes the note back when it changed and waits until Obsidian has read it again. */
-export async function restoreNote(id, text) {
-    if (readFileSync(fileOf(id), "utf8") === text) return;
-    writeFileSync(fileOf(id), text);
-    const stamp = readNote(id).props.get("Date Modified");
-    await waitFor(() => evalJs(`String(app.metadataCache.getCache('Hoard/${id}.md')?.frontmatter?.['Date Modified'])`) === stamp, 15000, 250);
-}
+/**
+ * Waits until Obsidian's metadata cache holds every note of the vault. A fresh vault copy is still being indexed when
+ * the plugin starts: the plugin reads what is indexed then and takes the rest as it comes, so a view opened too early
+ * misses titles for a moment.
+ */
+export const untilIndexed = () =>
+    until("vault indexed", () => browser.executeObsidian(({ app }) => app.vault.getMarkdownFiles().every((f) => !!app.metadataCache.getFileCache(f))), 30000);
 
-/** Deletes a note the step created and waits until Obsidian dropped it. */
-export async function removeNote(id) {
-    if (existsSync(fileOf(id))) unlinkSync(fileOf(id));
-    await waitFor(() => !known(id), 15000, 250);
-}
-
+/** Opens the Hoard view afresh (an open one is closed first) on a fully indexed vault and waits for its add button. */
 export async function openPanel() {
-    await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
-    closePanel();
-    evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
+    await until("open command", () => browser.executeObsidian(({ app }, id) => !!app.commands.commands[id], COMMAND), 30000);
+    await untilIndexed();
+    await closePanel();
+    await browser.executeObsidianCommand(COMMAND);
     await waitForSelector(".hoard-watchlist__add");
 }
 
-export const closePanel = () => evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
-
-/**
- * Scrolls the shelves until a grid holds the card of `id` (a grid holds only the visible rows). Chromium fires the scroll
- * event on the next frame, which a covered window never runs: it is fired here, as that frame would.
- */
+/** Scrolls the shelves until a grid holds the card of `id` (a grid holds only the visible rows); returns its selector. */
 export async function scrollToCard(id) {
     const card = `.hoard-card-grid > [data-id='${id}']`;
     await until(`card ${id}`, () =>
-        evalJs(`(() => {
-    const body = document.querySelector(${JSON.stringify(SCROLLER)});
-    if (!body) return 'false';
-    if (body.querySelector(${JSON.stringify(card)})) return 'true';
-    body.scrollTop = body.scrollTop + body.clientHeight / 2 >= body.scrollHeight - body.clientHeight ? 0 : body.scrollTop + body.clientHeight / 2;
-    body.dispatchEvent(new Event('scroll'));
-    return String(!!body.querySelector(${JSON.stringify(card)}));
-})()`) === "true",
+        browser.execute(
+            (scroller, sel) => {
+                const body = window.document.querySelector(scroller);
+                if (!body) return false;
+                if (body.querySelector(sel)) return true;
+                body.scrollTop = body.scrollTop + body.clientHeight / 2 >= body.scrollHeight - body.clientHeight ? 0 : body.scrollTop + body.clientHeight / 2;
+                return false;
+            },
+            SCROLLER,
+            card,
+        ),
     );
     return card;
 }
@@ -102,28 +92,28 @@ export async function openDetail(id) {
     await waitForSelector(DETAIL);
 }
 
-/** Number of elements matching `selector`. */
-export const count = (selector) => Number(evalJs(`String(document.querySelectorAll(${JSON.stringify(selector)}).length)`));
-
-/** Trimmed texts of the elements matching `selector`. */
-export const texts = (selector) => JSON.parse(evalJs(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(selector)})].map((el) => el.textContent.trim()))`));
-
-/** Marks the first element matching `selector` whose text is one of `labels` (or contains one, with `partial`). */
-export function mark(selector, labels, name, partial = false) {
-    return (
-        evalJs(`(() => {
-    const labels = ${JSON.stringify(labels)};
-    const hit = [...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => {
-        const text = el.textContent.trim();
-        return labels.some((l) => (${partial} ? text.includes(l) : text === l));
-    });
-    if (!hit) return 'false';
-    document.querySelectorAll("[data-hoard-smoke='${name}']").forEach((el) => el.removeAttribute('data-hoard-smoke'));
-    hit.setAttribute('data-hoard-smoke', '${name}');
-    return 'true';
-})()`) === "true"
+/**
+ * Marks the first element matching `selector` whose text is one of `labels` (or contains one, with `partial`) as
+ * `data-hoard-smoke=<name>`, so a selector can reach it; false when there is none.
+ */
+export const mark = (selector, labels, name, partial = false) =>
+    browser.execute(
+        (sel, wanted, smoke, part) => {
+            const doc = window.document;
+            const hit = [...doc.querySelectorAll(sel)].find((el) => {
+                const text = el.textContent.trim();
+                return wanted.some((l) => (part ? text.includes(l) : text === l));
+            });
+            if (!hit) return false;
+            doc.querySelectorAll(`[data-hoard-smoke='${smoke}']`).forEach((el) => el.removeAttribute("data-hoard-smoke"));
+            hit.setAttribute("data-hoard-smoke", smoke);
+            return true;
+        },
+        selector,
+        labels,
+        name,
+        partial,
     );
-}
 
 /**
  * Marks an element with `markFn` and clicks it by `selector`. The detail view repaints when source data arrives, and
@@ -142,31 +132,30 @@ export async function clickMarked(what, markFn, selector, timeoutMs = 10000) {
     }
 }
 
-/** True once the element is gone, a frame rendered if needed. */
-export function gone(selector) {
-    const none = () => count(selector) === 0;
-    if (none()) return true;
-    renderFrame();
-    return none();
-}
+/** True when no element matches `selector`. */
+export const gone = async (selector) => (await count(selector)) === 0;
 
 /** True when a notice with one of `labels` in its text is shown. */
-export const noticeShown = (labels) => texts(".notice").some((text) => labels.some((l) => text.includes(l)));
+export const noticeShown = async (labels) => (await texts(".notice")).some((text) => labels.some((l) => text.includes(l)));
 
 /** Opens the Hoard settings tab in the main window (the test vault's app.json turns the popout off). */
 export async function openSettings() {
-    assert(evalJs("String(app.setting.shouldUsePopout())") !== "true", "settings open in the main window (settingsPopoutWindow: false in app.json)");
-    evalJs("(app.setting.open(), app.setting.openTabById('hoard'), 'ok')");
+    assert(!(await browser.executeObsidian(({ app }) => app.setting.shouldUsePopout())), "settings open in the main window (settingsPopoutWindow: false in app.json)");
+    await browser.executeObsidian(({ app }) => {
+        app.setting.open();
+        app.setting.openTabById("hoard");
+    });
     await until("sources rows", () => markSourceRow("TMDB", "row-tmdb"));
 }
 
-/** Marks the settings row named one of `names` with `data-hoard-smoke=<smoke>`. */
-export function markSourceRow(names, smoke) {
-    return mark(".setting-item .setting-item-name", [names].flat(), `${smoke}-name`) && evalJs(`(() => {
-    const row = document.querySelector("[data-hoard-smoke='${smoke}-name']").closest('.setting-item');
-    row.setAttribute('data-hoard-smoke', '${smoke}');
-    return 'true';
-})()`) === "true";
+/** Marks the settings row named one of `names` (a string or a list) with `data-hoard-smoke=<smoke>`. */
+export async function markSourceRow(names, smoke) {
+    if (!(await mark(".setting-item .setting-item-name", [names].flat(), `${smoke}-name`))) return false;
+    return browser.execute((s) => {
+        const row = window.document.querySelector(`[data-hoard-smoke='${s}-name']`).closest(".setting-item");
+        row.setAttribute("data-hoard-smoke", s);
+        return true;
+    }, smoke);
 }
 
 const NO_KEY = ["No key", "Kein Key"];
@@ -176,17 +165,11 @@ export async function hasKey(source) {
     await openSettings();
     try {
         await until(`${source} row`, () => markSourceRow(source, "key-probe"));
-        const status = evalJs(`document.querySelector("[data-hoard-smoke='key-probe'] .hoard-source-status")?.textContent ?? ''`);
+        const status = await browser.execute(() => window.document.querySelector("[data-hoard-smoke='key-probe'] .hoard-source-status")?.textContent ?? "");
         return !NO_KEY.includes(status);
     } finally {
-        evalJs("(app.setting.close(), 'ok')");
-        // the phone removes the closed settings and their backdrop some frames later, and a covered window runs none:
-        // frames are rendered until they are gone, or the backdrop covers what the step clicks next
+        await browser.executeObsidian(({ app }) => app.setting.close());
+        // the phone removes the closed settings and their backdrop some frames later; the backdrop would cover what comes next
         await until("settings closed", () => gone(".modal-container, .modal-bg"));
     }
-}
-
-/** Logs a check that needs a key the device does not hold; the step passes without it. */
-export function skipped(ctx, step, what) {
-    console.log(`${step} (${ctx.variant}): skipped: no key (${what})`);
 }

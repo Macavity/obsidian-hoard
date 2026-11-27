@@ -23,9 +23,8 @@
         "vault:reset": "node scripts/vault-reset.mjs",
         "vault:theme": "node scripts/vault-theme.mjs",
         "reload": "node scripts/reload.mjs",
-        "smoke": "node test/e2e/smoke.mjs",
-        "smoke:wdio": "pnpm build && node scripts/smoke-docker.mjs",
-        "smoke:wdio:native": "pnpm build && wdio run ./wdio.conf.mjs",
+        "smoke": "pnpm build && node scripts/smoke-docker.mjs",
+        "smoke:native": "pnpm build && wdio run ./wdio.conf.mjs",
         "ide:css-vars": "node scripts/obsidian-css-vars.mjs"
     },
     "author": "Alexander Pape",

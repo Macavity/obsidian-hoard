@@ -6,8 +6,8 @@ import * as path from "node:path";
 import { env } from "node:process";
 import ObsidianReporter from "wdio-obsidian-reporter";
 import { writeSeed } from "./scripts/lib/seed.mjs";
-import { frontApp, giveFocusBack } from "./test/e2e/wdio/focus.mjs";
-import { shot } from "./test/e2e/wdio/support.mjs";
+import { frontApp, giveFocusBack } from "./test/e2e/focus.mjs";
+import { shot } from "./test/e2e/support.mjs";
 
 // This file is evaluated in the launcher and again in every worker, which inherits the replaced HOME: the user's real
 // home is kept in the environment by the first evaluation.
@@ -58,7 +58,7 @@ let frontBefore = null;
 export const config = {
     runner: "local",
     framework: "mocha",
-    specs: ["./test/e2e/wdio/specs/**/*.e2e.mjs"],
+    specs: ["./test/e2e/specs/**/*.e2e.mjs"],
     maxInstances: Number(env.WDIO_MAX_INSTANCES || 1),
     capabilities: [
         { browserName: "obsidian", "wdio:obsidianOptions": obsidianOptions, "goog:chromeOptions": { args: KEEP_PAINTING } },
