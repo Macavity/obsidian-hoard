@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   check:
-    name: Typecheck, lint, test, build, code quality
+    name: Verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
