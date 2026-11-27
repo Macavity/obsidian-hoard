@@ -123,6 +123,14 @@ describe("ComicRefreshService.refreshCover", () => {
 });
 
 describe("ComicRefreshService background", () => {
+    it("a fetch for the cover alone writes the cover and leaves totals and volumes", async () => {
+        const entry = fakeComic({ id: "Comics/W", malId: 21, totalChapters: 10, volumes: [{ name: "Volume 1", read: false, releaseDate: "" }] });
+        const { service, note } = refreshFor(entry, { coverUrl: "https://c/w.jpg", totalChapters: 99, totalVolumes: 18 });
+        service.queueCover("Comics/W");
+        await vi.waitFor(() => expect(note()?.cover).toBe("https://c/w.jpg"));
+        expect(note()).toMatchObject({ totalChapters: 10, volumes: entry.volumes });
+    });
+
     it("queues a cover only for a card with an id and no cover, and not again before it is due", async () => {
         const { service, gateway, cache, clock } = refreshFor(fakeComic({ id: "Comics/O", malId: 13 }), NOT_FOUND);
         service.queueCover("Comics/O");
@@ -169,12 +177,12 @@ describe("ComicRefreshService background", () => {
 });
 
 describe("ComicRefreshService.adopt", () => {
-    it("writes the cover and totals the note lacks and fills the cache, without a lookup", async () => {
-        const { service, gateway, cache, note, order } = refreshFor(fakeComic({ id: "Comics/U", malId: 17 }), {});
-        await service.adopt("Comics/U", { ...emptyComicSourceData(), author: ["Oda"], coverUrl: "https://c.jpg", totalChapters: 1100, publisher: "Shueisha" });
+    it("fills the cache without a lookup and leaves the note as the form saved it", async () => {
+        const { service, gateway, cache, note, order } = refreshFor(fakeComic({ id: "Comics/U", malId: 17, cover: "https://mine.jpg", totalChapters: 120 }), {});
+        await service.adopt("Comics/U", { ...emptyComicSourceData(), author: ["Oda"], coverUrl: "https://c.jpg", totalChapters: 1100, totalVolumes: 18, publisher: "Shueisha" });
         expect(gateway.details).not.toHaveBeenCalled();
-        expect(order).toEqual(["flush", "saveQuiet"]);
-        expect(note()).toMatchObject({ cover: "https://c.jpg", totalChapters: 1100 });
+        expect(order).toEqual([]);
+        expect(note()).toMatchObject({ cover: "https://mine.jpg", totalChapters: 120, volumes: [] });
         expect(cache.get("mal-manga:17")).toMatchObject({ author: ["Oda"], publisher: "Shueisha" });
         expect(cache.due("mal-manga:17", "details")).toBe(false);
         expect(cache.due("mal-manga:17", "cover")).toBe(false);

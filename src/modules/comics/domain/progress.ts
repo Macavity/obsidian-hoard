@@ -54,6 +54,9 @@ function bounded(n: number, max: number): number {
     return max > 0 ? Math.min(low, max) : low;
 }
 
+/** Chapters read as a form may save them: not above a known total. */
+export const boundedRead = (read: number, total: number): number => bounded(read, total);
+
 /** Sets the chapters read, at least 0 and, with a known total, at most the total. */
 export function setChaptersRead(e: ComicEntry, n: number, rules: ComicRules, today: string): ComicEntry {
     return applyCompletion({ ...e, chaptersRead: bounded(n, e.totalChapters) }, rules, today);
@@ -83,9 +86,10 @@ export function clearVolumes(e: ComicEntry, rules: ComicRules, today: string): C
     return applyCompletion({ ...e, volumes: e.volumes.map((v) => ({ ...v, read: false })) }, rules, today);
 }
 
-/** Whether `after` reads a volume that is not read at the same place in `before`. */
-const newlyTicked = (before: ComicEntry, after: ComicEntry): boolean =>
-    after.volumes.some((v, i) => v.read && !before.volumes[i]?.read);
+const readVolumes = (e: ComicEntry): number => e.volumes.filter((v) => v.read).length;
+
+/** Whether `after` has more read volumes than `before`; by count, so a removed volume never looks like a tick. */
+const newlyTicked = (before: ComicEntry, after: ComicEntry): boolean => readVolumes(after) > readVolumes(before);
 
 /**
  * `after` with `Last Read` set to `now` when more chapters are read than in `before`, a volume is newly ticked or
@@ -102,9 +106,9 @@ export function changeStatus(e: ComicEntry, status: ComicStatus, now: Date): Com
     return stampRead(e, { ...e, status }, now);
 }
 
-/** Switches to volumes: `Volume 1…N`, none read; the chapter counter stays as it is. */
+/** Switches to volumes: `Volume 1…N`, at least one (volume mode is having volumes), none read; the chapter counter stays as it is. */
 export function toVolumeMode(e: ComicEntry, count: number): ComicEntry {
-    const volumes = Array.from({ length: bounded(count, 0) }, (_, i): Volume => ({ name: `Volume ${i + 1}`, read: false, releaseDate: "" }));
+    const volumes = Array.from({ length: Math.max(1, bounded(count, 0)) }, (_, i): Volume => ({ name: `Volume ${i + 1}`, read: false, releaseDate: "" }));
     return { ...e, volumes };
 }
 

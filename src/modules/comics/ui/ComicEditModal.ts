@@ -4,7 +4,7 @@ import type { FormHandle } from "../../../design-system/FormShell";
 import { toIsoDate } from "../../../shared/domain/date";
 import { usedCategories, usedNames } from "../../../shared/listing/category";
 import type { SettingsRead } from "../../settings/exports";
-import { applyEdit, draftOf, losesVolumes } from "../domain/comicEdit";
+import { applyEdit, changedOnly, draftOf, losesVolumes } from "../domain/comicEdit";
 import type { ComicEntry } from "../domain/model";
 import type { ComicDraft } from "../domain/newComic";
 import type { ComicsRead } from "../services/comicsReader";
@@ -31,12 +31,17 @@ export class ComicEditModal extends EntryEditModal<ComicEntry, ComicDraft> {
         super(app, id, entries, writer);
     }
 
+    /** The draft the form opened with; an edit applies only what differs from it. */
+    private initial: ComicDraft | null = null;
+
     protected override mount(host: HTMLElement, entry: ComicEntry, submit: (draft: ComicDraft) => Promise<void>, cancel: () => void): FormHandle {
+        const initial = draftOf(entry);
+        this.initial = initial;
         return mountComicForm(host, {
             settings: this.settings.get(),
             phone: this.isPhone(),
             purpose: "edit",
-            initial: draftOf(entry),
+            initial,
             nameTaken: (name) => this.writer.nameTaken(name, entry.id),
             categories: () => usedCategories(this.entries.list()),
             authors: () => usedNames(this.entries.list().map((e) => e.author)),
@@ -45,7 +50,8 @@ export class ComicEditModal extends EntryEditModal<ComicEntry, ComicDraft> {
         });
     }
 
-    protected override async apply(before: ComicEntry, draft: ComicDraft): Promise<ComicEntry | null> {
+    protected override async apply(before: ComicEntry, submitted: ComicDraft): Promise<ComicEntry | null> {
+        const draft = changedOnly(before, this.initial ?? draftOf(before), submitted);
         if (losesVolumes(before, draft) && !(await this.confirmLoseVolumes(before.name))) return null;
         return applyEdit(before, draft, this.today());
     }

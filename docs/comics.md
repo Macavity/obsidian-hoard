@@ -16,12 +16,14 @@ The `comics` module owns `Comic`, stored in `Comics/`. This page holds the decis
 - **Adding the first volume switches to volumes; removing the last one switches back to chapters**, with the chapter counter as it was left.
 - **A volume with a future release date counts neither towards the total nor the progress** and cannot be ticked.
 - **Structural volume edits do not trigger completion.** Adding, removing, renaming or re-dating a volume changes no status; only a tick, "all" or "none" does, through the same rule as a chapter click.
+- **The edit form applies only the fields the user changed** since it opened, so a source refresh or a sync that lands meanwhile is kept. Choosing volumes creates at least one.
 - **An unknown total shows no percentage and never completes** the comic by itself.
 - **No automatic switch to `Reading`**, no automatic start date. A comic that is `Completed` and falls below its total becomes `Reading` again with an empty finish date.
 
 ## Sources
 
-- **Totals of running series update only on an explicit refresh.** A found answer is final in the device cache, and a refresh only raises `Total Chapters` and adds volumes; it never lowers, empties or removes. Opening the detail view fetches only what is still missing.
+- **Totals of running series update only on an explicit refresh.** A found answer is final in the device cache, and a refresh only raises `Total Chapters` and adds volumes; it never lowers, empties or removes. Opening the detail view fetches only what is still missing. A background fetch for a missing cover writes the cover alone.
+- **Adding from a hit writes the note as the form saved it.** The form starts from the source's answer; a lower total, another volume count or an emptied field is the user's choice, and the answer goes to the cache only.
 - **The source's author lives in the cache, the note holds only what the user wrote.** The shown author is the note's, else the cache's. A source's author is never written to the note, so a refresh cannot overwrite a correction and the note stays the user's.
 - **The cache key of a manga is `mal-manga:<id>`, never `mal:`.** MyAnimeList numbers manga and anime separately, so the same number is a different work; the watchlist's cache is another cache with `mal:`. "Already in library" is checked inside the comics only.
 - **Hits are not merged by title.** Two sources may list the same series, and titles do not identify one. The one rule: a Wikidata hit whose Comic Vine id is that of a Comic Vine hit of the same search is dropped.

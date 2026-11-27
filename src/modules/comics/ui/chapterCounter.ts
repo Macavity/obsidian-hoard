@@ -16,10 +16,10 @@ export interface ChapterCounter {
     refresh(): void;
 }
 
-/** A whole number from 0 for the field's text; undefined for anything else (an empty total is 0). */
-function parseCount(text: string): number | undefined {
+/** A whole number from 0 for the field's text; undefined for anything else. An empty field is `empty`. */
+function parseCount(text: string, empty: number | undefined): number | undefined {
     const trimmed = text.trim();
-    if (trimmed === "") return 0;
+    if (trimmed === "") return empty;
     const n = Number(trimmed);
     return Number.isInteger(n) && n >= 0 ? n : undefined;
 }
@@ -30,14 +30,14 @@ function stepButton(host: HTMLElement, action: string, text: string, label: stri
     button.addEventListener("click", onClick);
 }
 
-/** A number field that reports a changed whole number on commit and goes back to the shown value for anything else. */
-function countField(host: HTMLElement, name: string, label: string, report: (n: number) => void, shown: () => string): HTMLInputElement {
+/** A number field that reports a changed whole number on commit and goes back to the shown value for anything else; an emptied field reports `empty`, or goes back without one. */
+function countField(host: HTMLElement, name: string, label: string, report: (n: number) => void, shown: () => string, empty?: number): HTMLInputElement {
     const input = host.createEl("input", {
         cls: "hoard-chapters__field",
         attr: { "type": "text", "inputmode": "numeric", "data-field": name, "aria-label": label },
     });
     input.addEventListener("change", () => {
-        const n = parseCount(input.value);
+        const n = parseCount(input.value, empty);
         if (n === undefined) input.value = shown();
         else report(n);
     });
@@ -54,7 +54,7 @@ export function renderChapterCounter(host: HTMLElement, opts: ChapterCounterOpti
     stepButton(row, "chapter-plus", "+", t("comics.detail.chapters.plus"), () => opts.onRead(opts.read() + 1));
     const totalRow = host.createDiv({ cls: "hoard-chapters__total" });
     totalRow.createSpan({ cls: "hoard-detail__label", text: t("comics.detail.chapters.total") });
-    const total = countField(totalRow, "total-chapters", t("comics.detail.chapters.total"), opts.onTotal, totalText);
+    const total = countField(totalRow, "total-chapters", t("comics.detail.chapters.total"), opts.onTotal, totalText, 0);
     total.setAttribute("placeholder", t("comics.detail.chapters.totalHint"));
     const paint = (input: HTMLInputElement, text: string): void => {
         if (input !== document.activeElement) input.value = text;

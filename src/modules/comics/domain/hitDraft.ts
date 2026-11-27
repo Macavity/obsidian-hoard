@@ -17,6 +17,7 @@ export function hitDraft(hit: ComicHit, data: ComicSourceData | null, mapping: R
         url: data?.url ?? "",
         releaseDate: data?.releaseDate ?? "",
         totalChapters: data?.totalChapters ?? 0,
+        volumeCount: data?.totalVolumes ?? 0,
         malId: hit.malId,
         comicVineId: hit.comicVineId,
         wikidataId: hit.wikidataId,
@@ -26,10 +27,12 @@ export function hitDraft(hit: ComicHit, data: ComicSourceData | null, mapping: R
 const nameSet = (names: readonly string[]): string => JSON.stringify([...new Set(names.map((n) => n.trim()))].sort());
 
 /**
- * The draft as it is saved: the author stays out of the note while the form still holds the source's, which lives in
- * the device cache; a changed list (an override) or one without source data is the user's and is kept.
+ * The draft as it is saved: the author stays out of the note while the form still holds the source's (the answer's,
+ * else the hit's when the answer failed), which lives in the device cache or comes with the next fetch; a changed list
+ * (an override) is the user's and is kept.
  */
-export function withoutSourceAuthor(draft: ComicDraft, data: ComicSourceData | null): ComicDraft {
-    if (!data || data.author.length === 0 || nameSet(draft.author) !== nameSet(data.author)) return draft;
+export function withoutSourceAuthor(draft: ComicDraft, data: ComicSourceData | null, hit: Pick<ComicHit, "authors">): ComicDraft {
+    const source = data && data.author.length > 0 ? data.author : hit.authors;
+    if (source.length === 0 || nameSet(draft.author) !== nameSet(source)) return draft;
     return { ...draft, author: [] };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, draftOf, losesVolumes } from "./comicEdit";
+import { applyEdit, changedOnly, draftOf, losesVolumes } from "./comicEdit";
 import { fakeComic } from "./entryFakes";
 import type { Volume } from "./model";
 
@@ -17,7 +17,31 @@ describe("draftOf", () => {
     });
 });
 
+describe("changedOnly", () => {
+    it("keeps what changed elsewhere while the form was open and applies only the user's fields", () => {
+        const opened = fakeComic({ cover: "", totalChapters: 100, chaptersRead: 5 });
+        const draft = { ...draftOf(opened), rating: 4 };
+        const now = { ...opened, cover: "https://c.jpg", totalChapters: 120 };
+        const after = applyEdit(now, changedOnly(now, draftOf(opened), draft), TODAY);
+        expect(after).toMatchObject({ cover: "https://c.jpg", totalChapters: 120, rating: 4 });
+    });
+
+    it("does not switch a comic back to chapters that gained volumes meanwhile", () => {
+        const opened = fakeComic();
+        const now = { ...opened, volumes: [vol(true)] };
+        const draft = changedOnly(now, draftOf(opened), { ...draftOf(opened), name: "X" });
+        expect(losesVolumes(now, draft)).toBe(false);
+        expect(applyEdit(now, draft, TODAY).volumes).toEqual(now.volumes);
+    });
+});
+
 describe("applyEdit", () => {
+    it("saves no more chapters read than a known total", () => {
+        const before = fakeComic();
+        expect(applyEdit(before, { ...draftOf(before), chaptersRead: 50, totalChapters: 10 }, TODAY).chaptersRead).toBe(10);
+        expect(applyEdit(before, { ...draftOf(before), chaptersRead: 50, totalChapters: 0 }, TODAY).chaptersRead).toBe(50);
+    });
+
     it("keeps the fields the form does not know", () => {
         const before = fakeComic({ favorite: true, dateFavorited: "x", dateAdded: "a", dateFinished: "f", lastRead: "l", status: "Reading" });
         const after = applyEdit(before, { ...draftOf(before), name: "New", author: ["Z"], rating: 5 }, TODAY);

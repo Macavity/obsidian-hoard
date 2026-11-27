@@ -134,12 +134,18 @@ describe("mode switch", () => {
         expect(trackingMode(e)).toBe("volumes");
     });
 
-    it("creates no volume for a count below 1", () => {
-        expect(toVolumeMode(fakeComic(), 0).volumes).toEqual([]);
+    it("creates one volume for a count below 1: volume mode is having volumes", () => {
+        expect(toVolumeMode(fakeComic(), 0).volumes).toEqual([{ name: "Volume 1", read: false, releaseDate: "" }]);
     });
 });
 
 describe("Last Read and status", () => {
+    it("does not stamp when a volume is removed in front of a read one", () => {
+        const v = (read: boolean): Volume => ({ name: "V", read, releaseDate: "" });
+        const before = fakeComic({ volumes: [v(false), v(true)], lastRead: "old" });
+        expect(stampRead(before, { ...before, volumes: [v(true)] }, new Date(2026, 10, 27)).lastRead).toBe("old");
+    });
+
     const now = new Date("2026-11-26T10:00:00Z");
 
     it("stamps Last Read on a rise only", () => {

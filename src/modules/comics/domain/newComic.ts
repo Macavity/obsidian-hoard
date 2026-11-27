@@ -1,7 +1,7 @@
 import { toIsoDate } from "../../../shared/domain/date";
 import { safeName } from "../../../shared/domain/safeName";
 import { COMIC_FOLDER, type ComicEntry } from "./model";
-import { toVolumeMode, type TrackingMode } from "./progress";
+import { boundedRead, toVolumeMode, type TrackingMode } from "./progress";
 import { withReleaseDate } from "./release";
 
 /** What the comic form edits: everything an entry made by hand starts with, and what an edit changes. */
@@ -73,7 +73,7 @@ export function newComic(draft: ComicDraft, now: Date): ComicEntry {
         malId: draft.malId,
         comicVineId: draft.comicVineId,
         wikidataId: draft.wikidataId,
-        chaptersRead: draft.chaptersRead,
+        chaptersRead: boundedRead(draft.chaptersRead, draft.totalChapters),
         totalChapters: draft.totalChapters,
         volumes: [],
         lastRead: "",

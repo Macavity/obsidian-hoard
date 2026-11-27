@@ -1,6 +1,6 @@
 import type { ComicDraft } from "./newComic";
 import type { ComicEntry } from "./model";
-import { toChapterMode, toVolumeMode, trackingMode } from "./progress";
+import { boundedRead, toChapterMode, toVolumeMode, trackingMode } from "./progress";
 import { withReleaseDate } from "./release";
 
 /** The draft the edit form starts from: the entry as it is. An unknown status is kept as written. */
@@ -23,6 +23,18 @@ export function draftOf(e: ComicEntry): ComicDraft {
         comicVineId: e.comicVineId,
         wikidataId: e.wikidataId,
     };
+}
+
+const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category", "status", "rating", "mode", "chaptersRead", "totalChapters", "volumeCount", "cover", "url", "dateStarted", "releaseDate", "malId", "comicVineId", "wikidataId"];
+
+/**
+ * The draft an edit applies: only the fields the user changed since the form opened with `opened`, everything else
+ * as `before` holds it now, so a change made elsewhere meanwhile (a source refresh, a sync) stays.
+ */
+export function changedOnly(before: ComicEntry, opened: ComicDraft, draft: ComicDraft): ComicDraft {
+    const out: ComicDraft = draftOf(before);
+    for (const key of DRAFT_KEYS) if (JSON.stringify(draft[key]) !== JSON.stringify(opened[key])) Object.assign(out, { [key]: draft[key] });
+    return out;
 }
 
 /** True when the draft takes the volumes away: a comic with volumes switched to chapters. */
@@ -59,7 +71,7 @@ export function applyEdit(before: ComicEntry, draft: ComicDraft, today: string):
         malId: draft.malId,
         comicVineId: draft.comicVineId,
         wikidataId: draft.wikidataId,
-        ...(keepChapters ? {} : { chaptersRead: draft.chaptersRead, totalChapters: draft.totalChapters }),
+        ...(keepChapters ? {} : { chaptersRead: boundedRead(draft.chaptersRead, draft.totalChapters), totalChapters: draft.totalChapters }),
     };
     const moded = withMode(edited, draft);
     return draft.releaseDate === before.releaseDate ? moded : withReleaseDate(moded, draft.releaseDate, today);

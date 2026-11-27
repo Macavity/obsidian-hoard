@@ -29,6 +29,6 @@ export function mountComicHitForm(
 ): FormHandle {
     const { mapping, ...form } = base;
     return mountFetchedForm(host, details, hit.inLibrary, (fetched) =>
-        mountComicForm(host, { ...form, purpose: "add", initial: hitDraft(hit.comic, fetched, mapping), onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched), fetched) }),
+        mountComicForm(host, { ...form, purpose: "add", initial: hitDraft(hit.comic, fetched, mapping), onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched, hit.comic), fetched) }),
     );
 }

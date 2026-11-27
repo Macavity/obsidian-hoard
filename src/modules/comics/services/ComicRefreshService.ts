@@ -36,11 +36,12 @@ function valuesOf(data: ComicSourceData): Partial<ComicSourceData> {
 
 /**
  * The note after an answer: the ids it derived written as properties, then `adoptSource` (cover when empty, total
- * chapters only raised, volumes only added); with `replaceCover` the answer's cover replaces a set one.
+ * chapters only raised, volumes only added); with `replaceCover` the answer's cover replaces a set one, with
+ * `coverOnly` (a fetch for the cover alone) totals and volumes stay as they are.
  */
-function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean): ComicEntry {
+function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean): ComicEntry {
     const withIds = { ...e, malId: e.malId || ids.malId, comicVineId: e.comicVineId || ids.comicVineId, wikidataId: e.wikidataId || ids.wikidataId };
-    const after = adoptSource(withIds, data);
+    const after = coverOnly ? { ...withIds, cover: withIds.cover || data.coverUrl } : adoptSource(withIds, data);
     return replaceCover && data.coverUrl ? { ...after, cover: data.coverUrl } : after;
 }
 
@@ -63,16 +64,18 @@ export class ComicRefreshService {
         this.runs = new BackgroundRuns(queue);
     }
 
-    /** A comic was just added from `data`: the note takes what it lacks, the cache the rest. */
+    /**
+     * A comic was just added from `data`: the cache takes the answer. The note stays as the form saved it, which
+     * started from this answer; what the user lowered, emptied or left out there is their choice.
+     */
     async adopt(id: string, data: ComicSourceData): Promise<void> {
         const target = this.target(id);
         if (!target) return;
-        const note = await this.writeNote(id, data, target.ids, false);
-        const key = (note && leadSourceKey(note)) ?? target.key;
+        const { key, entry } = target;
         await this.cache.batch(async () => {
             await this.cache.patch(key, valuesOf(data));
             await this.cache.recordCheck(key, "details", "ok");
-            if (note?.cover) await this.cache.recordCheck(key, "cover", "ok");
+            if (entry.cover) await this.cache.recordCheck(key, "cover", "ok");
         });
     }
 
@@ -104,7 +107,7 @@ export class ComicRefreshService {
             await this.cache.recordCheck(target.key, "cover", result.value.failed.length > 0 ? "transient" : "notfound");
             return "notfound";
         }
-        const note = await this.writeNote(id, result.value, target.ids, true);
+        const note = await this.writeNote(id, result.value, target.ids, true, true);
         if (!note) return "failed";
         await this.cache.recordCheck(leadSourceKey(note) ?? target.key, "cover", "ok");
         return "found";
@@ -137,7 +140,7 @@ export class ComicRefreshService {
             return false;
         }
         const { failed, ...data } = result.value;
-        const note = await this.writeNote(id, data, target.ids, false);
+        const note = await this.writeNote(id, data, target.ids, false, !fields.includes("details"));
         if (!note) return false;
         const key = leadSourceKey(note) ?? target.key;
         // a source that failed may hold what is missing: retried soon, never counted as a miss
@@ -156,11 +159,11 @@ export class ComicRefreshService {
      * Writes from the note's current state; the entry as the note now holds it, or null. Queued clicks are written
      * first: a save drops the queued edit of its entry, so it must already be in the state this write starts from.
      */
-    private async writeNote(id: string, data: ComicSourceData, ids: ComicIds, replaceCover: boolean): Promise<ComicEntry | null> {
+    private async writeNote(id: string, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean): Promise<ComicEntry | null> {
         await this.writer.flush();
         const before = this.entries.get(id);
         if (!before) return null;
-        const after = noteAfter(before, data, ids, replaceCover);
+        const after = noteAfter(before, data, ids, replaceCover, coverOnly);
         if (JSON.stringify(after) === JSON.stringify(before)) return before;
         return (await this.writer.saveQuiet(before, after)).ok ? after : null;
     }

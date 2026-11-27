@@ -180,6 +180,9 @@ describe("ComicDetailModal chapters", () => {
         type(el, "[data-field='chapters-read']", "lots");
         expect(writer.queueSave).not.toHaveBeenCalled();
         expect(fieldValue(el, "[data-field='chapters-read']")).toBe("40");
+        type(el, "[data-field='chapters-read']", "");
+        expect(writer.queueSave).not.toHaveBeenCalled();
+        expect(fieldValue(el, "[data-field='chapters-read']")).toBe("40");
     });
 
     it("edits the total in a plain field; empty means unknown", () => {
