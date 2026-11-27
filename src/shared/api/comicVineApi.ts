@@ -34,13 +34,14 @@ const BASE = 'https://comicvine.gamespot.com/api/';
 const VOLUME_PREFIX = '4050-';
 /** HTTP status Comic Vine uses when velocity detection blocks a request. */
 const BLOCKED_STATUS = 420;
-const SEARCH_LIMIT = 20;
+/** The search's page size: 10 is the default and the most the service gives. */
+const SEARCH_LIMIT = 10;
 const CREATOR_ROLES = /\b(writer|artist|penciler|penciller|creator)\b/i;
 
 type Raw = Record<string, unknown>;
 
 const SEARCH_FIELDS = 'id,name,start_year,image,publisher,count_of_issues';
-const DETAIL_FIELDS = `${SEARCH_FIELDS},site_detail_url,first_issue,person_credits,people`;
+const DETAIL_FIELDS = `${SEARCH_FIELDS},site_detail_url,first_issue,person_credits`;
 
 /** The key goes into the query to Comic Vine only; errors never carry the address. */
 async function fetchJson(http: Http, key: string, path: string, params: Record<string, string>): Promise<unknown> {
@@ -102,7 +103,7 @@ export async function searchComicVine(http: Http, key: string, query: string): P
 
 /** People who wrote, drew or created the volume, once each; [] when the API lists none. */
 function authorsOf(raw: Raw): string[] {
-    const credits = readList(raw.person_credits ?? raw.people, (p) => readRecord(p));
+    const credits = readList(raw.person_credits, (p) => readRecord(p));
     const names = credits.filter((p) => CREATOR_ROLES.test(readString(p.role))).map((p) => readString(p.name).trim());
     return [...new Set(names.filter((n) => n !== ''))];
 }

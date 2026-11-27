@@ -76,7 +76,7 @@ Fallback is the same rule. A source that is down, over its limit or has an inval
 - OMDb needs one request per season and allows 1000 requests a day, so it is asked for seasons only when neither TMDB nor Cinemeta has them.
 - A write the sources make to a note first writes queued episode clicks, so no click is lost.
 - On unload, background fetches that have not started are dropped and a running "Refresh all titles" stops after the title in flight.
-- The OMDb key is part of the request address by OMDb's design. Hoard's own errors never carry it, but the developer console logs a failed request with its address.
+- The OMDb key and the Comic Vine key are part of the request address by the providers' design. Hoard's own errors never carry them, but the developer console logs a failed request with its address.
 - Totals of running series are often unknown at the source. A total may be unknown or set by hand.
 
 ## The comics search
