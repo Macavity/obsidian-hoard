@@ -21,9 +21,9 @@ Build artifacts (`main.js`, `manifest.json`, `styles.css`) are produced in `dist
 
 ## Test vault
 
-`hoard-test-vault/` is a vault inside the repo. Integration runs use it, never a working vault. All CLI calls go through `scripts/lib/cli.mjs`, which always passes `vault="hoard-test-vault"` and aborts unless that vault is registered at the main checkout's `hoard-test-vault` (override with `HOARD_TEST_VAULT`). Git worktrees share that vault.
+`hoard-test-vault/` is a vault inside the repo. Integration runs (`pnpm smoke`) use a temporary copy of it, never a working vault. For manual testing in your own Obsidian, all CLI calls go through `scripts/lib/cli.mjs`, which always passes `vault="hoard-test-vault"` and aborts unless that vault is registered at the main checkout's `hoard-test-vault` (override with `HOARD_TEST_VAULT`). Git worktrees share that vault.
 
-Setup (once):
+Setup for manual testing in your own Obsidian (once; `pnpm smoke` needs none of it):
 
 1. `pnpm vault:link-test` creates the symlink `hoard-test-vault/.obsidian/plugins/hoard` -> `dist/` (a symlink, not a Finder alias).
 2. `pnpm vault:open`, confirm "Open folder as vault" in Obsidian, turn off Restricted mode and make sure `hoard` is enabled.
@@ -45,13 +45,15 @@ Fixtures are hand-written notes. Every feature adds notes for its cases, edge ca
 
 ## Smoke
 
-`pnpm smoke [--only <step>]` runs `vault:link-test`, `vault:reset`, `build` and `reload`, then its steps, and resets the vault at the end. It needs a running Obsidian with the test vault window visible; it does not run in CI, so run it before you open a PR.
+`pnpm smoke [--spec test/e2e/specs/<step>.e2e.mjs]` builds, then runs the WebdriverIO specs (`test/e2e/specs/`) in a Linux Docker container on a virtual display, through `wdio-obsidian-service`, which downloads its own Obsidian. Docker must be running. The image is built once per lockfile state. Nothing touches your own Obsidian or the registered vault, no window opens, and runs in several worktrees can overlap. It does not run in CI, so run it before you open a PR. A full run takes about 1:40 min (4 specs in parallel; `WDIO_MAX_INSTANCES` overrides).
 
-- Every step runs twice: desktop and phone (360x800, DPR 2, `body.is-phone`). A feature works in both or it is unfinished.
-- Steps reach only the main window: the test vault's `app.json` sets `settingsPopoutWindow: false`, since desktop Obsidian otherwise opens the settings in a window of their own.
-- A covered window paints no frames. Screenshots therefore go through CDP (`Page.captureScreenshot`), and `click` finishes running animations before it hit-tests.
-- `ctx.shot(name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `<os tmpdir>/hoard-smoke`). A failed flow also leaves a screenshot there.
-- The steps check what the feature does, starting with: the plugin loads and its manifest matches `package.json`.
+`pnpm smoke:native` runs the same specs on the host desktop: real Obsidian windows open and take the focus briefly. Use it for screenshots that should look like macOS (the container renders with another font and DPR 1 on desktop) and for debugging; `WDIO_SHOW=1` keeps the window in front. It never uses your Obsidian profile: `wdio.conf.mjs` gives the sandbox its own `HOME` and fails the run if `~/.obsidian-cli.sock` changed.
+
+- Every spec runs twice, each in a fresh Obsidian with its own temporary copy of `hoard-test-vault/` and the seed `scripts/fixtures/hoard-data.json` as `data.json`: desktop and phone (360x800, DPR 2, `body.is-phone`). A feature works in both or it is unfinished.
+- Specs reach only the main window: the test vault's `app.json` sets `settingsPopoutWindow: false`, since desktop Obsidian otherwise opens the settings in a window of their own.
+- `shot(step, name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `<os tmpdir>/hoard-wdio`). A failed test leaves `failed--<variant>.png` there.
+- Checks that need a TMDB or OMDb API key are skipped and logged in the sandbox, which has no keys.
+- The specs check what the feature does, starting with: the plugin loads and its manifest matches `package.json`.
 - Screenshots of the key states go into the pull request together with the smoke result.
 
 ## Code quality
@@ -73,7 +75,7 @@ Obsidian's plugin directory lints every submitted plugin with `eslint-plugin-obs
 
 - Branch names: `feat/<ticket>-<short-description>`, `fix/<ticket>-<short-description>` or `release/<version>`.
 - Keep changes focused; one topic per PR.
-- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job (with `fallow audit` on pull requests) and `rules-changed`; the smoke stays local.
+- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job (with `fallow audit` on pull requests) and `rules-changed`; the smoke stays local (faster).
 - The PR body starts with why, then what changed, with screenshots of the visible change.
 - A PR that changes user-visible behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 

@@ -78,10 +78,10 @@ pnpm lint
 pnpm test
 pnpm build
 pnpm quality                  # full fallow analysis; findings are a gate failure
-pnpm smoke                    # integration run in Obsidian against hoard-test-vault, desktop and phone
+pnpm smoke                    # integration run in Docker against a copy of hoard-test-vault, desktop and phone
 ```
 
-`pnpm smoke` needs Obsidian running with the `hoard-test-vault` window visible. Start it yourself, do not ask: run `pnpm vault:open`, then wait until `obsidian vault="hoard-test-vault" eval code="1"` answers (give up after about 60 s). Only if that fails (vault not registered, Restricted mode on, plugin disabled) tell the user exactly what failed and ask them to fix it. See CONTRIBUTING.md, "Smoke".
+`pnpm smoke` needs Docker running; it opens no window and needs no Obsidian or registered vault. If Docker is not running, start it (or tell the user if that fails). See CONTRIBUTING.md, "Smoke".
 
 Then the automated section of `.claude/skills/obsidian-ops/references/release-readiness.md`: files at root, manifest consistent, no stray console output, README disclosures (network use: the sources in the README section "Data sources"). Report each item as pass or fail with a concrete fix.
 

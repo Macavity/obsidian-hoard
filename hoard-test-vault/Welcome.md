@@ -4,7 +4,7 @@ This vault is the test vault for the Hoard plugin. It holds the fixtures used in
 
 ## Fixtures
 
-`Hoard/Hoard.base` carries the synced settings in its `hoard:` block, next to foreign keys and a hand-added key (smoke step `settingsToggle`).
+`Hoard/Hoard.base` carries the synced settings in its `hoard:` block, next to foreign keys and a hand-added key (smoke spec `settingsToggle`).
 
 Watchlist notes under `Hoard/`:
 
