@@ -1,4 +1,4 @@
-// Spike: runs the e2e specs in a sandboxed Obsidian that wdio-obsidian-service downloads itself. No registered vault needed.
+// Runs the e2e specs in a sandboxed Obsidian that wdio-obsidian-service downloads itself. No registered vault needed.
 // Every spec runs twice: desktop and phone emulation (360x800, DPR 2).
 import { cpSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -7,6 +7,7 @@ import { env } from "node:process";
 import ObsidianReporter from "wdio-obsidian-reporter";
 import { writeSeed } from "./scripts/lib/seed.mjs";
 import { frontApp, giveFocusBack } from "./test/e2e/wdio/focus.mjs";
+import { shot } from "./test/e2e/wdio/support.mjs";
 
 // This file is evaluated in the launcher and again in every worker, which inherits the replaced HOME: the user's real
 // home is kept in the environment by the first evaluation.
@@ -90,6 +91,10 @@ export const config = {
      */
     before: () => {
         if (env.WDIO_SHOW !== "1") giveFocusBack(frontBefore);
+    },
+    /** A failed test leaves a picture of where it stopped. */
+    afterTest: async (test, _context, { passed }) => {
+        if (!passed) await shot(test.parent, "failed").catch(() => {});
     },
     onComplete: () => {
         const after = socketId();
