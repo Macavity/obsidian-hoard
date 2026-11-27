@@ -66,6 +66,30 @@ function startReading(readers: readonly { start(): void }[]): void {
     if (failed) showLoadFailed();
 }
 
+/**
+ * Asks for missing seasons now and, while the vault is still being indexed, after each batch the index delivers. A
+ * vault opened for the first time has the layout ready before its notes are read, so the first pass sees only some of
+ * them. Asking again costs nothing: a series already asked for is not due.
+ */
+function fillSeasonsAtStart(plugin: Plugin, fill: () => void): void {
+    const { vault, metadataCache } = plugin.app;
+    /** A vault that cannot be read has nothing more to deliver; the readers have reported it. */
+    const indexed = (): boolean => {
+        try {
+            return vault.getMarkdownFiles().every((file) => metadataCache.getFileCache(file) !== null);
+        } catch {
+            return true;
+        }
+    };
+    fill();
+    if (indexed()) return;
+    const ref = metadataCache.on("resolved", () => {
+        fill();
+        if (indexed()) metadataCache.offref(ref);
+    });
+    plugin.registerEvent(ref);
+}
+
 const none = (): undefined => undefined;
 /** Nothing to keep: the device state lives in memory only. */
 const memoryStore = { get: none, set: () => Promise.resolve() };
@@ -177,7 +201,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
         // the command opens the dialog with the kind of the open tab on top
         registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => addTitle(kindOfTab(openTabId(local))));
         startReading(comics ? [watchlist.reader, comics.owner.reader] : [watchlist.reader]);
-        sources.refresh.fillMissingSeasons();
+        fillSeasonsAtStart(plugin, () => sources.refresh.fillMissingSeasons());
         const stopSources = (): void => {
             sources.stop();
             comics?.sources.stop();

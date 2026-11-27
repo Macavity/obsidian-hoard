@@ -218,6 +218,8 @@ export function createFakeApp(initial: Record<string, string> = {}) {
             else createFile(path, content);
         },
         externalDelete(path: string): void { deleteFile(need(path)); },
+        /** Obsidian finished indexing: fires the metadata cache's `resolved`. */
+        indexed(): void { cacheEvents.fire('resolved'); },
         externalRename(from: string, to: string): void { renameFile(need(from), to); },
     };
 }
