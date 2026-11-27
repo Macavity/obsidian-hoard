@@ -39,9 +39,12 @@ function socketId() {
     }
 }
 
-mkdirSync(pluginDir, { recursive: true });
-for (const f of ["main.js", "manifest.json", "styles.css"]) cpSync(path.join("dist", f), path.join(pluginDir, f));
-writeSeed(pluginDir);
+/** Once, in the launcher: workers evaluate this file too and would write the same files at the same time. */
+function stagePlugin() {
+    mkdirSync(pluginDir, { recursive: true });
+    for (const f of ["main.js", "manifest.json", "styles.css"]) cpSync(path.join("dist", f), path.join(pluginDir, f));
+    writeSeed(pluginDir);
+}
 
 const obsidianOptions = { appVersion: "latest", installerVersion: "latest", plugins: [pluginDir], vault };
 /** A covered window must keep painting: animations and scroll events depend on frames. */
@@ -75,6 +78,7 @@ export const config = {
     // wdio 10 rejects a selector with several matches; the steps mean "the first", as querySelector does
     strictSelectors: false,
     onPrepare: () => {
+        stagePlugin();
         socketBefore = socketId();
     },
     beforeSession: () => {

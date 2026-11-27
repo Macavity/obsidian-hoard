@@ -31,8 +31,10 @@ describe("load", () => {
         if (phone) expect(size).toEqual({ w: 360, h: 800, dpr: 2 });
         expect(vaultPath()).not.toBe(join(process.cwd(), "hoard-test-vault"));
         expect(existsSync(join(vaultPath(), "Hoard", "Series", "Severance.md"))).toBe(true);
+        // the plugin may already have written its settings over the installed seed: the staged copy is what was installed
         const seed = readFileSync(join("scripts", "fixtures", "hoard-data.json"), "utf8");
-        expect(readFileSync(join(vaultPath(), ".obsidian", "plugins", "hoard", "data.json"), "utf8")).toBe(seed);
+        expect(readFileSync(join("node_modules", ".cache", "hoard-wdio", "plugin", "data.json"), "utf8")).toBe(seed);
+        expect(existsSync(join(vaultPath(), ".obsidian", "plugins", "hoard", "data.json"))).toBe(true);
     });
 
     it("measures reload, vault reset and the CLI", async () => {
