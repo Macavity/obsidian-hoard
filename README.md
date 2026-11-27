@@ -25,11 +25,12 @@ All of this works without a key: anime, manga and many comics, and films and ser
 
 ## Sources and keys
 
-Hoard talks to the network only to fetch title data and images. No telemetry, no account. Requests happen when you search, add or refresh a title, and in three cases on their own, only for entries that already have a source id:
+Hoard talks to the network only to fetch title data and images. No telemetry, no account. Requests happen when you search, add or refresh a title, and in two cases on their own, only for entries that already have a source id:
 
-- at start, for a series or anime whose note has no seasons yet;
 - when a card without a cover comes into view;
-- when you open a detail view: details not fetched yet, and a rating older than 30 days.
+- when you open a detail view: details and seasons not fetched yet, and a rating older than 30 days.
+
+Nothing is requested when Obsidian starts.
 
 | Source | Used for | Key |
 | --- | --- | --- |
