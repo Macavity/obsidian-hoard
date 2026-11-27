@@ -120,12 +120,12 @@ afterEach(() => {
 });
 
 describe("HoardSettingsTab", () => {
-    it("ends with two collapsed quick info sections", () => {
+    it("ends with three collapsed quick info sections", () => {
         const { tab } = mountSettings();
         const defs = tab.getSettingDefinitions();
         const last = defs[defs.length - 1] as { heading?: string; items?: { name: string }[] } | undefined;
         expect(last?.heading).toBe("Quick info");
-        expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Sources"]);
+        expect(last?.items?.map((i) => i.name)).toEqual(["Watchlist", "Chapters or volumes", "Sources"]);
     });
 
     it("has the maintenance group before the quick info, whose button hands the rewrite to the app", () => {
@@ -139,7 +139,7 @@ describe("HoardSettingsTab", () => {
     describe("behaviour switches (R8)", () => {
         it("shows the shipped values on a fresh install", () => {
             const { tab } = mountSettings();
-            expect(valueOf(tab, row(tab, "Auto-complete on last episode"))).toBe(true);
+            expect(valueOf(tab, row(tab, "Complete automatically on the last episode or chapter"))).toBe(true);
             expect(valueOf(tab, row(tab, "Set finish date automatically"))).toBe(false);
             expect(valueOf(tab, row(tab, "Episode numbering"))).toBe("absolute");
             expect(valueOf(tab, row(tab, "Half-star ratings"))).toBe(false);
@@ -148,7 +148,7 @@ describe("HoardSettingsTab", () => {
         it("saves a flipped switch at once", async () => {
             const { tab, write } = mountSettings();
             await setControl(tab, row(tab, "Half-star ratings"), true);
-            await setControl(tab, row(tab, "Auto-complete on last episode"), false);
+            await setControl(tab, row(tab, "Complete automatically on the last episode or chapter"), false);
             await setControl(tab, row(tab, "Set finish date automatically"), true);
             expect(write.current.halfStarRatings).toBe(true);
             expect(write.current.autoCompleteOnLastEpisode).toBe(false);
@@ -242,11 +242,30 @@ describe("HoardSettingsTab", () => {
         });
     });
 
+    describe("comic status colours", () => {
+        it("offers a colour for each fixed comic status under its own heading", async () => {
+            const { tab, write } = mountSettings();
+            const list = groupRows(tab, "Comic status colours");
+            expect(list.map((r) => r.name)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
+            expect(list.every((r) => controlOf(r).type === "color")).toBe(true);
+            expect(listOf(tab, "Comic status colours").onDelete).toBeUndefined();
+            await setControl(tab, list[0]!, "#000000");
+            expect(write.current.comicStatusColors.Reading).toBe("#000000");
+            expect(write.current.statusColors.Watching).toBe(defaultSettings().statusColors.Watching);
+        });
+
+        it("shows the comic status names in the UI language", () => {
+            setLanguage("de");
+            const { tab } = mountSettings();
+            expect(groupRows(tab, "Comic-Statusfarben").map((r) => r.name)).toEqual(["Am Lesen", "Geplant", "Abgeschlossen", "Noch nicht erschienen", "Abgebrochen"]);
+        });
+    });
+
     describe("type colours (R11)", () => {
         it("offers only a colour per fixed type", async () => {
             const { tab, write } = mountSettings();
             const list = groupRows(tab, "Type colors");
-            expect(list.map((r) => r.name)).toEqual(["Movie", "Series", "Anime"]);
+            expect(list.map((r) => r.name)).toEqual(["Movie", "Series", "Anime", "Comics"]);
             expect(list.every((r) => controlOf(r).type === "color")).toBe(true);
             expect(listOf(tab, "Type colors").onDelete).toBeUndefined();
             await setControl(tab, list[1]!, "#123456");
@@ -256,7 +275,7 @@ describe("HoardSettingsTab", () => {
         it("shows the type names in the UI language", () => {
             setLanguage("de");
             const { tab } = mountSettings();
-            expect(groupRows(tab, "Typfarben").map((r) => r.name)).toEqual(["Film", "Serie", "Anime"]);
+            expect(groupRows(tab, "Typfarben").map((r) => r.name)).toEqual(["Film", "Serie", "Anime", "Comics"]);
         });
     });
 
@@ -425,7 +444,7 @@ describe("HoardSettingsTab", () => {
     it("has every row in German too", () => {
         setLanguage("de");
         const { tab } = mountSettings();
-        expect(row(tab, "Letzte Episode schließt ab")).toBeDefined();
+        expect(row(tab, "Letzte Episode oder letztes Kapitel schließt ab")).toBeDefined();
         expect(row(tab, "Kartengröße auf dem Telefon")).toBeDefined();
         expect(groupRows(tab, "Bewertungsstufen").map((r) => r.name)[0]).toBe("1 Stern");
         expect(row(tab, "Alle Titel auffrischen", "Quellen")).toBeDefined();

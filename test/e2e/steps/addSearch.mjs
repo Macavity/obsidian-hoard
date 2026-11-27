@@ -1,5 +1,6 @@
 // Step "addSearch": "+" opens the add dialog. A search answers in the sections Anime, Series and Movies (without a key
-// through Cinemeta and Tenrai), and the anime the library holds is marked. A series hit opens step 2 prefilled; adding
+// through Cinemeta and Tenrai), Comics last when the comic sources find the title too, and the anime the library holds
+// is marked. A series hit opens step 2 prefilled; adding
 // it opens its detail view, and the note on disk has exactly the properties a search adds: ids, cover and seasons, none
 // of the data that stays in the device cache. The note is removed at the end, so the phone variant starts clean.
 import { existsSync } from "node:fs";
@@ -55,8 +56,9 @@ const sectionOrder = () =>
 async function searchSections(ctx) {
     await search("Cowboy Bebop");
     await until("hits in Anime, Series and Movies", () => ["anime", "series", "movie"].every((k) => cardsIn(k) > 0), 40000);
-    const order = sectionOrder();
-    assert(JSON.stringify(order) === JSON.stringify(["anime", "series", "movie"]), `section order: ${order.join(", ")}`);
+    // the comic sources may know the title as well (a manga of the same name): their section comes last
+    const order = sectionOrder().filter((k, i, all) => k !== "comic" || i !== all.length - 1);
+    assert(JSON.stringify(order) === JSON.stringify(["anime", "series", "movie"]), `section order: ${sectionOrder().join(", ")}`);
     const marked = texts(`${SECTION("anime")} .hoard-result-card.is-marked .hoard-result-card__title`);
     assert(marked.includes("Cowboy Bebop"), `the anime in the library is marked (marked: ${marked.join(", ")})`);
     checkCardText();
@@ -114,7 +116,7 @@ async function run(ctx) {
     assert(!existsSync(fileOf(ID)), `${ID} does not exist yet`);
     try {
         await openPanel();
-        await click(".hoard-watchlist__add");
+        await click(".hoard-list__add");
         await waitForSelector(QUERY);
         ctx.shot("open");
         await searchSections(ctx);

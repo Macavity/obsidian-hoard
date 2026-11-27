@@ -15,4 +15,6 @@ The release workflow takes the section of the released version from this file as
 - Credits can be added and removed by hand; the trailer address can be set by hand.
 - Collections: add the missing parts of a film's collection (needs a TMDB key).
 - Category per entry, in the detail view, the form and the add dialog.
-- Sources settings page: TMDB, OMDb and Tenrai keys with a test, and a custom Tenrai endpoint. Keys stay on the device.
+- Comics tab: manga, manhwa and western comics from notes in `Comics/`, tracked by chapters or by volumes, with a detail view, an edit form and adding by hand. The Hoard view now has the tabs Watchlist and Comics.
+- Comics from Tenrai, Comic Vine (needs a key) and Wikidata: one search over all three, or paste a MyAnimeList, AniList, Comic Vine or Wikidata link; cover, totals and volumes are filled in, never lowered or removed. A category per source kind can be set in the settings.
+- Sources settings page: TMDB, OMDb, Comic Vine and Tenrai keys with a test, and a custom Tenrai endpoint. Keys stay on the device.

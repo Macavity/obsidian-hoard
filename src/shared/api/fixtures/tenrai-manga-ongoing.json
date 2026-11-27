@@ -1,0 +1,58 @@
+{
+  "data": {
+    "mal_id": 2,
+    "url": "https://myanimelist.net/manga/2/Berserk",
+    "images": {
+      "jpg": {
+        "image_url": "https://cdn.myanimelist.net/images/manga/1/157897.jpg",
+        "small_image_url": "https://cdn.myanimelist.net/images/manga/1/157897t.jpg",
+        "large_image_url": "https://cdn.myanimelist.net/images/manga/1/157897l.jpg"
+      }
+    },
+    "title": "Berserk",
+    "title_english": "Berserk",
+    "type": "Manga",
+    "chapters": null,
+    "volumes": null,
+    "published": {
+      "from": "1989-08-25T00:00:00+00:00",
+      "to": null,
+      "prop": {
+        "from": {
+          "day": 25,
+          "month": 8,
+          "year": 1989
+        },
+        "to": {
+          "day": null,
+          "month": null,
+          "year": null
+        }
+      },
+      "string": "Aug 25, 1989 to ?"
+    },
+    "score": 9.46,
+    "authors": [
+      {
+        "mal_id": 1868,
+        "type": "people",
+        "name": "Miura, Kentarou",
+        "url": "https://myanimelist.net/people/1868/Kentarou_Miura"
+      },
+      {
+        "mal_id": 49592,
+        "type": "people",
+        "name": "Studio Gaga",
+        "url": "https://myanimelist.net/people/49592/Studio_Gaga"
+      }
+    ],
+    "serializations": [
+      {
+        "mal_id": 2,
+        "type": "manga",
+        "name": "Young Animal",
+        "url": "https://myanimelist.net/manga/magazine/2/Young_Animal"
+      }
+    ]
+  }
+}

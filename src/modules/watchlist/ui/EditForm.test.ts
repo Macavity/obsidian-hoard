@@ -3,7 +3,7 @@ import { movie } from "../domain/entryFakes";
 import type { EntryEdit } from "../domain/entryEdit";
 import type { WatchEntry } from "../domain/model";
 import { mountEditForm } from "./EditForm";
-import { formDriver } from "./formDriver";
+import { formDriver } from "../../../../test/helpers/formDriver";
 
 const hosts: HTMLElement[] = [];
 afterEach(() => {

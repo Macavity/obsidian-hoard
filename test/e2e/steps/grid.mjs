@@ -39,7 +39,7 @@ async function open(variant) {
     // the phone keeps the ribbon in a drawer; the command is its way in
     if (variant === "phone") runCommand();
     else await click(RIBBON);
-    await waitForSelector(".hoard-watchlist .hoard-card");
+    await waitForSelector(".hoard-list .hoard-card");
 }
 
 async function run(ctx) {

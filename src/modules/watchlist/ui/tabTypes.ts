@@ -1,10 +1,10 @@
-// What the watchlist tab and its views are given from outside, and the hooks they share.
+// What the watchlist tab is given from outside.
 
 import type { SearchHelpField, SearchHelpTexts } from "../../../design-system/SearchHelpModal";
 import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
+import type { BulkResult } from "../../../shared/services/bulkActions";
 import type { ReadonlySettings } from "../../settings/exports";
 import type { WatchStatus } from "../domain/model";
-import type { BulkResult } from "../services/bulkActions";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
 import type { RowSettings } from "./rowModel";
 
@@ -27,14 +27,6 @@ export interface CardSources {
     /** A card without a cover came into view. */
     queueCover(id: string): void;
     refresh(id: string, what: "poster" | "rating"): Promise<RefreshOutcome>;
-}
-
-/** The multi-select as the views see it: a click toggles one title, a shelf header box all of its titles. */
-export interface SelectionHooks {
-    selecting: boolean;
-    selected: ReadonlySet<string>;
-    onToggle(id: string): void;
-    onToggleMany(ids: readonly string[], on: boolean): void;
 }
 
 /** The actions on a selection; the wiring binds them to the confirm dialog and the writer. */

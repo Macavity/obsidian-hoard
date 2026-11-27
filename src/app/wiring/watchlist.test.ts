@@ -12,8 +12,12 @@ import type { TmdbCollection } from "../../shared/api/tmdbApi";
 import { HOARD_VIEW_TYPE, HoardView } from "../HoardView";
 import { storedSeasonFolds } from "./seasonFolds";
 import { startSettings } from "./settings";
-import { ListStateStore } from "../../modules/watchlist/services/ListStateStore";
-import { createTabSearch, listCredits, registerWatchlistView, tabBulk, watchlistOpeners, wireWatchlist } from "./watchlist";
+import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
+import { ListStateStore } from "../../shared/listing/ListStateStore";
+import { registerHoardView } from "./hoardView";
+import { addDialog } from "./addDialog";
+import { createTabSearch, listCredits, tabBulk, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import { memStore } from "../../../test/helpers/listTabHarness";
 
 /** Every shelf off: the tab shows one flat grid. */
 const memoryListState = (): ListStateStore =>
@@ -21,7 +25,7 @@ const memoryListState = (): ListStateStore =>
         get: <T>(_key: string, read: (v: unknown) => T | undefined) =>
             read({ layout: ["favorites", "recentlyAdded", "recentlyWatched", "recentlyReleased", "byType"].map((id) => ({ id, enabled: false })) }),
         set: () => Promise.resolve(),
-    });
+    }, WATCH_LIST_STATE);
 const noCredits = { of: () => ({ director: [], cast: [], studio: [] }), onChange: () => () => undefined };
 const nothingDone = () => Promise.resolve({ done: 0, failed: 0, failedIds: [] });
 const noBulk = { confirmDelete: () => Promise.resolve(false), remove: nothingDone, setStatus: nothingDone };
@@ -109,14 +113,15 @@ describe("tabBulk", () => {
     });
 });
 
-describe("registerWatchlistView", () => {
+describe("registerHoardView with the watchlist tab", () => {
     async function registered(workspace: Record<string, unknown> = {}) {
         const { fake, settings, plugin, reader } = await wire({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n" });
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(() => ({ setViewState: vi.fn(() => Promise.resolve()) })), revealLeaf: vi.fn(() => Promise.resolve()), ...workspace };
         const host = Object.assign(plugin, { app: { ...fake.app, workspace: ws } });
         const openers = { openDetail: vi.fn(), openEdit: vi.fn(), toggleFavorite: vi.fn(), openAdd: vi.fn(), openSearchHelp: vi.fn(), openShelfCustomize: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) };
-        registerWatchlistView(host as never, reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
+        const tab = watchlistViewTab(reader, settings.settings, openers, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
+        registerHoardView(host as never, [tab], memStore("tab"), openers.openAdd);
         return { plugin, ws, openers };
     }
 
@@ -162,7 +167,7 @@ describe("registerWatchlistView", () => {
         const { plugin } = await registered();
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
-        expect(view.contentEl.querySelector(".hoard-watchlist")).not.toBeNull();
+        expect(view.contentEl.querySelector(".hoard-list")).not.toBeNull();
         expect(view.contentEl.querySelector(".hoard-card__title")?.textContent).toBe("Heat");
         await view.onClose();
     });
@@ -194,7 +199,9 @@ describe("watchlistOpeners", () => {
             refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
-        return { ...wired, openFile, workspace, local, store, sources, openers: watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search), search };
+        const dialog = addDialog(app, [watchlistAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const openers = watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search, () => dialog());
+        return { ...wired, openFile, workspace, local, store, sources, openers, search };
     }
     const detail = (): HTMLElement | null => document.body.querySelector(".hoard-detail");
     const click = (sel: string): void => document.body.querySelector<HTMLElement>(sel)?.click();
@@ -405,7 +412,8 @@ describe("watchlistOpeners", () => {
         const { openers: o, plugin, fake, reader, settings } = await openers();
         const ws = { getLeavesOfType: vi.fn(() => []), getLeaf: vi.fn(), revealLeaf: vi.fn() };
         const cards = { queueCover: vi.fn(), refresh: vi.fn() };
-        registerWatchlistView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
+        const tab = watchlistViewTab(reader, settings.settings, o, cards, { state: memoryListState(), credits: noCredits, bulk: noBulk, search: createTabSearch() });
+        registerHoardView(Object.assign(plugin, { app: { ...fake.app, workspace: ws } }) as never, [tab], memStore("tab"), () => o.openAdd());
         const view = plugin.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
         const titles = (): (string | null)[] => Array.from(view.contentEl.querySelectorAll(".hoard-card__title"), (n) => n.textContent);

@@ -25,9 +25,9 @@ function render(): HTMLElement {
 }
 
 describe("quickInfoGroup", () => {
-    it("has two collapsed sections, Watchlist and Sources", () => {
+    it("has three collapsed sections, Watchlist, Chapters or volumes and Sources", () => {
         const sections = Array.from(render().querySelectorAll("details"));
-        expect(sections.map((d) => d.querySelector("summary")?.textContent)).toEqual(["Watchlist", "Sources"]);
+        expect(sections.map((d) => d.querySelector("summary")?.textContent)).toEqual(["Watchlist", "Chapters or volumes", "Sources"]);
         expect(sections.some((d) => d.open)).toBe(false);
     });
 
@@ -36,16 +36,21 @@ describe("quickInfoGroup", () => {
         expect(watchlist?.textContent).toContain("Season 3: 10 (4,6-7) [2027-03-01]");
     });
 
-    it("names the source of each type and what a key adds", () => {
+    it("explains that a comic counts chapters or volumes and what switching does", () => {
         const text = render().querySelectorAll("details")[1]?.textContent ?? "";
-        for (const word of ["Tenrai", "Cinemeta", "TMDB", "OMDb", "Rotten Tomatoes", "AniList"]) expect(text).toContain(word);
+        for (const word of ["chapters", "volumes", "not released yet", "removes the volumes"]) expect(text).toContain(word);
+    });
+
+    it("names the source of each type and what a key adds", () => {
+        const text = render().querySelectorAll("details")[2]?.textContent ?? "";
+        for (const word of ["Tenrai", "Cinemeta", "TMDB", "OMDb", "Rotten Tomatoes", "AniList", "Comic Vine", "Wikidata"]) expect(text).toContain(word);
     });
 
     it("is written in German too", () => {
         setLanguage("de");
         try {
             const titles = Array.from(render().querySelectorAll("summary")).map((s) => s.textContent);
-            expect(titles).toEqual(["Watchlist", "Quellen"]);
+            expect(titles).toEqual(["Watchlist", "Kapitel oder Bände", "Quellen"]);
         } finally {
             setLanguage("en");
         }

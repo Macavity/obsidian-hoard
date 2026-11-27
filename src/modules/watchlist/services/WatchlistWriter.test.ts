@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parse, stringify } from "yaml";
-import { createFakeApp } from "../../../../test/helpers/fakeApp";
+import { stringify } from "yaml";
+import { stringifyNote, writerFixture } from "../../../../test/helpers/writerFixture";
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import { found } from "../../../shared/api/lookup";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
@@ -12,55 +12,19 @@ import { SourceRefreshService } from "./SourceRefreshService";
 import { WatchlistReader } from "./WatchlistReader";
 import { WatchlistWriter } from "./WatchlistWriter";
 
+// The generic cases of careful writing are proven in shared/storage/EntryWriter.test.ts; these are the watchlist's.
+
 const NOW = new Date("2026-11-24T10:00:00.000Z");
 const STAMP = NOW.toISOString();
 const HEAT = "Hoard/Movie/Heat.md";
 const DARK = "Hoard/Series/Dark.md";
 
-function make(files: Record<string, string> = {}, root = "Hoard") {
-    const fake = createFakeApp(files);
-    const layout = new VaultLayout(root);
-    const reader = new WatchlistReader(fake.app.vault, fake.app.metadataCache, () => layout);
-    reader.start();
-    const notify = vi.fn();
-    const ensureBase = vi.fn(() => Promise.resolve());
-    const writer = new WatchlistWriter(fake.app.vault, fake.app.fileManager, () => layout, reader, { stringify }, notify, ensureBase, () => NOW);
-    writer.start();
-    const get = (id: string): WatchEntry => {
-        const e = reader.get(id);
-        if (!e) throw new Error(`no entry ${id}`);
-        return e;
-    };
-    const text = (path: string): string => fake.files.get(path) ?? "";
-    const props = (path: string): Record<string, unknown> => {
-        const yaml = /^---\n([\s\S]*?)---/.exec(text(path))?.[1] ?? "";
-        return parse(yaml) as Record<string, unknown>;
-    };
-    let modifies = 0;
-    fake.app.vault.on("modify", () => { modifies++; });
-    /** Lets the fake's queued vault events run. */
-    const settle = async (): Promise<void> => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
-    const modifyCount = async (): Promise<number> => { await settle(); return modifies; };
-    return { fake, reader, writer, notify, ensureBase, get, text, props, modifyCount, settle };
-}
-
-/** Changes a note the way a sync or a hand edit does. */
-async function outside(f: ReturnType<typeof make>, path: string, from: string, to: string): Promise<void> {
-    f.fake.externalWrite(path, f.text(path).replace(from, to));
-    await f.settle();
-}
-
-/** An error named as the one Obsidian's `processFrontMatter` throws for unreadable YAML. */
-function yamlError(): Error {
-    const error = new Error("bad yaml");
-    error.name = "YAMLParseError";
-    return error;
-}
-
-/** The next frontmatter update fails the way a note with unreadable YAML does, or with `error`. */
-function failNextFrontmatterWrite(f: ReturnType<typeof make>, error: Error = yamlError()): void {
-    vi.spyOn(f.fake.app.fileManager, "processFrontMatter").mockRejectedValueOnce(error);
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+function make(files: Record<string, string> = {}) {
+    const layout = new VaultLayout("Hoard");
+    return writerFixture<WatchEntry, WatchlistReader, WatchlistWriter>(files, ({ fake, notify, ensureBase }) => {
+        const reader = new WatchlistReader(fake.app.vault, fake.app.metadataCache, () => layout);
+        return { reader, writer: new WatchlistWriter(fake.app.vault, fake.app.fileManager, () => layout, reader, { stringify }, notify, ensureBase, () => NOW) };
+    });
 }
 
 /** Holds the next frontmatter update until the returned function is called, like a slow disk. */
@@ -82,33 +46,12 @@ afterEach(() => {
 });
 
 describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
-    it("writes only the properties this edit changed and keeps foreign keys, unreadable values, order and body", async () => {
-        const f = make({ [HEAT]: "---\nName: Heat\nMood: cozy\nRating: sehr gut\nStatus: Watching\n---\n\n## Mine\n\nkept\n" });
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, status: "Dropped" });
-        expect(f.text(HEAT)).toBe(`---\nName: Heat\nMood: cozy\nRating: sehr gut\nStatus: Dropped\nDate Modified: ${STAMP}\n---\n\n## Mine\n\nkept\n`);
-    });
-
-    it("removes the property of a field set back to empty and leaves Category alone", async () => {
-        const f = make({ [HEAT]: "---\nName: Heat\nURL: https://example.com\nCategory:\n  - Sci-Fi\n  - Rewatch\nRating: 1\n---\n" });
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, url: "", rating: 4 });
-        expect(f.props(HEAT)).toEqual({ Name: "Heat", Category: ["Sci-Fi", "Rewatch"], Rating: 4, "Date Modified": STAMP });
-    });
-
     it("removes Priority when a completed entry loses its priority (progress R8)", async () => {
         const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Status: "Watching", Priority: "High" }) });
         const before = f.get("Movie/Heat");
         await f.writer.save(before, { ...before, status: "Completed", priority: "" });
         expect(f.props(HEAT)).not.toHaveProperty("Priority");
         expect(f.props(HEAT).Status).toBe("Completed");
-    });
-
-    it("removes Cover when the cover is emptied (edit-form R5)", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Cover: "https://example.com/heat.jpg" }) });
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, cover: "" });
-        expect(f.props(HEAT)).not.toHaveProperty("Cover");
     });
 
     it("keeps an unreadable range text of a season the edit did not touch", async () => {
@@ -157,13 +100,6 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
     });
 
-    it("saveQuiet leaves a note alone when nothing changed", async () => {
-        const f = make({ [HEAT]: "---\nName: Heat\n---\n" });
-        const before = f.get("Movie/Heat");
-        await f.writer.saveQuiet(before, { ...before });
-        expect(f.text(HEAT)).toBe("---\nName: Heat\n---\n");
-    });
-
     it("ticking an episode changes exactly Seasons, Progress and Date Modified", async () => {
         const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Progress: 16, "Total Episodes": 19, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
         const f = make({ [DARK]: stringifyNote(note) });
@@ -181,71 +117,9 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         await f.writer.save(next, { ...next, seasons: [season({ episodes: 24, watched: [1] })] });
         expect(f.props(DARK).Seasons).toEqual([{ Name: "Season 1", Episodes: 24, Watched: "1" }]);
     });
-
-    it("leaves the note alone when nothing changed: no write, no stamp, no base", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }) });
-        const before = f.get("Movie/Heat");
-        const original = f.text(HEAT);
-        expect(await f.writer.save(before, { ...before, dateModified: "ignored" })).toEqual({ id: "Movie/Heat", ok: true });
-        expect(f.text(HEAT)).toBe(original);
-        expect(await f.modifyCount()).toBe(0);
-        expect(f.ensureBase).not.toHaveBeenCalled();
-    });
-
-    it("updates the reader inside the write, so the entry is current at once", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, rating: 5 });
-        expect(f.reader.get("Movie/Heat")?.rating).toBe(5);
-    });
-});
-
-describe("WatchlistWriter.save: a stale copy (R2)", () => {
-    it("does not overwrite an outside change, and a second save of the same copy does not resend", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1, Status: "Watching" }) });
-        const stale = f.get("Movie/Heat");
-        await outside(f, HEAT, "Status: Watching", "Status: Completed");
-        const first = { ...stale, rating: 4 };
-        await f.writer.save(stale, first);
-        expect(f.props(HEAT)).toMatchObject({ Rating: 4, Status: "Completed" });
-        await outside(f, HEAT, "Rating: 4", "Rating: 2");
-        await f.writer.save(first, { ...first, url: "https://x.test" });
-        expect(f.props(HEAT)).toMatchObject({ Rating: 2, Status: "Completed", URL: "https://x.test" });
-    });
 });
 
 describe("WatchlistWriter.save: rename (R4)", () => {
-    it("moves the note and writes a field changed in the same edit to it", async () => {
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark", Rating: 1 }, "\n## Notes\n\nkeep\n") });
-        const before = f.get("Series/Dark");
-        const { id } = await f.writer.save(before, { ...before, name: "Dark (2017)", rating: 4 });
-        expect(id).toBe("Series/Dark (2017)");
-        expect(f.fake.files.has(DARK)).toBe(false);
-        expect(f.props("Hoard/Series/Dark (2017).md")).toMatchObject({ Name: "Dark (2017)", Rating: 4 });
-        expect(f.text("Hoard/Series/Dark (2017).md")).toContain("keep");
-        expect(f.reader.get("Series/Dark")).toBeUndefined();
-        expect(f.reader.get("Series/Dark (2017)")?.rating).toBe(4);
-    });
-
-    it("renames through the file manager so Obsidian updates links (careful-writing R4)", async () => {
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark" }) });
-        const viaManager = vi.spyOn(f.fake.app.fileManager, "renameFile");
-        const viaVault = vi.spyOn(f.fake.app.vault, "rename");
-        const before = f.get("Series/Dark");
-        await f.writer.save(before, { ...before, name: "Dark (2017)" });
-        expect(viaManager).toHaveBeenCalledTimes(1);
-        expect(viaManager.mock.calls[0]?.[1]).toBe("Hoard/Series/Dark (2017).md");
-        expect(viaVault).not.toHaveBeenCalled();
-    });
-
-    it("moves the note into the folder of a new type and creates it", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Type: "Movie" }) });
-        const before = f.get("Movie/Heat");
-        const { id } = await f.writer.save(before, { ...before, type: "Anime" });
-        expect(id).toBe("Anime/Heat");
-        expect(f.props("Hoard/Anime/Heat.md")).toMatchObject({ Type: "Anime" });
-    });
-
     it("leaves the Seasons of a series that becomes a film in the note (edit form A2)", async () => {
         const seasons = [{ Name: "Season 1", Episodes: 3, Watched: "1-2" }];
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", Type: "Series", "Total Episodes": 3, Seasons: seasons }) });
@@ -254,99 +128,6 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         expect(id).toBe("Movie/Dark");
         expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons });
         expect(f.props("Hoard/Movie/Dark.md")).not.toHaveProperty("Total Episodes");
-    });
-
-    it("keeps the old file name when the target exists, but still writes the fields", async () => {
-        const city = stringifyNote({ Name: "Dark City" });
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark" }), "Hoard/Series/Dark City.md": city });
-        const before = f.get("Series/Dark");
-        const { id } = await f.writer.save(before, { ...before, name: "Dark City", rating: 5 });
-        expect(id).toBe("Series/Dark");
-        expect(f.props(DARK)).toMatchObject({ Name: "Dark City", Rating: 5 });
-        expect(f.text("Hoard/Series/Dark City.md")).toBe(city);
-        expect(f.notify).toHaveBeenCalledWith("target-exists", "Hoard/Series/Dark City.md");
-    });
-
-    it("does not move when the new name maps to the same file name", async () => {
-        const f = make({ "Hoard/Series/A-.md": stringifyNote({ Name: "A?" }) });
-        const before = f.get("Series/A-");
-        expect(await f.writer.save(before, { ...before, name: "A*" })).toEqual({ id: "Series/A-", ok: true });
-        expect(f.props("Hoard/Series/A-.md").Name).toBe("A*");
-    });
-});
-
-describe("WatchlistWriter: a note that cannot be updated (R5)", () => {
-    it("writes nothing, reports it, and the same save later writes in full", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }) });
-        const original = f.text(HEAT);
-        const before = f.get("Movie/Heat");
-        const after = { ...before, rating: 3, name: "Heat 2" };
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.save(before, after)).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.text(HEAT)).toBe(original);
-        expect(await f.modifyCount()).toBe(0);
-        expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
-        expect(f.ensureBase).not.toHaveBeenCalled();
-        await f.writer.save(before, after);
-        expect(f.props("Hoard/Movie/Heat 2.md")).toMatchObject({ Rating: 3, Name: "Heat 2" });
-    });
-
-    it("writes no notes text either", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }, "\n## Notes\n\nold\n") });
-        const original = f.text(HEAT);
-        failNextFrontmatterWrite(f);
-        await f.writer.setNotes("Movie/Heat", "new");
-        expect(f.text(HEAT)).toBe(original);
-        expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
-    });
-
-    it("reports a failed write that is not about YAML as such, and says nothing was written", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }) });
-        const before = f.get("Movie/Heat");
-        failNextFrontmatterWrite(f, new Error("EACCES"));
-        expect(await f.writer.save(before, { ...before, rating: 3 })).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).toHaveBeenCalledWith("write-failed", "Heat");
-        expect(f.notify).not.toHaveBeenCalledWith("invalid-yaml", "Heat");
-    });
-
-    it("in a bulk run, returns a failed save as not ok without a notice", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", Rating: 1 }), [DARK]: stringifyNote({ Name: "Dark", Type: "Series" }) });
-        const heat = f.get("Movie/Heat");
-        const dark = f.get("Series/Dark");
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.save(heat, { ...heat, rating: 3 }, { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
-        f.fake.externalDelete(DARK);
-        expect(await f.writer.save(dark, { ...dark, rating: 2 }, { bulk: true })).toEqual({ id: "Series/Dark", ok: false });
-        expect(f.notify).not.toHaveBeenCalled();
-    });
-
-    it("reports an edit of a note that is gone", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        const before = f.get("Movie/Heat");
-        f.fake.externalDelete(HEAT);
-        expect(await f.writer.save(before, { ...before, rating: 2 })).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).toHaveBeenCalledWith("edit-lost", "Movie/Heat");
-        expect(f.fake.files.has(HEAT)).toBe(false);
-    });
-});
-
-describe("WatchlistWriter: the base file (settings R3)", () => {
-    it("asks for the base after a real write", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, rating: 2 });
-        expect(f.ensureBase).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not fail the note write when the base cannot be created, and tells the user nothing", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        f.ensureBase.mockRejectedValueOnce(new Error("disk full"));
-        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, rating: 2 });
-        expect(f.props(HEAT).Rating).toBe(2);
-        expect(error).toHaveBeenCalled();
-        expect(f.notify).not.toHaveBeenCalled();
     });
 });
 
@@ -536,96 +317,6 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         expect(id).toBe("Series/Dark 2");
         expect(f.props("Hoard/Series/Dark 2.md")).toMatchObject({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 24 }] });
     });
-
-    it("uses a safe file name and the title as Name (R8)", async () => {
-        const f = make();
-        const id = await f.writer.create(series([], { name: "Fate/Zero: Part 1?" }));
-        expect(id).toBe("Series/Fate-Zero- Part 1-");
-        expect(f.props("Hoard/Series/Fate-Zero- Part 1-.md").Name).toBe("Fate/Zero: Part 1?");
-    });
-
-    it("creates and edits entries in the vault root when the base lies there", async () => {
-        const f = make({ "Hoard.base": "hoard:\n  version: 1\n" }, "");
-        const id = await f.writer.create(movie({ name: "Heat", dateAdded: STAMP, dateModified: STAMP }));
-        expect(id).toBe("Movie/Heat");
-        expect(f.props("Movie/Heat.md").Name).toBe("Heat");
-        const before = f.get("Movie/Heat");
-        await f.writer.save(before, { ...before, rating: 4 });
-        expect(f.props("Movie/Heat.md").Rating).toBe(4);
-    });
-
-    it("leaves no entry behind when the note cannot be created", async () => {
-        const f = make();
-        vi.spyOn(f.fake.app.vault, "create").mockRejectedValueOnce(new Error("disk full"));
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
-        expect(await f.writer.create(movie({ name: "New" }))).toBeNull();
-        expect(f.notify).toHaveBeenCalledWith("create-failed", "New");
-        expect(f.reader.list()).toEqual([]);
-        expect(f.fake.files.has("Hoard/Movie/New.md")).toBe(false);
-    });
-});
-
-describe("WatchlistWriter: the notes text (R3)", () => {
-    const WITH_BODY = stringifyNote({ Name: "Heat" }, "\n## Notes\n\nold\n\n## Mine\n\nForeign section\n");
-
-    it("replaces only the Notes section and stamps Date Modified", async () => {
-        const f = make({ [HEAT]: WITH_BODY });
-        await f.writer.setNotes("Movie/Heat", "new");
-        expect(await f.writer.readNotes("Movie/Heat")).toBe("new");
-        expect(f.text(HEAT)).toContain("## Mine\n\nForeign section\n");
-        expect(f.props(HEAT)["Date Modified"]).toBe(STAMP);
-    });
-
-    it("appends the section once when it is missing", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        await f.writer.setNotes("Movie/Heat", "text");
-        await f.writer.setNotes("Movie/Heat", "text");
-        expect(f.text(HEAT).match(/## Notes/g)).toHaveLength(1);
-        expect(f.text(HEAT)).toMatch(/## Notes\n\ntext\n$/);
-    });
-
-    it("writes nothing when the section already holds the text", async () => {
-        const f = make({ [HEAT]: WITH_BODY, "Hoard/Movie/Bare.md": stringifyNote({ Name: "Bare" }) });
-        await f.writer.setNotes("Movie/Heat", "old");
-        await f.writer.setNotes("Movie/Bare", "");
-        expect(await f.modifyCount()).toBe(0);
-    });
-
-    it("is left alone by a save, although it changed outside", async () => {
-        const f = make({ [HEAT]: WITH_BODY });
-        const before = f.get("Movie/Heat");
-        await outside(f, HEAT, "old", "outside");
-        await f.writer.save(before, { ...before, rating: 3 });
-        expect(await f.writer.readNotes("Movie/Heat")).toBe("outside");
-    });
-
-    it("reads an empty text without a note or section, and reports a lost edit", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        expect(await f.writer.readNotes("Movie/Heat")).toBe("");
-        expect(await f.writer.readNotes("Movie/Gone")).toBe("");
-        await f.writer.setNotes("Movie/Gone", "x");
-        expect(f.notify).toHaveBeenCalledWith("edit-lost", "Movie/Gone");
-    });
-});
-
-describe("WatchlistWriter: remove and names", () => {
-    it("moves the note to the trash and drops the entry and a queued edit", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        const before = f.get("Movie/Heat");
-        f.writer.queueSave(before, { ...before, rating: 2 });
-        await f.writer.remove("Movie/Heat");
-        await f.writer.flush();
-        expect(f.fake.files.has(HEAT)).toBe(false);
-        expect(f.reader.get("Movie/Heat")).toBeUndefined();
-        expect(f.notify).not.toHaveBeenCalled();
-    });
-
-    it("finds a taken name ignoring case, across types, but not the entry itself", () => {
-        const f = make({ [DARK]: stringifyNote({ Name: "Dark" }) });
-        expect(f.writer.nameTaken("dark")).toBe(true);
-        expect(f.writer.nameTaken("DARK", "Series/Dark")).toBe(false);
-        expect(f.writer.nameTaken("Heat")).toBe(false);
-    });
 });
 
 describe("WatchlistWriter.rewrite: every own property from what was read", () => {
@@ -682,30 +373,4 @@ describe("WatchlistWriter.rewrite: every own property from what was read", () =>
         expect(f.reader.get("Movie/Heat")?.rating).toBe(4);
         expect(f.ensureBase).toHaveBeenCalled();
     });
-
-    it("fails without creating a note when the file or the entry is gone", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        f.fake.externalDelete(HEAT);
-        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
-        expect(await f.writer.rewrite("Movie/Nope")).toEqual({ id: "Movie/Nope", ok: false });
-        expect(f.fake.files.has(HEAT)).toBe(false);
-    });
-
-    it("fails when the note cannot be updated", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.rewrite("Movie/Heat")).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).toHaveBeenCalledWith("invalid-yaml", "Heat");
-    });
-
-    it("in a bulk run, fails without a notice when the note cannot be updated", async () => {
-        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
-        failNextFrontmatterWrite(f);
-        expect(await f.writer.rewrite("Movie/Heat", { bulk: true })).toEqual({ id: "Movie/Heat", ok: false });
-        expect(f.notify).not.toHaveBeenCalled();
-    });
 });
-
-function stringifyNote(props: Record<string, unknown>, body = ""): string {
-    return `---\n${stringify(props)}---\n${body}`;
-}

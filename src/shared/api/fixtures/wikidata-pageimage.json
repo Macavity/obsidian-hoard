@@ -1,0 +1,17 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "pages": {
+      "182880": {
+        "pageid": 182880,
+        "ns": 0,
+        "title": "Hellblazer",
+        "thumbnail": {
+          "source": "https://upload.wikimedia.org/wikipedia/en/d/d0/Hellblazer_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+          "width": 254,
+          "height": 392
+        }
+      }
+    }
+  }
+}

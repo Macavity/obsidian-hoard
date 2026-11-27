@@ -1,0 +1,6 @@
+/* Step 2 of the add dialog (src/design-system/FetchedForm.ts): the picked title is already in the library. */
+.hoard-add-hint {
+    margin-bottom: var(--size-4-3);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}

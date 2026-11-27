@@ -1,13 +1,11 @@
 // Head of the detail view: cover, inline-editable title and the badge row (R1, R2).
 
-import { setIcon, setTooltip } from "obsidian";
-import { createIconButton } from "../../../design-system/IconButton";
+import { setTooltip } from "obsidian";
+import { type BadgeTail, paintDetailCover, renderBadgeTail } from "../../../design-system/DetailHeader";
 import { startInlineEdit } from "../../../design-system/InlineEdit";
 import { renderTypeBadge } from "../../../design-system/TypeBadge";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
-import { isWebAddress } from "../../../shared/domain/webAddress";
-import type { WatchEntry } from "../domain/model";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import type { DetailEditor } from "./detailContext";
 import { renderPriorityPill, renderStatusPill } from "./detailPills";
@@ -16,18 +14,8 @@ const typeColor = (editor: DetailEditor): string => editor.settings().typeColors
 
 /** The cover from the note's address, or the first letter in the type colour when there is none or it fails to load. */
 export function paintCover(cover: HTMLElement, editor: DetailEditor): void {
-    cover.empty();
-    cover.removeClass("hoard-detail__cover--image");
     const entry = editor.current();
-    const placeholder = cover.createDiv({ cls: "hoard-detail__cover-placeholder", text: (entry.name.trim().charAt(0) || "?").toUpperCase() });
-    placeholder.setCssProps({ "--hoard-detail-cover-color": typeColor(editor) });
-    if (!isWebAddress(entry.cover)) return;
-    const img = cover.createEl("img", { cls: "hoard-detail__cover-image hoard-cover-fill", attr: { src: entry.cover, alt: entry.name } });
-    cover.addClass("hoard-detail__cover--image");
-    img.addEventListener("error", () => {
-        img.remove();
-        cover.removeClass("hoard-detail__cover--image");
-    });
+    paintDetailCover(cover, { name: entry.name, cover: entry.cover, color: typeColor(editor) });
 }
 
 /**
@@ -55,16 +43,6 @@ export function paintTitle(host: HTMLElement, editor: DetailEditor): void {
     });
 }
 
-/** The entry's link as an icon that opens it in the browser. */
-function renderLink(host: HTMLElement, entry: WatchEntry): void {
-    const link = host.createEl("a", {
-        cls: "hoard-detail__link",
-        attr: { href: entry.url, target: "_blank", rel: "noopener noreferrer", "aria-label": t("detail.openLink") },
-    });
-    setIcon(link, "globe");
-    setTooltip(link, t("detail.openLink"));
-}
-
 /** Type badge (display only), status and priority pills, the categories, the link icon when the link is a web address, and "Open note". */
 export function paintBadges(host: HTMLElement, editor: DetailEditor, openNote: () => void): void {
     host.empty();
@@ -72,7 +50,6 @@ export function paintBadges(host: HTMLElement, editor: DetailEditor, openNote: (
     host.appendChild(renderTypeBadge(labelFor("type", entry.type), typeColor(editor), editor.settings().coloredTypeBadges));
     renderStatusPill(host, editor);
     renderPriorityPill(host, editor);
-    for (const category of entry.category) host.createSpan({ cls: "hoard-detail__category", text: category });
-    if (isWebAddress(entry.url)) renderLink(host, entry);
-    createIconButton(host, { icon: "file-text", label: t("detail.openNote"), cls: "hoard-detail__open-note" }).addEventListener("click", openNote);
+    const tail: BadgeTail = { categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote };
+    renderBadgeTail(host, tail);
 }

@@ -8,7 +8,7 @@ import { click, renderFrame, waitForSelector } from "./ui.mjs";
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
 /** The card view's scroller: every shelf and grid sits in it. */
-const SCROLLER = ".hoard-watchlist__shelves";
+const SCROLLER = ".hoard-list__shelves";
 export const DETAIL = ".modal .hoard-detail";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,7 +71,7 @@ export async function openPanel() {
     await waitFor(() => evalJs(`String(!!app.commands.commands['${COMMAND}'])`) === "true", 30000, 250);
     closePanel();
     evalJs(`String(app.commands.executeCommandById('${COMMAND}'))`);
-    await waitForSelector(".hoard-watchlist__add");
+    await waitForSelector(".hoard-list__add");
 }
 
 export const closePanel = () => evalJs(`(app.workspace.detachLeavesOfType('${VIEW}'), 'ok')`);
@@ -153,11 +153,24 @@ export function gone(selector) {
 /** True when a notice with one of `labels` in its text is shown. */
 export const noticeShown = (labels) => texts(".notice").some((text) => labels.some((l) => text.includes(l)));
 
+/**
+ * Renders frames until the element is inside the viewport. The phone slides the settings pane in, and a window that
+ * paints no frames leaves it off-screen (where a hit test finds nothing) until one is rendered.
+ */
+export async function untilInView(selector) {
+    const inView = () => evalJs(`String((() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })())`) === "true";
+    await until(`${selector} in view`, () => {
+        renderFrame();
+        return inView();
+    });
+}
+
 /** Opens the Hoard settings tab in the main window (the test vault's app.json turns the popout off). */
 export async function openSettings() {
     assert(evalJs("String(app.setting.shouldUsePopout())") !== "true", "settings open in the main window (settingsPopoutWindow: false in app.json)");
     evalJs("(app.setting.open(), app.setting.openTabById('hoard'), 'ok')");
     await until("sources rows", () => markSourceRow("TMDB", "row-tmdb"));
+    await untilInView("[data-hoard-smoke='row-tmdb']");
 }
 
 /** Marks the settings row named one of `names` with `data-hoard-smoke=<smoke>`. */
@@ -167,6 +180,28 @@ export function markSourceRow(names, smoke) {
     row.setAttribute('data-hoard-smoke', '${smoke}');
     return 'true';
 })()`) === "true";
+}
+
+/** The synced settings: the `hoard:` block of Hoard.base. */
+export const BASE = join(VAULT_PATH, "Hoard", "Hoard.base");
+
+/**
+ * Sets the switch of the settings row named one of `labels` to `on` through the settings tab and waits until the line
+ * `  <key>: <on>` is in Hoard.base. The file is the caller's to put back (and the plugin's to read again, by a reload).
+ */
+export async function setSwitch(key, labels, on) {
+    await openSettings();
+    try {
+        await until(`row ${labels[0]}`, () => markSourceRow(labels, "switch-row"));
+        await untilInView("[data-hoard-smoke='switch-row'] .checkbox-container");
+        const enabled = () => evalJs("String(document.querySelector(\"[data-hoard-smoke='switch-row'] .checkbox-container\")?.classList.contains('is-enabled'))") === "true";
+        if (enabled() !== on) await click("[data-hoard-smoke='switch-row'] .checkbox-container");
+        await until(`${key}: ${on} in Hoard.base`, () => readFileSync(BASE, "utf8").includes(`  ${key}: ${on}\n`), 15000);
+    } finally {
+        evalJs("(app.setting.close(), 'ok')");
+        // the phone removes the closed settings and their backdrop some frames later, and a covered window runs none
+        await until("settings closed", () => gone(".modal-container, .modal-bg"));
+    }
 }
 
 const NO_KEY = ["No key", "Kein Key"];

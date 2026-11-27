@@ -4,9 +4,9 @@
 // their values. Two notes whose properties the reader takes but the writer cannot parse fail without a notice each:
 // the run shows exactly one notice, which names both. All notes are put back at the end, the broken two removed.
 import { assert, evalJs } from "../../../scripts/lib/cli.mjs";
-import { gone, noticeShown, openSettings, parseNote, readNote, sleep, until } from "../entries.mjs";
-import { ALL_TITLES, changedNotes, restore, snapshot, writeNote } from "../library.mjs";
-import { click, closeModals, waitForSelector } from "../ui.mjs";
+import { gone, openSettings, parseNote, readNote, sleep, until } from "../entries.mjs";
+import { ALL_COMICS, ALL_TITLES, changedNotes, restore, snapshot, writeNote } from "../library.mjs";
+import { click, closeModals, renderFrame, waitForSelector } from "../ui.mjs";
 
 const ID = "Movie/Broken Favourite";
 const ROW = ["Rewrite all note properties", "Alle Notiz-Eigenschaften neu schreiben"];
@@ -33,6 +33,10 @@ const watchNotices = () =>
     window.__hoardSmokeObserver.observe(document.body, { childList: true, subtree: true });
     return 'ok';
 })()`);
+
+/** True once a notice with one of `labels` was shown since `watchNotices`, even if it has faded out by now. */
+const noticeSeen = (labels) =>
+    evalJs(`String((window.__hoardSmokeNotices ?? []).some((n) => ${JSON.stringify(labels)}.some((l) => n.textContent.includes(l))))`) === "true";
 
 /** The texts of the notices since `watchNotices`, without the progress notice. */
 const notices = (progress) =>
@@ -86,12 +90,15 @@ async function run(ctx) {
         await click("[data-hoard-smoke='rewrite']");
         await waitForSelector(".modal .hoard-confirm__body");
         const body = evalJs("document.querySelector('.modal .hoard-confirm__body').textContent");
-        const titles = ALL_TITLES + BROKEN.length;
+        const titles = ALL_TITLES + ALL_COMICS + BROKEN.length;
         assert(new RegExp(`\\b${titles}\\b`).test(body), `the question counts ${titles} notes (${body})`);
         ctx.shot("confirm");
         watchNotices();
         await click(".modal .hoard-confirm__body ~ .modal-button-container .mod-warning");
-        await until("done notice", () => noticeShown(DONE), 30000);
+        await until("done notice", () => {
+            renderFrame(); // a window that paints no frames delivers the click only once one is rendered
+            return noticeSeen(DONE);
+        }, 30000);
         await sleep(1000);
         ctx.shot("done");
         const shown = notices(PROGRESS);

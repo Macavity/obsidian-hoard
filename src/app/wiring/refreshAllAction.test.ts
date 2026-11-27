@@ -2,8 +2,11 @@ import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
-import type { EntryRefreshOutcome } from "../../modules/watchlist/services/SourceRefreshService";
+import { fakeComic } from "../../modules/comics/domain/entryFakes";
+import type { EntryRefreshOutcome } from "../../shared/services/refreshAll";
 import { refreshAllAction } from "./refreshAllAction";
+import { watchlistBulkOwner } from "./watchlist";
+import { comicsBulkOwner } from "./comics";
 
 const app = {} as App;
 const withId = (n: number) => movie({ id: `Movie/M${n}`, name: `M${n}`, imdbId: `tt${n}` });
@@ -19,7 +22,8 @@ const press = (text: string): void => {
 function setup(entries = [withId(1), withId(2), noId], outcome: (id: string) => Promise<EntryRefreshOutcome> = (id) => Promise.resolve(id === noId.id ? "noid" : "done")) {
     const refreshEntry = vi.fn(outcome);
     const prune = vi.fn(() => Promise.resolve());
-    const act = refreshAllAction(app, { list: () => entries }, { refreshEntry }, { prune });
+    const rewrite = () => Promise.resolve({ id: "", ok: true });
+    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { rewrite }, { refreshEntry }, { prune })]);
     return { act, refreshEntry, prune };
 }
 
@@ -107,5 +111,27 @@ describe("refreshAllAction", () => {
         expect(Notice.shown).toHaveLength(shown);
         act.start();
         expect(modal()).toBeNull();
+    });
+
+    it("covers the watchlist and the comics in one run, each refreshed and pruned by its owner", async () => {
+        const watchRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const comicRefresh = vi.fn((id: string) => Promise.resolve<EntryRefreshOutcome>(id === "Comics/Hand" ? "noid" : "done"));
+        const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const rewrite = () => Promise.resolve({ id: "", ok: true });
+        const comics = [fakeComic({ id: "Comics/Saga", malId: 3, wikidataId: "Q1" }), fakeComic({ id: "Comics/Hand" })];
+        const act = refreshAllAction(app, [
+            watchlistBulkOwner({ list: () => [withId(1)] }, { rewrite }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { rewrite }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+        ]);
+        act.start();
+        expect(modal()?.textContent).toContain("2 titles with a source id");
+        expect(modal()?.textContent).toContain("1 without a source id will be skipped.");
+        press("Refresh");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 refreshed, 0 failed, 1 skipped (no source id)"));
+        expect(watchRefresh.mock.calls).toEqual([["Movie/M1"]]);
+        expect(comicRefresh.mock.calls).toEqual([["Comics/Saga"], ["Comics/Hand"]]);
+        expect(watchPrune).toHaveBeenCalledWith(new Set(["imdb:tt1"]));
+        expect(comicPrune).toHaveBeenCalledWith(new Set(["mal-manga:3", "wikidata:Q1"]));
     });
 });

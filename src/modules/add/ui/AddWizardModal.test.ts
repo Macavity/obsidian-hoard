@@ -119,6 +119,20 @@ describe("AddWizardModal: searching", () => {
         expect(open([a.provider, b.provider]).labels()).toEqual(["Anime", "Series", "Movies"]);
     });
 
+    it("puts the section named by first on top, before the search runs", () => {
+        const a = fakeProvider({ kinds: ["anime", "series", "movie"] });
+        const b = fakeProvider({ kinds: ["comic"] });
+        const w = open([a.provider, b.provider], { first: "comic" });
+        expect(w.labels()).toEqual(["Comics", "Anime", "Series", "Movies"]);
+        expect(w.manual()).toEqual(["Add Comic by hand", "Add Anime by hand", "Add Series by hand", "Add Movie by hand"]);
+    });
+
+    it("keeps the usual order without first", () => {
+        const a = fakeProvider({ kinds: ["anime", "series", "movie"] });
+        const b = fakeProvider({ kinds: ["comic"] });
+        expect(open([a.provider, b.provider]).labels()).toEqual(["Anime", "Series", "Movies", "Comics"]);
+    });
+
     it("lists the hits of each section as buttons once they come in, in section order", async () => {
         const p = fakeProvider({ search: (kind) => Promise.resolve(found(hit(kind, `${kind}-1`))) });
         const w = open([p.provider]);

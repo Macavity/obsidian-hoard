@@ -5,8 +5,8 @@
 // Desktop sets a wide viewport first: the five columns need a table wider than the narrow breakpoint (556px), and the
 // pane of the running window (its size, the open sidebars) may be narrower than that.
 import { assert, evalJs, obs } from "../../../scripts/lib/cli.mjs";
-import { DETAIL, readNote, sleep, until } from "../entries.mjs";
-import { ALL_TITLES, ownChanges, daysAgo, openLibrary, resetListState, restore, rowIds, shownColumns, snapshot, switchView, TABLE, untilCount, writeNote } from "../library.mjs";
+import { DETAIL, readNote, sleep } from "../entries.mjs";
+import { ALL_TITLES, ownChanges, daysAgo, openLibrary, resetListState, restore, rowIds, rowOf, shownColumns, snapshot, switchView, TABLE, untilCount, writeNote } from "../library.mjs";
 import { click, closeModals, waitForSelector } from "../ui.mjs";
 
 const FRESH = "Movie/Fresh Release";
@@ -24,21 +24,6 @@ const COLUMNS = {
         ["Titel", "Status"],
     ],
 };
-
-/** Scrolls the table until the row of `id` is drawn; returns its selector. */
-async function rowOf(id) {
-    const row = `${TABLE} .hoard-row[data-row-id='${id}']`;
-    await until(`row ${id}`, () =>
-        evalJs(`(() => {
-    const t = document.querySelector('${TABLE}');
-    if (t.querySelector(${JSON.stringify(row)})) return 'true';
-    t.scrollTop = t.scrollTop + t.clientHeight >= t.scrollHeight - 1 ? 0 : t.scrollTop + t.clientHeight / 2;
-    t.dispatchEvent(new Event('scroll'));
-    return String(!!t.querySelector(${JSON.stringify(row)}));
-})()`) === "true",
-    );
-    return row;
-}
 
 async function run(ctx) {
     const before = snapshot();
@@ -65,7 +50,7 @@ async function run(ctx) {
         if (ids.length !== ALL_TITLES || new Set(ids).size !== ALL_TITLES) ctx.fail(`rows while scrolling: ${ids.length} (${new Set(ids).size} distinct)`);
 
         const row = await rowOf(FRESH);
-        const arrived = evalJs(`document.querySelector(${JSON.stringify(`${row} .hoard-watchlist__row-arrived`)})?.textContent ?? ''`);
+        const arrived = evalJs(`document.querySelector(${JSON.stringify(`${row} .hoard-list__row-arrived`)})?.textContent ?? ''`);
         if (!/Recently arrived|Gerade erschienen/.test(arrived)) ctx.fail(`no "Recently arrived" on ${FRESH} (${arrived})`);
         ctx.shot("arrived");
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SortChoice } from "../../../shared/listing/listOrder";
+import { type SortChoice, withTitleTie } from "../../../shared/listing/listOrder";
 import { movie, series } from "./entryFakes";
-import { entryComparator, SORT_KEYS, withTitleTie } from "./listSort";
+import { entryComparator, SORT_KEYS } from "./listSort";
 import type { WatchEntry } from "./model";
 
 const ctx = { priorities: ["High", "Medium", "Low"], today: "2026-11-26" };
@@ -94,10 +94,5 @@ describe("withTitleTie", () => {
         const list = [entry("Series/Zulu", ""), entry("Series/alpha", ""), entry("Movie/Old", "2026-09-20T00:00:00Z"), entry("Movie/New", "2026-10-05T00:00:00Z"), entry("Movie/Broken", "not a date")];
         const sorted = [...list].sort(withTitleTie(entryComparator(choice("dateAdded", "desc"), ctx)));
         expect(sorted.map((e) => e.name)).toEqual(["New", "Old", "alpha", "Broken", "Zulu"]);
-    });
-
-    it("breaks a tie of equal titles by the id", () => {
-        const list = [movie({ id: "Series/Dark", name: "Dark" }), movie({ id: "Movie/Dark", name: "dark" })];
-        expect([...list].sort(withTitleTie(() => 0)).map((e) => e.id)).toEqual(["Movie/Dark", "Series/Dark"]);
     });
 });

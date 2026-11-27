@@ -26,5 +26,7 @@ describe('messages', () => {
     it('names the unknown service through i18n', () => {
         expect(apiErrorMessage(new ApiError('unknown', 'network', 'x'))).toBe('The service cannot be reached. Check your connection.');
         expect(apiLabel('tenrai')).toBe('Tenrai');
+        expect(apiLabel('comicvine')).toBe('Comic Vine');
+        expect(apiLabel('wikidata')).toBe('Wikidata');
     });
 });

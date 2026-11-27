@@ -1,0 +1,25 @@
+/* List tab (src/design-system/ListTab.ts): the toolbar over the view, which fills the rest of the tab and
+   scrolls on its own. */
+
+.hoard-list {
+    gap: var(--size-4-2);
+}
+
+.hoard-list__header {
+    flex-shrink: 0;
+}
+
+/* selected titles the search or filter hides: a warning between toolbar and view, gone while it is empty */
+.hoard-list__hidden-selected {
+    flex-shrink: 0;
+    padding: var(--size-4-1) var(--size-4-2);
+    border-left: 3px solid var(--color-orange);
+    border-radius: var(--radius-s);
+    background-color: color-mix(in srgb, var(--color-orange) 12%, transparent);
+    color: var(--text-normal);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-list__hidden-selected:empty {
+    display: none;
+}

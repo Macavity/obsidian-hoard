@@ -7,10 +7,18 @@ const labels = {
         "To be released": "To be released",
         Dropped: "Dropped",
     },
+    comicStatus: {
+        Reading: "Reading",
+        "Plan to read": "Plan to read",
+        Completed: "Completed",
+        "To be released": "To be released",
+        Dropped: "Dropped",
+    },
     type: {
         Movie: "Movie",
         Series: "Series",
         Anime: "Anime",
+        Comics: "Comics",
     },
     priority: {
         Low: "Low",

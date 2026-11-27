@@ -2,8 +2,11 @@ import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../test/__mocks__/obsidian";
 import { movie } from "../../modules/watchlist/domain/entryFakes";
-import type { SaveResult } from "../../modules/watchlist/services/WatchlistWriter";
+import { fakeComic } from "../../modules/comics/domain/entryFakes";
+import type { SaveResult } from "../../shared/storage/EntryWriter";
+import { comicsBulkOwner } from "./comics";
 import { rewriteAllAction } from "./rewriteAllAction";
+import { watchlistBulkOwner } from "./watchlist";
 
 const app = {} as App;
 const entry = (n: number) => movie({ id: `Movie/M${n}`, name: `M${n}` });
@@ -18,7 +21,7 @@ const cancelButton = (): HTMLButtonElement | null | undefined => Notice.all.find
 
 function setup(entries = [entry(1), entry(2)], outcome: (id: string, opts?: { bulk?: boolean }) => Promise<SaveResult> = (id) => Promise.resolve({ id, ok: true })) {
     const rewrite = vi.fn(outcome);
-    const act = rewriteAllAction(app, { list: () => entries }, { rewrite });
+    const act = rewriteAllAction(app, [watchlistBulkOwner({ list: () => entries }, { rewrite }, { refreshEntry: vi.fn() }, { prune: vi.fn() })]);
     return { act, rewrite };
 }
 
@@ -89,5 +92,20 @@ describe("rewriteAllAction", () => {
         expect(Notice.shown).toHaveLength(shown);
         act.start();
         expect(modal()).toBeNull();
+    });
+
+    it("rewrites the notes of the watchlist and the comics, each through its owner's writer, with one result", async () => {
+        const watchRewrite = vi.fn((id: string, _opts?: { bulk?: boolean }) => Promise.resolve({ id, ok: true }));
+        const comicRewrite = vi.fn((id: string, _opts?: { bulk?: boolean }) => Promise.resolve({ id, ok: id !== "Comics/B" }));
+        const act = rewriteAllAction(app, [
+            watchlistBulkOwner({ list: () => [entry(1)] }, { rewrite: watchRewrite }, { refreshEntry: vi.fn() }, { prune: vi.fn() }),
+            comicsBulkOwner({ list: () => [fakeComic({ id: "Comics/A", name: "A" }), fakeComic({ id: "Comics/B", name: "B" })] }, { rewrite: comicRewrite }, { refreshEntry: vi.fn() }, { prune: vi.fn() }),
+        ]);
+        act.start();
+        expect(modal()?.textContent).toContain("Rewrite the properties of 3 notes?");
+        press("Rewrite properties");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 notes rewritten, 1 failed: B."));
+        expect(watchRewrite.mock.calls).toEqual([["Movie/M1", { bulk: true }]]);
+        expect(comicRewrite.mock.calls).toEqual([["Comics/A", { bulk: true }], ["Comics/B", { bulk: true }]]);
     });
 });

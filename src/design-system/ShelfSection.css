@@ -1,0 +1,17 @@
+/* Shelf section (src/design-system/ShelfSection.ts): a strip, a grouping with its title and one grid per bucket,
+   or the flat grid. */
+
+.hoard-list__shelf + .hoard-list__shelf {
+    margin-top: var(--size-4-3);
+}
+
+.hoard-list__group-title {
+    padding: var(--size-4-2) 2px 0;
+    color: var(--text-normal);
+    font-size: var(--font-ui-medium);
+    font-weight: var(--font-bold);
+}
+
+.hoard-list__grid + .hoard-shelf__header {
+    margin-top: var(--size-4-2);
+}

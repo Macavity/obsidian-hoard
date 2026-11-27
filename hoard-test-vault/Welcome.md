@@ -15,3 +15,15 @@ Watchlist notes under `Hoard/`:
 - `Movie/Broken Properties`: invalid YAML; skipped without a notice.
 - `Series/Two Seasons`: skipped episodes and an unreleased season.
 - `Series/Almost Done`: one episode left.
+
+Comics notes under `Hoard/Comics/`:
+
+- `Ember Road`: chapter mode with a total (12 of 40), a manga by an author.
+- `Endless Tide`: chapter mode with an unknown total (57 chapters read, no total), a manhwa.
+- `Paper Lanterns`: volume mode, two of three released volumes read; Volume 4 releases in the future and counts nowhere.
+- `Finished Saga`: completed, with a finish date and `Last Read`.
+- `Coming Soon`: `To be released`, with a future release date.
+- `Hand Tracked`: no source id and no category.
+- `Linked Manga`, `Linked Vine`, `Linked Wiki`: one source id each (`MAL ID`, `Comic Vine ID`, `Wikidata ID`) and a cover.
+- `Odd Properties`: `Rating` holds text, a stray `Priority` and a foreign `Mood` stay as written.
+- `Favourite Comic`: a favourite with two categories.

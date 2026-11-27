@@ -1,0 +1,12 @@
+/* Count line (src/design-system/CountLine.ts): the line over both views of a list tab: the count, and in the card
+   view the rows gear at the far right. */
+
+.hoard-list__count {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--size-4-8);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}

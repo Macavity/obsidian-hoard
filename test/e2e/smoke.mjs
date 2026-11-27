@@ -7,6 +7,14 @@ import { addLinkStep } from "./steps/addLink.mjs";
 import { addManualStep } from "./steps/addManual.mjs";
 import { addSearchStep } from "./steps/addSearch.mjs";
 import { collectionStep } from "./steps/collection.mjs";
+import { comicsAddManualStep } from "./steps/comicsAddManual.mjs";
+import { comicsAddSearchStep } from "./steps/comicsAddSearch.mjs";
+import { comicsChaptersStep } from "./steps/comicsChapters.mjs";
+import { comicsEditStep } from "./steps/comicsEdit.mjs";
+import { comicsMultiSelectStep } from "./steps/comicsMultiSelect.mjs";
+import { comicsSearchStep } from "./steps/comicsSearch.mjs";
+import { comicsTabStep } from "./steps/comicsTab.mjs";
+import { comicsVolumesStep } from "./steps/comicsVolumes.mjs";
 import { creditClickStep } from "./steps/creditClick.mjs";
 import { creditsManualStep } from "./steps/creditsManual.mjs";
 import { detailEditStep } from "./steps/detailEdit.mjs";
@@ -62,6 +70,14 @@ try {
         multiSelectStep,
         favoriteStep,
         rewriteAllStep,
+        comicsTabStep,
+        comicsAddManualStep,
+        comicsChaptersStep,
+        comicsVolumesStep,
+        comicsEditStep,
+        comicsSearchStep,
+        comicsMultiSelectStep,
+        comicsAddSearchStep,
     ];
     failures = await runSteps(steps, { ...opts, cleanup });
 } catch (e) {

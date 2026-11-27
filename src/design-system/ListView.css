@@ -1,0 +1,54 @@
+/* List view (src/design-system/ListView.ts): the count line over the table, which scrolls on its own; a title
+   cell holds the title, a badge line and the progress bar. */
+
+.hoard-list__table {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.hoard-list__row-title {
+    overflow: hidden;
+    color: var(--text-normal);
+    font-weight: var(--font-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-list__row-badges {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.hoard-list__row-progress {
+    height: 3px;
+    margin-top: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: var(--background-modifier-border);
+}
+
+.hoard-list__row-progress-fill {
+    width: var(--hoard-list-row-progress, 0);
+    height: 100%;
+    background-color: var(--interactive-accent);
+}
+
+.hoard-list__row-year,
+.hoard-list__row-arrived {
+    white-space: nowrap;
+}
+
+.hoard-list__row-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hoard-list__row-rating {
+    color: var(--hoard-list-row-rating, var(--text-normal));
+    font-weight: var(--font-medium);
+}

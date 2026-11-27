@@ -20,6 +20,16 @@ const SECTIONS: Section[] = [
         ],
     },
     {
+        title: "settings.quickInfo.comics.title",
+        lines: [
+            "settings.quickInfo.comics.l1",
+            "settings.quickInfo.comics.l2",
+            "settings.quickInfo.comics.l3",
+            "settings.quickInfo.comics.l4",
+            "settings.quickInfo.comics.l5",
+        ],
+    },
+    {
         title: "settings.quickInfo.sources.title",
         lines: [
             "settings.quickInfo.sources.l1",
@@ -29,6 +39,8 @@ const SECTIONS: Section[] = [
             "settings.quickInfo.sources.l5",
             "settings.quickInfo.sources.l6",
             "settings.quickInfo.sources.l7",
+            "settings.quickInfo.sources.l8",
+            "settings.quickInfo.sources.l9",
         ],
     },
 ];
@@ -47,7 +59,7 @@ function sectionRow(section: Section): SettingDefinitionRender {
     };
 }
 
-/** The last page of the settings: how to add a season by hand and which source serves what, in two collapsed sections. */
+/** The last page of the settings: how to add a season by hand, chapters or volumes and which source serves what, in three collapsed sections. */
 export function quickInfoGroup(_ctx: RowContext): SettingDefinitionGroup {
     return {
         type: "group",

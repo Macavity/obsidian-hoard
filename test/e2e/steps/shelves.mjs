@@ -77,7 +77,7 @@ function checkDefault(ctx) {
 }
 
 async function customize(ctx) {
-    await click(".hoard-watchlist__customize");
+    await click(".hoard-list__customize");
     await waitForSelector(DIALOG);
     await until("rows in the dialog", () => markRow(LABELS.byCategory, "row-category") && markRow(LABELS.recentlyReleased, "row-released"));
     ctx.shot("dialog");

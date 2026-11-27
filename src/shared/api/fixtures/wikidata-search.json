@@ -1,0 +1,22 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "searchinfo": {
+      "totalhits": 3
+    },
+    "search": [
+      {
+        "title": "Q1035139",
+        "snippet": "comic book published between 1988 and 2012"
+      },
+      {
+        "title": "Q111601126",
+        "snippet": "2015 comic book series"
+      },
+      {
+        "title": "Q5706981",
+        "snippet": "2010 graphic novel"
+      }
+    ]
+  }
+}

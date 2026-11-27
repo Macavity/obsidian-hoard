@@ -1,0 +1,334 @@
+{
+  "entities": {
+    "Q1035139": {
+      "type": "item",
+      "id": "Q1035139",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Hellblazer"
+        }
+      },
+      "claims": {
+        "P50": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P50",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 205739,
+                  "id": "Q205739"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P50",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 3806796,
+                  "id": "Q3806796"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P50",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 541374,
+                  "id": "Q541374"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P31": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P31",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 14406742,
+                  "id": "Q14406742"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P123": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P123",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 2924461,
+                  "id": "Q2924461"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P5905": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P5905",
+              "datavalue": {
+                "value": "4050-4008",
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "P580": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P580",
+              "datavalue": {
+                "value": {
+                  "time": "+1987-09-22T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 11,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P577",
+              "datavalue": {
+                "value": {
+                  "time": "+1987-00-00T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ],
+        "P110": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P110",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 6254890,
+                  "id": "Q6254890"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P110",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 351829,
+                  "id": "Q351829"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P110",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 8003099,
+                  "id": "Q8003099"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P18": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P18",
+              "datavalue": {
+                "value": "WonderCon 2014 - Constatine cosplay (13955024943) (cropped).jpg",
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "sitelinks": {
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Hellblazer"
+        }
+      }
+    },
+    "Q111601126": {
+      "type": "item",
+      "id": "Q111601126",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Constantine: The Hellblazer"
+        }
+      },
+      "claims": {
+        "P31": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P31",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 14406742,
+                  "id": "Q14406742"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P123": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P123",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 2924461,
+                  "id": "Q2924461"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P50": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P50",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 20744752,
+                  "id": "Q20744752"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P110": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P110",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 7334231,
+                  "id": "Q7334231"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ]
+      },
+      "sitelinks": {}
+    },
+    "Q5706981": {
+      "type": "item",
+      "id": "Q5706981",
+      "labels": {
+        "en": {
+          "language": "en",
+          "value": "Hellblazer: Pandemonium"
+        }
+      },
+      "claims": {
+        "P31": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P31",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 725377,
+                  "id": "Q725377"
+                },
+                "type": "wikibase-entityid"
+              }
+            }
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P577",
+              "datavalue": {
+                "value": {
+                  "time": "+2010-01-01T00:00:00Z",
+                  "timezone": 0,
+                  "before": 0,
+                  "after": 0,
+                  "precision": 9,
+                  "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+                },
+                "type": "time"
+              }
+            }
+          }
+        ]
+      },
+      "sitelinks": {
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Hellblazer: Pandemonium"
+        }
+      }
+    }
+  }
+}

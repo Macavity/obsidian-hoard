@@ -54,7 +54,7 @@ export class AddWizardModal extends Modal {
                 if (!this.owners.has(kind)) this.owners.set(kind, provider);
             }
         }
-        this.kinds = orderKinds(this.owners.keys());
+        this.kinds = orderKinds(this.owners.keys(), opts.first);
     }
 
     override onOpen(): void {
