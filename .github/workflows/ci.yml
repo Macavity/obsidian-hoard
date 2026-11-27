@@ -16,26 +16,7 @@ permissions:
 
 jobs:
   check:
-    name: Typecheck, lint, test, build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "pnpm"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
-
-  fallow:
-    name: Code quality (fallow)
-    # Pull requests only. The full analysis (`pnpm quality`) runs locally and
-    # is mandatory before every release (release skill).
-    if: github.event_name == 'pull_request'
+    name: Typecheck, lint, test, build, code quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,14 +28,19 @@ jobs:
         with:
           node-version: "22"
           cache: "pnpm"
-      # Dependency findings need node_modules; the action reads the fallow
+      # Dependency findings need node_modules; the fallow action reads the
       # version to install from the devDependency in package.json.
       - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
       # Coverage feeds fallow's CRAP scores (health.coverage in .fallowrc.json).
       - run: pnpm test
-      # `fallow audit` gates only findings the PR introduces and posts a sticky
-      # summary comment.
+      - run: pnpm build
+      # Pull requests only. The full analysis (`pnpm quality`) runs locally and
+      # is mandatory before every release (release skill). `fallow audit` gates
+      # only findings the PR introduces and posts a sticky summary comment.
       - uses: fallow-rs/fallow@v3
+        if: github.event_name == 'pull_request'
         with:
           command: audit
           comment: true
