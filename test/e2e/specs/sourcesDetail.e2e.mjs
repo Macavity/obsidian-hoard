@@ -7,7 +7,6 @@
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
 import { DETAIL, count, hasKey, openDetail, readNote, texts } from "../entries.mjs";
-import { reloadPlugin } from "../library.mjs";
 import { shot, skipped, sleep, until } from "../support.mjs";
 import { closeModals } from "../ui.mjs";
 
@@ -128,10 +127,8 @@ describe(STEP, () => {
     });
 
     it("opening the details changed none of the notes; the series got its seasons at start", async () => {
-        // the series with an IMDb id and no seasons: the start of the plugin asks the sources for them. A fresh vault copy
-        // is still being indexed when the plugin first starts and it then sees no entries, so it is started again here.
-        await closeModals();
-        await reloadPlugin();
+        // the series with an IMDb id and no seasons: the start of the plugin asks the sources for them, also in this
+        // vault copy, which Obsidian is still indexing when the plugin starts
         await until("Breaking Bad got its seasons", () => (readNote("Series/Breaking Bad").props.get("Seasons") ?? "").includes("Season 5"), 60000);
         const changed = IDS.filter((id) => withoutTmdbId(readNote(id).text) !== withoutTmdbId(before.get(id))).map((id) => {
             const lines = readNote(id).text.split("\n").filter((l) => !before.get(id).split("\n").includes(l));

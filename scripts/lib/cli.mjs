@@ -1,6 +1,6 @@
 // Obsidian CLI wrapper. Every call targets vault="hoard-test-vault"; nothing else is allowed.
 import { execFileSync } from "node:child_process";
-import { realpathSync, writeFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,23 +18,6 @@ function mainCheckout() {
     } catch {
         return REPO;
     }
-}
-
-/**
- * File and arguments that start `pnpm <args>`. On Windows pnpm is the batch file `pnpm.cmd`, which cannot be spawned
- * directly, so it runs through cmd.exe. cmd.exe parses its command line again, hence only plain words are let through.
- */
-export function pnpmCommand(args, platform = process.platform) {
-    if (platform !== "win32") return ["pnpm", args];
-    const odd = args.find((a) => !/^[\w:.=-]+$/.test(a));
-    if (odd !== undefined) throw new Error(`pnpm: argument ${JSON.stringify(odd)} is not a plain word`);
-    return ["cmd.exe", ["/d", "/c", "pnpm", ...args]];
-}
-
-/** Runs `pnpm <args>` in this checkout, output passed through. Throws when it exits non-zero. */
-export function pnpm(...args) {
-    const [file, argv] = pnpmCommand(args);
-    execFileSync(file, argv, { cwd: REPO, stdio: "inherit" });
 }
 
 const CLI_TIMEOUT_MS = 30000;
@@ -73,29 +56,6 @@ export const LOADED = "String(app.workspace.layoutReady && !!app.plugins.plugins
 
 export function evalJs(code) {
     return obs("eval", { code }).trim().replace(/^=> ?/, ""); // eval prints "=> <result>"
-}
-
-/**
- * Saves a screenshot of the Obsidian window to `path`. Through CDP, not `dev:screenshot`: on a window that is covered or
- * on another desktop, Chromium paints nothing, and `dev:screenshot` then returns the last painted frame (often from before
- * the step) or fails with "UnknownVizError". `Page.captureScreenshot` renders a fresh frame either way.
- */
-export function screenshot(path) {
-    const { data } = JSON.parse(obs("dev:cdp", { method: "Page.captureScreenshot", params: JSON.stringify({ format: "png" }) }));
-    writeFileSync(path, Buffer.from(data, "base64"));
-    return path;
-}
-
-/** Warns when the Obsidian window is minimised or fully covered: Chromium then paints no frames, so animations stall
- * (ui.mjs finishes them before a click) and native popups stay shut. Nothing can bring the window forward on every
- * platform, hence only a warning. */
-export function warnIfHidden() {
-    if (evalJs("document.visibilityState") === "visible") return;
-    console.warn("The hoard-test-vault window is minimised or covered by another window. Keep it visible, or expect timeouts and missed clicks.");
-}
-
-export function assert(cond, msg) {
-    if (!cond) throw new Error(`Assertion failed: ${msg}`);
 }
 
 export async function waitFor(fn, timeoutMs = 10000, intervalMs = 250) {

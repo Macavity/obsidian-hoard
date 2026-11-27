@@ -13,8 +13,12 @@ export function frontApp() {
     }
 }
 
-/** Brings the app at `bundlePath` back to the front unless it is there already. */
+/** Brings the app at `bundlePath` back to the front unless it is there already. Never fails a run: it is a courtesy. */
 export function giveFocusBack(bundlePath) {
-    if (bundlePath === null || frontApp() === bundlePath) return;
-    execFileSync("open", ["-a", bundlePath]);
+    if (!bundlePath || frontApp() === bundlePath) return;
+    try {
+        execFileSync("open", ["-a", bundlePath]);
+    } catch {
+        // the app may have quit meanwhile
+    }
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Plugin as ObsidianPlugin } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
-import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
+import { Notice, Plugin, requestUrl as mockRequest } from "../../../test/__mocks__/obsidian";
 import { WatchlistWriter } from "../../modules/watchlist/services/WatchlistWriter";
 import { ComicsReader } from "../../modules/comics/services/comicsReader";
 import { ComicsWriter } from "../../modules/comics/services/comicsWriter";
@@ -38,6 +38,56 @@ describe("compose", () => {
         await composition.unload();
         expect([...fake.files.keys()]).toEqual([]);
         expect(Notice.shown).toEqual([]);
+    });
+
+    describe("a vault still being indexed at the start", () => {
+        const DARK = "---\nName: Dark\nIMDb ID: tt5753856\n---\n";
+        const LATER = "---\nName: Later\nIMDb ID: tt0903747\n---\n";
+        const asked = (id: string): boolean => mockRequest.calls.some((c) => c.url.includes(id));
+        const started = (plugin: ObsidianPlugin): Promise<void> => vi.waitFor(() => expect((plugin as unknown as Plugin).views.has(HOARD_VIEW_TYPE)).toBe(true));
+        const pause = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
+
+        /** A vault with one note Obsidian has not read yet: its file cache is still missing. */
+        function indexing() {
+            mockRequest.calls.length = 0;
+            const parts = host({ "Pending.md": "" });
+            const cache = parts.fake.app.metadataCache;
+            const read = cache.getFileCache.bind(cache);
+            let pending = true;
+            cache.getFileCache = (file) => (pending && file.path === "Pending.md" ? null : read(file));
+            return { ...parts, finish: () => void (pending = false) };
+        }
+
+        it("asks for the seasons of a series each batch of the index delivers, until the index is complete", async () => {
+            const { fake, plugin, finish } = indexing();
+            const composition = compose(plugin);
+            await started(plugin);
+            fake.externalWrite("Hoard/Series/Dark.md", DARK);
+            fake.indexed();
+            await vi.waitFor(() => expect(asked("tt5753856")).toBe(true));
+            finish();
+            fake.externalWrite("Hoard/Series/Later.md", LATER);
+            fake.indexed();
+            await vi.waitFor(() => expect(asked("tt0903747")).toBe(true));
+            // the index is complete: a note that comes later is no longer part of the start
+            fake.externalWrite("Hoard/Series/Last.md", "---\nName: Last\nIMDb ID: tt0944947\n---\n");
+            fake.indexed();
+            await pause();
+            expect(asked("tt0944947")).toBe(false);
+            await composition.unload();
+        });
+
+        it("asks only once at the start when the vault is indexed already", async () => {
+            mockRequest.calls.length = 0;
+            const { fake, plugin } = host();
+            const composition = compose(plugin);
+            await started(plugin);
+            fake.externalWrite("Hoard/Series/Dark.md", DARK);
+            fake.indexed();
+            await pause();
+            expect(asked("tt5753856")).toBe(false);
+            await composition.unload();
+        });
     });
 
     it("registers the settings tab once the settings are loaded", async () => {
