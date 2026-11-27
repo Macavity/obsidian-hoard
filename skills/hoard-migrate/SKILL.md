@@ -94,6 +94,8 @@ Tell the user, with counts and the affected titles:
 - **Not mapped:** fields or values left out, and why; differing values kept from existing notes.
 - **Base:** what was created or added, or that it was left unchanged.
 
+After the migration the user should run "Fetch missing totals" in Hoard's settings (under Maintenance). It fetches the seasons of series and anime and the chapter total and volumes of comics that have a source id. Without it these titles show no totals and no progress until each one is opened.
+
 Suggest "Rewrite all note properties" in Hoard's settings (under Maintenance), which fills in derived values such as `Progress` for every note and leaves the user's values and the note text as they are.
 
 ## 7. Clean up

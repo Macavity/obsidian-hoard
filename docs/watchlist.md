@@ -17,7 +17,7 @@ The note is the user's record (see `values.md`), so a write changes as little as
 - **Shown value:** the override from the note, else the cache; the hand-added names come after, without duplicates. A refresh never overwrites what the user wrote in the note.
 - **What the sources write to the note:** cover, source ids and seasons, because progress and cards hang on them. They are written without stamping `Date Modified`, as they are not the user's edit. Everything else from the sources stays in the cache.
 - **Seasons are merged additively:** missing seasons are added, counts only raised, empty release dates filled; watched and skipped episodes are never touched.
-- **Missing seasons are asked for at the start:** a series or anime with a source id and no seasons in its note is looked up when the plugin starts. A vault opened for the first time is still being indexed then, so the plugin asks again after each batch the index delivers, until every note is read (`fillSeasonsAtStart` in `src/app/wiring/compose.ts`).
+- **Missing seasons are fetched on open:** nothing is requested when the plugin starts. A series or anime with a source id and no seasons gets them when its detail view opens, like the other details that are due. Many titles at once are filled by "Fetch missing totals" (settings, Maintenance), which also covers comics without a chapter total and volumes, or by "Refresh all titles" (settings, Sources).
 - A cover is filled when empty; "refresh all titles" fills empty covers only.
 
 ## Library
