@@ -84,23 +84,6 @@ button.hoard-episodes__header:hover {
     gap: var(--size-4-1);
 }
 
-button.hoard-episodes__cell,
-button.hoard-episodes__fill {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: var(--border-width) solid var(--background-modifier-border);
-    border-radius: var(--radius-s);
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-muted);
-    font-size: var(--font-ui-smaller);
-    cursor: pointer;
-}
-
 button.hoard-episodes__cell:hover {
     border-color: var(--interactive-accent);
     color: var(--text-normal);

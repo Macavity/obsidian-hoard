@@ -18,6 +18,11 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    skills: {
+        title: "Hoard Agent Skills",
+        ok: "{target}: installed",
+        failed: "{target}: failed ({error})",
+    },
     rewrite: {
         nothing: "No notes to rewrite.",
         progress: "Rewriting properties… {done} / {total}",

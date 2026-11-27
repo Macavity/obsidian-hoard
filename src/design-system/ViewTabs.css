@@ -1,0 +1,36 @@
+/* View tabs (src/design-system/ViewTabs.ts): a row of tabs over the panel of the open one, which fills the rest. */
+
+.hoard-view-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--size-4-1);
+    margin-bottom: var(--size-4-2);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+/* element-qualified so core's button styling does not win */
+button.hoard-view-tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-s) var(--radius-s) 0 0;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+}
+
+button.hoard-view-tabs__tab.is-active {
+    border-bottom-color: var(--interactive-accent);
+    color: var(--text-normal);
+}
+
+.hoard-view-tabs__icon {
+    display: inline-flex;
+}
+
+.hoard-view-tabs__icon svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+}

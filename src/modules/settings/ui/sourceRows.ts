@@ -4,9 +4,9 @@ import { type TranslationKey, t } from "../../../shared/i18n";
 import { storedTenraiEndpoint } from "../domain/validate";
 import type { RowContext } from "./rowContext";
 
-export type TestedSource = "tmdb" | "omdb" | "tenrai";
+export type TestedSource = "tmdb" | "omdb" | "tenrai" | "comicvine";
 /** The keys the device keeps in its secret storage. */
-export type KeyName = "tmdbKey" | "omdbKey" | "tenraiKey";
+export type KeyName = "tmdbKey" | "omdbKey" | "tenraiKey" | "comicVineKey";
 export type SourceTestResult = { ok: true } | { ok: false; text: string };
 
 /** What the sources group needs from the app; the settings module imports no other module. */
@@ -154,7 +154,10 @@ function refreshAllRow(actions: SourcesActions): SettingDefinitionRender {
     };
 }
 
-/** Keys, Cinemeta, the Tenrai endpoint and the refresh of every title. A test runs only on click and is not kept. */
+/**
+ * Keys, Cinemeta, the Tenrai endpoint, the comic sources and the refresh of every title. A test runs only on click
+ * and is not kept.
+ */
 export function sourcesGroup(ctx: RowContext, actions: SourcesActions): SettingDefinitionGroup {
     let tenraiStale = (): void => undefined;
     return {
@@ -170,6 +173,8 @@ export function sourcesGroup(ctx: RowContext, actions: SourcesActions): SettingD
                 { name: t("settings.sources.tenraiKey"), desc: "settings.sources.tenraiKeyDesc", secret: "tenraiKey", source: "tenrai", idle: () => t("settings.sources.status.notTested") },
                 (reset) => { tenraiStale = reset; },
             ),
+            keyRow(actions, { name: "Comic Vine", desc: "settings.sources.comicVine", secret: "comicVineKey", source: "comicvine", idle: keyStatus }),
+            { name: "Wikidata", desc: t("settings.sources.wikidata") },
             refreshAllRow(actions),
         ],
     };

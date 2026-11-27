@@ -78,7 +78,7 @@ describe("sourcesGroup", () => {
         const { group } = setup();
         expect(group.heading).toBe("Sources");
         expect(group.items?.map((i) => ("name" in i ? i.name : ""))).toEqual([
-            "TMDB", "OMDb", "Cinemeta", "Tenrai endpoint", "Tenrai key", "Refresh all titles",
+            "TMDB", "OMDb", "Cinemeta", "Tenrai endpoint", "Tenrai key", "Comic Vine", "Wikidata", "Refresh all titles",
         ]);
         const cinemeta = group.items?.find((i) => "name" in i && i.name === "Cinemeta");
         expect(cinemeta && "desc" in cinemeta ? cinemeta.desc : "").toMatch(/no key/i);
@@ -203,6 +203,23 @@ describe("sourcesGroup", () => {
         await settle();
         type(key, "fake-tenrai");
         expect(status(key)).toBe("Not tested");
+    });
+
+    it("has a masked Comic Vine key that says what it adds and is tested on click, and Wikidata without a key", async () => {
+        const { group, actions, stored } = setup();
+        const comicVine = render(group, "Comic Vine");
+        expect(field(comicVine).type).toBe("password");
+        expect(comicVine.setting.descEl.textContent).toMatch(/comic search/i);
+        expect(status(comicVine)).toBe("No key");
+        type(comicVine, " fake-cv ");
+        button(comicVine).click();
+        await settle();
+        expect(stored.get("comicVineKey")).toBe("fake-cv");
+        expect(actions.test).toHaveBeenCalledWith("comicvine");
+        expect(status(comicVine)).toBe("Working");
+        const wikidata = group.items?.find((i) => "name" in i && i.name === "Wikidata");
+        expect(wikidata && "desc" in wikidata ? wikidata.desc : "").toMatch(/no key/i);
+        expect(wikidata && "render" in wikidata).toBe(false);
     });
 
     it("refreshes all titles through the app", () => {

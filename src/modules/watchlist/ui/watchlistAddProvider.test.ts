@@ -9,7 +9,7 @@ import type { SourceIds } from "../domain/sourceKey";
 import type { TitleLink } from "../domain/titleLink";
 import type { WatchEntry } from "../domain/model";
 import { movie } from "../domain/entryFakes";
-import { formDriver } from "./formDriver";
+import { formDriver } from "../../../../test/helpers/formDriver";
 import { type AddSettings, createWatchlistAddProvider } from "./watchlistAddProvider";
 
 const NOW = new Date(2026, 10, 24, 15, 30);

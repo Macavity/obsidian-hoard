@@ -1,4 +1,4 @@
-import { yearOf, type SearchFieldSpec } from "../../../shared/listing/search";
+import { ratingField, yearField, type SearchFieldSpec } from "../../../shared/listing/search";
 import type { WatchEntry } from "./model";
 
 /** The names an entry shows, as the search sees them. */
@@ -15,17 +15,8 @@ export function searchFields(credits: (e: WatchEntry) => EntryCredits): SearchFi
         { name: "director", weight: 0.2, aliases: ["dir"], text: (e) => credits(e).director },
         { name: "studio", weight: 0.1, text: (e) => credits(e).studio },
         { name: "cast", weight: 0.1, aliases: ["actor"], text: (e) => credits(e).cast },
-        {
-            name: "year",
-           
-            weight: 0.05,
-            text: (e) => {
-                const year = yearOf(e.releaseDate);
-                return year === null ? [] : [String(year)];
-            },
-            number: (e) => yearOf(e.releaseDate),
-        },
-        { name: "rating", number: (e) => (e.rating > 0 ? e.rating : null) },
+        yearField((e) => e.releaseDate),
+        ratingField(),
     ];
 }
 

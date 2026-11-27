@@ -18,6 +18,11 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    skills: {
+        title: "Hoard-Agent-Skills",
+        ok: "{target}: installiert",
+        failed: "{target}: fehlgeschlagen ({error})",
+    },
     rewrite: {
         nothing: "Keine Notizen zum Neuschreiben.",
         progress: "Eigenschaften werden neu geschrieben… {done} / {total}",

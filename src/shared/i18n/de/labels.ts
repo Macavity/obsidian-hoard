@@ -9,10 +9,18 @@ export default {
         "To be released": "Noch nicht erschienen",
         Dropped: "Abgebrochen",
     },
+    comicStatus: {
+        Reading: "Am Lesen",
+        "Plan to read": "Geplant",
+        Completed: "Abgeschlossen",
+        "To be released": "Noch nicht erschienen",
+        Dropped: "Abgebrochen",
+    },
     type: {
         Movie: "Film",
         Series: "Serie",
         Anime: "Anime",
+        Comics: "Comics",
     },
     priority: {
         Low: "Niedrig",

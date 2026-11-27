@@ -1,9 +1,11 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
+import { type AgentActions, agentsGroup } from "./agentRows";
 import { foldersGroup, progressGroup } from "./behaviourRows";
-import { statusColorsGroup, typeColorsGroup } from "./colorRows";
+import { comicStatusColorsGroup, statusColorsGroup, typeColorsGroup } from "./colorRows";
 import { ControlBindings, type Mutate } from "./controls";
 import { displayGroup } from "./displayRows";
+import { kindCategoriesGroup } from "./kindCategoryRows";
 import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
 import { addPriorityGroup, prioritiesList } from "./priorityRows";
 import { quickInfoGroup } from "./quickInfo";
@@ -15,7 +17,7 @@ import { type SourcesActions, sourcesGroup } from "./sourceRows";
 /**
  * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
  * the synced settings; API keys go through `sources` into the device's secret storage; `maintenance` runs the
- * work on every note in the app.
+ * work on every note in the app; `agents` installs the agent skills.
  */
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
@@ -26,6 +28,7 @@ export class HoardSettingsTab extends PluginSettingTab {
         private readonly settings: SettingsRead & SettingsWrite,
         private readonly sources: SourcesActions,
         private readonly maintenance: MaintenanceActions,
+        private readonly agents: AgentActions,
     ) {
         super(app, plugin);
     }
@@ -42,13 +45,16 @@ export class HoardSettingsTab extends PluginSettingTab {
             progressGroup(ctx),
             displayGroup(ctx),
             statusColorsGroup(ctx),
+            comicStatusColorsGroup(ctx),
             typeColorsGroup(ctx),
             prioritiesList(ctx),
             addPriorityGroup(ctx),
             ratingTiersGroup(ctx),
             seasonPaletteList(ctx),
             foldersGroup(ctx),
+            kindCategoriesGroup(ctx),
             sourcesGroup(ctx, this.sources),
+            agentsGroup(ctx, this.agents),
             maintenanceGroup(ctx, this.maintenance),
             quickInfoGroup(ctx),
         ];

@@ -1,23 +1,29 @@
 import { ItemView, type Workspace, type WorkspaceLeaf } from "obsidian";
+import { renderViewTabs, type ViewTab } from "../design-system/ViewTabs";
 import { t } from "../shared/i18n";
+import type { LocalStore } from "../shared/storage/LocalStore";
 
 export const HOARD_VIEW_TYPE = "hoard-view";
 
 /** The ribbon's and the view's icon. */
 export const HOARD_ICON = "tv";
 
-/** What the view shows; built on open, destroyed on close. */
-export interface ViewContent {
-    destroy(): void;
+/** The device key of the tab open last. */
+const TAB_KEY = "tab";
+
+/** The id of the tab open last on this device; '' when none was kept (the first tab then opens). */
+export function openTabId(local: Pick<LocalStore, "get">): string {
+    return local.get(TAB_KEY, (v) => (typeof v === "string" ? v : undefined)) ?? "";
 }
 
-/** The Hoard view: one tab of the workspace that hosts the watchlist. */
+/** The Hoard view: one tab of the workspace with a tab per owner; the tab open last reopens on this device. */
 export class HoardView extends ItemView {
-    private content: ViewContent | null = null;
+    private content: { destroy(): void } | null = null;
 
     constructor(
         leaf: WorkspaceLeaf,
-        private readonly mount: (host: HTMLElement) => ViewContent,
+        private readonly tabs: readonly ViewTab[],
+        private readonly local: Pick<LocalStore, "get" | "set">,
     ) {
         super(leaf);
     }
@@ -38,7 +44,11 @@ export class HoardView extends ItemView {
         this.content?.destroy();
         this.contentEl.empty();
         this.contentEl.addClass("hoard-view");
-        this.content = this.mount(this.contentEl.createDiv({ cls: "hoard-view__content hoard-fill-column" }));
+        const active = openTabId(this.local);
+        const keep = (id: string): void => {
+            this.local.set(TAB_KEY, id).catch((error: unknown) => console.error("[Hoard] could not keep the open tab", error));
+        };
+        this.content = renderViewTabs(this.contentEl.createDiv({ cls: "hoard-view__content hoard-fill-column" }), this.tabs, active, keep);
         return Promise.resolve();
     }
 

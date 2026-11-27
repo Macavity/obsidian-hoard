@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "ratelimited",
+    "info": "hand-built: Wikimedia answers 429 with a text body; only the status and the retry-after header matter"
+  }
+}

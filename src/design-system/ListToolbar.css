@@ -1,14 +1,6 @@
 /* List header toolbar (src/design-system/ListToolbar.ts) */
 
-/* desktop: in a narrow view the actions wrap below the search instead of squeezing it */
-.hoard-toolbar,
-.hoard-toolbar__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--size-4-2);
-}
-
+/* desktop: in a narrow view the actions wrap below the search instead of squeezing it (hoard-flex-row) */
 .hoard-toolbar {
     min-width: 0;
 }

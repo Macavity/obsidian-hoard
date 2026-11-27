@@ -2,7 +2,7 @@ import type { LookupResult } from './lookup';
 import { at, readString } from '../domain/read';
 
 /** Which service a failed request went to. */
-export type ApiSource = 'tmdb' | 'omdb' | 'tenrai' | 'anilist' | 'cinemeta' | 'unknown';
+export type ApiSource = 'tmdb' | 'omdb' | 'tenrai' | 'anilist' | 'cinemeta' | 'comicvine' | 'wikidata' | 'unknown';
 
 /** Why it failed. 'no-key' = none set; 'auth' = the credential was rejected. */
 export type ApiErrorReason =
@@ -31,7 +31,7 @@ export class ApiError extends Error {
     }
 }
 
-const KEYLESS_SOURCES: ReadonlySet<ApiSource> = new Set<ApiSource>(['tenrai', 'anilist', 'cinemeta']);
+const KEYLESS_SOURCES: ReadonlySet<ApiSource> = new Set<ApiSource>(['tenrai', 'anilist', 'cinemeta', 'wikidata']);
 
 /** A service that answers without a credential: "rejected your credentials" is only the cause when one was sent. */
 export const isKeylessSource = (source: ApiSource): boolean => KEYLESS_SOURCES.has(source);

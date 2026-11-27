@@ -3,11 +3,15 @@ import type { Http } from './http';
 import { getJson, missingAsNull } from './http';
 import { httpsOrEmpty } from './httpsUrl';
 import type { MediaDetails, MediaHit, SourceRating } from './mediaTypes';
-import { creditNames, datePart, detailsOf, hitOf, positiveId, SEARCH_LIMIT, youtubeUrl } from './fields';
+import { creditNames, datePart, detailsOf, hitOf, positiveId, SEARCH_LIMIT, startYear, youtubeUrl } from './fields';
+import type { ComicDetails, ComicHit, SourceKind } from './comicTypes';
 import { at, readList, readOptionalNumber, readRecord, readString } from '../domain/read';
 
 /** Jikan-v4-compatible mirror of MyAnimeList data; the default since the public Jikan API shut down. */
 export const TENRAI_BASE = 'https://api.tenrai.org/v1';
+
+/** Minimum gap between two Tenrai requests (Jikan schema services allow about three per second). */
+export const TENRAI_GAP_MS = 400;
 
 /** Where anime requests go. `valid: false` = the typed address was unusable, so the default is used. */
 export interface TenraiEndpoint { base: string; headers: Record<string, string>; custom: boolean; valid: boolean }
@@ -106,6 +110,47 @@ export async function tenraiDetails(http: Http, ep: TenraiEndpoint, malId: numbe
     const raw = readRecord(at(await missingAsNull(fetchJson(http, ep, `/anime/${malId}`)), 'data'));
     const hit = hitOfRaw(raw);
     return hit ? mapAnime(raw, hit) : null;
+}
+
+const MANGA_KINDS: Record<string, SourceKind> = {
+    Manga: 'Manga', Manhwa: 'Manhwa', Manhua: 'Manhua', 'One-shot': 'One-shot', Doujin: 'Doujinshi',
+};
+const NOVEL_TYPES = new Set(['Novel', 'Light Novel']);
+
+function comicHitOfRaw(raw: Raw): ComicHit | undefined {
+    const malId = positiveId(raw.mal_id);
+    const type = readString(raw.type);
+    if (!malId || NOVEL_TYPES.has(type)) return undefined;
+    return {
+        source: 'tenrai', malId, comicVineId: 0, wikidataId: '',
+        title: readString(raw.title_english) || readString(raw.title),
+        authors: creditNames(readList(raw.authors, (a) => readString(at(a, 'name')))),
+        year: startYear(datePart(at(raw.published, 'from'))),
+        coverUrl: posterOf(raw),
+        kind: MANGA_KINDS[type] ?? '',
+    };
+}
+
+/** One page of manga hits; novels are dropped. */
+export async function searchTenraiManga(http: Http, ep: TenraiEndpoint, query: string): Promise<ComicHit[]> {
+    const json = await fetchJson(http, ep, `/manga?q=${encodeURIComponent(query)}&limit=${PAGE_SIZE}&sfw=false`);
+    return readList(at(json, 'data'), (row) => comicHitOfRaw(readRecord(row))).slice(0, SEARCH_LIMIT);
+}
+
+/** The full manga record; null when the endpoint does not know the id. Open totals read as 0. */
+export async function tenraiMangaDetails(http: Http, ep: TenraiEndpoint, malId: number): Promise<ComicDetails | null> {
+    if (!positiveId(malId)) return null;
+    const raw = readRecord(at(await missingAsNull(fetchJson(http, ep, `/manga/${malId}`)), 'data'));
+    const hit = comicHitOfRaw(raw);
+    if (!hit) return null;
+    return {
+        ...hit,
+        url: httpsOrEmpty(readString(raw.url)),
+        releaseDate: datePart(at(raw.published, 'from')),
+        totalChapters: readOptionalNumber(raw.chapters) ?? 0,
+        totalVolumes: readOptionalNumber(raw.volumes) ?? 0,
+        publisher: readString(at(raw.serializations, 0, 'name')),
+    };
 }
 
 /** Throws unless the endpoint answers in the Jikan v4 schema. */

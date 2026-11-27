@@ -48,18 +48,18 @@ function createToggle(parent: HTMLElement, opts: ListToolbarOptions, panes: { se
  * toggle at the right swaps them, and `trailing` stays put. The caller fills the returned slots.
  */
 export function renderListToolbar(parent: HTMLElement, opts: ListToolbarOptions): ListToolbarSlots {
-    const row = parent.createDiv({ cls: "hoard-toolbar" });
+    const row = parent.createDiv({ cls: "hoard-toolbar hoard-flex-row" });
     if (!opts.phone) {
         return {
             search: row.createDiv({ cls: "hoard-toolbar__search" }),
-            actions: row.createDiv({ cls: "hoard-toolbar__actions" }),
+            actions: row.createDiv({ cls: "hoard-toolbar__actions hoard-flex-row" }),
             trailing: row.createDiv({ cls: "hoard-toolbar__trailing hoard-controls" }),
         };
     }
     row.addClass("hoard-toolbar--phone");
     const slot = row.createDiv({ cls: "hoard-toolbar__slot" });
     const search = slot.createDiv({ cls: "hoard-toolbar__pane hoard-toolbar__search" });
-    const actions = slot.createDiv({ cls: "hoard-toolbar__pane hoard-toolbar__actions" });
+    const actions = slot.createDiv({ cls: "hoard-toolbar__pane hoard-toolbar__actions hoard-flex-row" });
     const trailing = row.createDiv({ cls: "hoard-toolbar__trailing hoard-controls" });
     createToggle(row, opts, { search, actions });
     return { search, actions, trailing };

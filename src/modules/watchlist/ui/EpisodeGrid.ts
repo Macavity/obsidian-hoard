@@ -54,10 +54,10 @@ function paintCell(cell: HTMLElement, season: Season, episode: number, opts: Epi
 /** Renders the grid of `season()` into `parent`: watched "✓", skipped and unwatched "—", else the number. */
 export function renderEpisodeGrid(parent: HTMLElement, opts: EpisodeGridOptions): EpisodeGrid {
     const grid = parent.createDiv({ cls: "hoard-episodes__grid" });
-    const fill = grid.createEl("button", { cls: "hoard-episodes__fill", attr: { type: "button" } });
+    const fill = grid.createEl("button", { cls: "hoard-episodes__fill hoard-tick-cell", attr: { type: "button" } });
     fill.addEventListener("click", () => opts.onFill(!allWatched(opts.season())));
     const cells = Array.from({ length: opts.season().episodes }, (_, i) => {
-        const cell = grid.createEl("button", { cls: "hoard-episodes__cell", attr: { type: "button" } });
+        const cell = grid.createEl("button", { cls: "hoard-episodes__cell hoard-tick-cell", attr: { type: "button" } });
         cell.addEventListener("click", () => opts.onEpisode(i + 1));
         return cell;
     });

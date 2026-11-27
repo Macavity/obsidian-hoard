@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareByOrder, compareTwoLevel, compareUnsetLast, isRecentlyReleased } from "./listOrder";
+import { compareByOrder, compareTwoLevel, compareUnsetLast, isRecentlyReleased, withTitleTie } from "./listOrder";
 
 describe("compareUnsetLast", () => {
     it("sorts unset (0) after every real value in both directions", () => {
@@ -39,5 +39,12 @@ describe("isRecentlyReleased", () => {
         expect(isRecentlyReleased("2026-11-27", today)).toBe(false);
         expect(isRecentlyReleased("", today)).toBe(false);
         expect(isRecentlyReleased("2026-11", today)).toBe(false);
+    });
+});
+
+describe("withTitleTie", () => {
+    it("breaks a tie of equal titles by the id", () => {
+        const list = [{ id: "Series/Dark", name: "Dark" }, { id: "Movie/Dark", name: "dark" }];
+        expect([...list].sort(withTitleTie(() => 0)).map((e) => e.id)).toEqual(["Movie/Dark", "Series/Dark"]);
     });
 });

@@ -8,7 +8,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -140,7 +140,7 @@ describe("startSettings", () => {
         const createFolder = vi.spyOn(fake.app.vault, "createFolder").mockRejectedValueOnce(new Error("Folder already exists."));
         const wired = await startSettings(fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
         expect(wired.layout().root).toBe("");
-        expect(createFolder.mock.calls.map(([path]) => path)).toEqual(["Movie", "Series", "Anime"]);
+        expect(createFolder.mock.calls.map(([path]) => path)).toEqual(["Movie", "Series", "Anime", "Comics"]);
         expect(fake.app.vault.getAbstractFileByPath("Series")).not.toBeNull();
     });
 
@@ -194,12 +194,36 @@ describe("lazyMaintenanceActions", () => {
     });
 });
 
+describe("lazyAgentActions", () => {
+    it("reads missing and does nothing before the install is wired, then hands over", async () => {
+        const installSkills = vi.fn(() => Promise.resolve());
+        let current: Parameters<typeof lazyAgentActions>[0] extends () => infer R ? R : never;
+        const actions = lazyAgentActions(() => current);
+        await actions.installSkills();
+        expect(await actions.skillsStatus()).toBe("missing");
+        current = { installSkills, skillsStatus: () => Promise.resolve("outdated") };
+        await actions.installSkills();
+        expect(installSkills).toHaveBeenCalledTimes(1);
+        expect(await actions.skillsStatus()).toBe("outdated");
+    });
+});
+
+describe("agentActions", () => {
+    it("maps install and status of the skill install", async () => {
+        const install = vi.fn(() => Promise.resolve());
+        const actions = agentActions({ install, status: () => Promise.resolve("current") });
+        await actions.installSkills();
+        expect(install).toHaveBeenCalledTimes(1);
+        expect(await actions.skillsStatus()).toBe("current");
+    });
+});
+
 describe("registerSettingsTab", () => {
     async function withTab(files: Record<string, string> = {}) {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
         const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { rewriteAll: () => undefined });
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { rewriteAll: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

@@ -6,7 +6,7 @@ const TODAY = "2026-11-26";
 
 function settings(over: Partial<RowSettings> = {}): RowSettings {
     return {
-        typeColors: { Movie: "#m", Series: "#s", Anime: "#a" },
+        typeColors: { Movie: "#m", Series: "#s", Anime: "#a", Comics: "#c" },
         statusColors: { "Watching": "#1", "Plan to watch": "#2", "Completed": "#3", "To be released": "#4", "Dropped": "#5" },
         coloredTypeBadges: false,
         priorities: [{ name: "High", color: "#f00" }],

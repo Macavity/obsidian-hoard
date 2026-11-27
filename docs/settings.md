@@ -11,4 +11,4 @@ Every setting syncs: all of them live in the `hoard:` block of the base file in 
 
 ## Sources
 
-The Tenrai endpoint syncs with the base file like every setting. The keys (TMDB, OMDb, Tenrai) stay in Obsidian's secret storage on the device and are never written to the base file or the plugin data. A key the device cannot store lives for the session only.
+The Tenrai endpoint syncs with the base file like every setting. The keys (TMDB, OMDb, Comic Vine, Tenrai) stay in Obsidian's secret storage on the device and are never written to the base file or the plugin data. A key the device cannot store lives for the session only.

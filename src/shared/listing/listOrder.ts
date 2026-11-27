@@ -41,3 +41,47 @@ export function isRecentlyReleased(releaseDate: string, today: string): boolean 
     const diffDays = (Date.parse(today) - Date.parse(releaseDate)) / DAY_MS;
     return diffDays >= 0 && diffDays <= 7;
 }
+
+/** A parsed date or timestamp in ms; 0 when empty or invalid, which the unset-last comparators read as "none". */
+export const timeOf = (date: string): number => Date.parse(date) || 0;
+
+export type Compare<T> = (a: T, b: T) => number;
+
+/** A sort key's comparator for a direction; `ctx` is what it may depend on beyond the two items. */
+export type MakeCompare<T, C> = (dir: SortDir, ctx: C) => Compare<T>;
+
+/** Plain numeric order; the direction flips it, unset values included. */
+export const byNumber =
+    <T, C>(value: (item: T, ctx: C) => number): MakeCompare<T, C> =>
+    (dir, ctx) =>
+    (a, b) =>
+        (dir === "asc" ? 1 : -1) * (value(a, ctx) - value(b, ctx));
+
+/** Numeric order where 0 means "not set" and sorts last in both directions. */
+export const unsetLast =
+    <T, C>(value: (item: T, ctx: C) => number): MakeCompare<T, C> =>
+    (dir, ctx) =>
+    (a, b) =>
+        compareUnsetLast(value(a, ctx), value(b, ctx), dir);
+
+/** Order by name; the direction flips it. */
+export const byName =
+    <T extends { name: string }, C>(): MakeCompare<T, C> =>
+    (dir) =>
+    (a, b) =>
+        (dir === "asc" ? 1 : -1) * a.name.localeCompare(b.name);
+
+/** 1-based place of the status in `statuses`; 0 for an unknown one, which the unset-last order puts last. */
+export const statusRank = (statuses: readonly string[], status: string): number => statuses.indexOf(status) + 1;
+
+/** The order of a sort choice over a table of comparators; the second criterion only breaks ties. An unknown key orders nothing. */
+export function choiceComparator<T, C>(comparators: Readonly<Record<string, MakeCompare<T, C>>>, choice: SortChoice, ctx: C): Compare<T> {
+    const of = (key: string | null, dir: SortDir): Compare<T> | null =>
+        key !== null && Object.hasOwn(comparators, key) ? (comparators[key]?.(dir, ctx) ?? null) : null;
+    return compareTwoLevel(of(choice.key, choice.dir) ?? (() => 0), of(choice.secondKey, choice.secondDir));
+}
+
+/** `compare`, with ties broken by title (ignoring case), then by id, so equal items keep a stable place. */
+export function withTitleTie<T extends { id: string; name: string }>(compare: Compare<T>): Compare<T> {
+    return (a, b) => compare(a, b) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}

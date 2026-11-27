@@ -3,12 +3,12 @@
 
 import { Notice } from "obsidian";
 import { found, type LookupResult } from "../../../shared/api/lookup";
-import type { MediaDetails, MediaHit } from "../../../shared/api/mediaTypes";
+import type { MediaDetails, MediaHit, MediaKind } from "../../../shared/api/mediaTypes";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import { apiLabel } from "../../../shared/i18n/apiErrorText";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { AddDone, AddHit, AddKind, AddProvider, AddSearch } from "../../add/exports";
-import { usedCategories } from "../domain/category";
+import { usedCategories } from "../../../shared/listing/category";
 import { hitIdOf, idsOfHitId } from "../domain/hitId";
 import { isInLibrary } from "../domain/library";
 import { newEntry } from "../domain/newEntry";
@@ -23,7 +23,10 @@ import { type HitFormSave, mountHitForm } from "./AddHitForm";
 /** The settings adding an entry reads: those of the form and the rules for an entry added as Completed. */
 export type AddSettings = AddFormSettings & Pick<ReadonlySettings, "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">;
 
-const KINDS: readonly AddKind[] = ["anime", "series", "movie"];
+const KINDS: readonly MediaKind[] = ["anime", "series", "movie"];
+
+/** The dialog hands this provider only its own kinds; the guard keeps a stray one from reaching the sources. */
+const isMediaKind = (kind: AddKind): kind is MediaKind => KINDS.some((k) => k === kind);
 
 /** Why a link of ours led nowhere. */
 const LINK_MESSAGES: Record<Exclude<LookupResult<unknown>["status"], "found">, TranslationKey> = {
@@ -61,12 +64,12 @@ export function createWatchlistAddProvider(
         inLibrary: isInLibrary(entries.list(), hit),
     });
 
-    const detailsFor = (kind: AddKind, hit: AddHit): Promise<LookupResult<MediaDetails>> => {
+    const detailsFor = (kind: MediaKind, hit: AddHit): Promise<LookupResult<MediaDetails>> => {
         if (resolved?.id === hit.id) return Promise.resolve(found(resolved.details));
         return gateway.details(kind, idsOfHitId(hit.id));
     };
 
-    const saver = (kind: AddKind, done: (result: AddDone) => void): HitFormSave => {
+    const saver = (kind: MediaKind, done: (result: AddDone) => void): HitFormSave => {
         return async (draft, fetched) => {
             const id = await writer.create(newEntry(draft, settings.get(), now()));
             if (id === null) return;
@@ -80,6 +83,7 @@ export function createWatchlistAddProvider(
         kinds: KINDS,
 
         async search(kind, query): Promise<AddSearch> {
+            if (!isMediaKind(kind)) return { hits: [] };
             const { hits, skipped } = await gateway.search(kind, query);
             const answer: AddSearch = { hits: hits.map(toHit) };
             if (skipped.length > 0) answer.note = t("add.skipped", { sources: skipped.map(apiLabel).join(", ") });
@@ -87,9 +91,11 @@ export function createWatchlistAddProvider(
         },
 
         renderForm(host, ctx) {
+            const kind = ctx.kind;
+            if (!isMediaKind(kind)) return { destroy: () => host.empty() };
             const base = { settings: settings.get(), phone: isPhone(), nameTaken: (name: string) => writer.nameTaken(name), categories: () => usedCategories(entries.list()) };
-            const details = ctx.hit ? detailsFor(ctx.kind, ctx.hit) : null;
-            return mountHitForm(host, ctx, details, base, saver(ctx.kind, (result) => ctx.done(result)));
+            const details = ctx.hit ? detailsFor(kind, ctx.hit) : null;
+            return mountHitForm(host, { ...ctx, kind }, details, base, saver(kind, (result) => ctx.done(result)));
         },
 
         async resolveUrl(text) {

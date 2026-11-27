@@ -1,5 +1,7 @@
 /** The entry model of the watchlist: films, series and anime, one note each. */
 
+import type { EntryBase } from "../../../shared/domain/entry";
+
 export const WATCH_TYPES = ["Movie", "Series", "Anime"] as const;
 export type WatchType = (typeof WATCH_TYPES)[number];
 
@@ -24,37 +26,15 @@ export interface Season {
     releaseDate: string;
 }
 
-export interface WatchEntry {
-    /** Note path below the root folder without extension, e.g. `Series/Dark`. */
-    id: string;
-    name: string;
+export interface WatchEntry extends EntryBase {
     /** Decided by the folder, never by the `Type` property. */
     type: WatchType;
-    /** One of WATCH_STATUSES as a rule; a value outside it is read and kept as written. */
-    status: string;
     /** '' = none; a missing property reads as ''. */
     priority: string;
-    /** 0 = unrated. */
-    rating: number;
     /** Minutes per episode, or of the film. */
     runtime: number;
-    /** Date-only fields: `YYYY-MM-DD` or ''. */
-    dateStarted: string;
-    dateFinished: string;
-    /** ISO timestamps. */
-    dateAdded: string;
-    dateModified: string;
     /** ISO timestamp of the last episode ticked, film marked watched or switch to Completed; '' = never. */
     lastWatched: string;
-    /** Only boolean `true` in the note is a favourite. */
-    favorite: boolean;
-    /** ISO timestamp the favourite was set; '' without one. */
-    dateFavorited: string;
-    releaseDate: string;
-    url: string;
-    cover: string;
-    /** Tags of the user; no effect on the path. */
-    category: string[];
     /** Source ids, '' / 0 = none. */
     imdbId: string;
     tmdbId: number;

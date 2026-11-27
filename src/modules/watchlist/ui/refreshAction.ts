@@ -1,7 +1,7 @@
 // A refresh the user asked for (a button in the detail view, the card menu): one notice per result, and the
 // busy state of its button, which survives a repaint while the request runs.
 
-import { Notice } from "obsidian";
+import { isRunning, runWithNotice, setBusy } from "../../../design-system/refreshRun";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import type { RefreshField, RefreshOutcome } from "../services/SourceRefreshService";
 
@@ -32,36 +32,19 @@ function messageOf(field: RefreshField, outcome: RefreshOutcome): TranslationKey
     return OTHER[outcome];
 }
 
-/** Requests running per entry and field. */
-const running = new Set<string>();
 const keyOf = (id: string, field: RefreshField): string => `${id}\n${field}`;
+
+export { setBusy };
 
 /** True while a refresh of `field` for entry `id` runs, so a repainted button shows it busy. */
 export function isRefreshing(id: string, field: RefreshField): boolean {
-    return running.has(keyOf(id, field));
-}
-
-/** Marks a button busy: it spins and takes no clicks. */
-export function setBusy(button: HTMLButtonElement, busy: boolean): void {
-    button.toggleClass("is-loading", busy);
-    button.disabled = busy;
+    return isRunning(keyOf(id, field));
 }
 
 /** Runs the refresh once at a time per entry and field, and says how it went; a throw counts as a failed request. */
-export async function refreshWithNotice(id: string, field: RefreshField, run: () => Promise<RefreshOutcome>): Promise<RefreshOutcome> {
-    const key = keyOf(id, field);
-    if (running.has(key)) return "failed";
-    running.add(key);
-    let outcome: RefreshOutcome;
-    try {
-        outcome = await run();
-    } catch (e) {
-        console.error("[Hoard] could not refresh the source data", e);
-        outcome = "failed";
-    } finally {
-        running.delete(key);
-    }
-    const message = messageOf(field, outcome);
-    if (message) new Notice(t(message));
-    return outcome;
+export function refreshWithNotice(id: string, field: RefreshField, run: () => Promise<RefreshOutcome>): Promise<RefreshOutcome> {
+    return runWithNotice(keyOf(id, field), run, "failed", (outcome) => {
+        const key = messageOf(field, outcome);
+        return key ? t(key) : null;
+    });
 }

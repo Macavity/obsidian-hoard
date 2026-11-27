@@ -4,13 +4,12 @@
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import type { LookupResult } from "../../../shared/api/lookup";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
-import { t } from "../../../shared/i18n";
 import type { AddFormContext, AddFormHandle, AddHit } from "../../add/exports";
 import { idsOfHitId } from "../domain/hitId";
 import type { WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import { type AddFormOptions, type AddPrefill, mountAddForm } from "./AddForm";
-import type { FormHandle } from "./entryFormFields";
+import { mountFetchedForm } from "../../../design-system/FetchedForm";
 
 const TYPE_OF_KIND: Record<MediaKind, WatchType> = { movie: "Movie", series: "Series", anime: "Anime" };
 
@@ -25,51 +24,25 @@ function detailsOfHit(kind: MediaKind, hit: AddHit): MediaDetails {
     return detailsOf(hitOf("unknown", kind, { ...idsOfHitId(hit.id), title: hit.title, posterUrl: hit.thumbUrl ?? "" }), {});
 }
 
-async function settled(details: Promise<LookupResult<MediaDetails>>): Promise<MediaDetails | null> {
-    try {
-        const result = await details;
-        return result.status === "found" ? result.value : null;
-    } catch (e) {
-        console.error("[Hoard] could not fetch the details of the title", e);
-        return null;
-    }
-}
-
 /**
  * Mounts step 2 into `host`. With a hit, `details` is the one request for it: until it answers a loading line shows;
  * an answer that is not found or fails falls back to what the hit carries. Without a hit the title is the search text.
  */
 export function mountHitForm(
     host: HTMLElement,
-    ctx: Pick<AddFormContext, "kind" | "hit" | "query">,
+    ctx: Pick<AddFormContext, "hit" | "query"> & { kind: MediaKind },
     details: Promise<LookupResult<MediaDetails>> | null,
     base: HitFormBase,
     save: HitFormSave,
 ): AddFormHandle {
-    let form: FormHandle | null = null;
-    let gone = false;
     const type = TYPE_OF_KIND[ctx.kind];
-    const start = (prefill: AddPrefill, fetched: MediaDetails | null): void => {
-        if (gone) return;
-        host.empty();
-        if (ctx.hit?.inLibrary) host.createDiv({ cls: "hoard-add-hint", text: t("add.inLibraryHint") });
-        form = mountAddForm(host, { ...base, prefill, onAdd: (draft) => save(draft, fetched) });
-    };
     const hit = ctx.hit;
-    if (!hit || !details) {
-        start({ type, name: ctx.query }, null);
-    } else {
-        host.createDiv({ text: t("common.loading") });
-        void settled(details).then((fetched) => {
-            const shown = fetched ?? detailsOfHit(ctx.kind, hit);
-            start({ type, name: shown.title || hit.title, details: shown }, fetched);
-        });
-    }
-    return {
-        destroy: () => {
-            gone = true;
-            form?.destroy();
-            host.empty();
-        },
+    const prefillOf = (fetched: MediaDetails | null): AddPrefill => {
+        if (!hit || !details) return { type, name: ctx.query };
+        const shown = fetched ?? detailsOfHit(ctx.kind, hit);
+        return { type, name: shown.title || hit.title, details: shown };
     };
+    return mountFetchedForm(host, hit ? details : null, hit?.inLibrary ?? false, (fetched) =>
+        mountAddForm(host, { ...base, prefill: prefillOf(fetched), onAdd: (draft) => save(draft, fetched) }),
+    );
 }
