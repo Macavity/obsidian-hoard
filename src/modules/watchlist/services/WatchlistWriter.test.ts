@@ -100,15 +100,15 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
     });
 
-    it("ticking an episode changes exactly Seasons, Progress and Date Modified", async () => {
-        const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Progress: 16, "Total Episodes": 19, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
+    it("ticking an episode changes exactly Seasons and Date Modified", async () => {
+        const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
         const f = make({ [DARK]: stringifyNote(note) });
         const before = f.get("Series/Dark");
         await f.writer.save(before, { ...before, seasons: [{ ...before.seasons[0]!, watched: [1, 2, 3, 4] }] });
-        expect(f.props(DARK)).toEqual({ ...note, Progress: 21, "Date Modified": STAMP, Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
+        expect(f.props(DARK)).toEqual({ ...note, "Date Modified": STAMP, Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
     });
 
-    it("writes the implicit season of Total Episodes only with the first progress write", async () => {
+    it("leaves a former Total Episodes untouched and writes Seasons only with the first progress write", async () => {
         const f = make({ [DARK]: stringifyNote({ Name: "Dark", "Total Episodes": 24 }) });
         const before = f.get("Series/Dark");
         const { id } = await f.writer.save(before, { ...before, rating: 3 });
@@ -126,8 +126,7 @@ describe("WatchlistWriter.save: rename (R4)", () => {
         const before = f.get("Series/Dark");
         const { id } = await f.writer.save(before, { ...before, type: "Movie", seasons: [] });
         expect(id).toBe("Movie/Dark");
-        expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons });
-        expect(f.props("Hoard/Movie/Dark.md")).not.toHaveProperty("Total Episodes");
+        expect(f.props("Hoard/Movie/Dark.md")).toMatchObject({ Type: "Movie", Seasons: seasons, "Total Episodes": 3 });
     });
 });
 
@@ -304,7 +303,7 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         expect(id).toBe("Movie/Heat");
         expect(f.fake.app.vault.getAbstractFileByPath("Hoard/Movie")).not.toBeNull();
         expect(Object.keys(f.props(HEAT))).toEqual([
-            "Name", "Type", "Status", "Priority", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
+            "Name", "Type", "Status", "Priority", "Rating", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
         ]);
         expect(f.text(HEAT)).toMatch(/---\n\n## Notes\n\n\n$/);
         expect(f.reader.get("Movie/Heat")?.priority).toBe("Medium");

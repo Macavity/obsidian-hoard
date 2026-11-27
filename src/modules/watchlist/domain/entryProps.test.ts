@@ -188,18 +188,17 @@ describe("entryFromProps", () => {
             expect(entryFromProps("Series/S", "Series", { Seasons: "Season 1: 12", "Total Episodes": 12 }).seasons).toEqual([]);
         });
 
-        it("makes an implicit Season 1 from Total Episodes when the list is missing", () => {
-            const s = { name: "Season 1", episodes: 12, watched: [], skipped: [], releaseDate: "" };
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12 }).seasons).toEqual([s]);
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12, Seasons: [] }).seasons).toEqual([s]);
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12, Seasons: null }).seasons).toEqual([s]);
+        it("reads a series without a season list as having no seasons, whatever Total Episodes says", () => {
+            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12 }).seasons).toEqual([]);
+            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12, Seasons: [] }).seasons).toEqual([]);
+            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 12, Seasons: null }).seasons).toEqual([]);
         });
 
-        it("makes no implicit season from a zero, unreadable or absurd Total Episodes", () => {
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 0 }).seasons).toEqual([]);
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": "12" }).seasons).toEqual([]);
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 10_001 }).seasons).toEqual([]);
-            expect(entryFromProps("Series/S", "Series", { "Total Episodes": 2.5 }).seasons).toEqual([]);
+        it("reads a note the same with and without the former derived keys", () => {
+            const base = { Name: "Dark", Status: "Watching", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: "1-2" }] };
+            expect(entryFromProps("Series/Dark", "Series", { ...base, Progress: 99, "Total Episodes": 99 })).toEqual(
+                entryFromProps("Series/Dark", "Series", base),
+            );
         });
 
         it("ignores Total Episodes when the list has seasons", () => {
@@ -217,19 +216,21 @@ describe("entryToProps", () => {
     it("writes the always-present set of a minimal movie in order", () => {
         const props = entryToProps(movie({ dateAdded: "a", dateModified: "m" }), TODAY);
         expect(props).toEqual({
-            Name: "Heat", Type: "Movie", Status: "Plan to watch", Rating: 0, Progress: 0, Runtime: 0,
+            Name: "Heat", Type: "Movie", Status: "Plan to watch", Rating: 0, Runtime: 0,
             "Date Started": null, "Date Finished": null, "Date Added": "a", "Date Modified": "m",
         });
         expect(Object.keys(props)).toEqual([
-            "Name", "Type", "Status", "Rating", "Progress", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
+            "Name", "Type", "Status", "Rating", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
         ]);
     });
 
-    it("writes Total Episodes only for series and anime, 0 without seasons", () => {
-        expect(entryToProps(series([], { type: "Anime" }), TODAY)["Total Episodes"]).toBe(0);
+    it("writes neither Progress nor Total Episodes", () => {
+        for (const props of [entryToProps(series([{ episodes: 10, watched: [1, 2] }]), TODAY), entryToProps(series([], { type: "Anime" }), TODAY)]) {
+            expect(props).not.toHaveProperty("Progress");
+            expect(props).not.toHaveProperty("Total Episodes");
+        }
         expect(Object.keys(entryToProps(series(), TODAY))).toEqual([
-            "Name", "Type", "Status", "Rating", "Progress", "Total Episodes", "Runtime",
-            "Date Started", "Date Finished", "Date Added", "Date Modified",
+            "Name", "Type", "Status", "Rating", "Runtime", "Date Started", "Date Finished", "Date Added", "Date Modified",
         ]);
     });
 
@@ -243,11 +244,11 @@ describe("entryToProps", () => {
         );
         const props = entryToProps(e, TODAY);
         expect(Object.keys(props)).toEqual([
-            "Name", "Type", "Status", "Priority", "Rating", "Progress", "Total Episodes", "Runtime", "Date Started",
+            "Name", "Type", "Status", "Priority", "Rating", "Runtime", "Date Started",
             "Date Finished", "Date Added", "Date Modified", "Release Date", "Cover", "URL", "Seasons",
         ]);
         expect(props).toMatchObject({
-            Priority: "High", Progress: 56, "Total Episodes": 10, "Date Started": "2026-01-01", "Release Date": "2016-12-01",
+            Priority: "High", "Date Started": "2026-01-01", "Release Date": "2016-12-01",
             Seasons: [
                 { Name: "Season 1", Episodes: 10, Watched: "1-4, 7", Skipped: "9" },
                 { Name: "Part 2", Episodes: 8, "Release Date": "2027-03-01" },
@@ -266,8 +267,8 @@ describe("entryToProps", () => {
         expect(isRecord(first) ? Object.keys(first) : []).toEqual(["Name", "Episodes", "Watched", "Skipped", "Release Date"]);
     });
 
-    it("writes the movie progress from its status", () => {
-        expect(entryToProps(movie({ status: "Completed" }), TODAY).Progress).toBe(100);
+    it("writes no movie progress", () => {
+        expect(entryToProps(movie({ status: "Completed" }), TODAY)).not.toHaveProperty("Progress");
     });
 
     it("round-trips the source ids, overrides and hand-added names", () => {
