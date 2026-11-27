@@ -1,6 +1,5 @@
 import { TFile } from "obsidian";
 import type { EventRef, FileManager, TAbstractFile, Vault } from "obsidian";
-import { toIsoDate } from "../domain/date";
 import type { EntryBase } from "../domain/entry";
 import { safeName } from "../domain/safeName";
 import { changedKeys } from "../util/changedKeys";
@@ -61,7 +60,7 @@ export interface EntryWriterSpec<E> {
     /** The folder a note of the entry lies in. */
     folderOf(entry: E): TypeFolder;
     /** The note properties of an entry, in the order of a new note. */
-    toProps(entry: E, today: string): Fm;
+    toProps(entry: E): Fm;
     /** The property that holds `dateModified`; `setNotes` stamps it. */
     dateModifiedProp: string;
     /** Applied to `after` before a stamped save: `Date Modified` and the owner's use stamps. */
@@ -130,7 +129,7 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const path = freeNotePath(this.vault, this.pathFor(entry));
         await ensureFolder(this.vault, parentOf(path));
         const id = this.layout().idFromPath(path);
-        const props = this.spec.toProps({ ...entry, id }, toIsoDate(this.now()));
+        const props = this.spec.toProps({ ...entry, id });
         // index first, so the create event finds nothing new
         this.entries.noteOwnWrite(id, props);
         try {
@@ -274,11 +273,10 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const file = this.fileOf(before.id, notify);
         if (!file) return { id: before.id, ok: false };
         const now = this.now();
-        const today = toIsoDate(now);
-        const unstamped = this.spec.toProps({ ...after, dateModified: before.dateModified }, today);
-        const changed = this.changed(this.spec.toProps(before, today), unstamped, after);
+        const unstamped = this.spec.toProps({ ...after, dateModified: before.dateModified });
+        const changed = this.changed(this.spec.toProps(before), unstamped, after);
         if (changed.length === 0) return { id: before.id, ok: true };
-        const to = stamp ? this.spec.toProps(this.spec.stamp(before, after, now), today) : unstamped;
+        const to = stamp ? this.spec.toProps(this.spec.stamp(before, after, now)) : unstamped;
         // the stamps go after the edit's own keys, so a property they add comes last in the note
         const keys = stamp ? [...new Set([...changed, ...this.changed(unstamped, to, after)])] : changed;
         let written: Fm = {};

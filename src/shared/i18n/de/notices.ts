@@ -20,6 +20,8 @@ export default {
     },
     missingTotals: {
         nothing: "Keinem Titel fehlen Summen, es gibt nichts abzurufen.",
+        done: "Fertig: {refreshed} abgerufen, {failed} fehlgeschlagen",
+        cancelled: "Abgebrochen: {refreshed} abgerufen, {failed} fehlgeschlagen",
     },
     skills: {
         title: "Hoard-Agent-Skills",

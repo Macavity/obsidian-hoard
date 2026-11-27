@@ -57,8 +57,8 @@ describe("test vault notes", () => {
     it("holds the full property set, as the plugin writes it, in every complete note", () => {
         for (const id of ["Movie/Heat", "Movie/Unseen", "Series/Severance", "Series/Two Seasons", "Series/Almost Done", "Anime/Frieren"]) {
             const props = frontmatter(files[`Hoard/${id}.md`] ?? "");
-            expect(props, id).toEqual(entryToProps(entry(id), TODAY));
-            expect(Object.keys(props as object), id).toEqual(Object.keys(entryToProps(entry(id), TODAY)));
+            expect(props, id).toEqual(entryToProps(entry(id)));
+            expect(Object.keys(props as object), id).toEqual(Object.keys(entryToProps(entry(id))));
         }
     });
 

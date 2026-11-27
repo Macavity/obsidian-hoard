@@ -180,7 +180,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
  * Runtime, the four dates (empty as null). Present only with a
  * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. Progress and totals are derived, never written.
  */
-export function entryToProps(entry: WatchEntry, today: string): Record<string, unknown> {
+export function entryToProps(entry: WatchEntry): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
     return {
         [PROPS.name]: entry.name,

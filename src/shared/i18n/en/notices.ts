@@ -20,6 +20,8 @@ const notices = {
     },
     missingTotals: {
         nothing: "No title lacks its totals, so there is nothing to fetch.",
+        done: "Done: {refreshed} fetched, {failed} failed",
+        cancelled: "Cancelled: {refreshed} fetched, {failed} failed",
     },
     skills: {
         title: "Hoard agent skills",

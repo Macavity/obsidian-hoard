@@ -79,6 +79,11 @@ export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { r
     new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
 }
 
+/** The end of "Fetch missing totals": what was fetched and what failed. */
+export function showMissingTotalsResult({ refreshed, failed, cancelled }: { refreshed: number; failed: number; cancelled: boolean }): void {
+    new Notice(t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed }));
+}
+
 /** The end of "Install Hoard agent skills": one line per target, saying whether it was written. */
 export function showSkillsInstalled(outcomes: readonly TargetOutcome[]): void {
     const lines = outcomes.map((o) => (o.ok ? t("notices.skills.ok", { target: o.target }) : t("notices.skills.failed", { target: o.target, error: o.error ?? "" })));

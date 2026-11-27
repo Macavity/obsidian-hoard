@@ -143,7 +143,7 @@ function countProps(e: ComicEntry): Record<string, unknown> {
  * chapter counters of the mode, the four dates (empty as null). Present only with a value: Favorite with Date Favorited,
  * Last Read, Release Date, Cover, URL, Category, Author, source ids, Volumes. Progress and volume counts are derived, never written.
  */
-export function comicToProps(entry: ComicEntry, today: string): Record<string, unknown> {
+export function comicToProps(entry: ComicEntry): Record<string, unknown> {
     return {
         [COMIC_PROPS.name]: entry.name,
         [COMIC_PROPS.status]: entry.status,

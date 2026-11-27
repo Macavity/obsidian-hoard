@@ -149,11 +149,23 @@ describe("missingTotalsAction", () => {
         act.start();
         expect(modal()?.textContent).toContain("2 titles that lack their totals");
         press("Fetch");
-        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 refreshed, 0 failed, 0 skipped (no source id)"));
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 fetched, 0 failed"));
         expect(watchRefresh.mock.calls).toEqual([["Series/A"]]);
         expect(comicRefresh.mock.calls).toEqual([["Comics/Y"]]);
         expect(watchPrune).not.toHaveBeenCalled();
         expect(comicPrune).not.toHaveBeenCalled();
+    });
+
+    it("ends a cancelled run with its own result text, without a skipped part", async () => {
+        const release: Array<() => void> = [];
+        const refreshEntry = vi.fn(() => new Promise<EntryRefreshOutcome>((resolve) => release.push(() => resolve("done"))));
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { id: "Series/A", imdbId: "tt1" }), series([], { id: "Series/B", imdbId: "tt2" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        press("Fetch");
+        await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
+        Notice.all.find((n) => n.messageEl.querySelector("button"))?.messageEl.querySelector("button")?.click();
+        release[0]?.();
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Cancelled: 1 fetched, 0 failed"));
     });
 
     it("says so and asks nothing when no title lacks totals", () => {

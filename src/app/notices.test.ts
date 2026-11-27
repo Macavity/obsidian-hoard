@@ -4,6 +4,7 @@ import { setLanguage } from "../shared/i18n";
 import {
     showBaseFilterMissing,
     showLoadFailed,
+    showMissingTotalsResult,
     showNothingToRefresh,
     showRefreshProgress,
     showRefreshResult,
@@ -74,6 +75,14 @@ describe("refresh notices", () => {
         expect(cancel).toHaveBeenCalledTimes(1);
         progress.close();
         expect(notice?.hidden).toBe(true);
+    });
+
+    it("shows the result of the missing-totals run without a skipped part, in the UI language", () => {
+        showMissingTotalsResult({ refreshed: 3, failed: 1, cancelled: false });
+        showMissingTotalsResult({ refreshed: 1, failed: 0, cancelled: true });
+        setLanguage("de");
+        showMissingTotalsResult({ refreshed: 3, failed: 1, cancelled: false });
+        expect(Notice.shown).toEqual(["Done: 3 fetched, 1 failed", "Cancelled: 1 fetched, 0 failed", "Fertig: 3 abgerufen, 1 fehlgeschlagen"]);
     });
 
     it("shows the result and the empty case in the UI language", () => {
