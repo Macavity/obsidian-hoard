@@ -32,4 +32,8 @@ describe("hoard-migrate is self-contained", () => {
         ]);
         for (const ref of ["note-format", "pitfalls", "known-sources"]) expect(main).toContain(`references/${ref}.md`);
     });
+    it("is found for every kind of entry Hoard holds: the description is what an agent matches a request against", () => {
+        const description = /^description: (.+)$/m.exec(files.find((f) => f.path === "SKILL.md")?.content ?? "")?.[1] ?? "";
+        for (const word of ["movie", "series", "anime", "comic", "manga"]) expect(description.toLowerCase()).toContain(word);
+    });
 });

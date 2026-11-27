@@ -21,7 +21,7 @@ describe("known-sources.md", () => {
 describe("pitfalls.md", () => {
     it("names the pitfalls a migration must check", () => {
         expect([...sections(read("pitfalls.md")).keys()]).toEqual(expect.arrayContaining([
-            "Rating scales", "Episode numbering", "Links in lists", "Dates", "Data outside notes",
+            "Rating scales", "Episode numbering", "Chapters and volumes", "Links in lists", "Dates", "Data outside notes",
             "Media Hoard does not hold", "Secrets", "Duplicate names",
         ]));
     });

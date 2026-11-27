@@ -7,7 +7,8 @@ import { trackingMode } from "../modules/comics/domain/progress";
 import { defaultSettings } from "../modules/settings/domain/defaults";
 import { validateSettings } from "../modules/settings/domain/validate";
 import { PROPS, entryFromProps } from "../modules/watchlist/domain/entryProps";
-import type { WatchType } from "../modules/watchlist/domain/model";
+import { WATCH_STATUSES, type WatchType } from "../modules/watchlist/domain/model";
+import { SOURCE_KINDS } from "../shared/api/comicTypes";
 import { readHoardBlock } from "../shared/storage/baseFile";
 
 const doc = readFileSync("skills/hoard-migrate/references/note-format.md", "utf8");
@@ -67,6 +68,15 @@ describe("note-format.md", () => {
         const listed = [...section("Comic status values").matchAll(/^- `([^`]+)`$/gm)].map((m) => m[1]);
         expect(listed).toEqual([...COMIC_STATUSES]);
     });
+    it("lists exactly the watchlist statuses", () => {
+        const listed = [...section("Status values").matchAll(/^- `([^`]+)`$/gm)].map((m) => m[1]);
+        expect(listed).toEqual([...WATCH_STATUSES]);
+    });
+    it("names exactly the source kinds a category can be set for", () => {
+        const row = section("Base file").split("\n").find((l) => l.startsWith("| `sourceKindCategories`")) ?? "";
+        const kinds = [...(/\(([^)]*)\)/.exec(row)?.[1] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+        expect(kinds).toEqual([...SOURCE_KINDS]);
+    });
     it("lists exactly the season fields", () => {
         expect(tableNames("Seasons").sort()).toEqual(SEASON_FIELDS);
     });
@@ -88,6 +98,7 @@ describe("note-format.md", () => {
     it("ships comic examples the comic reader accepts, one per mode", () => {
         const [chapters, volumes] = yamlBlocks("Comic examples").map(readComicExample);
         expect(yamlBlocks("Comic examples")).toHaveLength(2);
+        for (const block of yamlBlocks("Comic examples")) expect(block).not.toMatch(/^Type:/m);
         expect(chapters).toMatchObject({ name: "Ember Road", status: "Reading", chaptersRead: 12, totalChapters: 40 });
         expect(chapters && trackingMode(chapters)).toBe("chapters");
         expect(volumes).toMatchObject({ name: "Paper Lanterns", status: "Reading" });

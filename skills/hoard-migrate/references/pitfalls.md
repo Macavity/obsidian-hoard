@@ -18,7 +18,7 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 
 - Symptom: a comic shows no progress, the wrong progress, or finishes too early; a manga or anime with the same id number shows up as the other one.
 - Check: does the source count chapters, single volumes or both? Is the total known (a running series often has none)? Are ids of the right kind: a MyAnimeList manga id is a different number space from an anime id.
-- Rule: a comic is tracked by chapters or by volumes, never both: nothing converts between them, and volumes win if a note holds both. Write volumes only when the source tracks single volumes, one entry for every volume including the unread ones; otherwise write the chapter counter. Never invent a total: an unknown total is `Total Chapters: 0`, which shows no percentage and never completes by itself. Write the status the user had. Put an anime id only into an anime note and a manga id only into a comic.
+- Rule: a comic is tracked by chapters or by volumes, never both: nothing converts between them, and volumes win if a note holds both. Write volumes when the source tracks single volumes, or counts them with a known total, one entry for every volume including the unread ones; otherwise write the chapter counter. A volume count without a total is an open point for the user, not a guess. Never invent a total: an unknown total is `Total Chapters: 0`, which shows no percentage and never completes by itself. Write the status the user had. Put an anime id only into an anime note and a manga id only into a comic.
 
 ## Links in lists
 

@@ -1,6 +1,6 @@
 ---
 name: hoard-migrate
-description: Migrate movie, series and anime notes from Media DB, Library, WatchLog, Lorebase, MediaVault or any other media plugin or hand-made watchlist into Hoard notes in this Obsidian vault.
+description: Migrate movie, series, anime and comic (manga, manhwa, webtoon) notes from Media DB, Library, WatchLog, Lorebase, MediaVault or any other media plugin or hand-made watchlist into Hoard notes in this Obsidian vault.
 metadata:
   version: "{{hoard-version}}"
 ---
@@ -23,9 +23,9 @@ These exist because a migration that goes wrong usually goes wrong silently: the
 
 - **Nothing is written before the user confirmed the mapping** (step 3), and nothing beyond the trial entries before they confirmed the trial run (step 4). A confirmed plan is the only thing that makes a wrong guess visible in time.
 - **The source is read-only.** Never edit, move, rename or delete a source note or a source plugin's files, not even to "fix" them. The source is the user's backup until they decide otherwise in step 7.
-- **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. Hoard writes some properties even when they are empty, so `Rating: 0`, `Runtime: 0`, an empty date and a season without `Watched` count as lacking. Any other differing value may be the user's correction; report the difference instead of overwriting it.
+- **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. Hoard writes some properties even when they are empty, so `Rating: 0`, `Runtime: 0`, an empty date, a season without `Watched` and, for a comic, `Chapters Read: 0` and `Total Chapters: 0` count as lacking. Never change how an existing comic is tracked: do not add `Volumes` to a note that counts chapters, nor a chapter counter in place of its volumes; report the source's progress instead. Any other differing value may be the user's correction; report the difference instead of overwriting it.
 - **Property names only from note-format.md**, spelled exactly as listed. Hoard ignores anything else, so a misspelled name loses data without an error.
-- **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback). Hoard computes them; a written value would only disagree with the seasons.
+- **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback, and for a comic `Volumes Read` and `Total Volumes`). Hoard computes them; a written value would only disagree with the seasons or volumes.
 - **Types and statuses are fixed.** Hoard has four types (`Movie`, `Series`, `Anime`, `Comics`), five watchlist statuses and five comic statuses (`Reading` and `Plan to read` replace `Watching` and `Plan to watch`). Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
 - **When in doubt, leave the field out and report it.** An empty field is easy to fill later; a wrong one looks correct and is not.
 - **Secrets stay where they are.** API keys, tokens and account ids from source settings never go into notes, the base, reports or chat.
@@ -37,7 +37,7 @@ Read [references/note-format.md](references/note-format.md) in full before going
 
 1. Find the root: the first `.base` file (sorted by path) with a top-level `hoard:` key. Its folder is the root.
 2. If there is one, read its `hoard:` block: the `priorities` names the user knows, `halfStarRatings`, `episodeNumbering`, and the rest. These shape how source values map (for example which `Priority` names exist, whether half-star ratings are allowed). Check that its `filters` line names the root folder; report a mismatch, do not fix it. If the block is not valid YAML, stop and tell the user; neither you nor Hoard may overwrite it.
-3. List existing notes under `<root>/Movie`, `<root>/Series`, `<root>/Anime` and `<root>/Comics`, with their `IMDb ID`, `TMDB ID`, `MAL ID`, `Comic Vine ID`, `Wikidata ID` and `Name`. You need them to match entries in step 5.
+3. List existing notes under `<root>/Movie`, `<root>/Series`, `<root>/Anime` and `<root>/Comics`, with their `IMDb ID`, `TMDB ID`, `MAL ID`, `Comic Vine ID`, `Wikidata ID`, `URL` and `Name`. A note may name its work only through a link in `URL`, so compare those too. You need them to match entries in step 5.
 4. If there is no base, you will create `<root>/Hoard.base` in step 5. Ask the user for the root folder; suggest `Hoard`.
 
 ## 2. Explore the source

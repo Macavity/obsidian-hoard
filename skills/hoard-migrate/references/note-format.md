@@ -144,7 +144,7 @@ The frontmatter keys of a comic note in `Comics/`. The value forms and the quoti
 | `Category` | List of texts (what the work is, such as `Manga`, `Manhwa`, `Comic`, genres or the user's own tags). No effect on the path. | user |
 | `Author` | List of texts. Only names the user's own source data holds as the user's value; see the notes below. | user |
 | `MAL ID` | Whole number above 0, the MyAnimeList id of the manga (not of an anime), as a number or as digits. | user |
-| `Comic Vine ID` | Whole number above 0, as a number or as digits. | user |
+| `Comic Vine ID` | Whole number above 0, as a number or as digits. Comic Vine shows its ids as `4050-12345`: write only the number after `4050-`, anything else is read as no id. | user |
 | `Wikidata ID` | Text, a Wikidata item id like `Q1035139`. | user |
 | `Volumes` | List of volume objects (see "Volumes"). Its presence switches the comic to volume mode. | user |
 
@@ -152,9 +152,9 @@ Notes:
 
 - For a note the plugin writes, the order is: `Name`, `Status`, `Rating`, `Favorite`, `Date Favorited`, `Progress`, the counters, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Author`, the ids, `Volumes`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
 - `Name`, `Status`, `Rating`, the counters of the mode, `Date Added` and `Date Modified` are always present in a note the plugin writes.
-- The mode is whether the note has `Volumes`; there is no property for it. Without `Volumes` the comic counts chapters (`Chapters Read` over `Total Chapters`). With at least one readable volume it counts volumes, and the volumes win: a chapter counter next to them stays in the note but is not counted. Nothing converts between the two. Pick the mode the source's data has: write `Volumes` only when the source tracks single volumes, never invent volumes from a chapter count or the other way round.
+- The mode is whether the note has `Volumes`; there is no property for it. Without `Volumes` the comic counts chapters (`Chapters Read` over `Total Chapters`). With at least one readable volume it counts volumes, and the volumes win: a chapter counter next to them stays in the note but is not counted. Nothing converts between the two. Pick the mode the source's data has, and never turn a chapter count into volumes or the other way round. Write `Volumes` when the source tracks single volumes, or when it only counts them ("5 of 12 volumes read") and the total is known: then write one volume per number, `Volume 1` to `Volume 12`, the first five with `Read: true`, and say in the mapping you propose that the read ones are taken to be the first. A volume count without a known total is not written; put it before the user as an open point.
 - An unreadable `Volumes` value (not a list, or no element with a name) makes the comic read as chapter mode.
-- Each source id names the work at one data source; a comic may have several. Write an id only when the source data holds it as an id of that kind (a MyAnimeList manga id, a Comic Vine volume id, a Wikidata item id); never guess an id from a title, and never put an anime id into `MAL ID` of a comic. The plugin fetches cover, total and the like from these ids.
+- Each source id names the work at one data source; a comic may have several. Write an id only when the source data holds it as an id of that kind (a MyAnimeList manga id, a Comic Vine volume id, a Wikidata item id); never guess an id from a title, and never put an anime id into `MAL ID` of a comic. The plugin also reads an id out of a MyAnimeList manga, Comic Vine or Wikidata link in `URL`, so an existing note may carry its id only there. The plugin fetches cover, total and the like from these ids.
 - The author of a source is not written to the note: Hoard keeps it in its own cache and shows it from there. `Author` holds only what the user wrote themselves; write it only when the user's source data stores it as the user's own value on the entry, and leave it out otherwise.
 - `Priority` does not exist for comics. A `Priority` already in a note is kept as a foreign property; do not write one.
 - Extra properties from the source plugin may stay in the note, as for watchlist entries.
@@ -191,7 +191,7 @@ Rules:
 - Status is stored as written and never re-evaluated on read. A text outside the five is read and kept as written but is not shown as a known status; map every source status to one of the five. Do not use the watchlist words (`Watching`, `Plan to watch`) in a comic.
 - `To be released` is only for comics whose `Release Date` is in the future; set both together. Never pick it for a date that is past or unknown.
 - Hoard sets no `Reading` by itself and no start date: write the status and `Date Started` the user actually had.
-- `Completed` needs no particular counters to be stored, but write them consistently: in chapter mode `Chapters Read` equal to `Total Chapters`, in volume mode every released volume `Read: true`. A `Completed` comic that is below its total reopens to `Reading` on its next tick change in Hoard.
+- `Completed` needs no particular counters to be stored. Write the counters the source has and do not raise them to match the status. If the source says "completed" below its total, put that before the user as an open point: in Hoard such a comic reopens to `Reading` on its next tick change, and its `Date Finished` is emptied with it.
 - An unknown total (`Total Chapters` 0 or none) shows no percentage and never completes by itself. If the source says "completed" without a total, write `Status: Completed` and the read count, and leave the total at `0`; do not invent a total.
 
 ## Comic derived values
