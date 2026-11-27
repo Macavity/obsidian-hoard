@@ -183,7 +183,7 @@ export default {
     maintenance: {
         missingTotals: {
             name: "Fehlende Summen abrufen",
-            desc: "Holt die Staffeln von Serien und Anime sowie Kapitelsumme und Bände von Comics für Titel mit Quell-ID, denen sie fehlen. Titel, die sie haben, werden nicht abgefragt.",
+            desc: "Holt die Staffeln von Serien und Anime sowie die Kapitelsumme von Comics für Titel mit Quell-ID, denen sie fehlen. Titel, die sie haben, werden nicht abgefragt.",
             button: "Abrufen",
             confirmTitle: "Fehlende Summen abrufen",
             confirm: {

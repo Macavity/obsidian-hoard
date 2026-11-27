@@ -4,7 +4,7 @@ import type { RowContext } from "./rowContext";
 
 /** What the maintenance group needs from the app; the settings module imports no other module. */
 export interface MaintenanceActions {
-    /** Asks, then fetches what titles with a source id lack: seasons of series and anime, chapter total and volumes of comics. */
+    /** Asks, then fetches what titles with a source id lack: seasons of series and anime, chapter total of comics. */
     fetchMissingTotals(): void;
 }
 

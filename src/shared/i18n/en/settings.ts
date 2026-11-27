@@ -180,7 +180,7 @@ const settings = {
     maintenance: {
         missingTotals: {
             name: "Fetch missing totals",
-            desc: "Fetches the seasons of series and anime, and the chapter total and volumes of comics, for titles with a source id that lack them. Titles that have them are not asked.",
+            desc: "Fetches the seasons of series and anime, and the chapter total of comics, for titles with a source id that lack them. Titles that have them are not asked.",
             button: "Fetch",
             confirmTitle: "Fetch missing totals",
             confirm: {
