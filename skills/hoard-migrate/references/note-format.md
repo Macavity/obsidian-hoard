@@ -5,8 +5,9 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 ## Folders and types
 
 - Hoard keeps everything under one root folder in the vault. The default root is `Hoard`. The root is the folder that holds the `Hoard.base` file whose `hoard:` block exists (see "Base file"). If the vault already has such a base, use its folder as root; otherwise use `Hoard` (or the vault root itself, only if the user asks for it).
-- There are exactly three types and three folders directly below the root: `Movie`, `Series`, `Anime`. The folder name is the type, case-sensitive. The type comes from the folder, never from the `Type` property; still write `Type` with the same value.
-- One note per entry: `<root>/<Type>/<Name>.md`. Notes deeper than one level (`Movie/Sub/x.md`), notes outside the three folders and non-`.md` files are not entries and are ignored.
+- There are exactly four types and four folders directly below the root: `Movie`, `Series`, `Anime` (together the watchlist entries) and `Comics`. The folder name is the type, case-sensitive, and the folder alone decides it: a note in `Comics/` is a comic, a note in the other three is a watchlist entry. For `Movie`, `Series` and `Anime` the type comes from the folder, never from the `Type` property; still write `Type` with the same value. A comic note has no `Type` property.
+- `Comics` holds manga, manhwa, manhua, western comics and webtoons alike: they are one type. What a work is (manga, manhwa, ...) is only its `Category`. The comic format is described in "Comic properties" and the sections after it; everything between "Properties" and "Derived values" is for the watchlist entries.
+- One note per entry: `<root>/<Type>/<Name>.md`. Notes deeper than one level (`Movie/Sub/x.md`), notes outside the four folders and non-`.md` files are not entries and are ignored.
 - The entry id is the note path below the root without `.md`, for example `Series/Dark`. Entries are identified by this path; renaming or moving a note changes its id.
 - The file name is the `Name` with these characters replaced by `-`: `*` `"` `\` `/` `<` `>` `:` `|` `?`. Leading dots also become `-`. A name that is a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`, any case) gets a trailing `-`. If the file exists, the plugin appends ` 2`, ` 3`, and so on (`Dark 2.md`). Do the same; never overwrite an existing note without the user's say.
 - If `Name` is missing the file name (without `.md`) is the name. A note without any frontmatter property is not an entry.
@@ -14,7 +15,7 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 
 ## Properties
 
-The frontmatter keys of an entry. Names are case-sensitive and contain spaces exactly as shown. "Written by" says who normally writes the value: `user` (the entry's own data, the agent fills it from the source), `plugin` (the plugin writes it while the user works; the agent writes it only when the source has the data), `derived` (computed by the plugin from other values; the agent never writes it, see "Derived values").
+The frontmatter keys of a watchlist entry (`Movie`, `Series`, `Anime`); comics have their own table under "Comic properties". Names are case-sensitive and contain spaces exactly as shown. "Written by" says who normally writes the value: `user` (the entry's own data, the agent fills it from the source), `plugin` (the plugin writes it while the user works; the agent writes it only when the source has the data), `derived` (computed by the plugin from other values; the agent never writes it, see "Derived values").
 
 Types: text is a YAML string (a bare number is read as its text). Write every free text value in double quotes, with `\"` and `\\` escaped inside (`Name: "Star Wars: Episode IV"`), also inside lists and season names; this covers names, people, categories, links and anything else taken from the source. The fixed words (type, status), dates, timestamps and ids may stay bare as in the examples. Titles and names routinely hold `:`, `#`, quotes or a leading `[`, and one unquoted value of that kind breaks the frontmatter of the whole note. Date is the text `YYYY-MM-DD`. Timestamp is a UTC ISO text such as `2025-03-01T09:00:00.000Z`. Empty dates are written as an empty value (`Date Started:`) or left out; both read as none. A list is a YAML list of non-blank texts; a single text is read as a list of one.
 
@@ -22,7 +23,7 @@ Types: text is a YAML string (a bare number is read as its text). Write every fr
 |---|---|---|
 | `Name` | Text. The title. Falls back to the file name. | user |
 | `Type` | `Movie`, `Series` or `Anime`, equal to the folder. | user |
-| `Status` | One of the five status values (see "Status values"). Missing reads as `Plan to watch`. | user |
+| `Status` | One of the five watchlist status values (see "Status values"). Missing reads as `Plan to watch`. | user |
 | `Priority` | Text, normally `Low`, `Medium` or `High` (the user may define other names in settings). Leave out when there is none. Completed entries have no priority. | user |
 | `Rating` | Number from 0 to 5 in the UI (0 = unrated); whole stars, halves only when the user enabled half stars. Written always, `0` when unrated. | user |
 | `Favorite` | Boolean `true`. Written only when favourite; any other value reads as not favourite. | plugin |
@@ -89,7 +90,7 @@ If the source only says "watched N episodes" without seasons and the episode tot
 
 ## Status values
 
-Exactly five values, written as shown, case and spaces exact:
+For `Movie`, `Series` and `Anime`. Exactly five values, written as shown, case and spaces exact:
 
 - `Watching`
 - `Plan to watch`
@@ -116,6 +117,93 @@ The agent never writes these; the plugin computes and writes them on its next wr
 - `Date Modified` is set by the plugin on its own edits; when you create or change a note, set it to now.
 - Cached source data (posters fetched, cast and crew, ratings) is not in the notes. The plugin keeps it on the device, so nothing needs to be migrated for it.
 
+## Comic properties
+
+The frontmatter keys of a comic note in `Comics/`. The value forms and the quoting rules of "Properties" apply (text, date, timestamp, list). The same words "Written by" mean the same: `user`, `plugin`, `derived`. A comic has no `Type`, no `Priority`, no `Seasons` and none of the watchlist-only fields; do not write them.
+
+| Name | Value | Written by |
+|---|---|---|
+| `Name` | Text. The title. Falls back to the file name. | user |
+| `Status` | One of the five comic status values (see "Comic status values"). Missing reads as `Plan to read`. | user |
+| `Rating` | Number from 0 to 5 in the UI (0 = unrated); whole stars, halves only when the user enabled half stars. Written always, `0` when unrated. | user |
+| `Favorite` | Boolean `true`. Written only when favourite; any other value reads as not favourite. | plugin |
+| `Date Favorited` | Timestamp. Only together with `Favorite: true`. | plugin |
+| `Progress` | Integer 0-100, percent read. | derived |
+| `Chapters Read` | Whole number from 0, chapters read. The counter of the chapter mode. | user |
+| `Total Chapters` | Whole number from 0; `0` or none = total unknown. | user |
+| `Volumes Read` | Whole number, the read volumes that are released. Only in volume mode. | derived |
+| `Total Volumes` | Whole number, the released volumes. Only in volume mode. | derived |
+| `Date Started` | Date or empty. | user |
+| `Date Finished` | Date or empty. | user |
+| `Date Added` | Timestamp. When the entry was added; for a migration use the source's creation date if known, else now. | user |
+| `Date Modified` | Timestamp. Set to now when you write the note. | user |
+| `Last Read` | Timestamp of the last chapter read, volume ticked or switch to `Completed`. Only when known. | plugin |
+| `Release Date` | Date of the first release. Leave out when unknown. A future date does not change the status by itself: set `Status` to `To be released` together with it. | user |
+| `URL` | Text. Link to the comic's page (any site). | user |
+| `Cover` | Text. Image URL of the cover. | user |
+| `Category` | List of texts (what the work is, such as `Manga`, `Manhwa`, `Comic`, genres or the user's own tags). No effect on the path. | user |
+| `Author` | List of texts. Only names the user's own source data holds as the user's value; see the notes below. | user |
+| `MAL ID` | Whole number above 0, the MyAnimeList id of the manga (not of an anime), as a number or as digits. | user |
+| `Comic Vine ID` | Whole number above 0, as a number or as digits. | user |
+| `Wikidata ID` | Text, a Wikidata item id like `Q1035139`. | user |
+| `Volumes` | List of volume objects (see "Volumes"). Its presence switches the comic to volume mode. | user |
+
+Notes:
+
+- For a note the plugin writes, the order is: `Name`, `Status`, `Rating`, `Favorite`, `Date Favorited`, `Progress`, the counters, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Author`, the ids, `Volumes`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
+- `Name`, `Status`, `Rating`, the counters of the mode, `Date Added` and `Date Modified` are always present in a note the plugin writes.
+- The mode is whether the note has `Volumes`; there is no property for it. Without `Volumes` the comic counts chapters (`Chapters Read` over `Total Chapters`). With at least one readable volume it counts volumes, and the volumes win: a chapter counter next to them stays in the note but is not counted. Nothing converts between the two. Pick the mode the source's data has: write `Volumes` only when the source tracks single volumes, never invent volumes from a chapter count or the other way round.
+- An unreadable `Volumes` value (not a list, or no element with a name) makes the comic read as chapter mode.
+- Each source id names the work at one data source; a comic may have several. Write an id only when the source data holds it as an id of that kind (a MyAnimeList manga id, a Comic Vine volume id, a Wikidata item id); never guess an id from a title, and never put an anime id into `MAL ID` of a comic. The plugin fetches cover, total and the like from these ids.
+- The author of a source is not written to the note: Hoard keeps it in its own cache and shows it from there. `Author` holds only what the user wrote themselves; write it only when the user's source data stores it as the user's own value on the entry, and leave it out otherwise.
+- `Priority` does not exist for comics. A `Priority` already in a note is kept as a foreign property; do not write one.
+- Extra properties from the source plugin may stay in the note, as for watchlist entries.
+
+## Volumes
+
+A comic in volume mode keeps its volumes in the `Volumes` list; each element is an object. Volumes stay in the written order.
+
+| Field | Value |
+|---|---|
+| `Name` | Text, required. For example `Volume 1`, `Omnibus 2`. |
+| `Read` | Boolean. Only `true` reads as read; anything else (including the text `"true"`) is unread. Write `true` or `false`. |
+| `Release Date` | Date. Leave out when released or unknown. A future date keeps the volume out of every count and it cannot be read yet. |
+
+Rules:
+
+- An element without `Name` is dropped on read. The plugin names new volumes `Volume 1`, `Volume 2`, and so on; do the same when the source has no names.
+- A volume has no chapters of its own and no number field; the order of the list is the order of the volumes.
+- Write one object per volume of the source, also the unread ones. The total is the count of released volumes, so a missing unread volume makes the comic look more finished than it is.
+- With no volume at all, write no `Volumes` key (an empty list is chapter mode, too).
+
+## Comic status values
+
+Exactly five values for a comic, written as shown, case and spaces exact. They differ from the watchlist ones in the first two:
+
+- `Reading`
+- `Plan to read`
+- `Completed`
+- `To be released`
+- `Dropped`
+
+Rules:
+
+- Status is stored as written and never re-evaluated on read. A text outside the five is read and kept as written but is not shown as a known status; map every source status to one of the five. Do not use the watchlist words (`Watching`, `Plan to watch`) in a comic.
+- `To be released` is only for comics whose `Release Date` is in the future; set both together. Never pick it for a date that is past or unknown.
+- Hoard sets no `Reading` by itself and no start date: write the status and `Date Started` the user actually had.
+- `Completed` needs no particular counters to be stored, but write them consistently: in chapter mode `Chapters Read` equal to `Total Chapters`, in volume mode every released volume `Read: true`. A `Completed` comic that is below its total reopens to `Reading` on its next tick change in Hoard.
+- An unknown total (`Total Chapters` 0 or none) shows no percentage and never completes by itself. If the source says "completed" without a total, write `Status: Completed` and the read count, and leave the total at `0`; do not invent a total.
+
+## Comic derived values
+
+The agent never writes these; the plugin computes and writes them on its next write of the note ("Rewrite all note properties" does it for all notes at once).
+
+- `Progress`: percent read over the total, rounded, capped at 100; `0` for an unknown total.
+- `Volumes Read` and `Total Volumes`: only in volume mode; released volumes only.
+- `Last Read` is written by the plugin when use changes the progress. In a migration write it only when the source has a real "last read" time.
+- `Date Modified`: set to now when you create or change a note.
+- Source data (cover, totals, authors fetched for the ids) is cached on the device, not in the notes.
+
 ## Base file
 
 The plugin settings live in a Bases file named `Hoard.base`, in the root folder. The same file is the user's database view of the entries.
@@ -132,7 +220,8 @@ Keys of the `hoard:` block, with the form of the value and the default. Write a 
 |---|---|---|
 | `version` | Number, the block format. | `1` |
 | `statusColors` | Map from each of the five statuses to a hex colour. | Watching `#1D9E75`, Plan to watch `#00A9A5`, Completed `#378ADD`, To be released `#E8873A`, Dropped `#E24B4A` |
-| `typeColors` | Map from `Movie`, `Series`, `Anime` to a hex colour. | `#378ADD`, `#BA7517`, `#1D9E75` |
+| `comicStatusColors` | Map from each of the five comic statuses to a hex colour. | Reading `#1D9E75`, Plan to read `#00A9A5`, Completed `#378ADD`, To be released `#E8873A`, Dropped `#E24B4A` |
+| `typeColors` | Map from `Movie`, `Series`, `Anime`, `Comics` to a hex colour. | `#378ADD`, `#BA7517`, `#1D9E75`, `#7F77DD` |
 | `priorities` | List of `{name, color}`; the names are the values valid for `Priority`. | `Low` `#888780`, `Medium` `#3b82f6`, `High` `#E24B4A` |
 | `ratingTiers` | List of exactly five `{label, color}`, one per star. | `Poor`, `Fair`, `Good`, `Great`, `Masterpiece` with colours |
 | `seasonPalette` | List of hex colours. | eight colours |
@@ -147,6 +236,7 @@ Keys of the `hoard:` block, with the form of the value and the default. Write a 
 | `coloredTypeBadges` | Boolean. | `true` |
 | `autoCreateFolders` | Boolean. | `false` |
 | `tenraiEndpoint` | Text, https address of an anime data endpoint; empty = the default one. | empty |
+| `sourceKindCategories` | Map from a source kind (`Manga`, `Manhwa`, `Manhua`, `One-shot`, `Doujinshi`, `Comic`, `Graphic novel`, `Webcomic`, `Comic strip`) to the text that becomes the `Category` of a comic the user adds from a source; an empty text = no category. Other names are dropped. Has no effect on existing notes: leave it out in a migration. | each kind maps to its own name |
 
 Reading the block: colours are `#rgb`, `#rrggbb` or the same with alpha; anything else falls back. Check `priorities` before writing a `Priority`: the names there are what the user's plugin knows. A `Priority` that is not listed is shown as plain text without colour; it is not an error.
 
@@ -165,7 +255,7 @@ hoard:
   version: 1
 ```
 
-Write it only if no base with a `hoard:` key exists. Create the root folder and the three type folders (`Movie`, `Series`, `Anime`) as needed before writing notes.
+Write it only if no base with a `hoard:` key exists. Create the root folder and the type folders that the migration needs (`Movie`, `Series`, `Anime`, `Comics`) as needed before writing notes.
 
 ## Examples
 
@@ -219,3 +309,58 @@ Seasons:
 ```
 
 Stored as `Hoard/Series/Dark.md`. `Progress` and `Total Episodes` are left out; the plugin derives them (here 6 of 9 counting episodes in Season 1, Season 2 not counted).
+
+## Comic examples
+
+A comic in chapter mode, total known:
+
+```yaml
+---
+Name: "Ember Road"
+Status: Reading
+Rating: 4
+Chapters Read: 12
+Total Chapters: 40
+Date Started: 2026-11-10
+Date Finished:
+Date Added: 2026-11-10T09:00:00.000Z
+Date Modified: 2026-11-20T20:00:00.000Z
+Release Date: 2022-03-01
+Category:
+  - "Manga"
+MAL ID: 1234
+---
+```
+
+Stored as `Hoard/Comics/Ember Road.md`; the body is `## Notes` and the user's text below it. `Progress` is left out; the plugin derives it (12 of 40, 30 percent). `Author` is absent: the source's author is not written.
+
+A comic in volume mode, the last volume not released yet:
+
+```yaml
+---
+Name: "Paper Lanterns"
+Status: Reading
+Rating: 0
+Date Started: 2026-09-15
+Date Finished:
+Date Added: 2026-09-15T09:00:00.000Z
+Date Modified: 2026-11-19T20:00:00.000Z
+Category:
+  - "Comic"
+Volumes:
+  - Name: "Volume 1"
+    Read: true
+    Release Date: 2025-01-10
+  - Name: "Volume 2"
+    Read: true
+    Release Date: 2025-06-10
+  - Name: "Volume 3"
+    Read: false
+    Release Date: 2026-02-10
+  - Name: "Volume 4"
+    Read: false
+    Release Date: 2099-01-01
+---
+```
+
+Stored as `Hoard/Comics/Paper Lanterns.md`. `Progress`, `Volumes Read` and `Total Volumes` are left out; the plugin derives them (2 of 3 released volumes, Volume 4 counts nowhere).

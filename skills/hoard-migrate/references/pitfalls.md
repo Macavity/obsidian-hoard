@@ -14,6 +14,12 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 - Check: does the source store absolute numbers across all seasons, or numbers that restart per season? Look at a multi-season title and compare the stored list against the season sizes (and offsets, if any). Check whether specials, season 0 or skipped episodes exist and how they are counted.
 - Rule: convert deliberately, walking the seasons in order, and spot-check at least one multi-season title by hand. Do not guess season sizes; if a total is unknown, write no season for that title and report its watched count, as the note format describes.
 
+## Chapters and volumes
+
+- Symptom: a comic shows no progress, the wrong progress, or finishes too early; a manga or anime with the same id number shows up as the other one.
+- Check: does the source count chapters, single volumes or both? Is the total known (a running series often has none)? Are ids of the right kind: a MyAnimeList manga id is a different number space from an anime id.
+- Rule: a comic is tracked by chapters or by volumes, never both: nothing converts between them, and volumes win if a note holds both. Write volumes only when the source tracks single volumes, one entry for every volume including the unread ones; otherwise write the chapter counter. Never invent a total: an unknown total is `Total Chapters: 0`, which shows no percentage and never completes by itself. Write the status the user had. Put an anime id only into an anime note and a manga id only into a comic.
+
 ## Links in lists
 
 - Symptom: genres, cast or creators show up as `[[Drama.canvas|Drama]]` or as unresolvable links.
@@ -34,9 +40,9 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 
 ## Media Hoard does not hold
 
-- Symptom: books, manga, games, music, comics, wiki articles or board games appear in the source vault.
+- Symptom: books, games, music, wiki articles or board games appear in the source vault.
 - Check: list the kinds and counts present in the source before writing anything.
-- Rule: migrate only the kinds the target supports (movies, series, anime). Leave the others untouched in the source, do not force them into a nearby type, and tell the user how many entries were left behind and why.
+- Rule: migrate only the kinds the target supports (movies, series, anime, comics including manga, manhwa and webtoons). Leave the others untouched in the source, do not force them into a nearby type, and tell the user how many entries were left behind and why.
 
 ## Secrets
 

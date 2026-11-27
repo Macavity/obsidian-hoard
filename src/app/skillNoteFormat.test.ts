@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { COMIC_PROPS, comicFromProps } from "../modules/comics/domain/entryProps";
+import { COMIC_STATUSES } from "../modules/comics/domain/model";
+import { trackingMode } from "../modules/comics/domain/progress";
 import { defaultSettings } from "../modules/settings/domain/defaults";
 import { validateSettings } from "../modules/settings/domain/validate";
 import { PROPS, entryFromProps } from "../modules/watchlist/domain/entryProps";
@@ -11,6 +14,9 @@ const doc = readFileSync("skills/hoard-migrate/references/note-format.md", "utf8
 
 // Season field names are not exported; kept as literals.
 const SEASON_FIELDS = ["Episodes", "Name", "Release Date", "Skipped", "Watched"];
+
+// Volume field names are not exported; kept as literals.
+const VOLUME_FIELDS = ["Name", "Read", "Release Date"];
 
 const section = (heading: string): string => doc.split(/^## /m).find((s) => s.startsWith(heading)) ?? "";
 
@@ -42,9 +48,24 @@ function readExample(block: string) {
     return entryFromProps(`${type}/Example`, type, props);
 }
 
+/** A comic example's frontmatter read like a note in `Comics/`. */
+function readComicExample(block: string) {
+    return comicFromProps("Comics/Example", parse(block.replace(/^---\n/, "").replace(/\n---\s*$/, "")));
+}
+
 describe("note-format.md", () => {
     it("lists exactly the properties the plugin reads", () => {
         expect(tableNames("Properties").sort()).toEqual([...Object.values(PROPS)].sort());
+    });
+    it("lists exactly the comic properties the plugin reads", () => {
+        expect(tableNames("Comic properties").sort()).toEqual([...Object.values(COMIC_PROPS)].sort());
+    });
+    it("lists exactly the volume fields", () => {
+        expect(tableNames("Volumes").sort()).toEqual(VOLUME_FIELDS);
+    });
+    it("lists exactly the comic statuses", () => {
+        const listed = [...section("Comic status values").matchAll(/^- `([^`]+)`$/gm)].map((m) => m[1]);
+        expect(listed).toEqual([...COMIC_STATUSES]);
     });
     it("lists exactly the season fields", () => {
         expect(tableNames("Seasons").sort()).toEqual(SEASON_FIELDS);
@@ -64,6 +85,15 @@ describe("note-format.md", () => {
         expect(series?.status).toBe("Watching");
         expect(series?.seasons.length).toBeGreaterThan(1);
     });
+    it("ships comic examples the comic reader accepts, one per mode", () => {
+        const [chapters, volumes] = yamlBlocks("Comic examples").map(readComicExample);
+        expect(yamlBlocks("Comic examples")).toHaveLength(2);
+        expect(chapters).toMatchObject({ name: "Ember Road", status: "Reading", chaptersRead: 12, totalChapters: 40 });
+        expect(chapters && trackingMode(chapters)).toBe("chapters");
+        expect(volumes).toMatchObject({ name: "Paper Lanterns", status: "Reading" });
+        expect(volumes?.volumes).toHaveLength(4);
+        expect(volumes && trackingMode(volumes)).toBe("volumes");
+    });
     it("has the fixed headings and stays inside its folder", () => {
         const headings = [...doc.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
         expect(headings).toEqual([
@@ -72,9 +102,14 @@ describe("note-format.md", () => {
             "Seasons",
             "Status values",
             "Derived values",
+            "Comic properties",
+            "Volumes",
+            "Comic status values",
+            "Comic derived values",
             "Base file",
             "Minimal base",
             "Examples",
+            "Comic examples",
         ]);
         expect(doc).not.toMatch(/\bsrc\/|\bdocs\/|\]\(\.\.|\]\(\//);
     });

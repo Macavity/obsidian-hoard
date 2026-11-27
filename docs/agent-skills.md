@@ -12,7 +12,7 @@ The source plugins change independently of Hoard, and every vault configures the
 
 ## What the skill may do
 
-- **Only movies, series and anime.** Hoard holds nothing else, so nothing else migrates.
+- **Only movies, series, anime and comics.** Hoard holds nothing else, so nothing else migrates.
 - **Source notes stay untouched.** The agent writes new Hoard notes next to them.
 - **`Hoard.base`:** an agent may create and pre-fill it when there is none, and only add to an existing one. The user's own filters and views stay as they are (see `settings.md`).
 
@@ -24,4 +24,4 @@ The source plugins change independently of Hoard, and every vault configures the
 
 ## Tests that bind the text to the code
 
-The skill describes properties and settings keys that the code owns, so tests fail when the two drift apart: `src/app/skillNoteFormat.test.ts` (note properties, base block keys), `src/modules/agent-skills/services/skillClosed.test.ts` (the skill files reference nothing outside themselves) and `test/skillSources.test.ts` (the source hints). They catch property and key names only; a new Type or Status would still need the text updated by hand.
+The skill describes properties and settings keys that the code owns, so tests fail when the two drift apart: `src/app/skillNoteFormat.test.ts` (note properties, comic properties, volume fields, comic statuses, base block keys, and the comic examples read by the real comic reader, one per mode), `src/modules/agent-skills/services/skillClosed.test.ts` (the skill files reference nothing outside themselves) and `test/skillSources.test.ts` (the source hints). They catch property and key names only; a new Type or Status would still need the text updated by hand.

@@ -7,14 +7,14 @@ metadata:
 
 # Migrate media notes into Hoard
 
-Hoard is an Obsidian plugin that tracks movies, series and anime as one Markdown note per title, with a `Hoard.base` file holding its settings. This skill moves a user's entries from another media plugin (or from hand-made notes) into that format.
+Hoard is an Obsidian plugin that tracks movies, series, anime and comics (manga, manhwa, webtoons and the like) as one Markdown note per title, with a `Hoard.base` file holding its settings. This skill moves a user's entries from another media plugin (or from hand-made notes) into that format.
 
 You are working on a person's own data, often years of it. The source plugins change independently of Hoard, so there is no fixed recipe per source: you inspect the real vault, derive the mapping, and let the user confirm it before anything is written. The steps below are in order; do not skip ahead.
 
 Files of this skill:
 
-- [references/note-format.md](references/note-format.md): the complete Hoard format (folders, properties, seasons, statuses, base file). The only authority on what you write.
-- [references/pitfalls.md](references/pitfalls.md): traps that apply to every source (rating scales, episode numbering, dates, links, data outside notes, secrets, duplicates).
+- [references/note-format.md](references/note-format.md): the complete Hoard format (folders, properties, seasons, volumes, statuses, base file). The only authority on what you write.
+- [references/pitfalls.md](references/pitfalls.md): traps that apply to every source (rating scales, episode numbering, chapters and volumes, dates, links, data outside notes, secrets, duplicates).
 - [references/known-sources.md](references/known-sources.md): hints on where known plugins keep their data. A head start, not a mapping.
 
 ## Rules
@@ -26,7 +26,7 @@ These exist because a migration that goes wrong usually goes wrong silently: the
 - **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. Hoard writes some properties even when they are empty, so `Rating: 0`, `Runtime: 0`, an empty date and a season without `Watched` count as lacking. Any other differing value may be the user's correction; report the difference instead of overwriting it.
 - **Property names only from note-format.md**, spelled exactly as listed. Hoard ignores anything else, so a misspelled name loses data without an error.
 - **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback). Hoard computes them; a written value would only disagree with the seasons.
-- **Types and statuses are fixed.** Hoard has three types (`Movie`, `Series`, `Anime`) and five statuses. Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
+- **Types and statuses are fixed.** Hoard has four types (`Movie`, `Series`, `Anime`, `Comics`), five watchlist statuses and five comic statuses (`Reading` and `Plan to read` replace `Watching` and `Plan to watch`). Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
 - **When in doubt, leave the field out and report it.** An empty field is easy to fill later; a wrong one looks correct and is not.
 - **Secrets stay where they are.** API keys, tokens and account ids from source settings never go into notes, the base, reports or chat.
 - **Never overwrite a note** that you did not create in this run without the user's explicit yes.
@@ -37,7 +37,7 @@ Read [references/note-format.md](references/note-format.md) in full before going
 
 1. Find the root: the first `.base` file (sorted by path) with a top-level `hoard:` key. Its folder is the root.
 2. If there is one, read its `hoard:` block: the `priorities` names the user knows, `halfStarRatings`, `episodeNumbering`, and the rest. These shape how source values map (for example which `Priority` names exist, whether half-star ratings are allowed). Check that its `filters` line names the root folder; report a mismatch, do not fix it. If the block is not valid YAML, stop and tell the user; neither you nor Hoard may overwrite it.
-3. List existing notes under `<root>/Movie`, `<root>/Series`, `<root>/Anime`, with their `IMDb ID`, `TMDB ID`, `MAL ID` and `Name`. You need them to match entries in step 5.
+3. List existing notes under `<root>/Movie`, `<root>/Series`, `<root>/Anime` and `<root>/Comics`, with their `IMDb ID`, `TMDB ID`, `MAL ID`, `Comic Vine ID`, `Wikidata ID` and `Name`. You need them to match entries in step 5.
 4. If there is no base, you will create `<root>/Hoard.base` in step 5. Ask the user for the root folder; suggest `Hoard`.
 
 ## 2. Explore the source
@@ -45,7 +45,7 @@ Read [references/note-format.md](references/note-format.md) in full before going
 Find out what the vault really holds. [references/known-sources.md](references/known-sources.md) tells you where to look first for known plugins, but the vault is the authority: versions, user settings and renamed properties make every vault different.
 
 1. Identify the source: plugins in `<configDir>/plugins/` (usually `.obsidian/plugins/`), folders and property names that match a known source, or neither (a hand-made watchlist is a valid source).
-2. List every kind of entry and its count, including kinds Hoard does not hold (books, games, manga, music). Those stay untouched; you will report them.
+2. List every kind of entry and its count, including kinds Hoard does not hold (books, games, music). Those stay untouched; you will report them.
 3. Sample at least five notes of every kind you found, more if they vary. Record every property name, its value forms (scale, date format, links, lists, nesting) and how often it is empty.
 4. Check the source plugin's folder for data files (`data.json`, a storage folder). Compare entry counts with the notes; when the JSON is richer (watch history, per-episode progress), it is the primary source. Read only what you need, and skip over credentials.
 5. Read the source's settings for custom types, statuses, priorities and rating scale; they explain the values you sampled.
@@ -56,10 +56,10 @@ Find out what the vault really holds. [references/known-sources.md](references/k
 Present the plan to the user and wait for an explicit confirmation. Include:
 
 - **Counts:** entries per source kind; which kinds migrate and which stay behind, with the reason.
-- **Field table:** source field, Hoard property, transformation (scale conversion, date parsing, link stripping, episode renumbering). One row per source field, including those you drop.
-- **Value maps:** every source type to `Movie`, `Series` or `Anime`; every source status to one of the five Hoard statuses; source priorities to the `priorities` names. Mark values with no clear target and ask instead of choosing.
+- **Field table:** source field, Hoard property, transformation (scale conversion, date parsing, link stripping, episode renumbering, chapters or volumes). One row per source field, including those you drop.
+- **Value maps:** every source type to `Movie`, `Series`, `Anime` or `Comics` (manga, manhwa, manhua and western comics are all `Comics`; what a work is stays in `Category`); for a comic, whether it is tracked by chapters or by volumes, as its source data has it (nothing converts between them); every source status to one of the five statuses of its type (the comic ones differ); source priorities to the `priorities` names (comics have no priority; leave it out). Mark values with no clear target and ask instead of choosing.
 - **Open points:** fields that cannot be mapped, ambiguous values, unparseable samples, likely duplicates.
-- **Matching:** how an entry finds its existing Hoard note (an id first, then normalised title plus type and year).
+- **Matching:** how an entry finds its existing Hoard note (an id first: `IMDb ID`, `TMDB ID`, `MAL ID`, and for comics `MAL ID` of a manga, `Comic Vine ID`, `Wikidata ID`; then normalised title plus type and year). Match inside the same type: a manga and an anime with one `MAL ID` number are different works.
 - **Base changes,** shown as a diff of the `hoard:` block:
   - New base: the minimal base from note-format.md, optionally pre-filled with `hoard:` keys documented there that the source's configuration supports (for example `priorities`, `halfStarRatings`, `episodeNumbering`, `dateFormat`). Use only those keys and their documented value forms; anything you leave out keeps Hoard's default.
   - Existing base: only additions of vocabulary the mapping needs (for example a missing priority name). Never remove or rename anything, and leave every other byte of the file as it is. If nothing is needed, say so and do not touch it.
@@ -68,9 +68,9 @@ If the user changes the mapping, show the changed parts again before going on.
 
 ## 4. Trial run
 
-Write three entries chosen to cover the hard cases: if present, one multi-season series with partial progress, one completed film with a rating, and one entry with dates or lists that needed conversion. Create the base and folders first if step 3 planned them.
+Write three or four entries chosen to cover the hard cases: if present, one multi-season series with partial progress, one completed film with a rating, one comic (one tracked by volumes if the source has such, else by chapters) when the source holds any, and one entry with dates or lists that needed conversion. Create the base and folders first if step 3 planned them.
 
-Show the user the three paths and the frontmatter you wrote, and ask them to open the entries in Hoard and check status, rating, progress per season and dates. Fix the mapping from their feedback and repeat the trial until they confirm. Notes from a rejected trial are yours to correct or remove; tell the user which.
+Show the user the paths and the frontmatter you wrote, and ask them to open the entries in Hoard and check status, rating, progress (per season, per volume or per chapter count) and dates. Fix the mapping from their feedback and repeat the trial until they confirm. Notes from a rejected trial are yours to correct or remove; tell the user which.
 
 ## 5. Migrate
 
