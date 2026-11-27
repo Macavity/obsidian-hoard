@@ -87,6 +87,12 @@
         "patterns": [
           "src/modules/agent-skills/**"
         ]
+      },
+      {
+        "name": "comics",
+        "patterns": [
+          "src/modules/comics/**"
+        ]
       }
     ],
     "rules": [
@@ -108,7 +114,8 @@
           "app",
           "design-system",
           "watchlist",
-          "add"
+          "add",
+          "comics"
         ]
       },
       {
@@ -118,6 +125,7 @@
           "watchlist",
           "add",
           "agent-skills",
+          "comics",
           "design-system",
           "shared",
           "test-helpers",
@@ -171,6 +179,19 @@
       },
       {
         "from": "watchlist",
+        "allow": [
+          "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ],
+        "allowTypeOnly": [
+          "settings",
+          "add"
+        ]
+      },
+      {
+        "from": "comics",
         "allow": [
           "design-system",
           "shared",

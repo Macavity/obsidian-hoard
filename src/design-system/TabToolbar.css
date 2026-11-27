@@ -1,0 +1,65 @@
+/* List tab toolbar (src/design-system/TabToolbar.ts): saved filter, filters, sorting, the selection, the view switch and "+". */
+
+/* toolbar actions: element-qualified so core's button styling does not win */
+button.hoard-list__saved-filter,
+button.hoard-list__filters,
+button.hoard-list__clear-filters,
+button.hoard-list__sort,
+button.hoard-list__select-all,
+button.hoard-list__select {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+button.hoard-list__saved-filter.is-active {
+    background-color: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+button.hoard-list__filters {
+    position: relative;
+}
+
+.hoard-list__filter-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--interactive-accent);
+}
+
+button.hoard-list__clear-filters {
+    color: var(--text-muted);
+}
+
+button.hoard-list__view {
+    margin-left: auto;
+}
+
+button.hoard-list__add {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--size-4-1);
+}
+
+.hoard-list__add-icon {
+    display: inline-flex;
+}
+
+.hoard-list__add-icon svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+}
+
+/* the phone's icon-only "+": a touch-sized target */
+button.hoard-list__add--icon {
+    width: var(--size-4-8);
+    height: var(--size-4-8);
+}
+
+button.hoard-list__add--icon svg {
+    width: var(--icon-m);
+    height: var(--icon-m);
+}

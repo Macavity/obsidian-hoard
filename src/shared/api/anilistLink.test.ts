@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { malIdOfAniList } from './anilistLink';
+import { anilistMangaToMal, malIdOfAniList } from './anilistLink';
 import { fakeHttp } from './fixtures/fakeHttp';
 import media from './fixtures/anilist-media.json';
 
@@ -26,5 +26,23 @@ describe('malIdOfAniList', () => {
         await expect(malIdOfAniList(fakeHttp([['anilist', { body: limited }]]), 1)).rejects.toMatchObject({ reason: 'rate-limited' });
         const broken = { errors: [{ message: 'Syntax Error' }], data: null };
         await expect(malIdOfAniList(fakeHttp([['anilist', { body: broken }]]), 1)).rejects.toMatchObject({ reason: 'http', providerMessage: 'Syntax Error' });
+    });
+});
+
+describe('anilistMangaToMal', () => {
+    it('reads the MyAnimeList id of an AniList manga', async () => {
+        const http = fakeHttp([['graphql.anilist.co', { body: { data: { Media: { idMal: 121496 } } } }]]);
+        expect(await anilistMangaToMal(http, 105398)).toBe(121496);
+        expect(http.calls[0]?.body).toContain('type: MANGA');
+        expect(JSON.parse(http.calls[0]?.body ?? '{}')).toMatchObject({ variables: { id: 105398 } });
+    });
+
+    it('is null without a link, for an unknown or invalid id', async () => {
+        expect(await anilistMangaToMal(fakeHttp([['anilist', { body: { data: { Media: { idMal: null } } } }]]), 5)).toBeNull();
+        const unknown = { errors: [{ message: 'Not Found.', status: 404 }], data: { Media: null } };
+        expect(await anilistMangaToMal(fakeHttp([['anilist', { status: 404, text: JSON.stringify(unknown) }]]), 9)).toBeNull();
+        const http = fakeHttp([]);
+        expect(await anilistMangaToMal(http, 0)).toBeNull();
+        expect(http.calls).toHaveLength(0);
     });
 });

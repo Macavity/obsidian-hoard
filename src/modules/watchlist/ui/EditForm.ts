@@ -7,7 +7,8 @@ import { t } from "../../../shared/i18n";
 import type { EntryEdit } from "../domain/entryEdit";
 import type { WatchEntry, WatchType } from "../domain/model";
 import { formatSeasonLines, parseSeasonLines } from "../domain/seasonText";
-import { type FormHandle, formRoot, submitSection, typeOf, typeOptions } from "./entryFormFields";
+import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
+import { typeOf, typeOptions } from "./entryFormFields";
 
 export interface EditFormOptions {
     /** The entry as the form opens; the fields start from it, and only what differs from it is handed on. */

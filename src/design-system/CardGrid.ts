@@ -108,6 +108,11 @@ export class CardGrid {
         this.redraw();
     }
 
+    /** Takes up a scroll position set in code, before its scroll event arrives (a hidden window may never fire it). */
+    syncToScroll(): void {
+        this.update();
+    }
+
     destroy(): void {
         this.scroller.removeEventListener("scroll", this.onScroll);
         this.resizeObserver.disconnect();

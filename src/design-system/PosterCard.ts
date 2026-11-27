@@ -15,11 +15,20 @@ export interface CardModel {
     year: string;
     /** Loaded only when it is an http or https address. */
     coverUrl: string;
-    badge: { text: string; color: string; colored: boolean };
+    /** Undefined: no type badge. */
+    badge?: { text: string; color: string; colored: boolean };
+    /** Muted text in the meta line after the year, e.g. the author; empty or undefined for none. */
+    subtitle?: string;
     status?: { text: string; color: string };
     /** 0..100, clamped; undefined = no progress bar. */
     progress?: number;
+    /** The bar's colour; undefined = the accent. */
+    progressColor?: string;
+    /** The progress in words at the end of the meta line, e.g. "Ch. 5/10". */
+    progressText?: string;
     placeholderColor: string;
+    /** Drawn on the placeholder instead of the title's first letter. */
+    placeholderIcon?: string;
     /** Icon marker in the poster's top corner (e.g. a filled heart); `label` is its accessible name. */
     corner?: { icon: string; label: string };
     /** Selection mode: true/false shows the state (`is-selected`, `aria-pressed`); undefined = not selecting. */
@@ -81,7 +90,8 @@ function markSelection(root: HTMLElement, selected: boolean): void {
 function renderPoster(card: HTMLElement, model: CardModel): void {
     const placeholder = card.createDiv({ cls: "hoard-card__placeholder" });
     placeholder.setCssProps({ "--hoard-card-placeholder-color": model.placeholderColor });
-    placeholder.createSpan({ text: (model.title.trim().charAt(0) || "?").toUpperCase() });
+    if (model.placeholderIcon) setIcon(placeholder.createSpan({ cls: "hoard-card__placeholder-icon" }), model.placeholderIcon);
+    else placeholder.createSpan({ text: (model.title.trim().charAt(0) || "?").toUpperCase() });
     if (!isWebAddress(model.coverUrl)) return;
 
     const img = card.createEl("img", { cls: "hoard-card__poster hoard-cover-fill" });
@@ -102,13 +112,21 @@ function renderStatus(card: HTMLElement, status: NonNullable<CardModel["status"]
 
 function renderText(host: HTMLElement, model: CardModel): void {
     host.createSpan({ cls: "hoard-card__title", text: model.title });
-    const meta = host.createDiv({ cls: "hoard-card__meta" });
-    meta.appendChild(renderTypeBadge(model.badge.text, model.badge.color, model.badge.colored));
-    if (model.year) meta.createSpan({ cls: "hoard-card__year", text: model.year });
+    renderMeta(host.createDiv({ cls: "hoard-card__meta" }), model);
     if (model.progress === undefined) return;
     const width = Math.max(0, Math.min(100, model.progress));
     const bar = host.createDiv({ cls: "hoard-card__progress" });
-    bar.createDiv({ cls: "hoard-card__progress-fill" }).setCssProps({ "--hoard-card-progress-width": `${width}%` });
+    const fill = bar.createDiv({ cls: "hoard-card__progress-fill" });
+    fill.setCssProps({ "--hoard-card-progress-width": `${width}%` });
+    if (model.progressColor) fill.setCssProps({ "--hoard-card-progress-color": model.progressColor });
+}
+
+/** Type badge, year, subtitle and progress text, each only when there is one. */
+function renderMeta(meta: HTMLElement, model: CardModel): void {
+    if (model.badge) meta.appendChild(renderTypeBadge(model.badge.text, model.badge.color, model.badge.colored));
+    if (model.year) meta.createSpan({ cls: "hoard-card__year", text: model.year });
+    if (model.subtitle) meta.createSpan({ cls: "hoard-card__subtitle", text: model.subtitle });
+    if (model.progressText) meta.createSpan({ cls: "hoard-card__progress-text", text: model.progressText });
 }
 
 function makeOpenable(root: HTMLElement, open: () => void): void {

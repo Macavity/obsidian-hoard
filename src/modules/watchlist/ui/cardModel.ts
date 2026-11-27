@@ -29,7 +29,7 @@ function statusOf(entry: WatchEntry, settings: CardSettings): CardModel["status"
 }
 
 /** The card of one entry: type badge and placeholder in the type colour, the badge plain text unless coloured badges are on. */
-export function toCardModel(entry: WatchEntry, settings: CardSettings, today: string): CardModel {
+export function toCardModel(entry: WatchEntry, settings: CardSettings, today: string): CardModel & Required<Pick<CardModel, "badge">> {
     const typeColor = settings.typeColors[entry.type] ?? NEUTRAL_COLOR;
     return {
         id: entry.id,

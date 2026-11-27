@@ -107,6 +107,11 @@ describe("sources actions", () => {
         expect(await sources.actions.test("omdb")).toEqual({ ok: true });
     });
 
+    it("fails the Comic Vine test when nothing tests it", async () => {
+        const { sources } = await wire(memorySecrets());
+        expect(await sources.actions.test("comicvine")).toMatchObject({ ok: false });
+    });
+
     it("tests the Tenrai endpoint of the setting and sends the key only there", async () => {
         const { sources } = await wire(memorySecrets(), "https://jikan.example.org/v4");
         await sources.actions.setKey("tenraiKey", "fake-tenrai");
@@ -120,10 +125,16 @@ describe("sources actions", () => {
 });
 
 describe("obsidianHttp", () => {
+    it("hands the response headers on with lower-cased names", async () => {
+        mockRequest.reply = { status: 429, text: "", headers: { "Retry-After": "7" } } as typeof mockRequest.reply;
+        const res = await obsidianHttp({ url: "https://example.test/x" });
+        expect(res.headers).toEqual({ "retry-after": "7" });
+    });
+
     it("asks Obsidian without throwing on an error status", async () => {
         mockRequest.reply = { status: 401, text: "{}" };
         const res = await obsidianHttp({ url: "https://example.test/x", method: "GET", headers: { A: "b" } });
-        expect(res).toEqual({ status: 401, text: "{}" });
+        expect(res).toEqual({ status: 401, text: "{}", headers: {} });
         expect(mockRequest.calls.at(-1)).toEqual({ url: "https://example.test/x", method: "GET", headers: { A: "b" }, body: undefined, throw: false });
     });
 });

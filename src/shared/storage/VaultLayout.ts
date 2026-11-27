@@ -2,15 +2,13 @@ import { normalizePath, type Vault } from 'obsidian';
 import { hasHoardKey } from './baseFile';
 
 /** The fixed type folders below the root; the folder of a note is its type. */
-export const TYPE_FOLDERS = ['Movie', 'Series', 'Anime'] as const;
+export const TYPE_FOLDERS = ['Movie', 'Series', 'Anime', 'Comics'] as const;
 export type TypeFolder = (typeof TYPE_FOLDERS)[number];
 
 /** Root when no base with a `hoard:` block exists yet. */
 export const DEFAULT_ROOT = 'Hoard';
 
 const BASE_FILE = 'Hoard.base';
-
-const isTypeFolder = (folder: string): folder is TypeFolder => TYPE_FOLDERS.some((t) => t === folder);
 
 /** The vault root as Obsidian's `normalizePath` returns it. */
 const VAULT_ROOT = '/';
@@ -55,24 +53,28 @@ export class VaultLayout {
         return rel.replace(/\.md$/, '');
     }
 
-    /** The id of an entry note; undefined for any other path. */
-    idOf(path: string): string | undefined {
-        return this.classify(path)?.id;
+    /** The id of an entry note in one of `folders`; undefined for any other path. */
+    idOf(path: string, folders: readonly TypeFolder[]): string | undefined {
+        return this.classify(path, folders)?.id;
     }
 
     pathOf(id: string): string {
         return this.join(`${id}.md`);
     }
 
-    /** A note directly inside one of the type folders, with its id and type; null for anything else. */
-    classify(path: string): { id: string; type: TypeFolder } | null {
+    /**
+     * A note directly inside one of `folders`, with its id and type; null for anything else. Each owner passes
+     * only its own folders, so it never reads another owner's notes.
+     */
+    classify<T extends TypeFolder>(path: string, folders: readonly T[]): { id: string; type: T } | null {
         const p = normalizePath(path);
         if (this.root && !p.startsWith(this.root + '/')) return null;
         const parts = (this.root ? p.slice(this.root.length + 1) : p).split('/');
         const [folder, file, ...deeper] = parts;
         if (folder === undefined || file === undefined || deeper.length > 0) return null;
-        if (!file.endsWith('.md') || !isTypeFolder(folder)) return null;
-        return { id: `${folder}/${file.slice(0, -3)}`, type: folder };
+        const type = folders.find((t) => t === folder);
+        if (!file.endsWith('.md') || type === undefined) return null;
+        return { id: `${folder}/${file.slice(0, -3)}`, type };
     }
 
     private join(rel: string): string {

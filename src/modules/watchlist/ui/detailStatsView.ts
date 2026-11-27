@@ -1,14 +1,10 @@
 // Statistics of the detail view (R9): blocks over a bar on desktop, one line, bar and percent line on the phone.
 
+import { renderDetailBar } from "../../../design-system/DetailBar";
 import { formatDuration } from "../../../shared/domain/duration";
 import { t } from "../../../shared/i18n";
 import type { WatchEntry } from "../domain/model";
 import { detailStats } from "./detailStats";
-
-function renderBar(host: HTMLElement, percent: number): void {
-    const bar = host.createDiv({ cls: "hoard-detail__bar" });
-    bar.createDiv({ cls: "hoard-detail__bar-fill" }).setCssProps({ "--hoard-detail-progress": `${percent}%` });
-}
 
 /** Redraws the statistics of `entry` into `host`; a film has no episode figure. */
 export function paintStats(host: HTMLElement, entry: WatchEntry, phone: boolean, today: string): void {
@@ -22,7 +18,7 @@ export function paintStats(host: HTMLElement, entry: WatchEntry, phone: boolean,
     if (phone) {
         if (episodes !== null) figures.push([episodes.replace(/ /g, ""), t("detail.stat.episodesShort")]);
         host.createDiv({ cls: "hoard-detail__stat-line", text: figures.map(([value, label]) => `${value} ${label}`).join(" · ") });
-        renderBar(host, s.percent);
+        renderDetailBar(host, s.percent);
         host.createDiv({ cls: "hoard-detail__percent-line", text: t("detail.stat.percent", { percent: s.percent }) });
         return;
     }
@@ -34,5 +30,5 @@ export function paintStats(host: HTMLElement, entry: WatchEntry, phone: boolean,
         block.createDiv({ cls: "hoard-detail__stat-value", text: value });
         block.createDiv({ cls: "hoard-detail__stat-label", text: label });
     }
-    renderBar(host, s.percent);
+    renderDetailBar(host, s.percent);
 }

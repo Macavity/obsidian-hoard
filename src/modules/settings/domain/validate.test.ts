@@ -11,7 +11,8 @@ describe("validateSettings", () => {
         const custom = {
             ...defaultSettings(),
             statusColors: { ...defaultSettings().statusColors, Watching: "#000000" },
-            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333" },
+            comicStatusColors: { ...defaultSettings().comicStatusColors, Reading: "#010101" },
+            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444" },
             priorities: [{ name: "Urgent", color: "#FF0000" }],
             ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `L${n}`, color: `#00000${n}` })),
             seasonPalette: ["#ABCDEF"],
@@ -26,6 +27,7 @@ describe("validateSettings", () => {
             coloredTypeBadges: false,
             autoCreateFolders: true,
             tenraiEndpoint: "https://jikan.example.org/v4",
+            sourceKindCategories: { ...defaultSettings().sourceKindCategories, Manhwa: "Webtoon", Doujinshi: "" },
         };
         expect(validateSettings(structuredClone(custom))).toEqual(custom);
     });
@@ -44,6 +46,7 @@ describe("validateSettings", () => {
     // One broken value per field: that field falls back, every other field keeps its value.
     const broken: [keyof ReturnType<typeof defaultSettings>, unknown][] = [
         ["statusColors", "red"],
+        ["comicStatusColors", "red"],
         ["typeColors", ["#000000"]],
         ["priorities", "Low"],
         ["ratingTiers", null],
@@ -59,6 +62,7 @@ describe("validateSettings", () => {
         ["coloredTypeBadges", null],
         ["autoCreateFolders", "on"],
         ["tenraiEndpoint", "https://user:pw@jikan.example.org"],
+        ["sourceKindCategories", "Manga"],
     ];
     it.each(broken)("falls back to the default for a broken %s only", (key, value) => {
         const s = validateSettings({ halfStarRatings: true, cardSize: 2, dateFormat: "iso", [key]: value });
@@ -66,6 +70,17 @@ describe("validateSettings", () => {
         if (key !== "halfStarRatings") expect(s.halfStarRatings).toBe(true);
         if (key !== "cardSize") expect(s.cardSize).toBe(2);
         if (key !== "dateFormat") expect(s.dateFormat).toBe("iso");
+    });
+
+    it("fills a missing kind mapping with same-name defaults", () => {
+        expect(validateSettings({}).sourceKindCategories.Manhwa).toBe("Manhwa");
+        expect(validateSettings({}).sourceKindCategories["Graphic novel"]).toBe("Graphic novel");
+    });
+
+    it("reads the kind mapping per kind: text trimmed, empty kept as none, anything else the default, unknown kinds dropped", () => {
+        const s = validateSettings({ sourceKindCategories: { Manga: "  Comics ", Manhwa: "", Manhua: 3, Comic: null, Webtoon: "x" } });
+        expect(s.sourceKindCategories).toMatchObject({ Manga: "Comics", Manhwa: "", Manhua: "Manhua", Comic: "Comic", "One-shot": "One-shot" });
+        expect(Object.keys(s.sourceKindCategories)).not.toContain("Webtoon");
     });
 
     it("covers every setting key in the broken-value table", () => {
@@ -79,8 +94,8 @@ describe("validateSettings", () => {
     });
 
     it("keeps hex colours as the colour control and the defaults write them: #rgb, #rrggbb, with alpha, any case", () => {
-        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" }, statusColors: { Watching: "#abcd" } });
-        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344" });
+        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" }, statusColors: { Watching: "#abcd" } });
+        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" });
         expect(s.statusColors.Watching).toBe("#abcd");
     });
 
@@ -131,6 +146,27 @@ describe("validateSettings", () => {
         const s = validateSettings({ statusColors: { Watching: "#000000", Dropped: "" }, typeColors: { Anime: 5, Movie: "#111111" } });
         expect(s.statusColors).toEqual({ ...DEFAULT_SETTINGS.statusColors, Watching: "#000000" });
         expect(s.typeColors).toEqual({ ...DEFAULT_SETTINGS.typeColors, Movie: "#111111" });
+    });
+
+    it("fills comic status colours a stored file lacks", () => {
+        const s = validateSettings({ statusColors: defaultSettings().statusColors });
+        expect(Object.keys(s.comicStatusColors)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
+        expect(s.comicStatusColors).toEqual(DEFAULT_SETTINGS.comicStatusColors);
+    });
+
+    it("costs a bad comic status colour only its own entry", () => {
+        const s = validateSettings({ comicStatusColors: { Reading: "#000000", Dropped: "nope", Rewatch: "#111111" } });
+        expect(s.comicStatusColors).toEqual({ ...DEFAULT_SETTINGS.comicStatusColors, Reading: "#000000" });
+        expect(s.comicStatusColors).not.toHaveProperty("Rewatch");
+    });
+
+    it("colours the comic statuses like their watchlist counterparts", () => {
+        const { statusColors: w, comicStatusColors: c } = DEFAULT_SETTINGS;
+        expect(c.Reading).toBe(w.Watching);
+        expect(c["Plan to read"]).toBe(w["Plan to watch"]);
+        expect(c.Completed).toBe(w.Completed);
+        expect(c["To be released"]).toBe(w["To be released"]);
+        expect(c.Dropped).toBe(w.Dropped);
     });
 
     it("ignores status and type names it does not know", () => {

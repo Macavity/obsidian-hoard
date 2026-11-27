@@ -1,5 +1,6 @@
 import add from "./add";
 import app from "./app";
+import comics from "./comics";
 import common from "./common";
 import detail from "./detail";
 import edit from "./edit";
@@ -10,4 +11,4 @@ import misc from "./misc";
 import notices from "./notices";
 import settings from "./settings";
 
-export default { add, app, common, detail, edit, form, labels, list, misc, notices, settings } as const;
+export default { add, app, comics, common, detail, edit, form, labels, list, misc, notices, settings } as const;

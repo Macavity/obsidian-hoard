@@ -1,0 +1,9 @@
+/* A row that wraps when it runs out of room, its items centred: the detail badges, the list toolbar and the volume
+   rows (class set beside the component's own). */
+
+.hoard-flex-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2);
+}

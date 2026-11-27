@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { fakeComic } from "./entryFakes";
+import { COMIC_PROPS, comicFromProps, comicToProps } from "./entryProps";
+
+const TODAY = "2026-11-26";
+
+describe("comicToProps / comicFromProps", () => {
+    it("round-trips and writes derived counts it never reads back", () => {
+        const e = fakeComic({ volumes: [{ name: "Volume 1", read: true, releaseDate: "" }, { name: "Volume 2", read: false, releaseDate: "" }] });
+        const props = comicToProps(e, TODAY);
+        expect(props).toMatchObject({ "Volumes Read": 1, "Total Volumes": 2 });
+        expect(comicFromProps(e.id, { ...props, "Volumes Read": 99 })).toEqual(e);
+    });
+
+    it("round-trips every field", () => {
+        const e = fakeComic({
+            name: "Berserk",
+            status: "Reading",
+            rating: 4.5,
+            favorite: true,
+            dateFavorited: "2026-01-01T00:00:00.000Z",
+            dateStarted: "2025-01-01",
+            dateFinished: "2025-02-01",
+            dateAdded: "2024-12-01T00:00:00.000Z",
+            dateModified: "2025-02-01T00:00:00.000Z",
+            lastRead: "2025-02-01T00:00:00.000Z",
+            releaseDate: "1989-08-25",
+            cover: "https://x/c.jpg",
+            url: "https://x",
+            category: ["Seinen"],
+            author: ["Kentaro Miura"],
+            malId: 2,
+            comicVineId: 12345,
+            wikidataId: "Q123",
+            chaptersRead: 40,
+            totalChapters: 380,
+        });
+        expect(comicFromProps(e.id, comicToProps(e, TODAY))).toEqual(e);
+    });
+
+    it("writes progress and the chapter counters in chapter mode, and no volume counts", () => {
+        const props = comicToProps(fakeComic({ chaptersRead: 1, totalChapters: 4 }), TODAY);
+        expect(props).toMatchObject({ "Progress": 25, "Chapters Read": 1, "Total Chapters": 4 });
+        expect(props).not.toHaveProperty(COMIC_PROPS.volumes);
+        expect(props).not.toHaveProperty(COMIC_PROPS.totalVolumes);
+    });
+
+    it("keeps a chapter counter next to the volumes, and leaves out a zero one", () => {
+        const vols = [{ name: "Volume 1", read: false, releaseDate: "2027-01-01" }];
+        expect(comicToProps(fakeComic({ chaptersRead: 12, volumes: vols }), TODAY)).toMatchObject({ "Chapters Read": 12, "Total Volumes": 0 });
+        expect(comicToProps(fakeComic({ volumes: vols }), TODAY)).not.toHaveProperty(COMIC_PROPS.chaptersRead);
+        expect(comicToProps(fakeComic({ volumes: vols }), TODAY)[COMIC_PROPS.volumes]).toEqual([
+            { "Name": "Volume 1", "Read": false, "Release Date": "2027-01-01" },
+        ]);
+    });
+
+    it("writes no Type and empty dates as null", () => {
+        const props = comicToProps(fakeComic(), TODAY);
+        expect(props).not.toHaveProperty("Type");
+        expect(props).toMatchObject({ "Date Started": null, "Date Finished": null });
+    });
+
+    it("costs only its own field when a value is unreadable", () => {
+        const e = comicFromProps("Comics/X", { Name: "X", Rating: "abc", "Chapters Read": 4, Status: "Weird" });
+        expect(e).toMatchObject({ rating: 0, chaptersRead: 4, status: "Weird" });
+    });
+
+    it("falls back to the file name and Plan to read", () => {
+        expect(comicFromProps("Comics/Solo", null)).toMatchObject({ name: "Solo", status: "Plan to read", volumes: [], author: [] });
+    });
+
+    it("reads ids written as digits and drops broken volumes and counters", () => {
+        const e = comicFromProps("Comics/X", {
+            "MAL ID": "13",
+            "Comic Vine ID": -4,
+            "Total Chapters": 2.5,
+            "Author": "Oda",
+            "Volumes": [{ Name: "Volume 1", Read: true }, { Read: true }, "x", { Name: "Volume 2", Read: "yes" }],
+        });
+        expect(e).toMatchObject({ malId: 13, comicVineId: 0, totalChapters: 0, author: ["Oda"] });
+        expect(e.volumes).toEqual([
+            { name: "Volume 1", read: true, releaseDate: "" },
+            { name: "Volume 2", read: false, releaseDate: "" },
+        ]);
+    });
+});

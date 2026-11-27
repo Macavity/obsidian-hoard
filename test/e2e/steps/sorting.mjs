@@ -31,7 +31,7 @@ const EXPECTED = [
 
 async function pick(ctx, row, key) {
     await showActions(ctx);
-    await click(".hoard-watchlist__sort");
+    await click(".hoard-list__sort");
     await waitForSelector(POPOVER);
     assertInViewport(POPOVER);
     if (row === 0) ctx.shot("popover");
@@ -48,7 +48,7 @@ async function run(ctx) {
         await pick(ctx, 0, "rating");
         await pick(ctx, 1, "title");
         await showActions(ctx);
-        await click(".hoard-watchlist__sort");
+        await click(".hoard-list__sort");
         await waitForSelector(POPOVER);
         const shown = texts(`${POPOVER} .hoard-sort-popover__row button`);
         assert(JSON.stringify(shown) === JSON.stringify(["↓", "↑"]), `default directions: rating down, title up (${shown.join(" ")})`);

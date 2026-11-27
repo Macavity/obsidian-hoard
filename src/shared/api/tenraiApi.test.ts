@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTenraiEndpoint, searchTenrai, TENRAI_BASE, tenraiDetails, testTenrai } from './tenraiApi';
+import { resolveTenraiEndpoint, searchTenrai, searchTenraiManga, TENRAI_BASE, tenraiDetails, tenraiMangaDetails, testTenrai } from './tenraiApi';
 import { fakeHttp } from './fixtures/fakeHttp';
 import search from './fixtures/tenrai-search.json';
 import anime from './fixtures/tenrai-anime.json';
+import mangaSearch from './fixtures/tenrai-manga-search.json';
+import mangaDetails from './fixtures/tenrai-manga-details.json';
+import mangaOngoing from './fixtures/tenrai-manga-ongoing.json';
 
 const DEFAULT = resolveTenraiEndpoint('', '');
 
@@ -99,5 +102,60 @@ describe('testTenrai', () => {
     it('passes on a Jikan-shaped answer and fails otherwise', async () => {
         await expect(testTenrai(fakeHttp([['/anime/1', { body: anime }]]), DEFAULT)).resolves.toBeUndefined();
         await expect(testTenrai(fakeHttp([['/anime/1', { body: { id: 1 } }]]), DEFAULT)).rejects.toMatchObject({ reason: 'parse' });
+    });
+});
+
+describe('searchTenraiManga', () => {
+    it('maps manga hits and drops novels', async () => {
+        const http = fakeHttp([['/manga?q=solo%20leveling', { body: mangaSearch }]]);
+        const hits = await searchTenraiManga(http, DEFAULT, 'solo leveling');
+        expect(hits).toHaveLength(2);
+        expect(hits[0]).toEqual({
+            source: 'tenrai', malId: 121496, comicVineId: 0, wikidataId: '', title: 'Solo Leveling',
+            authors: ['Chugong', 'Jang, Sung-rak', 'Disciples'], year: '2018',
+            coverUrl: 'https://cdn.myanimelist.net/images/manga/3/222295l.jpg', kind: 'Manhwa',
+        });
+        expect(hits.some((h) => h.malId === 119184)).toBe(false);
+        expect(http.calls[0]?.headers).toEqual({});
+    });
+
+    it('maps the source kind from the type', async () => {
+        const types = ['Manga', 'Manhwa', 'Manhua', 'One-shot', 'Doujin', 'Light Novel', 'Novel', 'OEL', null];
+        const data = types.map((type, i) => ({ mal_id: i + 1, title: `T${i + 1}`, type }));
+        const hits = await searchTenraiManga(fakeHttp([['/manga', { body: { data } }]]), DEFAULT, 'x');
+        expect(hits.map((h) => h.kind)).toEqual(['Manga', 'Manhwa', 'Manhua', 'One-shot', 'Doujinshi', '', '']);
+    });
+
+    it('prefers the original title without an english one and skips rows without id', async () => {
+        const data = [{ mal_id: 3, title: 'Orig', title_english: null, type: 'Manga' }, { title: 'no id' }];
+        const hits = await searchTenraiManga(fakeHttp([['/manga', { body: { data } }]]), DEFAULT, 'x');
+        expect(hits).toMatchObject([{ malId: 3, title: 'Orig', year: '', coverUrl: '', authors: [] }]);
+    });
+});
+
+describe('tenraiMangaDetails', () => {
+    it('maps totals, url, date and publisher', async () => {
+        const d = await tenraiMangaDetails(fakeHttp([['/manga/121496', { body: mangaDetails }]]), DEFAULT, 121496);
+        expect(d).toMatchObject({
+            malId: 121496, kind: 'Manhwa', title: 'Solo Leveling', url: 'https://myanimelist.net/manga/121496/Solo_Leveling',
+            releaseDate: '2018-03-04', totalChapters: 201, totalVolumes: 15, publisher: 'KakaoPage',
+        });
+    });
+
+    it('reads totals as 0 for an ongoing title', async () => {
+        expect(await tenraiMangaDetails(fakeHttp([['/manga/2', { body: mangaOngoing }]]), DEFAULT, 2))
+            .toMatchObject({ totalChapters: 0, totalVolumes: 0, publisher: 'Young Animal' });
+    });
+
+    it('has an empty publisher without serializations', async () => {
+        const data = { ...mangaOngoing.data, serializations: [] };
+        expect(await tenraiMangaDetails(fakeHttp([['/manga/2', { body: { data } }]]), DEFAULT, 2)).toMatchObject({ publisher: '' });
+    });
+
+    it('answers null for an unknown or invalid id', async () => {
+        expect(await tenraiMangaDetails(fakeHttp([['/manga', { status: 404, text: '{}' }]]), DEFAULT, 999999999)).toBeNull();
+        const http = fakeHttp([]);
+        expect(await tenraiMangaDetails(http, DEFAULT, 0)).toBeNull();
+        expect(http.calls).toHaveLength(0);
     });
 });

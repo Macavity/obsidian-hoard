@@ -1,7 +1,262 @@
-/* Content root of a detail modal (src/design-system/DetailFrame.ts): sections stacked with one gap. */
+/* Content root of a detail modal (src/design-system/DetailFrame.ts): sections stacked with one gap. The rest is what
+   the parts of a detail view share (DetailHeader.ts, DetailBar.ts, DetailFields.ts). Desktop: cover beside title and
+   badges. Phone (hoard-detail--phone): cover, title and stars in one row, badges and the statistics line below at
+   full width. The footer sticks to the bottom of the scrolling dialog. */
 
 .hoard-detail {
     display: flex;
     flex-direction: column;
     gap: var(--size-4-4);
+
+    --hoard-detail-scroll-padding: var(--size-4-4);
+}
+
+.hoard-detail__header {
+    display: flex;
+    gap: var(--size-4-4);
+    min-width: 0;
+}
+
+.hoard-detail--phone .hoard-detail__header {
+    flex-direction: column;
+    gap: var(--size-4-3);
+}
+
+.hoard-detail__header-top {
+    display: flex;
+    gap: var(--size-4-3);
+    min-width: 0;
+}
+
+.hoard-detail__heading {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    min-width: 0;
+}
+
+/* cover: a 2:3 box, the first letter in the type colour until an image loads */
+.hoard-detail__cover {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    width: 120px;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-m);
+}
+
+.hoard-detail--phone .hoard-detail__cover {
+    width: 72px;
+}
+
+.hoard-detail__cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background-color: var(--hoard-detail-cover-color, var(--background-modifier-border));
+    color: var(--text-on-accent);
+    font-size: var(--h1-size);
+    font-weight: var(--font-bold);
+}
+
+.hoard-detail__cover--image .hoard-detail__cover-placeholder {
+    visibility: hidden;
+}
+
+/* title: click to edit */
+.hoard-detail__title-wrap {
+    min-width: 0;
+}
+
+.hoard-detail__title {
+    margin: 0;
+    font-size: var(--h2-size);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+    cursor: text;
+}
+
+.hoard-detail--phone .hoard-detail__title {
+    font-size: var(--h3-size);
+}
+
+input.hoard-detail__title-input {
+    width: 100%;
+    font-size: var(--font-ui-large);
+}
+
+/* categories: tags in the theme's tag look, so they do not read as a status or priority pill */
+.hoard-detail__category {
+    padding: var(--tag-padding-y) var(--tag-padding-x);
+    border: var(--tag-border-width) solid var(--tag-border-color);
+    border-radius: var(--tag-radius);
+    background-color: var(--tag-background);
+    color: var(--tag-color);
+    font-size: var(--tag-size);
+    font-weight: var(--tag-weight);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+/* a long status or priority name stays inside the row */
+button.hoard-detail__status,
+button.hoard-detail__priority {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+
+.hoard-detail__link {
+    display: inline-flex;
+    color: var(--text-muted);
+}
+
+.hoard-detail__link:hover {
+    color: var(--text-normal);
+}
+
+.hoard-detail__link svg {
+    width: 16px;
+    height: 16px;
+}
+
+button.hoard-detail__open-note {
+    width: 24px;
+    height: 24px;
+}
+
+button.hoard-detail__open-note svg {
+    width: 16px;
+    height: 16px;
+}
+
+.hoard-detail__bar {
+    overflow: hidden;
+    width: 100%;
+    height: 4px;
+    border-radius: var(--radius-s);
+    background-color: var(--background-modifier-border);
+}
+
+.hoard-detail__bar-fill {
+    width: var(--hoard-detail-progress, 0);
+    height: 100%;
+    background-color: var(--interactive-accent);
+}
+
+/* the progress section; empty until its owner fills it */
+.hoard-detail__progress:empty {
+    display: none;
+}
+
+/* rating, notes and dates */
+.hoard-detail__label {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-semibold);
+}
+
+.hoard-detail__rating-section,
+.hoard-detail__notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+}
+
+.hoard-detail__rating {
+    min-width: 0;
+}
+
+/* desktop: stars, then the community rating and the trailer */
+.hoard-detail__rating-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2) var(--size-4-4);
+}
+
+textarea.hoard-detail__notes-input {
+    width: 100%;
+    height: var(--hoard-detail-notes-height, auto);
+    min-height: 4.5em;
+    resize: none;
+    font-family: inherit;
+}
+
+.hoard-detail__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-3) var(--size-4-6);
+}
+
+.hoard-detail__date {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+}
+
+/* footer: Remove and Edit stay at the bottom while the dialog scrolls. Sticky stops at the padding of the scrolling
+   element (the dialog on desktop, its content on the phone), so the footer reaches over that padding
+   (--hoard-detail-scroll-padding on .hoard-detail), else the content would show below it. */
+.hoard-detail__footer {
+    flex-wrap: wrap;
+    align-items: center;
+    position: sticky;
+    bottom: calc(-1 * var(--hoard-detail-scroll-padding));
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--size-4-2) var(--size-4-3);
+    margin-top: auto;
+    margin-bottom: calc(-1 * var(--hoard-detail-scroll-padding));
+    padding-top: var(--size-4-3);
+    padding-bottom: calc(var(--size-4-3) + var(--hoard-detail-scroll-padding));
+    border-top: 1px solid var(--background-modifier-border);
+    background-color: var(--modal-background, var(--background-primary));
+}
+
+/* Edit with the collection button before it; the buttons stay in one row */
+.hoard-detail__footer-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--size-4-2);
+    min-width: 0;
+}
+
+/* favourite heart between Remove and the actions: muted, red and filled once active */
+button.hoard-detail__favorite {
+    width: 30px;
+    height: 30px;
+}
+
+button.hoard-detail__favorite svg {
+    width: 18px;
+    height: 18px;
+    fill: var(--hoard-favorite-fill, none);
+}
+
+button.hoard-detail__favorite.is-active {
+    color: var(--text-error);
+
+    --hoard-favorite-fill: currentcolor;
+}
+
+/* statistics: figures over a full-width bar; the phone shows one line, the bar and a percent line */
+.hoard-detail__stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+}
+
+.hoard-detail__stat-line {
+    font-size: var(--font-ui-small);
+}
+
+.hoard-detail__slot:empty {
+    display: none;
 }

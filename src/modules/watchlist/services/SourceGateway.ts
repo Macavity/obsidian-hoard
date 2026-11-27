@@ -5,14 +5,11 @@ import { createThrottle, type Http } from "../../../shared/api/http";
 import { attempt, firstFound, found, NO_KEY, NOT_FOUND, type LookupResult, type LookupSource } from "../../../shared/api/lookup";
 import type { MediaDetails, MediaHit, MediaKind } from "../../../shared/api/mediaTypes";
 import { omdbDetails, searchOmdb } from "../../../shared/api/omdbApi";
-import { resolveTenraiEndpoint, searchTenrai, tenraiDetails } from "../../../shared/api/tenraiApi";
+import { resolveTenraiEndpoint, searchTenrai, TENRAI_GAP_MS, tenraiDetails } from "../../../shared/api/tenraiApi";
 import { searchTmdb, tmdbCollection, tmdbCollectionOf, tmdbDetails, tmdbFindByImdb, type TmdbCollection } from "../../../shared/api/tmdbApi";
 import { compose, SEARCH_ORDER, type SourceName } from "../domain/ranking";
 import type { SourceIds } from "../domain/sourceKey";
 import type { TitleLink } from "../domain/titleLink";
-
-/** Minimum gap between two Tenrai requests (Jikan schema services allow about three per second). */
-const TENRAI_GAP_MS = 400;
 
 type FilmKind = "movie" | "series";
 /** A source and what it answered; null when it was not asked. */

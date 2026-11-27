@@ -1,3 +1,4 @@
+import { SOURCE_KINDS, type SourceKind } from "../../../shared/api/comicTypes";
 import type { HoardSettings, ReadonlySettings } from "./model";
 
 /** Lowest and highest card size step. */
@@ -14,7 +15,14 @@ export function defaultSettings(): HoardSettings {
             "To be released": "#E8873A",
             "Dropped": "#E24B4A",
         },
-        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75" },
+        comicStatusColors: {
+            "Reading": "#1D9E75",
+            "Plan to read": "#00A9A5",
+            "Completed": "#378ADD",
+            "To be released": "#E8873A",
+            "Dropped": "#E24B4A",
+        },
+        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
         priorities: [
             { name: "Low", color: "#888780" },
             { name: "Medium", color: "#3b82f6" },
@@ -39,7 +47,15 @@ export function defaultSettings(): HoardSettings {
         coloredTypeBadges: true,
         autoCreateFolders: false,
         tenraiEndpoint: "",
+        sourceKindCategories: sameNameCategories(),
     };
+}
+
+/** Each source kind maps to the category of the same name. */
+function sameNameCategories(): Record<SourceKind, string> {
+    const map = {} as Record<SourceKind, string>;
+    for (const kind of SOURCE_KINDS) map[kind] = kind;
+    return map;
 }
 
 export const DEFAULT_SETTINGS: ReadonlySettings = defaultSettings();

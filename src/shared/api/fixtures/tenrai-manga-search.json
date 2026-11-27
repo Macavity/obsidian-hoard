@@ -1,0 +1,175 @@
+{
+  "pagination": {
+    "last_visible_page": 2,
+    "has_next_page": true,
+    "current_page": 1,
+    "items": {
+      "count": 3,
+      "total": 4,
+      "per_page": 3
+    }
+  },
+  "data": [
+    {
+      "mal_id": 121496,
+      "url": "https://myanimelist.net/manga/121496/Solo_Leveling",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/222295.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/222295t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/222295l.jpg"
+        }
+      },
+      "title": "Solo Leveling",
+      "title_english": "Solo Leveling",
+      "type": "Manhwa",
+      "chapters": 201,
+      "volumes": 15,
+      "published": {
+        "from": "2018-03-04T00:00:00+00:00",
+        "to": "2023-05-31T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 4,
+            "month": 3,
+            "year": 2018
+          },
+          "to": {
+            "day": 31,
+            "month": 5,
+            "year": 2023
+          }
+        },
+        "string": "Mar 4, 2018 to May 31, 2023"
+      },
+      "score": 8.54,
+      "authors": [
+        {
+          "mal_id": 49667,
+          "type": "people",
+          "name": "Chugong",
+          "url": "https://myanimelist.net/people/49667/Chugong"
+        },
+        {
+          "mal_id": 49668,
+          "type": "people",
+          "name": "Jang, Sung-rak",
+          "url": "https://myanimelist.net/people/49668/Sung-rak_Jang"
+        },
+        {
+          "mal_id": 63820,
+          "type": "people",
+          "name": "Disciples",
+          "url": "https://myanimelist.net/people/63820/Disciples"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 1439,
+          "type": "manga",
+          "name": "KakaoPage",
+          "url": "https://myanimelist.net/manga/magazine/1439/KakaoPage"
+        }
+      ]
+    },
+    {
+      "mal_id": 119184,
+      "url": "https://myanimelist.net/manga/119184/Solo_Leveling",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/265759.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/265759t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/265759l.jpg"
+        }
+      },
+      "title": "Solo Leveling",
+      "title_english": "Solo Leveling",
+      "type": "Novel",
+      "chapters": 150,
+      "volumes": 13,
+      "published": {
+        "from": "2016-11-04T00:00:00+00:00",
+        "to": "2017-10-27T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 4,
+            "month": 11,
+            "year": 2016
+          },
+          "to": {
+            "day": 27,
+            "month": 10,
+            "year": 2017
+          }
+        },
+        "string": "Nov 4, 2016 to Oct 27, 2017"
+      },
+      "score": 8.21,
+      "authors": [
+        {
+          "mal_id": 49667,
+          "type": "people",
+          "name": "Chugong",
+          "url": "https://myanimelist.net/people/49667/Chugong"
+        }
+      ],
+      "serializations": []
+    },
+    {
+      "mal_id": 172429,
+      "url": "https://myanimelist.net/manga/172429/Solo_Leveling__Ragnarok",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/2/339933.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/2/339933t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/2/339933l.jpg"
+        }
+      },
+      "title": "Solo Leveling: Ragnarok",
+      "title_english": "Solo Leveling: Ragnarok",
+      "type": "Manhwa",
+      "chapters": null,
+      "volumes": null,
+      "published": {
+        "from": "2024-07-31T00:00:00+00:00",
+        "to": null,
+        "prop": {
+          "from": {
+            "day": 31,
+            "month": 7,
+            "year": 2024
+          },
+          "to": {
+            "day": null,
+            "month": null,
+            "year": null
+          }
+        },
+        "string": "Jul 31, 2024 to ?"
+      },
+      "score": 7.59,
+      "authors": [
+        {
+          "mal_id": 58414,
+          "type": "people",
+          "name": "Daul",
+          "url": "https://myanimelist.net/people/58414/Daul"
+        },
+        {
+          "mal_id": 77248,
+          "type": "people",
+          "name": "Jin",
+          "url": "https://myanimelist.net/people/77248/Jin"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 1439,
+          "type": "manga",
+          "name": "KakaoPage",
+          "url": "https://myanimelist.net/manga/magazine/1439/KakaoPage"
+        }
+      ]
+    }
+  ]
+}

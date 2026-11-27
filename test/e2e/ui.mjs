@@ -104,6 +104,21 @@ export async function type(text) {
     cdp("Input.insertText", { text });
 }
 
+/**
+ * Types `text` into the text field `selector` after clicking it: appended at the end, or replacing what the field holds
+ * with `replace`. A text field commits on Enter or when it loses the focus; the caller presses Enter where it matters.
+ */
+export async function typeInto(selector, text, { replace = false } = {}) {
+    await click(selector);
+    evalJs(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (${replace}) el.select();
+    else el.setSelectionRange(el.value.length, el.value.length);
+    return 'ok';
+})()`);
+    await type(text);
+}
+
 const KEYS = {
     Enter: { code: "Enter", vk: 13 },
     Escape: { code: "Escape", vk: 27 },

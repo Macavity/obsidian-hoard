@@ -1,0 +1,111 @@
+/* Progress of the comics' detail view (src/modules/comics/ui/chapterCounter.ts, VolumeGrid.ts): the chapter counter,
+   or a grid of volumes to tick with a collapsible list to name, date and remove each. A volume not yet released is
+   dashed and cannot be ticked. The phone gets larger cells for touch. */
+
+.hoard-detail__author {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    overflow-wrap: anywhere;
+}
+
+.hoard-chapters {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+.hoard-chapters__total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-2);
+}
+
+button.hoard-chapters__step {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: var(--font-ui-medium);
+}
+
+input.hoard-chapters__field {
+    width: 7em;
+    text-align: center;
+}
+
+.hoard-chapters__total input.hoard-chapters__field {
+    width: 12em;
+}
+
+.hoard-volume-grid__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    margin-bottom: var(--size-4-2);
+}
+
+.hoard-volume-grid__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-2);
+}
+
+.hoard-volume-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+}
+
+button.hoard-volume-grid__cell:hover {
+    border-color: var(--interactive-accent);
+    color: var(--text-normal);
+}
+
+button.hoard-volume-grid__cell.is-read {
+    border-color: var(--color-green);
+    background-color: var(--color-green);
+    color: var(--text-on-accent);
+}
+
+button.hoard-volume-grid__cell.is-upcoming {
+    border-color: var(--background-modifier-border);
+    border-style: dashed;
+    color: var(--text-faint);
+    cursor: not-allowed;
+}
+
+.hoard-detail--phone button.hoard-volume-grid__cell {
+    width: 36px;
+    height: 36px;
+}
+
+.hoard-volume-grid__edit {
+    margin-top: var(--size-4-2);
+}
+
+.hoard-volume-grid__edit summary {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    cursor: pointer;
+}
+
+.hoard-volume-grid__rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-2);
+}
+
+input.hoard-volume-grid__name {
+    flex: 1 1 10em;
+    min-width: 0;
+}
+
+button.hoard-volume-grid__remove {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+}

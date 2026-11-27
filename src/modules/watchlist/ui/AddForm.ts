@@ -2,17 +2,18 @@
 
 import { Notice } from "obsidian";
 import { chipsField } from "../../../design-system/ChipsInput";
-import { type DatePickerHandle, createDatePicker } from "../../../design-system/DatePicker";
+import type { DatePickerHandle } from "../../../design-system/DatePicker";
+import { dateField, ratingField } from "../../../design-system/FormFields";
 import { type ChoiceOption, choiceField, formRow, numberField, textField } from "../../../design-system/FormRows";
-import { renderStarRating } from "../../../design-system/StarRating";
+import { formRoot, submitSection } from "../../../design-system/FormShell";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
-import type { DateFormat } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
-import { type FormHandle, formRoot, submitSection, typeOf, typeOptions } from "./entryFormFields";
+import type { FormHandle } from "../../../design-system/FormShell";
+import { typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
 export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">;
@@ -123,36 +124,6 @@ function priorityOptions(priorities: AddFormSettings["priorities"]): ChoiceOptio
     return [...priorities.map((p) => ({ value: p.name, label: labelFor("priority", p.name) })), { value: "", label: t("add.noPriority") }];
 }
 
-/** Five stars with the tier label; a click repaints them with the new value. */
-function renderRating(form: HTMLElement, v: Values, settings: AddFormSettings): void {
-    const host = formRow(form, { label: t("add.rating") }).controlEl.createDiv();
-    const paint = (): void => {
-        renderStarRating(host, {
-            value: v.rating,
-            half: settings.halfStarRatings,
-            tiers: settings.ratingTiers,
-            showLabel: true,
-            onChange: (rating) => {
-                v.rating = rating;
-                paint();
-            },
-        });
-    };
-    paint();
-}
-
-interface DateFieldOptions {
-    label: string;
-    value: string;
-    format: DateFormat;
-    lenient: boolean;
-    onChange: (iso: string) => void;
-}
-
-function dateField(form: HTMLElement, opts: DateFieldOptions): DatePickerHandle {
-    return createDatePicker(formRow(form, { label: opts.label }).controlEl, { ...opts, cls: "hoard-form__input" });
-}
-
 /** A film has no episodes: the row is hidden while the type is Movie. */
 const showEpisodesFor = (episodes: HTMLElement | null, type: WatchType | undefined): void => {
     episodes?.toggleClass("hoard-form__row--hidden", type === "Movie");
@@ -204,7 +175,13 @@ function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): Date
     const settings = opts.settings;
     choiceField(form, { label: t("add.status"), options: statusOptions(), value: v.status, onChange: (s) => { v.status = s; } });
     choiceField(form, { label: t("add.priority"), options: priorityOptions(settings.priorities), value: v.priority, onChange: (p) => { v.priority = p; } });
-    renderRating(form, v, settings);
+    ratingField(form, {
+        label: t("add.rating"),
+        value: v.rating,
+        half: settings.halfStarRatings,
+        tiers: settings.ratingTiers,
+        onChange: (rating) => { v.rating = rating; },
+    });
     const started = dateField(form, { label: t("add.dateStarted"), value: "", format: settings.dateFormat, lenient: false, onChange: (iso) => { v.dateStarted = iso; } });
     chipsField(form, {
         label: t("form.category"),

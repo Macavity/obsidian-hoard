@@ -15,7 +15,7 @@ const RENAMED_ID = `Movie/${RENAMED}`;
 const fileOf = (id) => join(VAULT_PATH, "Hoard", `${id}.md`);
 const VIEW = "hoard-view";
 const COMMAND = "hoard:open-panel";
-const ADD = ".hoard-watchlist__add";
+const ADD = ".hoard-list__add";
 const FORM = ".modal .hoard-form";
 const DETAIL = ".modal .hoard-detail";
 /** Property set of a new film note, in order (unit-entries-from-notes § Wörtlich; Priority keeps its preset Medium). */
@@ -88,8 +88,8 @@ async function openPanel() {
     await waitForSelector(ADD);
 }
 
-/** The last "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies). */
-const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:last-child";
+/** The third "by hand" button of the add dialog: the film (the kinds run Anime, Series, Movies, Comics). */
+const BY_HAND_FILM = ".modal .hoard-add-wizard__manual button:nth-child(3)";
 
 async function add(ctx) {
     await click(ADD);

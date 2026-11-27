@@ -6,6 +6,7 @@ export default {
         progress: "Fortschritt und Bewertung",
         display: "Darstellung",
         statusColors: "Statusfarben",
+        comicStatusColors: "Comic-Statusfarben",
         typeColors: "Typfarben",
         priorities: "Prioritäten",
         ratingTiers: "Bewertungsstufen",
@@ -14,15 +15,16 @@ export default {
         sources: "Quellen",
         agents: "Agenten",
         maintenance: "Wartung",
+        kindCategories: "Category je Source kind",
         quickInfo: "Kurzinfo",
     },
     autoComplete: {
-        name: "Letzte Episode schließt ab",
-        desc: "Setzt den Status auf „Abgeschlossen“, sobald alle Episoden gesehen sind.",
+        name: "Letzte Episode oder letztes Kapitel schließt ab",
+        desc: "Setzt den Status auf „Abgeschlossen“, sobald alle Episoden, Kapitel oder Bände erledigt sind.",
     },
     finishDate: {
         name: "Enddatum automatisch setzen",
-        desc: "Trägt das heutige Datum als Enddatum ein, wenn ein Titel abgeschlossen wird.",
+        desc: "Trägt das heutige Datum als Enddatum ein, wenn ein Eintrag abgeschlossen wird.",
     },
     numbering: {
         name: "Episodennummerierung",
@@ -65,7 +67,7 @@ export default {
     },
     autoCreateFolders: {
         name: "Ordner automatisch anlegen",
-        desc: "Legt beim Start den Wurzelordner und die Ordner Movie, Series und Anime an, wenn sie fehlen. Aus: Ein Ordner entsteht mit seinem ersten Eintrag.",
+        desc: "Legt beim Start den Wurzelordner und die Ordner Movie, Series, Anime und Comics an, wenn sie fehlen. Aus: Ein Ordner entsteht mit seinem ersten Eintrag.",
     },
     priority: {
         add: "Priorität hinzufügen",
@@ -93,6 +95,8 @@ export default {
         },
         tenraiKey: "Tenrai-Key",
         tenraiKeyDesc: "Optional. Geht als Bearer-Token nur an deinen eigenen Endpoint, nie an Tenrai.",
+        comicVine: "Nimmt westliche Comic-Serien in die Comic-Suche auf, mit Cover, Anzahl der Hefte und Verlag. Ohne Key kommen Comics nur von Tenrai und Wikidata.",
+        wikidata: "Braucht keinen Key. Comic-Serien, Graphic Novels, Webcomics und Comicstrips mit Autoren, Startjahr und dem Cover ihres Wikipedia-Artikels.",
         test: "Testen",
         notStored: "Hoard konnte den Key auf diesem Gerät nicht speichern. Er gilt, bis Obsidian geschlossen wird.",
         status: {
@@ -117,6 +121,11 @@ export default {
             confirmSkipped: "{skipped} ohne Quell-ID werden übersprungen.",
         },
     },
+    kindCategories: {
+        name: "Vorbelegt, wenn du einen Comic aus einer Quelle hinzufügst",
+        desc: "Jede Art, die eine Quelle nennt, bekommt die daneben eingetragene Category. Leer: keine Category. Eine Änderung hier ändert die vorhandenen Comics nicht.",
+        none: "Keine Category",
+    },
     quickInfo: {
         watchlist: {
             title: "Watchlist",
@@ -128,6 +137,14 @@ export default {
                 s4: "Zeilen anderer Form werden ignoriert. Beim Speichern behält jede Season den Fortschritt der Season an derselben Stelle.",
             },
         },
+        comics: {
+            title: "Kapitel oder Bände",
+            l1: "Ein Comic wird nach Kapiteln oder nach Bänden verfolgt, eines von beiden je Comic. Kapitel sind der Standard: Online-Leser kennen nur Kapitel.",
+            l2: "Wähle im Formular Bände und gib ihre Anzahl ein. Jeder Band lässt sich als gelesen abhaken und hat einen eigenen Namen und ein Erscheinungsdatum; ein Band, der noch nicht erschienen ist, zählt weder zur Gesamtzahl noch zum Fortschritt.",
+            l3: "Ein Comic mit Bänden zählt seine Bände. Sein Kapitelzähler bleibt unberührt in der Notiz stehen.",
+            l4: "Das Zurückschalten auf Kapitel fragt vorher und entfernt die Bände samt Haken; es wird nichts umgerechnet.",
+            l5: "Ohne Gesamtzahl zeigt ein Kapitelzähler kein Prozent und schließt den Comic nicht von selbst ab.",
+        },
         sources: {
             title: "Quellen",
             l1: "Anime: Tenrai (MyAnimeList-Daten), ohne Key.",
@@ -137,6 +154,8 @@ export default {
             l5: "Ein TMDB-Key ergänzt Collections und Studios, die keine andere Quelle hat. Ein OMDb-Key ergänzt den Rotten-Tomatoes-Wert.",
             l6: "Link einfügen: Ein AniList-Link wird in seine MyAnimeList-ID umgewandelt, die Daten kommen weiterhin von Tenrai. Quelldaten werden nur für einen Eintrag geholt, der eine Quell-ID hat oder einen Link, aus dem sie sich ableiten lässt.",
             l7: "Liefert keine Quelle, lässt sich der Eintrag immer von Hand anlegen.",
+            l8: "Comics: Tenrai (MyAnimeList-Manga), Comic Vine und Wikidata werden zugleich durchsucht. Cover, Autor, Erscheinungsdatum und Link kommen von der ersten Quelle aus Tenrai, Comic Vine, Wikidata, die einen Wert hat; die Kapitelzahl von Tenrai, dann Comic Vine; die Anzahl der Bände von Tenrai.",
+            l9: "Tenrai und Wikidata brauchen keinen Key. Ein Comic-Vine-Key ergänzt westliche Comic-Serien mit Cover, Heftzahl und Verlag. Ohne ihn sagt die Suche, dass Comic Vine fehlte.",
         },
     },
     agents: {

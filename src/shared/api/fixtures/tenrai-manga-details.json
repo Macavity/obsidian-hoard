@@ -1,0 +1,64 @@
+{
+  "data": {
+    "mal_id": 121496,
+    "url": "https://myanimelist.net/manga/121496/Solo_Leveling",
+    "images": {
+      "jpg": {
+        "image_url": "https://cdn.myanimelist.net/images/manga/3/222295.jpg",
+        "small_image_url": "https://cdn.myanimelist.net/images/manga/3/222295t.jpg",
+        "large_image_url": "https://cdn.myanimelist.net/images/manga/3/222295l.jpg"
+      }
+    },
+    "title": "Solo Leveling",
+    "title_english": "Solo Leveling",
+    "type": "Manhwa",
+    "chapters": 201,
+    "volumes": 15,
+    "published": {
+      "from": "2018-03-04T00:00:00+00:00",
+      "to": "2023-05-31T00:00:00+00:00",
+      "prop": {
+        "from": {
+          "day": 4,
+          "month": 3,
+          "year": 2018
+        },
+        "to": {
+          "day": 31,
+          "month": 5,
+          "year": 2023
+        }
+      },
+      "string": "Mar 4, 2018 to May 31, 2023"
+    },
+    "score": 8.54,
+    "authors": [
+      {
+        "mal_id": 49667,
+        "type": "people",
+        "name": "Chugong",
+        "url": "https://myanimelist.net/people/49667/Chugong"
+      },
+      {
+        "mal_id": 49668,
+        "type": "people",
+        "name": "Jang, Sung-rak",
+        "url": "https://myanimelist.net/people/49668/Sung-rak_Jang"
+      },
+      {
+        "mal_id": 63820,
+        "type": "people",
+        "name": "Disciples",
+        "url": "https://myanimelist.net/people/63820/Disciples"
+      }
+    ],
+    "serializations": [
+      {
+        "mal_id": 1439,
+        "type": "manga",
+        "name": "KakaoPage",
+        "url": "https://myanimelist.net/manga/magazine/1439/KakaoPage"
+      }
+    ]
+  }
+}

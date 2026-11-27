@@ -41,4 +41,12 @@ describe('SecretStore', () => {
         expect(writes).toBe(1);
         expect(store.read()).toEqual({ tmdbKey: 'a' });
     });
+
+    it('keeps the Comic Vine key under its own id', () => {
+        const kept = new Map<string, string>();
+        const store = new SecretStore({ getSecret: (id) => kept.get(id) ?? null, setSecret: (id, v) => void kept.set(id, v) });
+        expect(store.write({ comicVineKey: 'cv' })).toEqual([]);
+        expect([...kept.keys()]).toEqual(['hoard-comicvine-key']);
+        expect(store.read()).toEqual({ comicVineKey: 'cv' });
+    });
 });

@@ -1,4 +1,4 @@
-export type AddKind = "anime" | "series" | "movie";
+export type AddKind = "anime" | "series" | "movie" | "comic";
 
 /** One search hit, already mapped to what the dialog shows. */
 export interface AddHit {
@@ -54,5 +54,7 @@ export interface AddProvider {
 
 export interface AddWizardOptions {
     query?: string;
+    /** The section that goes on top; the open tab picks it. */
+    first?: AddKind;
     onAdded?(done: AddDone): void;
 }
