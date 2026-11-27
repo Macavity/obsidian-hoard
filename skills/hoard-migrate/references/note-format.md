@@ -1,6 +1,6 @@
 # Hoard note format
 
-How Hoard stores its entries. Read this before writing any note. Every rule here is what the plugin itself reads; a value it cannot read costs only its own field (it falls back to the default of that field and the note is never rejected), but a wrong value shows up wrong in the user's vault, so follow the forms below exactly.
+How Hoard stores its entries. Read this before writing any note. Every rule here is what the plugin itself reads; a single value it cannot read costs only its own field (it falls back to the default of that field), but a wrong value shows up wrong in the user's vault, so follow the forms below exactly. Frontmatter that is not valid YAML costs the whole note: Hoard then does not see the entry at all, and shows no error.
 
 ## Folders and types
 
@@ -16,7 +16,7 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 
 The frontmatter keys of an entry. Names are case-sensitive and contain spaces exactly as shown. "Written by" says who normally writes the value: `user` (the entry's own data, the agent fills it from the source), `plugin` (the plugin writes it while the user works; the agent writes it only when the source has the data), `derived` (computed by the plugin from other values; the agent never writes it, see "Derived values").
 
-Types: text is a YAML string (a bare number is read as its text). Date is the text `YYYY-MM-DD`. Timestamp is a UTC ISO text such as `2025-03-01T09:00:00.000Z`. Empty dates are written as an empty value (`Date Started:`) or left out; both read as none. A list is a YAML list of non-blank texts; a single text is read as a list of one.
+Types: text is a YAML string (a bare number is read as its text). Write every free text value in double quotes, with `\"` and `\\` escaped inside (`Name: "Star Wars: Episode IV"`), also inside lists and season names; this covers names, people, categories, links and anything else taken from the source. The fixed words (type, status), dates, timestamps and ids may stay bare as in the examples. Titles and names routinely hold `:`, `#`, quotes or a leading `[`, and one unquoted value of that kind breaks the frontmatter of the whole note. Date is the text `YYYY-MM-DD`. Timestamp is a UTC ISO text such as `2025-03-01T09:00:00.000Z`. Empty dates are written as an empty value (`Date Started:`) or left out; both read as none. A list is a YAML list of non-blank texts; a single text is read as a list of one.
 
 | Name | Value | Written by |
 |---|---|---|
@@ -35,7 +35,7 @@ Types: text is a YAML string (a bare number is read as its text). Date is the te
 | `Date Added` | Timestamp. When the entry was added; for a migration use the source's creation date if known, else now. | user |
 | `Date Modified` | Timestamp. Set to now when you write the note. | user |
 | `Last Watched` | Timestamp of the last episode ticked or film watched. Only when known. | plugin |
-| `Release Date` | Date of the first release. A future date makes the entry `To be released`. Leave out when unknown. | user |
+| `Release Date` | Date of the first release. Leave out when unknown. A future date does not change the status by itself: set `Status` to `To be released` together with it (see "Status values"). | user |
 | `URL` | Text. Link to the title's page (any site). | user |
 | `Cover` | Text. Image URL of the poster. | user |
 | `Category` | List of texts (genres or the user's own tags). No effect on the path. | user |
@@ -46,7 +46,7 @@ Types: text is a YAML string (a bare number is read as its text). Date is the te
 | `Cast` | List of texts. Override of the fetched cast; same rule. | user |
 | `Studio` | List of texts. Override of the fetched studio. | user |
 | `Trailer` | Text, a link. Override of the fetched trailer. | user |
-| `Community Rating` | Number, 0 = none. Override of the fetched rating. | user |
+| `Community Rating` | Number, 0 = none. Override of the fetched rating, shown as written. Leave it out in a migration: Hoard fetches community ratings itself, and a number on another scale would replace them. | user |
 | `Added Director` | List of texts, names added by hand; shown after the fetched ones. | user |
 | `Added Cast` | List of texts, names added by hand. | user |
 | `Seasons` | List of season objects (see "Seasons"). Series and anime only; ignored for a movie. | user |
@@ -85,7 +85,7 @@ Range text grammar:
 
 Fallback without a list: when `Seasons` is missing or empty, `Total Episodes` (a whole number from 1 to 10000) is read as one implicit season named `Season 1` with that many episodes, nothing watched. Use this only when the source has no season structure and only an episode total; then `Total Episodes` is the one place the agent writes that field, and the user can split it into seasons later in the plugin. When you write `Seasons`, omit `Total Episodes` and let the plugin derive it.
 
-If the source only says "watched N episodes" without seasons, keep the user's data: write one season with `Episodes` from the total (or at least N) and `Watched: "1-N"`.
+If the source only says "watched N episodes" without seasons and the episode total is known, write one season with `Episodes` from the total and `Watched: "1-N"`. If the total is unknown, write no season: a season of N episodes with all N watched reads as finished, and Hoard would then mark the entry `Completed`. Put the watched count before the user as an open point instead.
 
 ## Status values
 
@@ -173,7 +173,7 @@ A completed film:
 
 ```yaml
 ---
-Name: Alien
+Name: "Alien"
 Type: Movie
 Status: Completed
 Rating: 5
@@ -185,8 +185,8 @@ Date Modified: 2026-02-01T21:05:00.000Z
 Release Date: 1979-05-25
 IMDb ID: tt0078748
 Category:
-  - Horror
-  - Sci-Fi
+  - "Horror"
+  - "Sci-Fi"
 ---
 ```
 
@@ -196,10 +196,10 @@ A series in progress, two seasons, the second not released yet:
 
 ```yaml
 ---
-Name: Dark
+Name: "Dark"
 Type: Series
 Status: Watching
-Priority: Medium
+Priority: "Medium"
 Rating: 0
 Runtime: 55
 Date Started: 2026-03-02
@@ -208,11 +208,11 @@ Date Added: 2026-03-02T20:00:00.000Z
 Date Modified: 2026-03-20T19:45:00.000Z
 IMDb ID: tt5753856
 Seasons:
-  - Name: Season 1
+  - Name: "Season 1"
     Episodes: 10
     Watched: "1-6"
     Skipped: "8"
-  - Name: Season 2
+  - Name: "Season 2"
     Episodes: 8
     Release Date: 2099-06-27
 ---

@@ -21,9 +21,9 @@ Files of this skill:
 
 These exist because a migration that goes wrong usually goes wrong silently: the notes look fine and the damage is noticed months later.
 
-- **Nothing is written before the user confirmed the mapping** (step 3) and the trial run (step 4). A confirmed plan is the only thing that makes a wrong guess visible in time.
+- **Nothing is written before the user confirmed the mapping** (step 3), and nothing beyond the trial entries before they confirmed the trial run (step 4). A confirmed plan is the only thing that makes a wrong guess visible in time.
 - **The source is read-only.** Never edit, move, rename or delete a source note or a source plugin's files, not even to "fix" them. The source is the user's backup until they decide otherwise in step 7.
-- **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. A differing value may be the user's correction; report the difference instead of overwriting it.
+- **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. Hoard writes some properties even when they are empty, so `Rating: 0`, `Runtime: 0`, an empty date and a season without `Watched` count as lacking. Any other differing value may be the user's correction; report the difference instead of overwriting it.
 - **Property names only from note-format.md**, spelled exactly as listed. Hoard ignores anything else, so a misspelled name loses data without an error.
 - **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback). Hoard computes them; a written value would only disagree with the seasons.
 - **Types and statuses are fixed.** Hoard has three types (`Movie`, `Series`, `Anime`) and five statuses. Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
@@ -81,19 +81,20 @@ Migrate the remaining entries with the confirmed mapping.
 - Set `Date Modified` to now on every note you write; take `Date Added` from the source when known.
 - The source is not touched, so a run can be repeated: a second run with the same mapping must add nothing new.
 - Work in batches for large vaults and keep a list of what you wrote, so an interrupted run can resume without duplicates.
+- Read every note back after writing it and parse its frontmatter as YAML. A note that does not parse is invisible to Hoard; fix its quoting and write it again before going on.
 - If an entry does not fit the mapping (an unexpected value, an unparseable date), skip the field or the entry and record it; do not improvise a new rule mid-run.
 
 ## 6. Report
 
 Tell the user, with counts and the affected titles:
 
-- **Created:** new Hoard notes.
+- **Created:** new Hoard notes, counted from the notes that parsed when read back, not from the writes attempted.
 - **Completed:** existing notes that got missing properties.
 - **Skipped:** entries not written, and why (already complete, kind not held by Hoard, unreadable).
 - **Not mapped:** fields or values left out, and why; differing values kept from existing notes.
 - **Base:** what was created or added, or that it was left unchanged.
 
-Suggest "Rewrite all note properties" in Hoard's settings (under Maintenance), which fills in derived values such as `Progress` for every note without changing anything else.
+Suggest "Rewrite all note properties" in Hoard's settings (under Maintenance), which fills in derived values such as `Progress` for every note and leaves the user's values and the note text as they are.
 
 ## 7. Clean up
 

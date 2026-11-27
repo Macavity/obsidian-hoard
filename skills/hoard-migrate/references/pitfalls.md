@@ -12,7 +12,7 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 
 - Symptom: watched episodes shift by a season, or a second season shows as unwatched.
 - Check: does the source store absolute numbers across all seasons, or numbers that restart per season? Look at a multi-season title and compare the stored list against the season sizes (and offsets, if any). Check whether specials, season 0 or skipped episodes exist and how they are counted.
-- Rule: convert deliberately, walking the seasons in order, and spot-check at least one multi-season title by hand. Do not guess season sizes; if a total is unknown, leave the field out and report it.
+- Rule: convert deliberately, walking the seasons in order, and spot-check at least one multi-season title by hand. Do not guess season sizes; if a total is unknown, write no season for that title and report its watched count, as the note format describes.
 
 ## Links in lists
 
@@ -24,12 +24,12 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 
 - Symptom: dates turn into nonsense, swap day and month, or lose their time zone.
 - Check: sample dates from each source property. Forms seen: ISO date, ISO timestamp, `dd.mm.yyyy`, year only, year and month only, free text, `null`, empty. Note whether a date format setting changes how the plugin writes them.
-- Rule: parse with the format you verified, write one consistent form, keep partial dates partial (a year stays a year), and leave a field out rather than inventing a day. Report values you could not parse.
+- Rule: parse with the format you verified, and write only full dates in the form the note format gives. Hoard reads nothing else as a date, so a year or a year and month alone is left out, never padded with an invented day or month. Report values you could not parse.
 
 ## Data outside notes
 
 - Symptom: the notes are migrated but watch history, episode progress, reviews or lists are missing.
-- Check: look in the source plugin's folder under `.obsidian/plugins/` for `data.json` and any other JSON files, and compare the entry count there with the note count. Some plugins mirror a summary into notes while the real data stays in JSON. Also check other places: other notes embedding code blocks of the plugin, and settings that define custom types or statuses.
+- Check: look in the source plugin's folder under `.obsidian/plugins/` (the config folder may be renamed; use the one the vault has) for `data.json` and any other JSON files, and compare the entry count there with the note count. Some plugins mirror a summary into notes while the real data stays in JSON. Also check other places: other notes embedding code blocks of the plugin, and settings that define custom types or statuses.
 - Rule: read the JSON as well as the notes, treat it as the primary source when it is richer, and merge by a stable identifier. Never edit the source plugin's files. Do not assume a note holds everything its card showed.
 
 ## Media Hoard does not hold

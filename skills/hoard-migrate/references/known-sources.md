@@ -1,6 +1,6 @@
 # Known sources
 
-Hints only. Where a plugin keeps its data and how to recognise it, as found in its public source on 2026-11-26. Plugins change: verify every hint against the real vault before relying on it, and trust the vault over this file. This file holds no property mappings; derive those from the notes you actually find. `Format unknown` means it was not verified.
+Hints only. Where a plugin keeps its data and how to recognise it, as found in its public source on 2026-11-26. Plugins change: verify every hint against the real vault before relying on it, and trust the vault over this file. `.obsidian` below stands for the vault's config folder, which a user may have renamed. This file holds no property mappings; derive those from the notes you actually find. `Format unknown` means it was not verified.
 
 ## Media DB
 
