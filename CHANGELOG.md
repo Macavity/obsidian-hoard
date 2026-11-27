@@ -23,3 +23,4 @@ The release workflow takes the section of the released version from this file as
 ### Changed
 
 - Hoard no longer requests anything from the sources when Obsidian starts; missing seasons are fetched when a title is opened, and "Fetch missing totals" under Maintenance fills series, anime and comics in one run.
+- Notes no longer carry `Progress`, `Total Episodes`, `Volumes Read` and `Total Volumes`; Hoard computes them when it shows a title. "Rewrite all note properties" is removed.

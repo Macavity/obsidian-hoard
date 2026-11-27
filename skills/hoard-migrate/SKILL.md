@@ -25,7 +25,7 @@ These exist because a migration that goes wrong usually goes wrong silently: the
 - **The source is read-only.** Never edit, move, rename or delete a source note or a source plugin's files, not even to "fix" them. The source is the user's backup until they decide otherwise in step 7.
 - **Existing Hoard values win.** If a Hoard note for the entry already exists, add only properties it lacks. Hoard writes some properties even when they are empty, so `Rating: 0`, `Runtime: 0`, an empty date, a season without `Watched` and, for a comic, `Chapters Read: 0` and `Total Chapters: 0` count as lacking. Never change how an existing comic is tracked: do not add `Volumes` to a note that counts chapters, nor a chapter counter in place of its volumes; report the source's progress instead. Any other differing value may be the user's correction; report the difference instead of overwriting it.
 - **Property names only from note-format.md**, spelled exactly as listed. Hoard ignores anything else, so a misspelled name loses data without an error.
-- **Do not write derived values** (`Progress`, `Total Episodes` except the documented fallback, and for a comic `Volumes Read` and `Total Volumes`). Hoard computes them; a written value would only disagree with the seasons or volumes.
+- **Do not write calculated values** (progress, totals). Hoard stores none and computes them from the seasons, chapters or volumes.
 - **Types and statuses are fixed.** Hoard has four types (`Movie`, `Series`, `Anime`, `Comics`), five watchlist statuses and five comic statuses (`Reading` and `Plan to read` replace `Watching` and `Plan to watch`). Map every source value onto them; never invent a type, status or folder. What does not fit is shown to the user in step 3, not forced.
 - **When in doubt, leave the field out and report it.** An empty field is easy to fill later; a wrong one looks correct and is not.
 - **Secrets stay where they are.** API keys, tokens and account ids from source settings never go into notes, the base, reports or chat.
@@ -95,8 +95,6 @@ Tell the user, with counts and the affected titles:
 - **Base:** what was created or added, or that it was left unchanged.
 
 After the migration the user should run "Fetch missing totals" in Hoard's settings (under Maintenance). It fetches the seasons of series and anime and the chapter total and volumes of comics that have a source id. Without it these titles show no totals and no progress until each one is opened.
-
-Suggest "Rewrite all note properties" in Hoard's settings (under Maintenance), which fills in derived values such as `Progress` for every note and leaves the user's values and the note text as they are.
 
 ## 7. Clean up
 
