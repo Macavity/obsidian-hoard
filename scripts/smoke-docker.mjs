@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { REPO } from "./lib/cli.mjs";
 
 const DOCKER_DIR = join(REPO, "test", "e2e", "docker");
@@ -33,6 +33,14 @@ function buildImage(tag) {
     for (const f of CONTEXT_FILES) cpSync(f, join(context, basename(f)));
     console.log(`Building ${tag} (once per lockfile) ...`);
     if (docker(["build", "--quiet", "--tag", tag, context]).status !== 0) throw new Error("docker build failed");
+    removeOlderImages(tag);
+}
+
+/** Every lockfile or package.json state has its own image; the ones before `tag` are dropped (one in use stays). */
+function removeOlderImages(tag) {
+    const list = spawnSync("docker", ["images", "hoard-smoke", "--format", "{{.Repository}}:{{.Tag}}"], { encoding: "utf8" });
+    const older = (list.stdout ?? "").split("\n").filter((t) => t.startsWith("hoard-smoke:") && t !== tag);
+    if (older.length > 0) docker(["rmi", ...older], "ignore");
 }
 
 try {
@@ -47,7 +55,8 @@ if (!existsSync(join(REPO, "dist", "main.js"))) {
 }
 const tag = imageTag();
 if (docker(["image", "inspect", tag], "ignore").status !== 0) buildImage(tag);
-const out = process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-wdio");
+// absolute: Docker reads a relative path as the name of a volume, and the screenshots would end up there
+const out = resolve(process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-wdio"));
 mkdirSync(out, { recursive: true });
 const run = docker([
     "run",
