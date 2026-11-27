@@ -4,7 +4,6 @@ Status: Reading
 Rating: 5
 Favorite: true
 Date Favorited: 2026-11-21T10:00:00.000Z
-Progress: 50
 Chapters Read: 10
 Total Chapters: 20
 Date Started: 2026-11-01

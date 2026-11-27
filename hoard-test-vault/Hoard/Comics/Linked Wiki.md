@@ -2,7 +2,6 @@
 Name: Linked Wiki
 Status: Plan to read
 Rating: 0
-Progress: 0
 Chapters Read: 0
 Total Chapters: 0
 Date Started:

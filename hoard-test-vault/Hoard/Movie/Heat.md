@@ -3,7 +3,6 @@ Name: Heat
 Type: Movie
 Status: Completed
 Rating: 4
-Progress: 100
 Runtime: 170
 Date Started: 2026-01-10
 Date Finished: 2026-01-10

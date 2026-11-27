@@ -3,7 +3,7 @@
 // an anime with a MAL id gets the MAL badge from Tenrai. The note's Director and Trailer win over the sources,
 // hand-added cast carries its remove button. A title without a source id says it has no community rating; broken values
 // in the new properties cost only their own field. Opening the details writes nothing into these notes. The series with
-// an id and no seasons got them when the plugin started. With an OMDb key the film also shows the Rotten Tomatoes badge.
+// an id and no seasons gets them when its detail view opens. With an OMDb key the film also shows the Rotten Tomatoes badge.
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
 import { DETAIL, count, hasKey, openDetail, readNote, texts } from "../entries.mjs";
@@ -126,10 +126,11 @@ describe(STEP, () => {
         await closeModals();
     });
 
-    it("opening the details changed none of the notes; the series got its seasons at start", async () => {
-        // the series with an IMDb id and no seasons: the start of the plugin asks the sources for them, also in this
-        // vault copy, which Obsidian is still indexing when the plugin starts
+    it("opening the details changed none of the notes; the series got its seasons when opened", async () => {
+        // the series with an IMDb id and no seasons: opening its detail view asks the sources for them
+        await openDetail("Series/Breaking Bad");
         await until("Breaking Bad got its seasons", () => (readNote("Series/Breaking Bad").props.get("Seasons") ?? "").includes("Season 5"), 60000);
+        await closeModals();
         const changed = IDS.filter((id) => withoutTmdbId(readNote(id).text) !== withoutTmdbId(before.get(id))).map((id) => {
             const lines = readNote(id).text.split("\n").filter((l) => !before.get(id).split("\n").includes(l));
             return `${id} (${lines.join(" / ")})`;

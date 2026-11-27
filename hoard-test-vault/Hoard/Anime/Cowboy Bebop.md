@@ -3,8 +3,6 @@ Name: Cowboy Bebop
 Type: Anime
 Status: Completed
 Rating: 5
-Progress: 100
-Total Episodes: 26
 Runtime: 24
 Date Started: 2025-04-01
 Date Finished: 2025-04-20

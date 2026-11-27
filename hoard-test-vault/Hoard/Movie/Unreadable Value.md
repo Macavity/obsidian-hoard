@@ -3,7 +3,6 @@ Name: Unreadable Value
 Type: Movie
 Status: Watching
 Rating: sehr gut
-Progress: 0
 Runtime: 45
 Date Started:
 Date Finished:

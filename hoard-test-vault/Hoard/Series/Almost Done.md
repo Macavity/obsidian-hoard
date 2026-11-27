@@ -3,8 +3,6 @@ Name: Almost Done
 Type: Series
 Status: Watching
 Rating: 0
-Progress: 88
-Total Episodes: 8
 Runtime: 45
 Date Started: 2026-11-01
 Date Finished:

@@ -3,7 +3,6 @@ Name: Broken Sources
 Type: Movie
 Status: Plan to watch
 Rating: 0
-Progress: 0
 Runtime: 90
 Date Started:
 Date Finished:

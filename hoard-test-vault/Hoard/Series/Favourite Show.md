@@ -4,8 +4,6 @@ Type: Series
 Status: Watching
 Rating: 3
 Favorite: true
-Progress: 50
-Total Episodes: 8
 Runtime: 40
 Date Started: 2026-07-02
 Date Finished:

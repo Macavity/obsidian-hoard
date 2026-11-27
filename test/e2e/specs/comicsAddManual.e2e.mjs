@@ -17,8 +17,8 @@ const FORM = ".modal .hoard-form";
 const WIZARD = ".modal .hoard-add-wizard";
 const MANUAL = `${WIZARD} .hoard-add-wizard__manual button`;
 /** Property set of a new chapter-mode comic note, in order. */
-const EXPECTED_KEYS = ["Name", "Status", "Rating", "Progress", "Chapters Read", "Total Chapters", "Date Started", "Date Finished", "Date Added", "Date Modified"];
-const EXPECTED_VALUES = { Name: NAME, Status: "Reading", Rating: "0", Progress: "0", "Chapters Read": "0", "Total Chapters": "3", "Date Started": "", "Date Finished": "" };
+const EXPECTED_KEYS = ["Name", "Status", "Rating", "Chapters Read", "Total Chapters", "Date Started", "Date Finished", "Date Added", "Date Modified"];
+const EXPECTED_VALUES = { Name: NAME, Status: "Reading", Rating: "0", "Chapters Read": "0", "Total Chapters": "3", "Date Started": "", "Date Finished": "" };
 const LABELS = { title: ["Title", "Titel"], status: ["Status"], total: ["Total chapters", "Kapitel gesamt"] };
 
 /** A field of the open form by its accessible name, in either UI language. */
@@ -50,6 +50,7 @@ describe(STEP, () => {
     it("the new note has the property set of a new chapter-mode comic, in order", () => {
         const { props, body } = readNote(ID);
         expect([...props.keys()]).toEqual(EXPECTED_KEYS);
+        expect(props.has("Progress")).toBe(false);
         for (const [key, value] of Object.entries(EXPECTED_VALUES)) expect(`${key}: ${props.get(key)}`).toBe(`${key}: ${value}`);
         expect(props.get("Date Added")).not.toBe("");
         expect(props.get("Date Modified")).toBe(props.get("Date Added"));

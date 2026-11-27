@@ -3,8 +3,6 @@ Name: Frieren
 Type: Anime
 Status: Completed
 Rating: 5
-Progress: 100
-Total Episodes: 28
 Runtime: 24
 Date Started: 2026-09-01
 Date Finished: 2026-10-15

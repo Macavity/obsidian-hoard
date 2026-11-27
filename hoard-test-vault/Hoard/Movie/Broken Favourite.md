@@ -4,7 +4,6 @@ Type: Movie
 Status: Plan to watch
 Rating: "oops"
 Favorite: "yes"
-Progress: 0
 Runtime: 95
 Date Started:
 Date Finished:
