@@ -65,7 +65,8 @@ class InstallSkillsModal extends Modal {
     }
 
     private addCheckbox(folder: string): void {
-        const label = this.contentEl.createEl("label", { cls: "setting-item-description" });
+        // one option per line: a label is inline, so each gets its own block
+        const label = this.contentEl.createDiv().createEl("label", { cls: "setting-item-description" });
         const box = label.createEl("input", { attr: { type: "checkbox", "data-folder": folder } });
         box.checked = this.ticked.has(folder);
         label.appendText(` ${folder}`);
@@ -77,9 +78,10 @@ class InstallSkillsModal extends Modal {
     }
 
     private addField(): void {
-        const label = this.contentEl.createEl("label", { cls: "setting-item-description" });
+        const row = this.contentEl.createDiv();
+        const label = row.createEl("label", { cls: "setting-item-description" });
         label.appendText(t("settings.agents.modal.other"));
-        const input = label.createEl("input", { attr: { type: "text", placeholder: t("settings.agents.modal.placeholder") } });
+        const input = row.createDiv().createEl("input", { attr: { type: "text", placeholder: t("settings.agents.modal.placeholder"), "aria-label": t("settings.agents.modal.other") } });
         input.value = this.custom;
         input.addEventListener("input", () => {
             this.custom = input.value;
