@@ -73,7 +73,7 @@ Obsidian's plugin directory lints every submitted plugin with `eslint-plugin-obs
 
 - Branch names: `feat/<ticket>-<short-description>`, `fix/<ticket>-<short-description>` or `release/<version>`.
 - Keep changes focused; one topic per PR.
-- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job, `fallow audit` and `rules-changed`; the smoke stays local.
+- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job (with `fallow audit` on pull requests) and `rules-changed`; the smoke stays local.
 - The PR body starts with why, then what changed, with screenshots of the visible change.
 - A PR that changes user-visible behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 
