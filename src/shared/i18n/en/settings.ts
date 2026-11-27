@@ -10,6 +10,7 @@ const settings = {
         seasonColors: "Season colors",
         folders: "Folders",
         sources: "Sources",
+        agents: "Agents",
         maintenance: "Maintenance",
         kindCategories: "Category per source kind",
         quickInfo: "Quick info",
@@ -152,6 +153,28 @@ const settings = {
             l7: "If no source delivers, you can always add the entry by hand.",
             l8: "Comics: Tenrai (MyAnimeList manga), Comic Vine and Wikidata are searched at once. Cover, author, release date and link come from the first of Tenrai, Comic Vine, Wikidata that has one; the chapter total from Tenrai, then Comic Vine; the number of volumes from Tenrai.",
             l9: "Tenrai and Wikidata need no key. A Comic Vine key adds western comic series, with cover, issue count and publisher. Without it the search says Comic Vine was missing.",
+        },
+    },
+    agents: {
+        install: {
+            name: "Agent skills",
+            desc: "Gives an AI agent in this vault the instructions to move your titles from another plugin into Hoard notes.",
+            button: "Install Hoard Agent Skills",
+            update: "Update Hoard Agent Skills",
+        },
+        status: {
+            missing: "Not installed.",
+            current: "Installed and up to date.",
+            outdated: "Installed, an update is available.",
+        },
+        modal: {
+            title: "Install Hoard Agent Skills",
+            intro: "Writes the skill into <folder>/hoard-migrate/ in your vault. An existing copy there is replaced.",
+            other: "Other folder, relative to the vault",
+            placeholder: "e.g. .codex/skills",
+            install: "Install",
+            absolute: "The folder must be relative to the vault.",
+            outside: "The folder must be inside the vault.",
         },
     },
     maintenance: {

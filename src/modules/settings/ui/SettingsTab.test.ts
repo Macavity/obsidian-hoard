@@ -30,8 +30,9 @@ function mountSettings(initial?: HoardSettings) {
     const plugin = new Plugin();
     const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
     const maintenance = { rewriteAll: vi.fn() };
-    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance);
-    return { tab, write, maintenance };
+    const agents = { installSkills: vi.fn(() => Promise.resolve()), skillsStatus: vi.fn(() => Promise.resolve("missing" as const)) };
+    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance, agents);
+    return { tab, write, maintenance, agents };
 }
 
 interface Row {
@@ -131,9 +132,15 @@ describe("HoardSettingsTab", () => {
     it("has the maintenance group before the quick info, whose button hands the rewrite to the app", () => {
         const { tab, maintenance } = mountSettings();
         const headings = tab.getSettingDefinitions().flatMap((i) => ("heading" in i && i.heading ? [i.heading] : []));
-        expect(headings.slice(-3)).toEqual(["Sources", "Maintenance", "Quick info"]);
+        expect(headings.slice(-4)).toEqual(["Sources", "Agents", "Maintenance", "Quick info"]);
         renderRow(row(tab, "Rewrite all note properties", "Maintenance")).controlEl.querySelector("button")?.click();
         expect(maintenance.rewriteAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("has the agents group, whose button hands the install to the app", () => {
+        const { tab, agents } = mountSettings();
+        renderRow(row(tab, "Agent skills", "Agents")).controlEl.querySelector("button")?.click();
+        expect(agents.installSkills).toHaveBeenCalledTimes(1);
     });
 
     describe("behaviour switches (R8)", () => {

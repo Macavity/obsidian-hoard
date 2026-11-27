@@ -1,6 +1,8 @@
 import type { Plugin } from "obsidian";
 import { Platform, parseYaml, stringifyYaml } from "obsidian";
-import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showStorageNotice } from "../notices";
+import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showSkillsInstalled, showStorageNotice } from "../notices";
+import { createSkillInstall } from "../../modules/agent-skills/ui/createSkillInstall";
+import type { AgentActions } from "../../modules/settings/ui/agentRows";
 import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
@@ -8,7 +10,7 @@ import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRo
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { refreshAllAction } from "./refreshAllAction";
 import { rewriteAllAction } from "./rewriteAllAction";
-import { type SettingsWiring, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
 import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
@@ -137,11 +139,12 @@ function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: 
 async function start(plugin: Plugin): Promise<Started | null> {
     let wiredSources: SourcesActions | undefined;
     let wiredMaintenance: MaintenanceActions | undefined;
+    let wiredAgents: AgentActions | undefined;
     try {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
         // registered at once: a failure in the wiring after this must not leave the user without a settings tab
-        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources), lazyMaintenanceActions(() => wiredMaintenance));
+        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources), lazyMaintenanceActions(() => wiredMaintenance), lazyAgentActions(() => wiredAgents));
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
         const local = new LocalStore(plugin);
         await local.load();
@@ -155,6 +158,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
         const rewriteAll = rewriteAllAction(plugin.app, owners);
         wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
+        const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
+        wiredAgents = agentActions(skills);
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
         const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics.owner, settings.settings, comics.sources)] : [])];
@@ -178,6 +183,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
             comics?.sources.stop();
             refreshAll.stop();
             rewriteAll.stop();
+            skills.stop();
         };
         return { settings, watchlist, comics: comics?.owner ?? null, stopSources };
     } catch (error) {

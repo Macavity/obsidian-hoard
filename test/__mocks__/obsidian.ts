@@ -395,6 +395,8 @@ export class Modal {
         document.body.appendChild(this.containerEl);
         this.isOpen = true;
         void this.onOpen();
+        // the real Modal keeps the selection to restore in an own, undeclared property: a subclass member of that name is shadowed
+        Object.assign(this, { selection: null });
     }
 
     close(): void {

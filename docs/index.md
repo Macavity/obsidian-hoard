@@ -2,6 +2,7 @@
 
 Wiki of the Hoard Obsidian plugin: pages are read before touching an unfamiliar area.
 
+- [agent-skills.md](agent-skills.md): the bundled migration skill for coding agents, why it is embedded and analysis-driven, and how it is installed.
 - [comics.md](comics.md): the decisions behind one Type for comics, chapters or volumes, and the comic sources.
 - [context.md](context.md): glossary of the plugin's domain language.
 - [copy-list.md](copy-list.md): which source files may be taken over and which are rewritten.

@@ -13,6 +13,7 @@ export default {
         seasonColors: "Season-Farben",
         folders: "Ordner",
         sources: "Quellen",
+        agents: "Agenten",
         maintenance: "Wartung",
         kindCategories: "Category je Source kind",
         quickInfo: "Kurzinfo",
@@ -155,6 +156,28 @@ export default {
             l7: "Liefert keine Quelle, lässt sich der Eintrag immer von Hand anlegen.",
             l8: "Comics: Tenrai (MyAnimeList-Manga), Comic Vine und Wikidata werden zugleich durchsucht. Cover, Autor, Erscheinungsdatum und Link kommen von der ersten Quelle aus Tenrai, Comic Vine, Wikidata, die einen Wert hat; die Kapitelzahl von Tenrai, dann Comic Vine; die Anzahl der Bände von Tenrai.",
             l9: "Tenrai und Wikidata brauchen keinen Key. Ein Comic-Vine-Key ergänzt westliche Comic-Serien mit Cover, Heftzahl und Verlag. Ohne ihn sagt die Suche, dass Comic Vine fehlte.",
+        },
+    },
+    agents: {
+        install: {
+            name: "Agent-Skills",
+            desc: "Gibt einem KI-Agenten in diesem Vault die Anleitung, deine Titel aus einem anderen Plugin in Hoard-Notizen zu übernehmen.",
+            button: "Hoard Agent Skills installieren",
+            update: "Hoard Agent Skills aktualisieren",
+        },
+        status: {
+            missing: "Nicht installiert.",
+            current: "Installiert und aktuell.",
+            outdated: "Installiert, ein Update ist verfügbar.",
+        },
+        modal: {
+            title: "Hoard Agent Skills installieren",
+            intro: "Schreibt den Skill nach <Ordner>/hoard-migrate/ in deinem Vault. Eine vorhandene Kopie dort wird ersetzt.",
+            other: "Anderer Ordner, relativ zum Vault",
+            placeholder: "z. B. .codex/skills",
+            install: "Installieren",
+            absolute: "Der Ordner muss relativ zum Vault sein.",
+            outside: "Der Ordner muss innerhalb des Vaults liegen.",
         },
     },
     maintenance: {

@@ -1,5 +1,6 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
+import { type AgentActions, agentsGroup } from "./agentRows";
 import { foldersGroup, progressGroup } from "./behaviourRows";
 import { comicStatusColorsGroup, statusColorsGroup, typeColorsGroup } from "./colorRows";
 import { ControlBindings, type Mutate } from "./controls";
@@ -16,7 +17,7 @@ import { type SourcesActions, sourcesGroup } from "./sourceRows";
 /**
  * The plugin's settings tab, declared through the host's setting definitions. Every control reads and writes
  * the synced settings; API keys go through `sources` into the device's secret storage; `maintenance` runs the
- * work on every note in the app.
+ * work on every note in the app; `agents` installs the agent skills.
  */
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
@@ -27,6 +28,7 @@ export class HoardSettingsTab extends PluginSettingTab {
         private readonly settings: SettingsRead & SettingsWrite,
         private readonly sources: SourcesActions,
         private readonly maintenance: MaintenanceActions,
+        private readonly agents: AgentActions,
     ) {
         super(app, plugin);
     }
@@ -52,6 +54,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             foldersGroup(ctx),
             kindCategoriesGroup(ctx),
             sourcesGroup(ctx, this.sources),
+            agentsGroup(ctx, this.agents),
             maintenanceGroup(ctx, this.maintenance),
             quickInfoGroup(ctx),
         ];

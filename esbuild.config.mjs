@@ -81,6 +81,8 @@ const context = await esbuild.context({
         "@lezer/highlight",
         "@lezer/lr",
         ...builtinModules],
+    // skill markdown is bundled as strings (src/shared/md.d.ts)
+    loader: { ".md": "text" },
     format: "cjs",
     target: "es2022",
     logLevel: "info",
