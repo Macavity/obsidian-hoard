@@ -87,18 +87,18 @@ class InstallSkillsModal extends Modal {
         });
     }
 
-    private selection(): Selection {
+    private chosen(): Selection {
         return select([...this.ticked], this.custom);
     }
 
     private update(): void {
-        const { targets, error } = this.selection();
+        const { targets, error } = this.chosen();
         this.error?.setText(error ? t(error) : "");
         if (this.confirm) this.confirm.disabled = error !== undefined || targets.length === 0;
     }
 
     private finish(): void {
-        this.result = this.selection().targets;
+        this.result = this.chosen().targets;
         this.close();
     }
 }
