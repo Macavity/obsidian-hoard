@@ -8,7 +8,7 @@ import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { refreshAllAction } from "./refreshAllAction";
+import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
 import { rewriteAllAction } from "./rewriteAllAction";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
@@ -157,7 +157,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
         const rewriteAll = rewriteAllAction(plugin.app, owners);
-        wiredMaintenance = { rewriteAll: () => rewriteAll.start() };
+        const missingTotals = missingTotalsAction(plugin.app, owners);
+        wiredMaintenance = { rewriteAll: () => rewriteAll.start(), fetchMissingTotals: () => missingTotals.start() };
         const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
         wiredAgents = agentActions(skills);
         const search = createTabSearch();
@@ -182,6 +183,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
             comics?.sources.stop();
             refreshAll.stop();
             rewriteAll.stop();
+            missingTotals.stop();
             skills.stop();
         };
         return { settings, watchlist, comics: comics?.owner ?? null, stopSources };

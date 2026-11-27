@@ -62,6 +62,7 @@ export function watchlistBulkOwner(
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (sourceKeyOf(e) ? [e.id] : [])),
+        idsMissingTotals: () => entries.list().flatMap((e) => (e.type !== "Movie" && e.seasons.length === 0 && sourceKeyOf(e) ? [e.id] : [])),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => sourceKeyOf(e) ?? []))),
         rewrite: (id, opts) => writer.rewrite(id, opts),

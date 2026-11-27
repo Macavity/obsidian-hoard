@@ -181,6 +181,16 @@ export default {
         },
     },
     maintenance: {
+        missingTotals: {
+            name: "Fehlende Summen abrufen",
+            desc: "Holt die Staffeln von Serien und Anime sowie Kapitelsumme und Bände von Comics für Titel mit Quell-ID, denen sie fehlen. Titel, die sie haben, werden nicht abgefragt.",
+            button: "Abrufen",
+            confirmTitle: "Fehlende Summen abrufen",
+            confirm: {
+                one: "Die Quellen zu {count} Titel, dem die Summen fehlen, nacheinander abfragen? Das kann dauern.",
+                other: "Die Quellen zu {count} Titeln, denen die Summen fehlen, nacheinander abfragen? Das kann dauern.",
+            },
+        },
         rewrite: {
             name: "Alle Notiz-Eigenschaften neu schreiben",
             desc: "Schreibt die Hoard-Eigenschaften jeder Notiz neu aus dem, was Hoard liest, auch die für Bases, und ergänzt, was älteren Notizen fehlt. Werte, die Hoard nicht lesen kann, eigene Eigenschaften, der Notiztext und Date Modified bleiben, wie sie sind.",

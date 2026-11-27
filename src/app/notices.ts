@@ -65,6 +65,11 @@ function progressNotice(key: TranslationKey, onCancel: () => void): ProgressNoti
     };
 }
 
+/** "Fetch missing totals" found no title with a source id that lacks them. */
+export function showNothingMissing(): void {
+    new Notice(t("notices.missingTotals.nothing"));
+}
+
 /** The lasting notice of a running "Refresh all titles". */
 export function showRefreshProgress(onCancel: () => void): ProgressNotice {
     return progressNotice("notices.refresh.progress", onCancel);

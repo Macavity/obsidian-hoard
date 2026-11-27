@@ -75,6 +75,7 @@ export function comicsBulkOwner(
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (leadSourceKey(e) ? [e.id] : [])),
+        idsMissingTotals: () => entries.list().flatMap((e) => (leadSourceKey(e) && e.volumes.length === 0 && e.totalChapters === 0 ? [e.id] : [])),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => comicSourceKeys(comicIdsOf(e))))),
         rewrite: (id, opts) => writer.rewrite(id, opts),

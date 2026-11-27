@@ -8,7 +8,7 @@ import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
 import { emptyComicSourceData } from "../../modules/comics/domain/sourceData";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { LocalStore } from "../../shared/storage/LocalStore";
-import { comicsAddProvider, comicsOpeners, comicsViewTab, comicTabSources, detailSources, wireComics } from "./comics";
+import { comicsAddProvider, comicsBulkOwner, comicsOpeners, comicsViewTab, comicTabSources, detailSources, wireComics } from "./comics";
 import { wireComicSources } from "./comicSources";
 import { addDialog } from "./addDialog";
 import { startSettings } from "./settings";
@@ -177,5 +177,18 @@ describe("comicTabSources", () => {
         void tab.refreshCover("Comics/A");
         expect(refresh.queueCover).toHaveBeenCalledWith("Comics/A");
         expect(refresh.refreshCover).toHaveBeenCalledWith("Comics/A");
+    });
+});
+
+describe("comicsBulkOwner", () => {
+    it("counts comics with a source id, no volumes and no chapter total as lacking totals", () => {
+        const entries = [
+            fakeComic({ id: "Comics/Bare", malId: 1 }),
+            fakeComic({ id: "Comics/Total", malId: 2, totalChapters: 40 }),
+            fakeComic({ id: "Comics/Vols", malId: 3, volumes: [{ name: "1", read: false, releaseDate: "" }] }),
+            fakeComic({ id: "Comics/NoId" }),
+        ];
+        const owner = comicsBulkOwner({ list: () => entries }, { rewrite: vi.fn() }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
+        expect(owner.idsMissingTotals()).toEqual(["Comics/Bare"]);
     });
 });

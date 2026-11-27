@@ -2,7 +2,7 @@ import type { App } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { type EntryRefreshOutcome, refreshAllTitles } from "../../shared/services/refreshAll";
 import { t } from "../../shared/i18n";
-import { showNothingToRefresh, showRefreshProgress, showRefreshResult } from "../notices";
+import { showNothingMissing, showNothingToRefresh, showRefreshProgress, showRefreshResult } from "../notices";
 import { type BulkAction, byId, oneRunAtATime } from "./bulkRun";
 
 /** An owner as "Refresh all titles" sees it; the watchlist and the comics implement it in their wiring. */
@@ -11,6 +11,8 @@ export interface RefreshOwner {
     ids(): string[];
     /** The entries that have a source id, which are the ones asked about. */
     idsWithSource(): string[];
+    /** The entries with a source id that lack their seasons, or their chapter total and volumes. */
+    idsMissingTotals(): string[];
     refreshEntry(id: string): Promise<EntryRefreshOutcome>;
     /** After a complete run: drops the cached data of titles no longer in use. */
     prune(): Promise<void>;
@@ -22,36 +24,67 @@ function confirmText(count: number, skipped: number): string {
     return skipped > 0 ? `${ask} ${t("settings.sources.refreshAll.confirmSkipped", { skipped })}` : ask;
 }
 
-/** Every owner's entries in one run, each refreshed by its owner. */
-function joined(owners: readonly RefreshOwner[]): { ids: string[]; refreshEntry(id: string): Promise<EntryRefreshOutcome>; prune(): Promise<void> } {
+/** Which titles a run asks about, how it asks, and whether it prunes the cache afterwards. */
+interface RunSpec {
+    /** The ids one owner walks through; entries without a source id count as skipped. */
+    ids(owner: RefreshOwner): string[];
+    /** How many of them are asked about. */
+    asked(owner: RefreshOwner): number;
+    nothing(): void;
+    question(count: number, skipped: number): { title: string; body: string; confirmLabel: string };
+    prune: boolean;
+}
+
+/** The ids of the owners in one run, each refreshed by its owner. */
+function joined(owners: readonly RefreshOwner[], ids: string[], prune: boolean): { ids: string[]; refreshEntry(id: string): Promise<EntryRefreshOutcome>; prune(): Promise<void> } {
     const ownerOf = byId(owners);
     return {
-        ids: [...ownerOf.keys()],
+        ids,
         refreshEntry: (id) => ownerOf.get(id)?.refreshEntry(id) ?? Promise.resolve("noid"),
         prune: async () => {
-            await Promise.all(owners.map((o) => o.prune()));
+            if (prune) await Promise.all(owners.map((o) => o.prune()));
         },
     };
 }
 
-/** One run: confirm, refresh every title of every owner with a progress notice, then the result notice. */
-async function run(app: App, owners: readonly RefreshOwner[], unloaded: () => boolean): Promise<void> {
-    const withId = owners.reduce((sum, o) => sum + o.idsWithSource().length, 0);
-    if (withId === 0) {
-        showNothingToRefresh();
+const refreshAllSpec: RunSpec = {
+    ids: (o) => o.ids(),
+    asked: (o) => o.idsWithSource().length,
+    nothing: showNothingToRefresh,
+    question: (count, skipped) => ({
+        title: t("settings.sources.refreshAll.confirmTitle"),
+        body: confirmText(count, skipped),
+        confirmLabel: t("settings.sources.refreshAll.button"),
+    }),
+    prune: true,
+};
+
+const missingTotalsSpec: RunSpec = {
+    ids: (o) => o.idsMissingTotals(),
+    asked: (o) => o.idsMissingTotals().length,
+    nothing: showNothingMissing,
+    question: (count) => ({
+        title: t("settings.maintenance.missingTotals.confirmTitle"),
+        body: t("settings.maintenance.missingTotals.confirm", { count }),
+        confirmLabel: t("settings.maintenance.missingTotals.button"),
+    }),
+    prune: false,
+};
+
+/** One run: confirm, refresh the picked titles of every owner with a progress notice, then the result notice. */
+async function run(app: App, owners: readonly RefreshOwner[], spec: RunSpec, unloaded: () => boolean): Promise<void> {
+    const walked = owners.flatMap((o) => spec.ids(o));
+    const asked = owners.reduce((sum, o) => sum + spec.asked(o), 0);
+    if (asked === 0) {
+        spec.nothing();
         return;
     }
-    const skipped = owners.reduce((sum, o) => sum + o.ids().length, 0) - withId;
-    const yes = await confirmAction(app, {
-        title: t("settings.sources.refreshAll.confirmTitle"),
-        body: confirmText(withId, skipped),
-        confirmLabel: t("settings.sources.refreshAll.button"),
-    });
+    const yes = await confirmAction(app, spec.question(asked, walked.length - asked));
     if (!yes || unloaded()) return;
     let cancelled = false;
     const progress = showRefreshProgress(() => (cancelled = true));
     try {
-        const all = joined(owners);
+        const all = joined(owners, walked, spec.prune);
         const result = await refreshAllTitles(() => all.ids, (id) => all.refreshEntry(id), () => all.prune(), (done, total) => progress.update(done, total), () => cancelled || unloaded());
         if (!unloaded()) showRefreshResult(result);
     } finally {
@@ -63,5 +96,10 @@ export type RefreshAllAction = BulkAction;
 
 /** The settings button "Refresh all titles", over every owner; see `oneRunAtATime`. */
 export function refreshAllAction(app: App, owners: readonly RefreshOwner[]): RefreshAllAction {
-    return oneRunAtATime((unloaded) => run(app, owners, unloaded), "[Hoard] could not refresh all titles");
+    return oneRunAtATime((unloaded) => run(app, owners, refreshAllSpec, unloaded), "[Hoard] could not refresh all titles");
+}
+
+/** The maintenance button "Fetch missing totals": only the titles that lack them, every owner in one run, no pruning. */
+export function missingTotalsAction(app: App, owners: readonly RefreshOwner[]): BulkAction {
+    return oneRunAtATime((unloaded) => run(app, owners, missingTotalsSpec, unloaded), "[Hoard] could not fetch missing totals");
 }

@@ -18,6 +18,9 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    missingTotals: {
+        nothing: "No title lacks its totals, so there is nothing to fetch.",
+    },
     skills: {
         title: "Hoard agent skills",
         ok: "{target}: installed",

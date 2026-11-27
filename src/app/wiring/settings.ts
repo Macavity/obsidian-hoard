@@ -103,6 +103,7 @@ export function lazySourcesActions(wired: () => SourcesActions | undefined): Sou
 export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefined): MaintenanceActions {
     return {
         rewriteAll: () => wired()?.rewriteAll(),
+        fetchMissingTotals: () => wired()?.fetchMissingTotals(),
     };
 }
 

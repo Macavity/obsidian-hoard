@@ -29,7 +29,7 @@ function mountSettings(initial?: HoardSettings) {
     const write = fakeSettings(initial);
     const plugin = new Plugin();
     const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
-    const maintenance = { rewriteAll: vi.fn() };
+    const maintenance = { rewriteAll: vi.fn(), fetchMissingTotals: vi.fn() };
     const agents = { installSkills: vi.fn(() => Promise.resolve()), skillsStatus: vi.fn(() => Promise.resolve("missing" as const)) };
     const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance, agents);
     return { tab, write, maintenance, agents };

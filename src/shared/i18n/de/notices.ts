@@ -18,6 +18,9 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    missingTotals: {
+        nothing: "Keinem Titel fehlen Summen, es gibt nichts abzurufen.",
+    },
     skills: {
         title: "Hoard-Agent-Skills",
         ok: "{target}: installiert",

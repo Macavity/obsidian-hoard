@@ -1,10 +1,10 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../test/__mocks__/obsidian";
-import { movie } from "../../modules/watchlist/domain/entryFakes";
+import { movie, series } from "../../modules/watchlist/domain/entryFakes";
 import { fakeComic } from "../../modules/comics/domain/entryFakes";
 import type { EntryRefreshOutcome } from "../../shared/services/refreshAll";
-import { refreshAllAction } from "./refreshAllAction";
+import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
 import { watchlistBulkOwner } from "./watchlist";
 import { comicsBulkOwner } from "./comics";
 
@@ -133,5 +133,49 @@ describe("refreshAllAction", () => {
         expect(comicRefresh.mock.calls).toEqual([["Comics/Saga"], ["Comics/Hand"]]);
         expect(watchPrune).toHaveBeenCalledWith(new Set(["imdb:tt1"]));
         expect(comicPrune).toHaveBeenCalledWith(new Set(["mal-manga:3", "wikidata:Q1"]));
+    });
+});
+
+describe("missingTotalsAction", () => {
+    it("refreshes only the titles that lack totals, of every owner, and does not prune", async () => {
+        const watchRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const comicRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
+        const rewrite = () => Promise.resolve({ id: "", ok: true });
+        const watch = [series([], { id: "Series/A", imdbId: "tt1" }), series([{ episodes: 3 }], { id: "Series/B", imdbId: "tt2" }), withId(3)];
+        const comics = [fakeComic({ id: "Comics/X", malId: 1, totalChapters: 9 }), fakeComic({ id: "Comics/Y", malId: 2 })];
+        const act = missingTotalsAction(app, [
+            watchlistBulkOwner({ list: () => watch }, { rewrite }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { rewrite }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+        ]);
+        act.start();
+        expect(modal()?.textContent).toContain("2 titles that lack their totals");
+        press("Fetch");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 refreshed, 0 failed, 0 skipped (no source id)"));
+        expect(watchRefresh.mock.calls).toEqual([["Series/A"]]);
+        expect(comicRefresh.mock.calls).toEqual([["Comics/Y"]]);
+        expect(watchPrune).not.toHaveBeenCalled();
+        expect(comicPrune).not.toHaveBeenCalled();
+    });
+
+    it("says so and asks nothing when no title lacks totals", () => {
+        const refreshEntry = vi.fn();
+        const rewrite = () => Promise.resolve({ id: "", ok: true });
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { rewrite }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        expect(modal()).toBeNull();
+        expect(Notice.shown).toEqual(["No title lacks its totals, so there is nothing to fetch."]);
+        expect(refreshEntry).not.toHaveBeenCalled();
+    });
+
+    it("asks nothing after a no", async () => {
+        const refreshEntry = vi.fn();
+        const rewrite = () => Promise.resolve({ id: "", ok: true });
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { imdbId: "tt1" })] }, { rewrite }, { refreshEntry }, { prune: vi.fn() })]);
+        act.start();
+        press("Cancel");
+        await vi.waitFor(() => expect(modal()).toBeNull());
+        expect(refreshEntry).not.toHaveBeenCalled();
     });
 });

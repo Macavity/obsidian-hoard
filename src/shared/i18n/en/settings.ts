@@ -178,6 +178,16 @@ const settings = {
         },
     },
     maintenance: {
+        missingTotals: {
+            name: "Fetch missing totals",
+            desc: "Fetches the seasons of series and anime, and the chapter total and volumes of comics, for titles with a source id that lack them. Titles that have them are not asked.",
+            button: "Fetch",
+            confirmTitle: "Fetch missing totals",
+            confirm: {
+                one: "Ask the sources about {count} title that lacks its totals, one after the other? This can take a while.",
+                other: "Ask the sources about {count} titles that lack their totals, one after the other? This can take a while.",
+            },
+        },
         rewrite: {
             name: "Rewrite all note properties",
             desc: "Writes the Hoard properties of every note again from what Hoard reads, including the ones Bases uses, and adds those older notes lack. Values Hoard cannot read, your own properties, the note text and Date Modified stay as they are.",
