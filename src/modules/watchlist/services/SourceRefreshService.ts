@@ -101,12 +101,13 @@ export class SourceRefreshService {
         if (target) await this.storeCache(target, details, this.cacheFieldsOf(target.entry));
     }
 
-    /** The detail view opened: fetches what is due (and an empty cover) in the background. */
+    /** The detail view opened: fetches what is due (and an empty cover, missing seasons) in the background. */
     refreshDue(id: string): void {
         const target = this.target(id);
         if (!target) return;
         const wanted: SourceField[] = [...this.cacheFieldsOf(target.entry)];
         if (!target.entry.cover) wanted.push("poster");
+        if (target.entry.type !== "Movie" && target.entry.seasons.length === 0) wanted.push("seasons");
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
         if (fields.length > 0) this.background(`due:${id}`, () => this.fetch(id, fields));
     }
@@ -116,15 +117,6 @@ export class SourceRefreshService {
         const target = this.target(id);
         if (!target || target.entry.cover || !this.cache.due(target.key, "poster")) return;
         this.background(`cover:${id}`, () => this.fetch(id, ["poster"]));
-    }
-
-    /** At start: series and anime with a source id and no seasons in the note. */
-    fillMissingSeasons(): void {
-        for (const entry of this.entries.list()) {
-            if (entry.type === "Movie" || entry.seasons.length > 0) continue;
-            const key = sourceKeyOf(entry);
-            if (key && this.cache.due(key, "seasons")) this.background(`seasons:${entry.id}`, () => this.fetch(entry.id, ["seasons"]));
-        }
     }
 
     /** Asked for by the user. `poster` replaces the cover; the others replace cached values only with non-empty ones. */

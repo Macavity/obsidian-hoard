@@ -237,6 +237,15 @@ describe("progress section: grid per season (R1, R10, R11)", () => {
         expect(mount(series([{ episodes: 0 }])).host.childElementCount).toBe(0);
         expect(mount(series([])).host.childElementCount).toBe(0);
     });
+
+    it("shows the episode grid when the seasons arrive while the view is open", () => {
+        const entry = series([]);
+        const { section, host, store } = mount(entry);
+        expect(host.querySelectorAll(".hoard-episodes__cell")).toHaveLength(0);
+        store.map.set(entry.id, { ...entry, seasons: [{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "" }] });
+        section.refresh();
+        expect(host.querySelectorAll(".hoard-episodes__cell")).toHaveLength(10);
+    });
 });
 
 describe("progress section: fill and collapse (R3, R4)", () => {

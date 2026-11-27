@@ -58,26 +58,22 @@ describe("compose", () => {
             return { ...parts, finish: () => void (pending = false) };
         }
 
-        it("asks for the seasons of a series each batch of the index delivers, until the index is complete", async () => {
+        it("asks nothing for the seasons while the index delivers its batches", async () => {
             const { fake, plugin, finish } = indexing();
             const composition = compose(plugin);
             await started(plugin);
             fake.externalWrite("Hoard/Series/Dark.md", DARK);
             fake.indexed();
-            await vi.waitFor(() => expect(asked("tt5753856")).toBe(true));
             finish();
             fake.externalWrite("Hoard/Series/Later.md", LATER);
             fake.indexed();
-            await vi.waitFor(() => expect(asked("tt0903747")).toBe(true));
-            // the index is complete: a note that comes later is no longer part of the start
-            fake.externalWrite("Hoard/Series/Last.md", "---\nName: Last\nIMDb ID: tt0944947\n---\n");
-            fake.indexed();
             await pause();
-            expect(asked("tt0944947")).toBe(false);
+            expect(asked("tt5753856")).toBe(false);
+            expect(asked("tt0903747")).toBe(false);
             await composition.unload();
         });
 
-        it("asks only once at the start when the vault is indexed already", async () => {
+        it("asks nothing at the start when the vault is indexed already", async () => {
             mockRequest.calls.length = 0;
             const { fake, plugin } = host();
             const composition = compose(plugin);
