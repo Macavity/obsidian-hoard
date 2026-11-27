@@ -135,7 +135,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest@v4
         with:
           subject-path: ${{ steps.assets.outputs.paths }}
 

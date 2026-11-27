@@ -19,7 +19,7 @@ const notices = {
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
     skills: {
-        title: "Hoard Agent Skills",
+        title: "Hoard agent skills",
         ok: "{target}: installed",
         failed: "{target}: failed ({error})",
     },

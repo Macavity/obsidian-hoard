@@ -87,7 +87,7 @@ class VolumeRow {
     }
 
     show(volume: Volume): void {
-        if (this.name !== document.activeElement) this.name.value = volume.name;
+        if (this.name !== this.name.ownerDocument.activeElement) this.name.value = volume.name;
         this.date.setValue(volume.releaseDate);
         this.labelRemove(volume.name);
     }

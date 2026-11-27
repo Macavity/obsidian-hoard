@@ -18,7 +18,7 @@ const BUTTON = `${ROW} button`;
 const DIALOG = ".modal-container:has(input[data-folder])";
 const NOT_INSTALLED = ["Not installed.", "Nicht installiert."];
 const UP_TO_DATE = ["Installed and up to date.", "Installiert und aktuell."];
-const UPDATE_LABELS = ["Update Hoard Agent Skills", "Hoard Agent Skills aktualisieren"];
+const UPDATE_LABELS = ["Update Hoard agent skills", "Hoard Agent Skills aktualisieren"];
 const MANIFEST = resolve(dirname(fileURLToPath(import.meta.url)), "../../../manifest.json");
 
 const skillDir = () => join(vaultPath(), ".agents", "skills", "hoard-migrate");

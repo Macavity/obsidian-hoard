@@ -252,10 +252,10 @@ describe("HoardSettingsTab", () => {
     describe("comic status colours", () => {
         it("offers a colour for each fixed comic status under its own heading", async () => {
             const { tab, write } = mountSettings();
-            const list = groupRows(tab, "Comic status colours");
+            const list = groupRows(tab, "Comic status colors");
             expect(list.map((r) => r.name)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
             expect(list.every((r) => controlOf(r).type === "color")).toBe(true);
-            expect(listOf(tab, "Comic status colours").onDelete).toBeUndefined();
+            expect(listOf(tab, "Comic status colors").onDelete).toBeUndefined();
             await setControl(tab, list[0]!, "#000000");
             expect(write.current.comicStatusColors.Reading).toBe("#000000");
             expect(write.current.statusColors.Watching).toBe(defaultSettings().statusColors.Watching);

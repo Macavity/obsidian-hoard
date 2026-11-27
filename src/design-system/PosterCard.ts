@@ -5,6 +5,7 @@
 
 import { setIcon } from "obsidian";
 import { createIconButton } from "./IconButton";
+import { isInside } from "./isInside";
 import { isWebAddress } from "../shared/domain/webAddress";
 import { renderTypeBadge } from "./TypeBadge";
 
@@ -172,7 +173,7 @@ function openCardMenu(card: HTMLElement, anchor: HTMLElement, id: string, items:
     };
     const onDocClick = (e: MouseEvent): void => {
         const target = e.target;
-        if (target === anchor || (target instanceof Node && menu.contains(target))) return;
+        if (target === anchor || isInside(menu, target)) return;
         close();
     };
     // the click that opened the menu has passed the document's capture phase already, so it cannot close it

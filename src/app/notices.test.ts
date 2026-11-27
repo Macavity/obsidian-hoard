@@ -26,7 +26,7 @@ describe("showSkillsInstalled", () => {
         setLanguage("de");
         showSkillsInstalled([{ target: "a", ok: true }, { target: "b", ok: false, error: "EACCES" }]);
         expect(Notice.shown).toEqual([
-            "Hoard Agent Skills\n.agents/skills: installed\nx/skills: failed (EACCES)",
+            "Hoard agent skills\n.agents/skills: installed\nx/skills: failed (EACCES)",
             "Hoard-Agent-Skills\na: installiert\nb: fehlgeschlagen (EACCES)",
         ]);
     });

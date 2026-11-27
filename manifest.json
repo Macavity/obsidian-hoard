@@ -3,7 +3,7 @@
     "name": "Hoard",
     "version": "0.5.0",
     "minAppVersion": "1.13.0",
-    "description": "Track what you watch, read and play. Search, add and update titles from one view; every entry is kept as a note in your vault.",
+    "description": "Track films, series, anime and comics by episode, chapter or volume, on desktop and mobile. Your library lives in your vault and syncs with it.",
     "author": "Alexander Pape",
     "authorUrl": "https://github.com/Macavity",
     "isDesktopOnly": false

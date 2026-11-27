@@ -1,6 +1,7 @@
 import { type DateFormat, formatDate, parseDate, parseReleaseDate, toIsoDate } from "../shared/domain/date";
 import { t, type TranslationKey } from "../shared/i18n";
 import { createIconButton } from "./IconButton";
+import { isInside } from "./isInside";
 
 export interface DatePickerOptions {
     /** `YYYY-MM-DD`, '' for none; anything else (old free text) is shown as written and selects no day. */
@@ -219,7 +220,7 @@ function listenWhileOpen(panel: HTMLElement, input: HTMLInputElement, close: () 
     const doc = activeDocument;
     const onClick = (evt: MouseEvent): void => {
         const target = evt.target;
-        if (target instanceof Node && (panel.contains(target) || target === input)) return;
+        if (target === input || isInside(panel, target)) return;
         close();
     };
     const onKey = (evt: KeyboardEvent): void => {

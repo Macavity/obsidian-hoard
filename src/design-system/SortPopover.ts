@@ -1,5 +1,6 @@
 import type { SortChoice, SortDir } from "../shared/listing/listOrder";
 import { createIconButton } from "./IconButton";
+import { isInside } from "./isInside";
 
 export interface SortKeySpec {
     id: string;
@@ -41,7 +42,7 @@ export function openSortPopover(
 
     let closed = false;
     const onOutside = (ev: MouseEvent): void => {
-        if (ev.target instanceof Node && panel.contains(ev.target)) return;
+        if (isInside(panel, ev.target)) return;
         close();
     };
     const close = (): void => {

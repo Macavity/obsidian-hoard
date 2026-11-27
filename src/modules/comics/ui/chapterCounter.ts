@@ -57,7 +57,7 @@ export function renderChapterCounter(host: HTMLElement, opts: ChapterCounterOpti
     const total = countField(totalRow, "total-chapters", t("comics.detail.chapters.total"), opts.onTotal, totalText, 0);
     total.setAttribute("placeholder", t("comics.detail.chapters.totalHint"));
     const paint = (input: HTMLInputElement, text: string): void => {
-        if (input !== document.activeElement) input.value = text;
+        if (input !== input.ownerDocument.activeElement) input.value = text;
     };
     const refresh = (): void => {
         paint(read, readText());
