@@ -8,7 +8,7 @@ import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
 import { emptyComicSourceData } from "../../modules/comics/domain/sourceData";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { LocalStore } from "../../shared/storage/LocalStore";
-import { comicsAddProvider, comicsOpeners, comicsViewTab, comicTabSources, wireComics } from "./comics";
+import { comicsAddProvider, comicsOpeners, comicsViewTab, comicTabSources, detailSources, wireComics } from "./comics";
 import { wireComicSources } from "./comicSources";
 import { addDialog } from "./addDialog";
 import { startSettings } from "./settings";
@@ -144,6 +144,18 @@ describe("comicsViewTab", () => {
         document.body.querySelector<HTMLButtonElement>(".modal .mod-warning")?.click();
         await vi.waitFor(() => expect(fake.files.has("Hoard/Comics/Solo.md")).toBe(false));
         view.destroy();
+    });
+});
+
+describe("detailSources", () => {
+    it("names the publisher from the cache of the comic's first key, and none without one", () => {
+        const data = { ...emptyComicSourceData(), publisher: "Shueisha" };
+        const cache = { get: (key: string) => (key === "mal-manga:2" ? data : undefined), onChange: () => () => undefined };
+        const refresh = { queueCover: vi.fn(), refreshCover: vi.fn(() => Promise.resolve("found" as const)), refreshDue: vi.fn(), refreshEntry: vi.fn() };
+        const detail = detailSources({ cache, refresh });
+        expect(detail.publisherOf?.(fakeComic({ malId: 2 }))).toBe("Shueisha");
+        expect(detail.publisherOf?.(fakeComic({ malId: 3 }))).toBe("");
+        expect(detail.publisherOf?.(fakeComic())).toBe("");
     });
 });
 

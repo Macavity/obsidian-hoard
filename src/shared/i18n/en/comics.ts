@@ -50,6 +50,7 @@ const comics = {
     detail: {
         dateFinished: "Finished",
         author: "by {names}",
+        publisher: "Publisher: {name}",
         stat: {
             percent: "{percent}%",
         },

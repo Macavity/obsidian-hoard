@@ -50,6 +50,7 @@ export default {
     detail: {
         dateFinished: "Beendet",
         author: "von {names}",
+        publisher: "Verlag: {name}",
         stat: {
             percent: "{percent} %",
         },

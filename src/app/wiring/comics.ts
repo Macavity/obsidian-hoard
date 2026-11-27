@@ -81,11 +81,15 @@ export function comicsBulkOwner(
     };
 }
 
-/** The detail view's sources section, the authors from the cache, and its redraw when the cache changes. */
-function detailSources(sources: ComicViewSources): Pick<ComicDetailActions, "authorOf" | "sources" | "onSourcesChange"> {
+/** The detail view's sources section, the authors and the publisher from the cache, and its redraw when the cache changes. */
+export function detailSources(sources: ComicViewSources): Pick<ComicDetailActions, "authorOf" | "publisherOf" | "sources" | "onSourcesChange"> {
     const tab = comicTabSources(sources);
     return {
         authorOf: (e) => tab.authorOf(e),
+        publisherOf: (e) => {
+            const key = leadSourceKey(e);
+            return (key ? sources.cache.get(key)?.publisher : undefined) ?? "";
+        },
         sources: { render: (host, current) => renderComicSources(host, current, (id) => sources.refresh.refreshEntry(id)) },
         onSourcesChange: (cb) => tab.onChange(cb),
     };

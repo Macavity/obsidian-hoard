@@ -42,7 +42,7 @@ For `Comic`:
 | Total chapters | Tenrai, Comic Vine (issue count) |
 | Number of volumes | Tenrai only |
 | Source kind | Tenrai, Comic Vine (always "Comic"), Wikidata (class of the item) |
-| Publisher | Tenrai (serialization), Comic Vine, Wikidata; cache only |
+| Publisher | Tenrai (serialization), Comic Vine, Wikidata; kept in the cache and shown in the detail view under the author |
 
 Wikidata was chosen over Open Library because it lists a comic as a series, with start year, authors and publisher of the series; Open Library lists single volumes and editions. What the Wikidata client does:
 

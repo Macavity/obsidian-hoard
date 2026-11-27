@@ -38,9 +38,11 @@ export interface ComicDetailActions {
     remove(id: string): Promise<void>;
     /** The authors shown: the ones in the note, until source data adds more. */
     authorOf(e: ComicEntry): readonly string[];
+    /** The publisher the sources name, from the device cache; "" for none. Without it no publisher is shown. */
+    publisherOf?(e: ComicEntry): string;
     /** The sources section, drawn into the host it is given from the entry shown now, and drawn again on a repaint. */
     sources?: { render(host: HTMLElement, current: () => ComicEntry): { refresh(): void; destroy(): void } };
-    /** Changes of the source data (the cached authors): the view redraws. */
+    /** Changes of the source data (the cached authors and publisher): the view redraws. */
     onSourcesChange?(cb: () => void): () => void;
 }
 
@@ -183,7 +185,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         const entry = this.current();
         this.shownCover = entry.cover;
         paintCover(parts.cover, this);
-        paintTitle(parts.title, this, this.actions.authorOf(entry));
+        paintTitle(parts.title, this, this.actions.authorOf(entry), this.actions.publisherOf?.(entry) ?? "");
         paintBadges(parts.badges, this, () => this.openNote());
         paintStats(parts.stats, entry, today());
         const settings = this.settings();

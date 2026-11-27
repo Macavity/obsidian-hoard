@@ -462,11 +462,15 @@ describe("ComicDetailModal source data", () => {
         store.put(entry);
         let authors = ["Note"];
         const sources = { render: (_host: HTMLElement, current: () => ComicEntry) => ({ refresh: () => void refresh(current().id), destroy: vi.fn() }) };
-        const actions = { openNote: () => true, toggleFavorite: vi.fn(), confirmRemove: vi.fn(), remove: vi.fn(), authorOf: () => authors, sources, onSourcesChange };
+        let publisher = "";
+        const actions = { openNote: () => true, toggleFavorite: vi.fn(), confirmRemove: vi.fn(), remove: vi.fn(), authorOf: () => authors, publisherOf: () => publisher, sources, onSourcesChange };
         const modal = new ComicDetailModal({} as App, entry.id, store, fakeWriter(store, new Map()), { get: () => SETTINGS }, actions, () => false);
         modal.open();
+        expect(modal.contentEl.querySelector("[data-field='publisher']")).toBeNull();
         authors = ["Cached"];
+        publisher = "Shueisha";
         changed();
+        expect(modal.contentEl.querySelector("[data-field='publisher']")?.textContent).toContain("Shueisha");
         expect(refresh).toHaveBeenCalledWith(entry.id);
         expect(modal.contentEl.textContent).toContain("Cached");
         modal.close();
