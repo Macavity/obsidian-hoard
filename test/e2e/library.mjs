@@ -6,7 +6,7 @@ import { assert, evalJs, LOADED, REPO, VAULT_PATH } from "../../scripts/lib/cli.
 import { withPluginDisabled } from "../../scripts/lib/plugin-toggle.mjs";
 import { pluginDataDir, writeSeed } from "../../scripts/lib/seed.mjs";
 import { BASE, closePanel, count, DETAIL, mark, openPanel, setSwitch, sleep, texts, until } from "./entries.mjs";
-import { click, type, waitForSelector } from "./ui.mjs";
+import { click, renderFrame, type, waitForSelector } from "./ui.mjs";
 
 export const SHELVES = ".hoard-list__shelves";
 export const TABLE = ".hoard-list__table";
@@ -190,6 +190,9 @@ export async function pickMenuItem(labels) {
     await until(`menu item ${labels[0]}`, () => mark(".menu .menu-item", labels, "menu-pick", true));
     await click("[data-hoard-smoke='menu-pick']");
     await until("menu closed", () => {
+        if (count(".menu") === 0) return true;
+        // the phone's sheet leaves only once its closing animation has finished
+        renderFrame();
         if (count(".menu") === 0) return true;
         // a covered window runs no frames, and the menu leaves on the next one
         if (evalJs("document.visibilityState") === "hidden") evalJs("(document.querySelectorAll('.menu, .suggestion-bg').forEach((el) => el.remove()), 'ok')");
