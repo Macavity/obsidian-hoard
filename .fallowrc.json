@@ -172,6 +172,13 @@
       "requireAllFiles": true
     }
   },
+  "ignoreDependencies": [
+    "@wdio/globals",
+    "@wdio/local-runner",
+    "@wdio/mocha-framework",
+    "mocha",
+    "wdio-obsidian-service"
+  ],
   "ignorePatterns": [
     "scripts/**",
     "test/e2e/**",
