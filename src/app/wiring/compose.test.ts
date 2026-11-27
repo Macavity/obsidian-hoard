@@ -52,6 +52,14 @@ describe("compose", () => {
         await composition.unload();
     });
 
+    it("reads the keys once at the start, since a secret may have appeared without Hoard seeing it", async () => {
+        const { fake, plugin } = host();
+        const getSecret = vi.fn(() => null);
+        Object.defineProperty(fake.app, "secretStorage", { value: { getSecret } });
+        await compose(plugin).unload();
+        expect(getSecret).toHaveBeenCalledWith("hoard-tmdb-key");
+    });
+
     it("registers the settings tab once the settings are loaded", async () => {
         const { plugin } = host();
         await compose(plugin).unload();

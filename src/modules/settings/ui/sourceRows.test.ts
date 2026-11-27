@@ -197,6 +197,20 @@ describe("sourcesGroup", () => {
         expect(status(row)).toBe("No key");
     });
 
+    it("shows the state the app holds even when the picked name could not be stored", async () => {
+        const { group, actions } = setup({ existing: ["hoard-tmdb-key", "other"] });
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        actions.setSecret.mockImplementationOnce(() => Promise.reject(new Error("disk")));
+        const row = render(group, "TMDB");
+        button(row).click();
+        await settle();
+        secretOf(row).pick("other");
+        await settle();
+        expect(error).toHaveBeenCalled();
+        expect(status(row)).toBe("Key set · not tested");
+        error.mockRestore();
+    });
+
     it("tells the app when a key row is torn down", () => {
         const { group, actions } = setup();
         render(group, "TMDB").cleanup?.();
@@ -240,7 +254,7 @@ describe("sourcesGroup", () => {
         await settle();
         secretOf(key).pick("mine");
         await settle();
-        expect(status(key)).toBe("Not tested");
+        expect(status(key)).toBe("Not tested · mine");
     });
 
     it("still names a picked Tenrai secret this device lacks, and keeps its test available", () => {

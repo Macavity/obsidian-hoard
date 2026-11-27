@@ -76,8 +76,12 @@ function sourcesActions({ names, current, syncKeys, endpoint, comicVine }: Actio
     return {
         secret: (name) => ({ name: names.name(name), custom: names.isCustom(name), found: current()[name] !== undefined }),
         setSecret: async (name, secretName) => {
-            await names.set(name, secretName);
-            await syncKeys();
+            try {
+                await names.set(name, secretName);
+            } finally {
+                // the name is in use even when it could not be stored
+                await syncKeys();
+            }
         },
         closed: () => void syncKeys().catch((error: unknown) => console.error("[Hoard] could not refresh the keys", error)),
         test: async (source): Promise<SourceTestResult> => {

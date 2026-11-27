@@ -54,7 +54,13 @@ describe('SecretNames', () => {
         expect(saved().secretNames).toEqual({ omdbKey: 'my-omdb' });
     });
 
-    it.each([42, 'Not Valid!', { a: 1 }])('falls back to the default on the stored value %j', async (stored) => {
+    it('keeps whatever name the picker hands over, since only Obsidian knows which ids it allows', async () => {
+        const { names } = await setup();
+        await names.set('tmdbKey', 'My_Key');
+        expect(names.name('tmdbKey')).toBe('My_Key');
+    });
+
+    it.each([42, null, { a: 1 }])('falls back to the default on the stored value %j', async (stored) => {
         const { names } = await setup({ secretNames: { omdbKey: stored } });
         expect(names.name('omdbKey')).toBe('hoard-omdb-key');
         expect(names.isCustom('omdbKey')).toBe(false);

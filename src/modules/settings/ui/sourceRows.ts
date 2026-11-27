@@ -19,7 +19,7 @@ export type SourceTestResult = { ok: true } | { ok: false; text: string };
 export interface SourcesActions {
     /** The secret a key is read from on this device; never its value. */
     secret(name: KeyName): SecretState;
-    /** Keeps the picked secret name on this device; null returns to the default name. */
+    /** Keeps the picked secret name on this device; null unlinks the key, the default name drops what was stored. */
     setSecret(name: KeyName, secretName: string | null): Promise<void>;
     /** The sources rows close: a secret created or changed meanwhile is picked up. */
     closed(): void;
@@ -87,10 +87,9 @@ interface KeyRow {
 /** The status before a test. The picker never shows which secret it holds, so a picked one is named here. */
 function idleStatus(row: KeyRow, state: SecretState): [string, Tone] {
     if (state.custom && state.name && !state.found) return [t("settings.sources.status.secretMissing", { name: state.name }), "warn"];
-    if (row.keyless) return [t("settings.sources.status.notTested"), ""];
-    if (!state.found) return [t("settings.sources.status.noKey"), ""];
-    const set = t("settings.sources.status.keySet");
-    return [state.custom ? `${set} · ${state.name}` : set, ""];
+    if (!state.found && !row.keyless) return [t("settings.sources.status.noKey"), ""];
+    const idle = t(row.keyless ? "settings.sources.status.notTested" : "settings.sources.status.keySet");
+    return [state.custom && state.found ? `${idle} · ${state.name}` : idle, ""];
 }
 
 /**
@@ -103,8 +102,10 @@ function keyRow(picker: SecretPicker, actions: SourcesActions, row: KeyRow, stal
         render: (setting) => {
             const show = statusLine(setting, t(row.desc));
             const state = (): SecretState => actions.secret(row.secret);
-            setting.addComponent((el) => picker(el).setValue(state().name).onChange((name) => {
-                actions.setSecret(row.secret, name).then(reset, (e: unknown) => console.error("[Hoard] could not keep the picked secret", e));
+            // Obsidian hands over null when the link is cleared, though its typings promise a string.
+            setting.addComponent((el) => picker(el).setValue(state().name).onChange((name: string | null) => {
+                // a name that could not be stored is still in use until Obsidian closes, so the row shows it either way
+                actions.setSecret(row.secret, name).catch((e: unknown) => console.error("[Hoard] could not keep the picked secret", e)).then(reset, reset);
             }));
             const test = testButton(setting, show, () => row.keyless === true || state().found, () => actions.test(row.source));
             const reset = (): void => {

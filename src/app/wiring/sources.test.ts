@@ -15,16 +15,18 @@ async function wire(secretStorage?: SecretBackend, endpoint = "") {
     const watchlist = wireWatchlist(plugin, settings, vi.fn());
     watchlist.reader.start();
     let file: unknown;
+    let failing = false;
     const local = new LocalStore({
         loadData: () => Promise.resolve(file),
         saveData: (d) => {
+            if (failing) return Promise.reject(new Error("disk"));
             file = d;
             return Promise.resolve();
         },
     });
     await local.load();
     const sources = wireSources({ app: { secretStorage } }, { local, watchlist, endpoint: () => endpoint });
-    return { sources, watchlist, saved: () => JSON.stringify(file ?? null), vault: () => JSON.stringify([...fake.files.values()]) };
+    return { sources, watchlist, failSaves: () => void (failing = true), saved: () => JSON.stringify(file ?? null), vault: () => JSON.stringify([...fake.files.values()]) };
 }
 
 function memorySecrets(): SecretBackend & { kept: Map<string, string> } {
@@ -99,6 +101,18 @@ describe("sources actions", () => {
         expect(sources.actions.secret("tmdbKey")).toEqual({ name: "elsewhere", custom: true, found: false });
         expect(sources.gateway.hasKey("tmdb")).toBe(false);
         expect(await sources.actions.test("tmdb")).toEqual({ ok: false, text: "No key" });
+    });
+
+    it("still compares the keys when the picked name could not be stored", async () => {
+        const backend = memorySecrets();
+        backend.kept.set("my-omdb", "fake-omdb");
+        const { sources, failSaves } = await wire(backend);
+        const changed = vi.fn(() => Promise.resolve());
+        sources.onKeysChanged(changed);
+        failSaves();
+        await expect(sources.actions.setSecret("omdbKey", "my-omdb")).rejects.toThrow("disk");
+        expect(sources.gateway.hasKey("omdb")).toBe(true);
+        expect(changed).toHaveBeenCalledTimes(1);
     });
 
     it("picks up a secret created while the settings were open, when they close", async () => {
