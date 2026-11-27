@@ -1,5 +1,5 @@
 import type { EventRef, Plugin, Vault } from "obsidian";
-import type { SkillInstall } from "../../modules/agent-skills/exports";
+import type { SkillInstall } from "../../modules/agent-skills/services/skillInstallAction";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
 import type { AgentActions } from "../../modules/settings/ui/agentRows";

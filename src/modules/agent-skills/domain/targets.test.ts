@@ -36,3 +36,18 @@ describe("constants", () => {
         expect(TARGETS_KEY).toBe("agentSkillTargets");
     });
 });
+
+describe("resolveTarget after normalizing", () => {
+    it.each(["./C:/Windows", "a/../C:\\Users\\x", "x/C:y", "./~/x", "a/../~"])("rejects %j, absolute once folded", (input) => {
+        expect(resolveTarget(input)).toEqual({ ok: false, reason: "absolute" });
+    });
+
+    it("accepts a folder whose name merely starts with a tilde", () => {
+        expect(resolveTarget("~archive/skills")).toEqual({ ok: true, path: "~archive/skills" });
+    });
+
+    it.each([".agents/skills", " .github/skills/ ", "a\\b", "a/./b/../c", "~archive/skills"])("is stable for the accepted %j", (input) => {
+        const first = resolveTarget(input);
+        expect(first.ok && resolveTarget(first.path)).toEqual(first);
+    });
+});

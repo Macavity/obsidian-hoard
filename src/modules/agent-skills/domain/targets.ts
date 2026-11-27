@@ -4,7 +4,8 @@ export const TARGETS_KEY = "agentSkillTargets";
 export type TargetError = "empty" | "absolute" | "outside";
 export type TargetResult = { ok: true; path: string } | { ok: false; reason: TargetError };
 
-const ABSOLUTE = /^([/~]|[A-Za-z]:)/;
+/** A folded path that still names a place outside the vault: a home folder, or a drive or stream (no folder name holds a colon on Windows). */
+const isAbsolute = (parts: readonly string[]): boolean => parts[0] === "~" || parts.some((p) => p.includes(":"));
 
 /** Folds `.`, `..` and empty segments; undefined when a `..` climbs above the start. */
 function fold(segments: readonly string[]): string[] | undefined {
@@ -24,10 +25,12 @@ function fold(segments: readonly string[]): string[] | undefined {
 export function resolveTarget(input: string): TargetResult {
     const text = input.trim().replaceAll("\\", "/");
     if (text === "") return { ok: false, reason: "empty" };
-    if (ABSOLUTE.test(text)) return { ok: false, reason: "absolute" };
+    if (text.startsWith("/")) return { ok: false, reason: "absolute" };
     if (text.includes("\0")) return { ok: false, reason: "outside" };
     const parts = fold(text.split("/"));
-    return parts?.length ? { ok: true, path: parts.join("/") } : { ok: false, reason: "outside" };
+    if (!parts?.length) return { ok: false, reason: "outside" };
+    // judged on the folded path: what is written is the result, not the input
+    return isAbsolute(parts) ? { ok: false, reason: "absolute" } : { ok: true, path: parts.join("/") };
 }
 
 /** LocalStore reader: the valid, normalized, unique targets of a stored list. */

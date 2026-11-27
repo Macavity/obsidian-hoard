@@ -13,4 +13,8 @@ describe("bundledSkills", () => {
         expect(main).toContain('version: "1.2.3"');
         expect(skill?.files.some((f) => f.content.includes(VERSION_PLACEHOLDER))).toBe(false);
     });
+
+    it("lists SKILL.md last, so an interrupted install never carries the new version stamp", () => {
+        expect(bundledSkills("1.2.3")[0]?.files.at(-1)?.path).toBe("SKILL.md");
+    });
 });

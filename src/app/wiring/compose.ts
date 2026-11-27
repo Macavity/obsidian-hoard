@@ -1,7 +1,7 @@
 import type { Plugin } from "obsidian";
 import { parseYaml, stringifyYaml } from "obsidian";
 import { showBaseFilterMissing, showLoadFailed, showNewerLocalData, showSkillsInstalled, showStorageNotice } from "../notices";
-import { createSkillInstall } from "../../modules/agent-skills/exports";
+import { createSkillInstall } from "../../modules/agent-skills/ui/createSkillInstall";
 import type { AgentActions } from "../../modules/settings/ui/agentRows";
 import { defaultSettings } from "../../modules/settings/domain/defaults";
 import { LocalStore } from "../../shared/storage/LocalStore";

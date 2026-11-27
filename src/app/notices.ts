@@ -1,5 +1,5 @@
 import { Notice } from "obsidian";
-import type { TargetOutcome } from "../modules/agent-skills/exports";
+import type { TargetOutcome } from "../modules/agent-skills/services/SkillInstaller";
 import { t, type TranslationKey } from "../shared/i18n";
 import { failedNotes } from "../shared/i18n/failedNotes";
 import type { StorageNotice } from "../shared/storage/storageTypes";

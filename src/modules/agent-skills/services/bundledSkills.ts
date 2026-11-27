@@ -20,10 +20,11 @@ const SKILLS: BundledSkill[] = [
     {
         name: "hoard-migrate",
         files: [
-            { path: "SKILL.md", content: skillMain },
             { path: "references/note-format.md", content: noteFormat },
             { path: "references/pitfalls.md", content: pitfalls },
             { path: "references/known-sources.md", content: knownSources },
+            // last: it carries the version, so an interrupted install does not read as up to date
+            { path: "SKILL.md", content: skillMain },
         ],
     },
 ];
