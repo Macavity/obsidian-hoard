@@ -26,14 +26,6 @@ export default {
         ok: "{target}: installiert",
         failed: "{target}: fehlgeschlagen ({error})",
     },
-    rewrite: {
-        nothing: "Keine Notizen zum Neuschreiben.",
-        progress: "Eigenschaften werden neu geschrieben… {done} / {total}",
-        done: "Fertig: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
-        cancelled: "Abgebrochen: {rewritten} neu geschrieben, {failed} fehlgeschlagen",
-        doneFailed: "Fertig: {rewritten} Notizen neu geschrieben, {failed} fehlgeschlagen: {names}.",
-        cancelledFailed: "Abgebrochen: {rewritten} Notizen neu geschrieben, {failed} fehlgeschlagen: {names}.",
-    },
     favorite: {
         failed: "Der Favorit konnte nicht gespeichert werden.",
     },

@@ -61,7 +61,7 @@ function sourceId(v: unknown): number {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-export function readTexts(v: unknown): string[] {
+function readTexts(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => text(item).trim() || []);
 }

@@ -3,7 +3,6 @@ import type { Notify, YamlIO } from "../../../shared/storage/storageTypes";
 import type { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { PROPS, entryToProps } from "../domain/entryProps";
 import { WATCH_TYPES, type WatchEntry } from "../domain/model";
-import { rewriteOwnProps } from "../domain/rewriteProps";
 import { patchSeasons } from "../domain/seasonsPatch";
 
 /** Write access to the watchlist notes; every write changes only what the edit changed. */
@@ -19,7 +18,6 @@ const WATCH_WRITER_SPEC: EntryWriterSpec<WatchEntry> = {
     patchProp: (key, current, next, before, after) => (key === PROPS.seasons ? patchSeasons(current, before.seasons, after.seasons) : next),
     // a series that becomes a film keeps its seasons in the note, unread
     keptProps: (after) => (after.type === "Movie" ? [PROPS.seasons] : []),
-    rewriteProps: (raw, entry, today) => rewriteOwnProps(raw, entry.id, entry.type, today),
 };
 
 /** Writes the notes of the watchlist entries; see `EntryWriter`. */

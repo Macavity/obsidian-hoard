@@ -26,7 +26,6 @@ The tasks follow the packages of the copy list, so each package comes over in on
     - Favourites, with their shelf.
     - Filter and shelf by Category.
     - A click on a credit filters the list.
-    - Maintenance: rewrite all note properties.
     - The quick info page in the settings.
 4. **Comics.** The Comics tab next to the Watchlist, in one Hoard view: notes in `Comics/`, tracked by chapters or by volumes, added by hand or from Tenrai, Comic Vine and Wikidata (one search over all three, links of MyAnimeList, AniList, Comic Vine and Wikidata), refresh per comic and for all titles, Source kind to Category in the settings. Built together with the generalisation of the list machinery out of `watchlist` (see `module-cut.md`); the Watchlist did not change. Decisions: `comics.md`.
 
@@ -34,6 +33,7 @@ The tasks follow the packages of the copy list, so each package comes over in on
 
 - The status does not fall back to "Plan to watch" once a release date has passed. "To be released" is set once and then left to the user.
 - "Recreate missing notes": the earlier version's action did nothing in practice, and the cache holds no user values to recreate a note from.
+- "Rewrite all note properties": without calculated values stored in the note it only normalised spelling; the plugin is unreleased, so no note needs a format migration.
 - "Create folders now" and the subfolder option, the top credits count, the support link.
 - The hint banner with its switch. The total of a comic is a plain visible input field, so there is nothing for a hint to explain.
 

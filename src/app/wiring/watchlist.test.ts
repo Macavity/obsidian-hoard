@@ -484,7 +484,7 @@ describe("watchlistBulkOwner", () => {
             series([], { id: "Anime/Bare", type: "Anime", malId: 5 }),
             movie({ id: "Movie/M", imdbId: "tt3" }),
         ];
-        const owner = watchlistBulkOwner({ list: () => entries }, { rewrite: vi.fn() }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
+        const owner = watchlistBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
         expect(owner.idsMissingTotals()).toEqual(["Series/NoSeasons", "Anime/Bare"]);
     });
 });

@@ -72,7 +72,7 @@ function readId(v: unknown): number | undefined {
 }
 
 /** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-export function readList(v: unknown): string[] {
+function readList(v: unknown): string[] {
     const items: unknown[] = Array.isArray(v) ? v : [v];
     return items.flatMap((item) => readText(item)?.trim() || []);
 }

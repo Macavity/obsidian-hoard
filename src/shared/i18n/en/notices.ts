@@ -26,14 +26,6 @@ const notices = {
         ok: "{target}: installed",
         failed: "{target}: failed ({error})",
     },
-    rewrite: {
-        nothing: "No notes to rewrite.",
-        progress: "Rewriting properties… {done} / {total}",
-        done: "Done: {rewritten} rewritten, {failed} failed",
-        cancelled: "Cancelled: {rewritten} rewritten, {failed} failed",
-        doneFailed: "Done: {rewritten} notes rewritten, {failed} failed: {names}.",
-        cancelledFailed: "Cancelled: {rewritten} notes rewritten, {failed} failed: {names}.",
-    },
     favorite: {
         failed: "Could not save the favorite.",
     },

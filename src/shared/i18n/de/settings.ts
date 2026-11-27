@@ -191,15 +191,5 @@ export default {
                 other: "Die Quellen zu {count} Titeln, denen die Summen fehlen, nacheinander abfragen? Das kann dauern.",
             },
         },
-        rewrite: {
-            name: "Alle Notiz-Eigenschaften neu schreiben",
-            desc: "Schreibt die Hoard-Eigenschaften jeder Notiz neu aus dem, was Hoard liest, auch die für Bases, und ergänzt, was älteren Notizen fehlt. Werte, die Hoard nicht lesen kann, eigene Eigenschaften, der Notiztext und Date Modified bleiben, wie sie sind.",
-            button: "Eigenschaften neu schreiben",
-            confirmTitle: "Alle Notiz-Eigenschaften neu schreiben",
-            confirm: {
-                one: "Die Eigenschaften von {count} Notiz neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
-                other: "Die Eigenschaften von {count} Notizen neu schreiben? Werte, die Hoard nicht lesen kann, eigene Eigenschaften und der Notiztext bleiben, wie sie sind.",
-            },
-        },
     },
 } as const satisfies DeepPartial<typeof enSettings>;

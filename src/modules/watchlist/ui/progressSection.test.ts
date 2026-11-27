@@ -43,7 +43,6 @@ function fakeWriter() {
         queueSave: vi.fn((_before: WatchEntry, _after: WatchEntry): void => undefined),
         saveQuiet: vi.fn(),
         flush: vi.fn(() => Promise.resolve()),
-        rewrite: vi.fn(),
         nameTaken: vi.fn(() => false),
     } satisfies WatchlistWrite;
 }

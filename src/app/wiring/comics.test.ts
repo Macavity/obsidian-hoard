@@ -188,7 +188,7 @@ describe("comicsBulkOwner", () => {
             fakeComic({ id: "Comics/Vols", malId: 3, volumes: [{ name: "1", read: false, releaseDate: "" }] }),
             fakeComic({ id: "Comics/NoId" }),
         ];
-        const owner = comicsBulkOwner({ list: () => entries }, { rewrite: vi.fn() }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
+        const owner = comicsBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
         expect(owner.idsMissingTotals()).toEqual(["Comics/Bare"]);
     });
 });

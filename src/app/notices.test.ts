@@ -5,11 +5,8 @@ import {
     showBaseFilterMissing,
     showLoadFailed,
     showNothingToRefresh,
-    showNothingToRewrite,
     showRefreshProgress,
     showRefreshResult,
-    showRewriteProgress,
-    showRewriteResult,
     showSkillsInstalled,
     showStorageNotice,
     storageNoticeText,
@@ -90,42 +87,6 @@ describe("refresh notices", () => {
             "Cancelled: 1 refreshed, 0 failed, 0 skipped (no source id)",
             "No title has a source id, so there is nothing to refresh.",
             "Abgebrochen: 3 aufgefrischt, 1 fehlgeschlagen, 2 übersprungen (keine Quell-ID)",
-        ]);
-    });
-});
-
-describe("rewrite notices", () => {
-    it("shows a lasting progress notice with a Cancel button", () => {
-        Notice.all.length = 0;
-        const cancel = vi.fn();
-        const progress = showRewriteProgress(cancel);
-        progress.update(10, 25);
-        const notice = Notice.all.at(-1);
-        expect(notice?.messageEl.textContent).toContain("Rewriting properties… 10 / 25");
-        expect(Notice.durations.at(-1)).toBe(0);
-        notice?.messageEl.querySelector("button")?.click();
-        expect(cancel).toHaveBeenCalledTimes(1);
-        progress.close();
-        expect(notice?.hidden).toBe(true);
-    });
-
-    it("shows the result and the empty case", () => {
-        showRewriteResult({ done: 3, failed: 0, failedIds: [], cancelled: false });
-        showRewriteResult({ done: 1, failed: 0, failedIds: [], cancelled: true });
-        showNothingToRewrite();
-        expect(Notice.shown).toEqual(["Done: 3 rewritten, 0 failed", "Cancelled: 1 rewritten, 0 failed", "No notes to rewrite."]);
-    });
-
-    it("names the first five failed notes and counts the rest", () => {
-        const failedIds = ["Movie/A", "Movie/B", "Series/C", "Anime/D", "Movie/E", "Movie/F", "Movie/G", "Movie/H"];
-        showRewriteResult({ done: 2, failed: 8, failedIds, cancelled: false });
-        showRewriteResult({ done: 1, failed: 2, failedIds: ["Movie/A", "Movie/B"], cancelled: true });
-        setLanguage("de");
-        showRewriteResult({ done: 2, failed: 8, failedIds, cancelled: false });
-        expect(Notice.shown).toEqual([
-            "Done: 2 notes rewritten, 8 failed: A, B, C, D, E … and 3 more.",
-            "Cancelled: 1 notes rewritten, 2 failed: A, B.",
-            "Fertig: 2 Notizen neu geschrieben, 8 fehlgeschlagen: A, B, C, D, E … und 3 weitere.",
         ]);
     });
 });

@@ -22,8 +22,7 @@ const press = (text: string): void => {
 function setup(entries = [withId(1), withId(2), noId], outcome: (id: string) => Promise<EntryRefreshOutcome> = (id) => Promise.resolve(id === noId.id ? "noid" : "done")) {
     const refreshEntry = vi.fn(outcome);
     const prune = vi.fn(() => Promise.resolve());
-    const rewrite = () => Promise.resolve({ id: "", ok: true });
-    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { rewrite }, { refreshEntry }, { prune })]);
+    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { refreshEntry }, { prune })]);
     return { act, refreshEntry, prune };
 }
 
@@ -118,11 +117,10 @@ describe("refreshAllAction", () => {
         const comicRefresh = vi.fn((id: string) => Promise.resolve<EntryRefreshOutcome>(id === "Comics/Hand" ? "noid" : "done"));
         const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
         const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
-        const rewrite = () => Promise.resolve({ id: "", ok: true });
         const comics = [fakeComic({ id: "Comics/Saga", malId: 3, wikidataId: "Q1" }), fakeComic({ id: "Comics/Hand" })];
         const act = refreshAllAction(app, [
-            watchlistBulkOwner({ list: () => [withId(1)] }, { rewrite }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
-            comicsBulkOwner({ list: () => comics }, { rewrite }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+            watchlistBulkOwner({ list: () => [withId(1)] }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
         ]);
         act.start();
         expect(modal()?.textContent).toContain("2 titles with a source id");
@@ -142,12 +140,11 @@ describe("missingTotalsAction", () => {
         const comicRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
         const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
         const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
-        const rewrite = () => Promise.resolve({ id: "", ok: true });
         const watch = [series([], { id: "Series/A", imdbId: "tt1" }), series([{ episodes: 3 }], { id: "Series/B", imdbId: "tt2" }), withId(3)];
         const comics = [fakeComic({ id: "Comics/X", malId: 1, totalChapters: 9 }), fakeComic({ id: "Comics/Y", malId: 2 })];
         const act = missingTotalsAction(app, [
-            watchlistBulkOwner({ list: () => watch }, { rewrite }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
-            comicsBulkOwner({ list: () => comics }, { rewrite }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+            watchlistBulkOwner({ list: () => watch }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
         ]);
         act.start();
         expect(modal()?.textContent).toContain("2 titles that lack their totals");
@@ -161,8 +158,7 @@ describe("missingTotalsAction", () => {
 
     it("says so and asks nothing when no title lacks totals", () => {
         const refreshEntry = vi.fn();
-        const rewrite = () => Promise.resolve({ id: "", ok: true });
-        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { rewrite }, { refreshEntry }, { prune: vi.fn() })]);
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
         act.start();
         expect(modal()).toBeNull();
         expect(Notice.shown).toEqual(["No title lacks its totals, so there is nothing to fetch."]);
@@ -171,8 +167,7 @@ describe("missingTotalsAction", () => {
 
     it("asks nothing after a no", async () => {
         const refreshEntry = vi.fn();
-        const rewrite = () => Promise.resolve({ id: "", ok: true });
-        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { imdbId: "tt1" })] }, { rewrite }, { refreshEntry }, { prune: vi.fn() })]);
+        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
         act.start();
         press("Cancel");
         await vi.waitFor(() => expect(modal()).toBeNull());

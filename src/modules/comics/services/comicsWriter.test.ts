@@ -58,21 +58,4 @@ describe("comics writer", () => {
         const before = f.get("Comics/Solo");
         expect((await f.writer.save(before, { ...before, name: "Solo Leveling" })).id).toBe("Comics/Solo Leveling");
     });
-
-    it("rewrites every own property, keeps what it cannot read and leaves the rest of the note alone", async () => {
-        const volumes = [{ Name: "Volume 1", Read: true }, { Name: "Volume 2", Read: false }];
-        const f = wireComics({ [SOLO]: stringifyNote({ Name: "Solo", Rating: "oops", Mine: 1, Progress: 7, Volumes: volumes }) });
-        expect(await f.writer.rewrite("Comics/Solo")).toEqual({ id: "Comics/Solo", ok: true });
-        expect(f.props(SOLO)).toEqual({
-            Name: "Solo", Status: "Plan to read", Rating: "oops", Mine: 1, Progress: 50, Volumes: volumes, "Volumes Read": 1, "Total Volumes": 2,
-            "Date Started": null, "Date Finished": null, "Date Added": "", "Date Modified": "",
-        });
-    });
-
-    it("keeps the derived counts when the volume list cannot be read", async () => {
-        const note = { Name: "Solo", Progress: 40, "Total Volumes": 5, Volumes: "oops" };
-        const f = wireComics({ [SOLO]: stringifyNote(note) });
-        await f.writer.rewrite("Comics/Solo");
-        expect(f.props(SOLO)).toEqual({ ...note, Status: "Plan to read", Rating: 0, "Date Started": null, "Date Finished": null, "Date Added": "", "Date Modified": "" });
-    });
 });

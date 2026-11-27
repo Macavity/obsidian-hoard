@@ -41,12 +41,6 @@ export interface EntryWrite<E> {
     save(before: E, after: E, opts?: WriteOptions): Promise<SaveResult>;
     /** Like `save`, without the stamps: for writes the sources make, which are not the user's edits. */
     saveQuiet(before: E, after: E): Promise<SaveResult>;
-    /**
-     * Writes every own property of the note again from what the reader makes of it, the derived ones for Bases
-     * included, in one pass and without the `Date Modified` stamp. Values the reader could not read, foreign
-     * properties and the text stay as they are. Not `ok` when the entry or its note is gone; never creates a note.
-     */
-    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult>;
     /** Replaces the text of the `## Notes` section; nothing when it already holds `text`. */
     setNotes(id: string, text: string): Promise<void>;
     readNotes(id: string): Promise<string>;
@@ -76,8 +70,6 @@ export interface EntryWriterSpec<E> {
     patchProp?(key: string, current: unknown, next: unknown, before: E, after: E): unknown;
     /** Properties a save of `after` never touches, though they changed: they stay in the note, unread. */
     keptProps?(after: E): readonly string[];
-    /** Writes every own property of the note again from what the reader makes of it, in place on `raw` (see `rewrite`). */
-    rewriteProps(raw: Fm, entry: E, today: string): void;
 }
 
 /** The entries the writer reads names from and hands every own write to. */
@@ -171,27 +163,6 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const held = this.pending.get(before.id);
         this.pending.delete(before.id);
         return this.serial({ before: held?.before ?? before, after }, false, stamp, notify);
-    }
-
-    rewrite(id: string, opts?: WriteOptions): Promise<SaveResult> {
-        const notify = this.reporter(opts);
-        const run = this.chain.then(() => this.rewriteNow(id, notify));
-        this.chain = run.catch(() => undefined);
-        return run;
-    }
-
-    /** A missing note is not reported here: the caller counts it as failed. */
-    private async rewriteNow(id: string, notify: Notify): Promise<SaveResult> {
-        const entry = this.entries.get(id);
-        const file = noteFile(this.vault, this.layout().pathOf(id));
-        if (!entry || !file) return { id, ok: false };
-        const today = toIsoDate(this.now());
-        const ok = await updateFrontMatter(this.fileManager, file, notify, (raw) => {
-            this.spec.rewriteProps(raw, entry, today);
-            this.entries.noteOwnWrite(id, { ...raw });
-        });
-        if (ok) await this.baseReady();
-        return { id, ok };
     }
 
     async setNotes(id: string, text: string): Promise<void> {

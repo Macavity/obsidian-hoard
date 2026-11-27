@@ -9,7 +9,6 @@ import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
-import { rewriteAllAction } from "./rewriteAllAction";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { wireSources } from "./sources";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
@@ -127,8 +126,8 @@ function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalSto
 
 /** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
 function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: ComicsParts | null) {
-    const owners = [watchlistBulkOwner(watchlist.reader, watchlist.writer, sources.refresh, sources.cache)];
-    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.owner.writer, comics.sources.refresh, comics.sources.cache));
+    const owners = [watchlistBulkOwner(watchlist.reader, sources.refresh, sources.cache)];
+    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.sources.refresh, comics.sources.cache));
     return owners;
 }
 
@@ -156,9 +155,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const owners = bulkOwners(watchlist, sources, comics);
         const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
-        const rewriteAll = rewriteAllAction(plugin.app, owners);
         const missingTotals = missingTotalsAction(plugin.app, owners);
-        wiredMaintenance = { rewriteAll: () => rewriteAll.start(), fetchMissingTotals: () => missingTotals.start() };
+        wiredMaintenance = { fetchMissingTotals: () => missingTotals.start() };
         const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
         wiredAgents = agentActions(skills);
         const search = createTabSearch();
@@ -182,7 +180,6 @@ async function start(plugin: Plugin): Promise<Started | null> {
             sources.stop();
             comics?.sources.stop();
             refreshAll.stop();
-            rewriteAll.stop();
             missingTotals.stop();
             skills.stop();
         };
