@@ -13,10 +13,10 @@ import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import type { FormHandle } from "../../../design-system/FormShell";
-import { typeOf, typeOptions } from "./entryFormFields";
+import { platformField, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
-export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">;
+export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "watchPlatforms">;
 
 /** What the form starts with: the type, the title and, for a search hit, what the sources know about it. */
 export interface AddPrefill {
@@ -52,6 +52,7 @@ interface Values {
     rating: number;
     dateStarted: string;
     category: string[];
+    platform: string[];
 }
 
 const DEFAULT_PRIORITY = "Medium";
@@ -96,6 +97,7 @@ function draftOf(v: Values, type: WatchType, name: string, details: MediaDetails
         url: v.url.trim(),
         dateStarted: v.dateStarted,
         category: v.category,
+        platform: v.platform,
         seasons: seasonsOf(type, v.episodes, details),
     };
 }
@@ -115,6 +117,7 @@ function initialValues(settings: AddFormSettings, prefill: AddPrefill | undefine
         rating: 0,
         dateStarted: "",
         category: [],
+        platform: [],
     };
 }
 
@@ -170,7 +173,7 @@ function renderMedia(form: HTMLElement, v: Values, settings: AddFormSettings, on
     return { dates: [release], episodes };
 }
 
-/** Status, priority, rating, start date and category. */
+/** Status, priority, rating, start date, category and platform. */
 function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): DatePickerHandle {
     const settings = opts.settings;
     choiceField(form, { label: t("add.status"), options: statusOptions(), value: v.status, onChange: (s) => { v.status = s; } });
@@ -190,6 +193,7 @@ function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): Date
         placeholder: t("form.categoryPlaceholder"),
         onChange: (values) => { v.category = values; },
     });
+    platformField(form, { values: v.platform, platforms: settings.watchPlatforms, onChange: (values) => { v.platform = values; } });
     return started;
 }
 

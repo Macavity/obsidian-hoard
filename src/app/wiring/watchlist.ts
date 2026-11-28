@@ -163,7 +163,7 @@ export function watchlistOpeners(
     openAdd: () => void,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
-        new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, (from, to) => folds.renamed(from, to)).open();
+        new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, settings, (from, to) => folds.renamed(from, to)).open();
     };
     const detail = detailSources(sources);
     const actions: DetailActions = {

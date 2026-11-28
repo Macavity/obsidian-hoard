@@ -303,7 +303,7 @@ describe("WatchlistTab toolbar", () => {
         const [texts, fields] = opened.help.mock.calls[0] as [{ title: string; examples: string[] }, { name: string; text: boolean; number: boolean }[]];
         expect(texts.title).toBe("Search tips");
         expect(texts.examples).toHaveLength(7);
-        expect(fields.map((f) => f.name)).toEqual(["title", "director", "studio", "cast", "year", "rating"]);
+        expect(fields.map((f) => f.name)).toEqual(["title", "director", "studio", "cast", "platform", "year", "rating"]);
         expect(fields.find((f) => f.name === "rating")).toEqual({ name: "rating", text: false, number: true });
     });
 

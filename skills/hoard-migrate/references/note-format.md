@@ -38,6 +38,7 @@ Types: text is a YAML string (a bare number is read as its text). Write every fr
 | `URL` | Text. Link to the title's page (any site). | user |
 | `Cover` | Text. Image URL of the poster. | user |
 | `Category` | List of texts (genres or the user's own tags). No effect on the path. | user |
+| `Platform` | List of texts: where the user watches it. The names should be among `watchPlatforms` of the base file; other values are kept and shown. Leave out when empty. No effect on the path. | user |
 | `IMDb ID` | Text, like `tt0903747`. | user |
 | `TMDB ID` | Whole number above 0, as a number or as digits. | user |
 | `MAL ID` | Whole number above 0 (MyAnimeList id), as a number or as digits. | user |
@@ -52,7 +53,7 @@ Types: text is a YAML string (a bare number is read as its text). Write every fr
 
 Notes:
 
-- For a note the plugin writes, the order is: `Name`, `Type`, `Status`, `Priority`, `Rating`, `Favorite`, `Date Favorited`, `Runtime`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, the ids, the overrides, `Seasons`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
+- For a note the plugin writes, the order is: `Name`, `Type`, `Status`, `Priority`, `Rating`, `Favorite`, `Date Favorited`, `Runtime`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the ids, the overrides, `Seasons`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
 - `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Added` and `Date Modified` are always present in a note the plugin writes.
 - The user's own properties from the source plugin may stay as extra keys. The plugin keeps them.
 - Anything with a lookup source (cover, cast, director, trailer, ratings) is fetched by the plugin from `IMDb ID`, `TMDB ID` or `MAL ID`; the overrides above only exist for values the user chose by hand. Do not copy fetched data into the override fields just because the source note has it, unless it clearly was hand-written.

@@ -15,6 +15,7 @@ export function searchFields(credits: (e: WatchEntry) => EntryCredits): SearchFi
         { name: "director", weight: 0.2, aliases: ["dir"], text: (e) => credits(e).director },
         { name: "studio", weight: 0.1, text: (e) => credits(e).studio },
         { name: "cast", weight: 0.1, aliases: ["actor"], text: (e) => credits(e).cast },
+        { name: "platform", weight: 0.1, text: (e) => e.platform },
         yearField((e) => e.releaseDate),
         ratingField(),
     ];

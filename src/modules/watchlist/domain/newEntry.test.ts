@@ -28,6 +28,7 @@ describe("newEntry", () => {
             url: "",
             cover: "",
             category: [],
+            platform: [],
             imdbId: "",
             tmdbId: 0,
             malId: 0,

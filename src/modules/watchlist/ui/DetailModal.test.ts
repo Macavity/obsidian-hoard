@@ -19,6 +19,7 @@ const SETTINGS: DetailSettings = {
     typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
     statusColors: { "Watching": "#s1", "Plan to watch": "#s2", "Completed": "#s3", "To be released": "#s4", "Dropped": "#s5" },
     coloredTypeBadges: true,
+    watchPlatforms: [{ name: "Netflix", color: "#e50914" }],
     priorities: [
         { name: "Low", color: "#p1" },
         { name: "Medium", color: "#p2" },
@@ -788,6 +789,13 @@ describe("DetailModal source data", () => {
     it("shows the categories in the badge row", () => {
         const { el } = openDetail(movie({ category: ["Noir", "Heist"] }));
         expect(Array.from(el.querySelectorAll(".hoard-detail__badges .hoard-detail__category"), (c) => c.textContent)).toEqual(["Noir", "Heist"]);
+    });
+
+    it("shows the platforms as pills in their colour", () => {
+        const { el } = openDetail(movie({ platform: ["Netflix", "Blu-ray"] }));
+        const pills = Array.from(el.querySelectorAll<HTMLElement>(".hoard-detail__badges .hoard-detail__platform"));
+        expect(pills.map((p) => p.textContent)).toEqual(["Netflix", "Blu-ray"]);
+        expect(cssVar(pills[0], "--hoard-pill-color")).toBe("#e50914");
     });
 
     it("hands \"+\" before director and cast to the add action", () => {

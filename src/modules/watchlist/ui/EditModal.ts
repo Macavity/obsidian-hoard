@@ -4,6 +4,7 @@ import type { FormHandle } from "../../../design-system/FormShell";
 import { toIsoDate } from "../../../shared/domain/date";
 import { usedCategories } from "../../../shared/listing/category";
 import { type EntryEdit, applyEdit } from "../domain/entryEdit";
+import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
@@ -17,6 +18,7 @@ export class EditModal extends EntryEditModal<WatchEntry, EntryEdit> {
         private readonly entries: WatchlistRead,
         private readonly writer: WatchlistWrite,
         private readonly isPhone: () => boolean,
+        private readonly settings: Pick<SettingsRead<Pick<ReadonlySettings, "watchPlatforms">>, "get">,
         /** The entry got a new id (new name or type): UI state kept under the old one follows. */
         renamed: (from: string, to: string) => void,
         private readonly today: () => string = () => toIsoDate(new Date()),
@@ -30,6 +32,7 @@ export class EditModal extends EntryEditModal<WatchEntry, EntryEdit> {
             phone: this.isPhone(),
             nameTaken: (name) => this.writer.nameTaken(name, entry.id),
             categories: () => usedCategories(this.entries.list()),
+            platforms: this.settings.get().watchPlatforms,
             onSave: submit,
             onCancel: cancel,
         });

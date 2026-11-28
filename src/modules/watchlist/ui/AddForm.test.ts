@@ -16,6 +16,7 @@ const SETTINGS: AddFormSettings = {
     ],
     halfStarRatings: false,
     dateFormat: "european",
+    watchPlatforms: [{ name: "Netflix", color: "#e50914" }],
 };
 
 const DARK = detailsOf(hitOf("tmdb", "series", { imdbId: "tt5753856", tmdbId: 70523, title: "Dark", releaseDate: "2017-12-01", posterUrl: "https://img.example/dark.jpg" }), {
@@ -47,7 +48,7 @@ describe("mountAddForm: fields (R1, R2)", () => {
         const { host, field } = mount();
         const labels = Array.from(host.querySelectorAll("[aria-label]")).map((f) => f.getAttribute("aria-label"));
         expect(labels.filter((l) => !l?.endsWith("star") && !l?.endsWith("stars"))).toEqual([
-            "Type", "Title", "Episodes", "Duration (min)", "Release date", "External link", "Status", "Priority", "Date started", "Category",
+            "Type", "Title", "Episodes", "Duration (min)", "Release date", "External link", "Status", "Priority", "Date started", "Category", "Platform",
         ]);
         expect(field<HTMLSelectElement>("Type").value).toBe("");
         expect(field<HTMLSelectElement>("Status").value).toBe("Plan to watch");
@@ -209,6 +210,21 @@ describe("mountAddForm: category", () => {
         input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
         await submit();
         expect(added().category).toEqual(["Crime", "Los Angeles"]);
+    });
+});
+
+describe("mountAddForm: platform", () => {
+    it("saves a configured platform and drops one that is not", async () => {
+        const { field, pick, type, submit, added } = mount();
+        pick("Type", "Movie");
+        type("Title", "Heat");
+        const input = field<HTMLInputElement>("Platform");
+        for (const name of ["netflix", "Hulu"]) {
+            input.value = name;
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        }
+        await submit();
+        expect(added().platform).toEqual(["Netflix"]);
     });
 });
 
