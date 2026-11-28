@@ -2,16 +2,14 @@
 
 import { setTooltip } from "obsidian";
 import { type BadgeTail, paintDetailCover, renderBadgeTail } from "../../../design-system/DetailHeader";
+import { platformPills } from "../../../design-system/PlatformField";
 import { startInlineEdit } from "../../../design-system/InlineEdit";
 import { renderTypeBadge } from "../../../design-system/TypeBadge";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
-import type { DetailEditor, DetailSettings } from "./detailContext";
+import type { DetailEditor } from "./detailContext";
 import { renderPriorityPill, renderStatusPill } from "./detailPills";
-
-const platformPills = (names: readonly string[], platforms: DetailSettings["watchPlatforms"]): { label: string; color: string }[] =>
-    names.map((name) => ({ label: labelFor("platform", name), color: platforms.find((p) => p.name.toLowerCase() === name.toLowerCase())?.color ?? NEUTRAL_COLOR }));
 
 const typeColor = (editor: DetailEditor): string => editor.settings().typeColors[editor.current().type] ?? NEUTRAL_COLOR;
 

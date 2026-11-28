@@ -8,7 +8,8 @@ import type { WatchEntry, WatchType } from "../domain/model";
 import { formatSeasonLines, parseSeasonLines } from "../domain/seasonText";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import type { ReadonlySettings } from "../../settings/exports";
-import { categoryField, platformField, typeOf, typeOptions } from "./entryFormFields";
+import { platformField } from "../../../design-system/PlatformField";
+import { categoryField, typeOf, typeOptions } from "./entryFormFields";
 
 export interface EditFormOptions {
     /** The entry as the form opens; the fields start from it, and only what differs from it is handed on. */

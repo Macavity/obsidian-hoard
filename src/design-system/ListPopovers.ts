@@ -42,7 +42,6 @@ export function categorySection(entries: readonly { category: readonly string[] 
     return { id: "category", label: texts.title, options: [...optionsOf(usedCategories(entries), (v) => v), { value: NO_CATEGORY, label: texts.none }] };
 }
 
-/** The platforms the entries use, then "No platform". */
 /** The platforms the entries use (shown through `label`), then "No platform". */
 export function platformSection(entries: readonly { platform: readonly string[] }[], texts: { title: string; none: string; label: (name: string) => string }): FilterSectionSpec {
     return { id: "platform", label: texts.title, options: [...optionsOf(usedPlatforms(entries), texts.label), { value: NO_PLATFORM, label: texts.none }] };

@@ -11,6 +11,7 @@ source:
   - src/design-system/DetailFrame.ts
   - src/design-system/FormShell.ts
   - src/design-system/EntryEditModal.ts
+  - src/design-system/PlatformField.ts
   - src/modules/watchlist/ui/WatchlistTab.ts
   - src/modules/comics/ui/comicsTab.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
@@ -96,7 +97,7 @@ before saving a taken name), `ConfirmModal` (`confirmAction`). Add-dialog search
 
 ## Inputs
 
-`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds; option `restrict` accepts only suggestions, in their spelling, `emptyHint` replaces the placeholder while there is nothing to suggest, `colorOf` colours a chip, none draws it neutral), `DatePicker` (`createDatePicker`, European/American mask,
+`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds; option `restrict` accepts only a suggestion typed as its value or label, stored in its spelling, other text is discarded; `labelOf` shows chips and suggestions translated while values stay as stored, and the suggestion filter matches value or label; `colorOf` colours a chip, none draws it neutral), `PlatformField` (`platformField`: restricted, coloured, translated platform chips from a configured `{name, color}` list plus the entry's own values, case-insensitive, hint as placeholder only while the list is empty; `platformPills`: the detail badges, same colour rule; shared by watchlist and comics), `DatePicker` (`createDatePicker`, European/American mask,
 `lenient` also accepts `YYYY-MM-DD`), `PillSelect` (`renderPillSelect` coloured menu pill), `StarRating` (`renderStarRating`, 5 tiers, optional
 halves, a click on the set value reports 0), `SearchBox`.
 

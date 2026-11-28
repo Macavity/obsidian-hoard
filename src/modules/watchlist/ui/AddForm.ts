@@ -12,7 +12,8 @@ import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import type { FormHandle } from "../../../design-system/FormShell";
-import { categoryField, platformField, typeOf, typeOptions } from "./entryFormFields";
+import { platformField } from "../../../design-system/PlatformField";
+import { categoryField, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
 export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "watchPlatforms">;

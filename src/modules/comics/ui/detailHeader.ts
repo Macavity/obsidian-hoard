@@ -1,6 +1,7 @@
 // Head of the comics' detail view: cover, title with its authors, and the badge row (status, categories, link, note).
 
 import { paintDetailCover, renderBadgeTail } from "../../../design-system/DetailHeader";
+import { platformPills } from "../../../design-system/PlatformField";
 import { type PillOption, renderPillSelect } from "../../../design-system/PillSelect";
 import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { t } from "../../../shared/i18n";
@@ -47,7 +48,5 @@ export function paintBadges(host: HTMLElement, editor: ComicEditor, openNote: ()
     host.empty();
     renderStatusPill(host, editor);
     const entry = editor.current();
-    const colors = editor.settings().readPlatforms;
-    const platforms = entry.platform.map((name) => ({ label: labelFor("platform", name), color: colors.find((p) => p.name === name)?.color ?? NEUTRAL_COLOR }));
-    renderBadgeTail(host, { platforms, categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote });
+    renderBadgeTail(host, { platforms: platformPills(entry.platform, editor.settings().readPlatforms), categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote });
 }

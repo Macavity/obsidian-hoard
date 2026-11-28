@@ -7,8 +7,8 @@ import { chipsField } from "../../../design-system/ChipsInput";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { dateField, ratingField } from "../../../design-system/FormFields";
 import { type ChoiceOption, choiceField, numberField, textField } from "../../../design-system/FormRows";
+import { platformField } from "../../../design-system/PlatformField";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
-import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { ReadonlySettings } from "../../settings/exports";
@@ -69,15 +69,7 @@ function renderIdentity(form: HTMLElement, v: ComicDraft, opts: ComicFormOptions
     });
     chipsField(form, { label: t("comics.form.author"), values: v.author, suggestions: opts.authors, placeholder: t("comics.form.authorPlaceholder"), onChange: (values) => { v.author = values; } });
     chipsField(form, { label: t("form.category"), values: v.category, suggestions: opts.categories, placeholder: t("form.categoryPlaceholder"), onChange: (values) => { v.category = values; } });
-    chipsField(form, {
-        label: t("form.platform"),
-        values: v.platform,
-        suggestions: () => [...new Set([...opts.settings.readPlatforms.map((p) => p.name), ...opts.initial.platform])],
-        restrict: true,
-        emptyHint: t("form.platformEmptyHint"),
-        colorOf: (name) => opts.settings.readPlatforms.find((p) => p.name === name)?.color ?? NEUTRAL_COLOR,
-        onChange: (values) => { v.platform = values; },
-    });
+    platformField(form, { values: v.platform, platforms: opts.settings.readPlatforms, onChange: (values) => { v.platform = values; } });
     choiceField(form, { label: t("add.status"), options: statusOptions(v.status), value: v.status, onChange: (status) => { v.status = status; } });
     ratingField(form, { label: t("add.rating"), value: v.rating, half: opts.settings.halfStarRatings, tiers: opts.settings.ratingTiers, onChange: (rating) => { v.rating = rating; } });
 }
