@@ -6,9 +6,10 @@ import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
+import { VaultLayout } from "../../shared/storage/VaultLayout";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -260,6 +261,19 @@ describe("lazyMaintenanceActions", () => {
     });
 });
 
+describe("lazyRootActions", () => {
+    it("shows the layout's root and moves nothing until wired, then uses the wiring", async () => {
+        const lazy = lazyRootActions(() => undefined, () => new VaultLayout("Media"));
+        expect(lazy.root()).toBe("Media");
+        await expect(lazy.move("X")).resolves.toBeUndefined();
+        const move = vi.fn(() => Promise.resolve());
+        const wired = lazyRootActions(() => ({ root: () => "Lib", move }), () => new VaultLayout("Media"));
+        expect(wired.root()).toBe("Lib");
+        await wired.move("X");
+        expect(move).toHaveBeenCalledWith("X");
+    });
+});
+
 describe("lazyAgentActions", () => {
     it("reads missing and does nothing before the install is wired, then hands over", async () => {
         const installSkills = vi.fn(() => Promise.resolve());
@@ -289,7 +303,7 @@ describe("registerSettingsTab", () => {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
         const sources = { secret: () => ({ name: "hoard-tmdb-key", custom: false, found: false }), setSecret: () => Promise.resolve(), closed: () => undefined, test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") }, { root: () => "Hoard", move: () => Promise.resolve() });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

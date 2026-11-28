@@ -1,5 +1,6 @@
 import { type App, type Plugin, PluginSettingTab, SecretComponent, type SettingDefinitionItem } from "obsidian";
 import type { SettingsRead, SettingsWrite } from "../services/SettingsService";
+import { FolderSuggest } from "../../../design-system/FolderSuggest";
 import { type AgentActions, agentsGroup } from "./agentRows";
 import { foldersGroup, progressGroup } from "./behaviourRows";
 import { comicStatusColorsGroup, statusColorsGroup, typeColorsGroup } from "./colorRows";
@@ -10,6 +11,7 @@ import { type MaintenanceActions, maintenanceGroup } from "./maintenanceRows";
 import { addPriorityGroup, prioritiesList } from "./priorityRows";
 import { quickInfoGroup } from "./quickInfo";
 import { ratingTiersGroup } from "./ratingRows";
+import type { RootActions, FolderInput } from "./rootRow";
 import type { RowContext } from "./rowContext";
 import { seasonPaletteList } from "./seasonRows";
 import { type SecretPicker, type SourcesActions, sourcesGroup } from "./sourceRows";
@@ -22,6 +24,7 @@ import { type SecretPicker, type SourcesActions, sourcesGroup } from "./sourceRo
 export class HoardSettingsTab extends PluginSettingTab {
     private controls = new ControlBindings();
     private readonly secretPicker: SecretPicker;
+    private readonly folderInput: FolderInput;
 
     constructor(
         app: App,
@@ -30,9 +33,11 @@ export class HoardSettingsTab extends PluginSettingTab {
         private readonly sources: SourcesActions,
         private readonly maintenance: MaintenanceActions,
         private readonly agents: AgentActions,
+        private readonly root: RootActions,
     ) {
         super(app, plugin);
         this.secretPicker = (el) => new SecretComponent(app, el);
+        this.folderInput = (el) => { new FolderSuggest(app, el); };
     }
 
     override getSettingDefinitions(): SettingDefinitionItem[] {
@@ -53,7 +58,7 @@ export class HoardSettingsTab extends PluginSettingTab {
             addPriorityGroup(ctx),
             ratingTiersGroup(ctx),
             seasonPaletteList(ctx),
-            foldersGroup(ctx),
+            foldersGroup(ctx, this.root, this.folderInput),
             kindCategoriesGroup(ctx),
             sourcesGroup(ctx, this.secretPicker, this.sources),
             agentsGroup(ctx, this.agents),

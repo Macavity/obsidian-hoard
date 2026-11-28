@@ -2,6 +2,7 @@ import type { SettingDefinitionGroup } from "obsidian";
 import { t } from "../../../shared/i18n";
 import type { EpisodeNumbering } from "../domain/model";
 import { isOneOf } from "./controls";
+import { type FolderInput, type RootActions, rootRow } from "./rootRow";
 import { type RowContext, toggleRow } from "./rowContext";
 
 const NUMBERING: readonly EpisodeNumbering[] = ["absolute", "per-season"];
@@ -34,10 +35,10 @@ export function progressGroup(ctx: RowContext): SettingDefinitionGroup {
 }
 
 /** Folder creation on start (R17). */
-export function foldersGroup(ctx: RowContext): SettingDefinitionGroup {
+export function foldersGroup(ctx: RowContext, root: RootActions, folderInput: FolderInput): SettingDefinitionGroup {
     return {
         type: "group",
         heading: t("settings.heading.folders"),
-        items: [toggleRow(ctx, "autoCreateFolders", t("settings.autoCreateFolders.name"), t("settings.autoCreateFolders.desc"))],
+        items: [rootRow(ctx, root, folderInput), toggleRow(ctx, "autoCreateFolders", t("settings.autoCreateFolders.name"), t("settings.autoCreateFolders.desc"))],
     };
 }

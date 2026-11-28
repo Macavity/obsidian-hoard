@@ -18,6 +18,16 @@ const notices = {
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
     },
+    root: {
+        moved: "Hoard now lives in {root}.",
+        invalid: "That is not a folder name in this vault.",
+        same: "Hoard already lives there.",
+        "inside-type-folder": "The root cannot go inside one of its own type folders.",
+        "target-occupied": "That folder already holds Movie, Series, Anime, Comics or a Hoard.base. Pick another or clear it first.",
+        "target-is-file": "That path is a file, not a folder.",
+        failed: "The move stopped; Hoard stays where it was.",
+        partly: "Already moved: {moved}.",
+    },
     missingTotals: {
         nothing: "No title lacks seasons or a chapter total, so there is nothing to fetch.",
         done: "Done: {refreshed} fetched, {failed} failed",

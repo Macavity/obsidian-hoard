@@ -31,8 +31,9 @@ function mountSettings(initial?: HoardSettings) {
     const sources = { secret: () => ({ name: "hoard-tmdb-key", custom: false, found: false }), setSecret: () => Promise.resolve(), closed: () => undefined, test: () => Promise.resolve({ ok: true as const }), refreshAll: vi.fn() };
     const maintenance = { fetchMissingTotals: vi.fn() };
     const agents = { installSkills: vi.fn(() => Promise.resolve()), skillsStatus: vi.fn(() => Promise.resolve("missing" as const)) };
-    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance, agents);
-    return { tab, write, maintenance, agents };
+    const root = { root: () => "Hoard", move: vi.fn(() => Promise.resolve()) };
+    const tab = new HoardSettingsTab(plugin.app as App, plugin as unknown as ObsidianPlugin, write.service, sources, maintenance, agents, root);
+    return { tab, write, maintenance, agents, root };
 }
 
 interface Row {

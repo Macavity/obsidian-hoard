@@ -4,6 +4,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
 import type { AgentActions } from "../../modules/settings/ui/agentRows";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
+import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { t } from "../../shared/i18n";
@@ -150,6 +151,14 @@ export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefin
     };
 }
 
+/** The root actions of a wiring that may not exist yet: the current root shows, a move does nothing. */
+export function lazyRootActions(wired: () => RootActions | undefined, layout: () => VaultLayout): RootActions {
+    return {
+        root: () => wired()?.root() ?? layout().root,
+        move: (target) => wired()?.move(target) ?? Promise.resolve(),
+    };
+}
+
 /** The agent actions of a wiring that may not exist yet; until then the skills read as missing and a click does nothing. */
 export function lazyAgentActions(wired: () => AgentActions | undefined): AgentActions {
     return {
@@ -164,6 +173,6 @@ export function agentActions(skills: Pick<SkillInstall, "install" | "status">): 
 }
 
 /** Registers the settings tab on the started settings and the wired actions; the host removes it on unload. */
-export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions, agents: AgentActions): void {
-    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance, agents));
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions, agents: AgentActions, root: RootActions): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance, agents, root));
 }

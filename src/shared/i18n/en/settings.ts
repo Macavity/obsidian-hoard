@@ -62,6 +62,16 @@ const settings = {
         name: "Colored type badges",
         desc: "Show the type badge on cards and in the detail view as a pill in the type color. Off: plain text.",
     },
+    root: {
+        name: "Root folder",
+        desc: "Where Hoard keeps its Movie, Series, Anime and Comics folders and Hoard.base. Moving takes them along; other files in the old folder stay. / is the vault root.",
+        button: "Move",
+        confirmTitle: "Move Hoard",
+        confirm: {
+            one: "Move {count} entry, the type folders and Hoard.base from {from} to {to}? Links to the notes are updated.",
+            other: "Move {count} entries, the type folders and Hoard.base from {from} to {to}? Links to the notes are updated.",
+        },
+    },
     autoCreateFolders: {
         name: "Auto-create folders",
         desc: "Create the root folder and the Movie, Series, Anime and Comics folders on start when they are missing. Off: a folder appears with its first entry.",

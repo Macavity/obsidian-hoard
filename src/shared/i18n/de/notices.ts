@@ -18,6 +18,16 @@ export default {
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
     },
+    root: {
+        moved: "Hoard liegt jetzt in {root}.",
+        invalid: "Das ist kein Ordnername in diesem Vault.",
+        same: "Hoard liegt bereits dort.",
+        "inside-type-folder": "Der Root kann nicht in einen seiner eigenen Typordner.",
+        "target-occupied": "Der Ordner enthält schon Movie, Series, Anime, Comics oder eine Hoard.base. Anderen wählen oder erst leeren.",
+        "target-is-file": "Der Pfad ist eine Datei, kein Ordner.",
+        failed: "Das Verschieben wurde abgebrochen; Hoard bleibt, wo es war.",
+        partly: "Bereits verschoben: {moved}.",
+    },
     missingTotals: {
         nothing: "Keinem Titel fehlen Staffeln oder die Kapitelsumme, es gibt nichts abzurufen.",
         done: "Fertig: {refreshed} abgerufen, {failed} fehlgeschlagen",

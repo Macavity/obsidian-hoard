@@ -184,6 +184,7 @@ export function createFakeApp(initial: Record<string, string> = {}) {
         offref: (ref: Ref) => vaultEvents.offref(ref),
         getRoot: () => root,
         getAbstractFileByPath: (path: string) => nodes.get(path) ?? null,
+        getAllFolders: (includeRoot = false) => [...nodes.values()].filter((n): n is TFolder => n instanceof TFolder && (includeRoot || n !== root)),
         getFiles: () => [...nodes.values()].filter((n): n is TFile => n instanceof TFile),
         getMarkdownFiles: () => vault.getFiles().filter((f) => f.extension === 'md'),
         read: (file: TFile) => settle(() => files.get(file.path) ?? ''),

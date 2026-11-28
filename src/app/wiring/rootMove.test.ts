@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parse, stringify } from "yaml";
-import type { TAbstractFile } from "obsidian";
+import type { App, TAbstractFile } from "obsidian";
 import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { startSettings } from "./settings";
-import { RootMover } from "./rootMove";
+import { Notice } from "../../../test/__mocks__/obsidian";
+import { RootMover, rootActions } from "./rootMove";
 
 const base = (root: string): string => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n`;
 const note = "---\nName: A\n---\n";
@@ -19,7 +20,16 @@ async function setup(files: Record<string, string>) {
 
 afterEach(() => {
     vi.restoreAllMocks();
+    document.body.querySelectorAll(".modal").forEach((m) => m.remove());
+    Notice.shown.length = 0;
 });
+
+const modal = (): HTMLElement | null => document.body.querySelector<HTMLElement>(".modal");
+const press = (text: string): void => {
+    const btn = Array.from(modal()?.querySelectorAll("button") ?? []).find((b) => b.textContent === text);
+    if (!btn) throw new Error(`no button ${text}`);
+    btn.click();
+};
 
 describe("RootMover", () => {
     it("moves the type folders and the base, base last, and the root follows", async () => {
@@ -96,5 +106,57 @@ describe("RootMover", () => {
         expect(await mover(failing).move("Library")).toEqual({ ok: false, reason: "failed", moved: ["Hoard/Movie"] });
         expect(fake.files.has("Hoard/Hoard.base")).toBe(true);
         expect(wired.layout().root).toBe("Hoard");
+    });
+});
+
+describe("rootActions", () => {
+    async function actions(files: Record<string, string>) {
+        const s = await setup(files);
+        const act = rootActions({} as App, s.mover(), s.wired.layout, () => 2);
+        return { ...s, act };
+    }
+
+    it("shows the current root", async () => {
+        const { act } = await actions({ "Media/Hoard.base": base("Media") });
+        expect(act.root()).toBe("Media");
+    });
+
+    it("asks with count, old and new place, and moves after a yes", async () => {
+        const { act, fake } = await actions({ "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note });
+        const done = act.move("/");
+        expect(modal()?.textContent).toContain("Move 2 entries, the type folders and Hoard.base from Hoard to /?");
+        press("Move");
+        await done;
+        expect(fake.files.has("Movie/A.md")).toBe(true);
+        expect(Notice.shown.at(-1)).toBe("Hoard now lives in /.");
+    });
+
+    it("moves nothing after a no", async () => {
+        const { act, paths } = await actions({ "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note });
+        const before = paths();
+        const done = act.move("Library");
+        press("Cancel");
+        await done;
+        expect(paths()).toEqual(before);
+        expect(Notice.shown).toEqual([]);
+    });
+
+    it("reports a refused target without asking", async () => {
+        const { act } = await actions({ "Hoard/Hoard.base": base("Hoard"), "Taken/Movie/B.md": note });
+        await act.move("Taken");
+        expect(modal()).toBeNull();
+        expect(Notice.shown.at(-1)).toContain("already holds");
+    });
+
+    it("names the folders that moved when a move stops", async () => {
+        const s = await setup({ "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note, "Hoard/Comics/C.md": note });
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const fm = s.fake.app.fileManager;
+        const failing = { renameFile: (f: TAbstractFile, to: string) => (f.path === "Hoard/Comics" ? Promise.reject(new Error("io")) : fm.renameFile(f, to)) };
+        const act = rootActions({} as App, s.mover(failing), s.wired.layout, () => 2);
+        const done = act.move("Library");
+        press("Move");
+        await done;
+        expect(Notice.shown.at(-1)).toBe("The move stopped; Hoard stays where it was. Already moved: Hoard/Movie.");
     });
 });

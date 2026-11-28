@@ -9,7 +9,9 @@ import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
-import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import type { RootActions } from "../../modules/settings/ui/rootRow";
+import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { RootMover, rootActions } from "./rootMove";
 import { wireSources } from "./sources";
 import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
 import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
@@ -142,11 +144,12 @@ async function start(plugin: Plugin): Promise<Started | null> {
     let wiredSources: SourcesActions | undefined;
     let wiredMaintenance: MaintenanceActions | undefined;
     let wiredAgents: AgentActions | undefined;
+    let wiredRoot: RootActions | undefined;
     try {
         const yaml = { parse: parseYaml, stringify: stringifyYaml };
         const settings = await startSettings(plugin.app.vault, yaml, (ref) => plugin.registerEvent(ref), showStorageNotice);
         // registered at once: a failure in the wiring after this must not leave the user without a settings tab
-        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources), lazyMaintenanceActions(() => wiredMaintenance), lazyAgentActions(() => wiredAgents));
+        registerSettingsTab(plugin, settings, lazySourcesActions(() => wiredSources), lazyMaintenanceActions(() => wiredMaintenance), lazyAgentActions(() => wiredAgents), lazyRootActions(() => wiredRoot, settings.layout));
         if (settings.filterMissing) showBaseFilterMissing(settings.layout().basePath);
         const local = new LocalStore(plugin);
         await local.load();
@@ -164,6 +167,10 @@ async function start(plugin: Plugin): Promise<Started | null> {
         wiredMaintenance = { fetchMissingTotals: () => missingTotals.start() };
         const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
         wiredAgents = agentActions(skills);
+        const mover = new RootMover(plugin.app.vault, plugin.app.fileManager, settings.layout,
+            async () => { await Promise.all([watchlist.writer.flush(), comics?.owner.writer.flush()]); },
+            settings.createBaseAt, settings.relocate);
+        wiredRoot = rootActions(plugin.app, mover, settings.layout, () => watchlist.reader.list().length + (comics?.owner.reader.list().length ?? 0));
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
         const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics.owner, settings.settings, comics.sources)] : [])];

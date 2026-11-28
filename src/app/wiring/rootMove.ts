@@ -1,7 +1,16 @@
-import { TFolder, type FileManager, type Vault } from "obsidian";
-import type { RootMoveFailure, RootMoveResult } from "../../modules/settings/ui/rootRow";
+import { TFolder, type App, type FileManager, type Vault } from "obsidian";
+import { confirmAction } from "../../design-system/ConfirmModal";
+import type { RootActions } from "../../modules/settings/ui/rootRow";
+import { t } from "../../shared/i18n";
 import { ensureFolder } from "../../shared/storage/noteWrite";
 import { TYPE_FOLDERS, VaultLayout } from "../../shared/storage/VaultLayout";
+import { showRootMoveResult } from "../notices";
+
+/** Why a move of the root folder did not happen, or stopped. */
+export type RootMoveFailure = "invalid" | "same" | "inside-type-folder" | "target-occupied" | "target-is-file" | "failed";
+
+/** The outcome of a move; `moved` names the folders that already went before a move stopped. */
+export type RootMoveResult = { ok: true; root: string } | { ok: false; reason: RootMoveFailure; moved: string[] };
 
 /** A parent segment or a control character: no folder of this vault. */
 const isInvalid = (target: string): boolean =>
@@ -36,13 +45,18 @@ export class RootMover {
         private readonly relocate: () => Promise<void>,
     ) {}
 
+    /** Why `target` cannot take the root; null when it can. Changes nothing. */
+    check(target: string): RootMoveFailure | null {
+        if (isInvalid(target)) return "invalid";
+        return refusal(this.vault, this.layout(), new VaultLayout(target));
+    }
+
     async move(target: string): Promise<RootMoveResult> {
         const fail = (reason: RootMoveFailure, moved: string[] = []): RootMoveResult => ({ ok: false, reason, moved });
-        if (isInvalid(target)) return fail("invalid");
+        const refused = this.check(target);
+        if (refused) return fail(refused);
         const from = this.layout();
         const to = new VaultLayout(target);
-        const refused = refusal(this.vault, from, to);
-        if (refused) return fail(refused);
 
         const moved: string[] = [];
         try {
@@ -66,4 +80,31 @@ export class RootMover {
         }
         return { ok: true, root: this.layout().root };
     }
+}
+
+/** How a root is shown: the vault root as `/`. */
+const shownRoot = (root: string): string => root || "/";
+
+/**
+ * The settings row's actions: a target that cannot take the root is reported at once; otherwise the user confirms
+ * the move with the number of entries, and the result is shown.
+ */
+export function rootActions(app: App, mover: RootMover, layout: () => VaultLayout, entryCount: () => number): RootActions {
+    return {
+        root: () => layout().root,
+        move: async (target) => {
+            const refused = mover.check(target);
+            if (refused) {
+                showRootMoveResult({ ok: false, reason: refused, moved: [] });
+                return;
+            }
+            const yes = await confirmAction(app, {
+                title: t("settings.root.confirmTitle"),
+                body: t("settings.root.confirm", { count: entryCount(), from: shownRoot(layout().root), to: shownRoot(new VaultLayout(target).root) }),
+                confirmLabel: t("settings.root.button"),
+            });
+            if (!yes) return;
+            showRootMoveResult(await mover.move(target));
+        },
+    };
 }
