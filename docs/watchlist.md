@@ -1,33 +1,97 @@
+---
+type: Decision
+title: Watchlist decisions
+description: Which rules the watchlist follows for writing, status, source data and the library, and why.
+source:
+  - src/modules/watchlist/domain/progress.ts
+  - src/modules/watchlist/domain/release.ts
+  - src/modules/watchlist/domain/shown.ts
+  - src/modules/watchlist/domain/seasonMerge.ts
+  - src/modules/watchlist/services/SourceRefreshService.ts
+  - src/shared/listing/shelves.ts
+  - src/shared/listing/listState.ts
+  - src/shared/services/bulkActions.ts
+  - src/shared/storage/EntryWriter.ts
+  - src/app/wiring/refreshAllAction.ts
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
+
 # Watchlist
 
-The `watchlist` module owns `Movie`, `Series` and `Anime`. This page holds the decisions that the code cannot explain. The Hoard view has two tabs, Watchlist and Comics; the list machinery both use is shared (see `module-cut.md`), and the decisions below on library, bulk runs and careful writing hold for both. Comic-specific ones are in `comics.md`.
+The `watchlist` module owns `Movie`, `Series` and `Anime`. This page holds the decisions the code cannot explain; how
+the module is built is in [modules/watchlist.md](modules/watchlist.md). The Hoard view has two tabs, Watchlist and
+Comics; the list machinery both use is shared ([module-cut.md](module-cut.md),
+[modules/shared-listing.md](modules/shared-listing.md)), and the decisions below on library, bulk runs and careful
+writing hold for both. Comic-specific ones are in [comics.md](comics.md).
 
 ## Careful writing
 
-The note is the user's record (see `values.md`), so a write changes as little as possible: only what the edit changed. A view that shows an old state must not overwrite what changed elsewhere in the meantime, and whatever the plugin could not read survives a write. A write that fails is never silent.
+The note is the user's record (see [values.md](values.md)), so a write changes as little as possible: only the
+properties the edit changed (`EntryWriter.write`), and inside `Seasons` only the changed fields of the note's own
+season objects (`patchSeasons`), so fields the plugin does not know and elements it could not read survive. A view
+that shows an old state must not overwrite what changed elsewhere in the meantime: the detail view and the edit form
+apply a change to the reader's current entry, not to the state they opened with. A write that fails is never silent:
+it reports through the notice channel, or through the result of its bulk run. Mechanics:
+[flows/edit-and-write.md](flows/edit-and-write.md), [modules/shared-entries.md](modules/shared-entries.md).
 
 ## Status
 
-- **Status is the user's.** Set by hand, it is independent of the episodes: completing an entry does not tick episodes. Completion driven by episodes is a setting and acts only when an episode changes.
-- **"To be released" is set once**, when a future release date is entered. After that the plugin never re-evaluates it; the user changes status and date as they like, and the plugin does not interfere. There is no release tracking beyond this.
+- **Status is the user's.** Set by hand (`changeStatus`), it is independent of the episodes: completing an entry does
+  not tick episodes and sets no finish date. It only clears the priority and stamps `Last Watched`.
+- **Completion driven by episodes acts only when an episode changes.** Completing on the last counting episode is a
+  setting (`autoCompleteOnLastEpisode`; the finish date with `setFinishDateAutomatically`). The way back is not a
+  setting: taking a tick back on a `Completed` entry always reopens it to `Watching` and clears the finish date. A
+  film's "Mark as watched" button always completes it with today as finish date.
+- **"To be released" is set by a future release date, never picked.** Entering a future date (detail view, or adding
+  a title, whatever status was chosen there) sets it; the pickers do not offer it. Nothing else re-evaluates it:
+  clearing the date, a past date or the date passing never change the status, and the reader takes the status as
+  stored. There is no release tracking beyond this.
 
 ## Source data
 
-- **The note holds the user's values, the device cache holds API data.** Director, cast, studio, ratings and trailer live in the cache, keyed by the source id (`mal:`, `imdb:` or `tmdb:`), not by the note path, so renaming a note needs no bookkeeping. The cache is not synced.
-- **Shown value:** the override from the note, else the cache; the hand-added names come after, without duplicates. A refresh never overwrites what the user wrote in the note.
-- **What the sources write to the note:** cover, source ids and seasons, because progress and cards hang on them. They are written without stamping `Date Modified`, as they are not the user's edit. Everything else from the sources stays in the cache.
-- **Seasons are merged additively:** missing seasons are added, counts only raised, empty release dates filled; watched and skipped episodes are never touched.
-- **Missing seasons are fetched on open:** the plugin no longer asks the sources for seasons at start. A series or anime with a source id and no seasons gets them when its detail view opens, like the other details that are due. Covers of visible cards that have none are still fetched whenever cards are shown, including right after start when the Hoard view is open. Many titles at once are filled by "Fetch missing source data" (settings, Maintenance), which also covers comics with a source id and no chapter total (only the total is raised), or by "Refresh all titles" (settings, Sources). The action ignores when a title was last asked, so a title whose source knows no seasons or no chapter total is asked again on every run.
-- A cover is filled when empty; "refresh all titles" fills empty covers only.
+- **The note holds the user's values, the device cache holds API data.** Director, cast, studio, ratings and trailer
+  live in the cache, keyed by the source id (`mal:<id>` for anime, else `imdb:<id>`, else `tmdb:<movie|tv>:<id>`), not
+  by the note path, so renaming a note needs no bookkeeping. The cache is in the device-local store and does not sync
+  ([architecture/storage.md](architecture/storage.md)).
+- **Shown value:** the override from the note, else the cache; the hand-added names come after, without duplicates
+  (case ignored). A community rating in the note replaces all source badges. A refresh never overwrites what the user
+  wrote in the note, and never empties a cached value.
+- **What a refresh writes to the note:** cover, source ids and seasons, because progress and cards hang on them. They
+  are written with `saveQuiet`, without stamping `Date Modified`, as they are not the user's edit. Everything else
+  stays in the cache. Adding a title is different: the add form is prefilled from the sources, so runtime, release
+  date and link also land in the new note, as the user's first values.
+- **Seasons are merged additively:** missing seasons are added at the end, counts only raised, empty release dates
+  filled; nothing is lowered, removed or renamed, and watched and skipped episodes are never touched. A season
+  matches by name, else a generically named one ("Season 2") matches the source's season of that number. When one of
+  the sources failed, only a note without seasons takes them, since a lower-ranked source names seasons differently.
+- **Missing data is fetched on open, not at start.** A series or anime with a source id and no seasons gets them
+  when its detail view opens, together with the cached fields that are due and an empty cover. A card without a
+  cover asks for it when it is shown. Many titles at once are filled by "Fetch missing source data" (settings,
+  Maintenance), which takes series and anime with a source id and no seasons, and comics with a source id and
+  neither volumes nor a chapter total, or by "Refresh all titles" (settings, Sources). Both ignore when a title was
+  last asked, so a title whose source knows no seasons or no chapter total is asked again on every run.
+- **A cover is filled when empty.** The bulk runs and the background fetches never replace a set cover; only a
+  poster refresh the user asks for (card menu) does.
+
+Sequence and retry states: [flows/source-refresh.md](flows/source-refresh.md); sources and ranking:
+[data-sources.md](data-sources.md).
 
 ## Library
 
-- **There is no watch history.** "Recently watched" comes from `Last Watched`, falling back to `Date Finished`; an entry with neither is not on it.
-- **The "Recently …" strips take the ten newest of the whole library first**, and search and filter narrow them afterwards. A search therefore never pulls older titles into a strip.
+- **There is no watch history.** "Recently watched" comes from `Last Watched`, falling back to `Date Finished`; an
+  entry with neither is not on it.
+- **The "Recently …" strips take the ten newest of the whole library first**, and search and filter narrow them
+  afterwards. A search therefore never pulls older titles into a strip. (Favorites is not capped.)
 - **By type, By status and By Category exclude each other.** With all three off there is one flat grid of all titles.
-- **UI state stays on the device:** view, filters, sorting, shelf layout and the one saved filter preset. The search is never stored.
-- **A click on a credit searches that field** (director, cast or studio) with the exact name.
+- **UI state stays on the device:** view, filters, sorting, shelf layout, the one saved filter preset and the
+  collapsed seasons. The search and the selection last for the session only.
+- **A click on a credit searches that field** (director, cast or studio) with the name as a quoted phrase, after
+  closing the detail view.
 - **A list row opens the detail view.** There is no inline editing in the list.
-- **Bulk status goes through the same rules as a single change**, including completion and `Last Watched`.
-- **The selection survives search and filter.** A warning line over the view counts the selected titles they hide, and the delete question names them too.
-- **A bulk run reports once.** Bulk status and bulk delete show no notice per failed note; the result notice counts the failures and names the first five notes. The settings runs "Refresh all titles" and "Fetch missing source data" run over the watchlist and the comics together and end with one result notice that gives counts.
+- **Bulk status goes through the same rule as a single change** (`changeStatus`), including the cleared priority and
+  `Last Watched` on `Completed`.
+- **The selection survives search and filter.** A warning line over the view counts the selected titles they hide,
+  and the delete question names their number too.
+- **A bulk run reports once.** Bulk status and bulk delete show no notice per failed note; the result notice counts
+  the failures and names the first five notes. The settings runs "Refresh all titles" and "Fetch missing source data"
+  run over the watchlist and the comics together, one run at a time, and end with one result notice that gives counts.

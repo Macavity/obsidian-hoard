@@ -1,0 +1,132 @@
+---
+type: Flow
+title: Add a title
+description: How the add dialog goes from a query or pasted link to a written note, and which part each owner's provider plays.
+source:
+  - src/modules/add/ui/AddWizardModal.ts
+  - src/modules/add/domain/provider.ts
+  - src/modules/add/domain/sectionOrder.ts
+  - src/app/wiring/addDialog.ts
+  - src/modules/watchlist/ui/watchlistAddProvider.ts
+  - src/modules/watchlist/ui/AddHitForm.ts
+  - src/modules/watchlist/ui/AddForm.ts
+  - src/modules/comics/ui/comicsAddProvider.ts
+  - src/modules/comics/ui/ComicHitForm.ts
+  - src/design-system/FetchedForm.ts
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
+
+# Add a title
+
+One dialog for both owners. The `add` module (`src/modules/add/`) owns the dialog and knows no source and no note
+format; each owner plugs in an `AddProvider`. `exports.ts` re-exports only the types of `domain/provider.ts`.
+
+## Parts
+
+| File | Role |
+|---|---|
+| `add/domain/provider.ts` | The contract: `AddKind` (`anime`, `series`, `movie`, `comic`), `AddHit`, `AddSearch` (`hits`, optional `note`), `AddFormContext`, `AddProvider` (`kinds`, `search`, `renderForm`, optional `resolveUrl`), `AddWizardOptions` (`query`, `first`, `onAdded`). |
+| `add/domain/sectionOrder.ts` | `orderKinds`: sections in the order anime, series, movie, comic; `first` goes on top. |
+| `add/ui/AddWizardModal.ts` | Step 1 (query field, one result section per kind, status line, "by hand" button per kind) and step 2 (Back button + the provider's form). |
+| `app/wiring/addDialog.ts` | `addDialog(app, providers, detailOf, isPhone)` returns the opener `(first?) => void`; `kindOfTab` maps the open tab to `first` (`comics` → `comic`). |
+| `watchlist/ui/watchlistAddProvider.ts` | Kinds `anime`, `series`, `movie`; uses `SourceGateway`. Form: `AddHitForm.ts` → `AddForm.ts`. |
+| `comics/ui/comicsAddProvider.ts` | Kind `comic`; uses `ComicGateway`. Form: `ComicHitForm.ts` → `ComicForm.ts` (by hand: `ComicForm` directly). |
+| `design-system/FetchedForm.ts` | `mountFetchedForm`: loading line until the one details request settles, then the owner's form. |
+
+Wiring (`src/app/wiring/compose.ts`): the provider list is the watchlist's plus the comics' when comics are wired.
+The opener is passed to the watchlist's "+" (`addTitle()`), the comics' "+" (`addTitle("comic")`) and the command
+"Add title" (`registerHoardView`, with `kindOfTab` of the open tab). The first provider that lists a kind owns it.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant W as AddWizardModal
+    participant P as AddProvider (owner)
+    participant G as Gateway
+    participant Wr as EntryWriter
+    participant R as RefreshService
+    U->>W: types (600 ms debounce) or Enter
+    W->>P: resolveUrl(query) on every provider
+    alt a provider owns the link
+        P->>G: resolveLink(link)
+        G-->>P: details
+        P-->>W: AddHit (details kept) or { message }
+        W->>P: renderForm(hit)
+    else plain text
+        P-->>W: null
+        W->>P: search(kind, query) per kind
+        P->>G: search
+        G-->>P: hits, skipped
+        P-->>W: AddSearch (hits, note)
+        U->>W: picks a hit, or "by hand"
+        W->>P: renderForm(hit | null)
+        P->>G: details(ids of the hit)
+    end
+    U->>P: submit (duplicate name asks once)
+    P->>Wr: create(newEntry / newComic)
+    Wr-->>P: id
+    P->>R: adopt(id, fetched)
+    P-->>W: done({ kind, id })
+    W->>W: close, onAdded → detail view of the owner
+```
+
+## Step 1: query
+
+- `runQuery` trims, bumps `generation` (every answer is dropped when its number is no longer current; `onClose`
+  bumps it too) and, for a non-empty query, first asks every provider's `resolveUrl`. Typing is debounced by
+  `DEBOUNCE_MS` = 600; Enter runs at once.
+- **Link pasting.** `resolveUrl` must answer `null` without a request for text that is not its link. The watchlist
+  reads IMDb links and bare `tt…` ids, TMDB, MyAnimeList anime and AniList anime links (`parseTitleLink`); the comics
+  read MyAnimeList manga, AniList manga, Comic Vine volume (`4050-<id>`) and Wikidata links (`parseComicLink`).
+  A resolved link opens step 2 directly. A link that cannot be resolved answers `{ message }` (no key, not found,
+  failed, AniList manga without a MyAnimeList id), shown in the status line; such a link is never searched as text.
+  A throwing resolver is shown through `apiErrorMessage`.
+- **Search.** Each kind is searched by its owner in parallel; a section shows loading, its hits, or its own error.
+  The watchlist asks the first source of the ranking that answers; the comics ask all sources at once (see
+  [source refresh](source-refresh.md) and [data-sources.md](../data-sources.md)). `AddSearch.note` names skipped
+  sources and goes to the status line; "No matches." appears once every section answered empty without an error.
+- **Already in library.** The provider sets `AddHit.inLibrary`: by source id, else by exact normalised title
+  (`isInLibrary`, `comicInLibrary`), each within its own owner. The card is marked; step 2 shows a hint. It does
+  not block adding.
+
+## Step 2: form
+
+`openFormWith` hides the search step and calls `provider.renderForm(host, ctx)` with `kind`, `hit` (null = by
+hand), `query`, `back` and `done`. Only one form at a time; opening one while a link lookup runs drops the lookup.
+
+- **Watchlist.** A hit's id is its source ids (`hitIdOf`: `imdb|tmdb|mal`), so `gateway.details(kind, ids)` needs
+  no lookup table; a resolved link reuses the details it already fetched. `mountHitForm` falls back to what the hit
+  carries when details are not found or fail. `AddForm` prefills name, episode total, runtime, release date and
+  `url`; ids, cover and seasons go into the draft unseen. The source's seasons are taken only while the episodes
+  field still shows their total; otherwise a count above 0 becomes one "Season 1".
+- **Comics.** The provider keeps the last shown hits in `picked` (cleared by each search). `hitDraft` builds the
+  form's start values from the composed answer, else from the hit; the Category comes from the source kind through
+  the setting `sourceKindCategories`. `withoutSourceAuthor` leaves the author out of the note while it still equals
+  the source's. By hand: `blankDraft(query)`.
+- **Duplicate guard.** `submitSection` (`design-system/FormShell.ts`) gives the form a `DuplicateGuard`: when
+  `writer.nameTaken(name)` is true the first submit shows a warning with Continue/Cancel; a second submit or
+  Continue goes through; a changed name withdraws it. The watchlist form also refuses a missing type or name.
+
+## Write and after
+
+`saver` in each provider: `writer.create(newEntry(draft, settings, now))` or `create(newComic(draft, now))`.
+`EntryWriter.create` picks a free note path, registers the note in the reader's index before the file exists and
+writes frontmatter plus an empty `## Notes` section; on failure it notifies and returns `null`, and the form stays
+open. On success: notice "added", then `refresh.adopt(id, fetched)` puts the fetched answer into the device cache
+without another request (a failure there is only logged), then `ctx.done({ kind, id })` closes the dialog and
+`onAdded` opens the detail view of the owner of that kind.
+
+Defaults of a new entry are in `watchlist/domain/newEntry.ts` (`<Type>/<safe name>`, Plan to watch) and
+`comics/domain/newComic.ts` (`Comics/<safe name>`). Note writing itself: [edit-and-write](edit-and-write.md),
+[shared-entries](../modules/shared-entries.md); format: [note-format.md](../note-format.md).
+
+The collection dialog of a film adds missing parts through `watchlist/ui/collectionAdd.ts`, not through this
+dialog; it also ends in `refresh.adopt`.
+
+## Where to change what
+
+- A new kind or owner: add to `AddKind` and `ADD_KINDS`, write a provider, add it to `providers` in `compose.ts`,
+  add the `add.wizard.kind.*` texts. An export change goes through the exports review (see `CLAUDE.md`).
+- A new link pattern: `watchlist/domain/titleLink.ts` or `comics/domain/comicLink.ts` plus `resolveLink` in the gateway.
+- Form fields: the owner's form; see [watchlist](../modules/watchlist.md), [comics](../modules/comics.md),
+  [design system](../modules/design-system.md).
