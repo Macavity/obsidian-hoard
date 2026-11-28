@@ -82,4 +82,30 @@ describe("chipsField", () => {
         handle.destroy();
         expect(host.childElementCount).toBe(0);
     });
+
+    it("with restrict, adds only suggestions, in their spelling", () => {
+        const onChange = vi.fn();
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: [], suggestions: () => ["Netflix"], restrict: true, onChange });
+        const input = host.querySelector("input") as HTMLInputElement;
+        input.value = "netflix";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        input.value = "Plex";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(["Netflix"]);
+        expect(input.value).toBe("");
+    });
+
+    it("shows the empty hint when restricted without suggestions", () => {
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: [], suggestions: () => [], restrict: true, emptyHint: "Pick platforms in settings", placeholder: "Add", onChange: vi.fn() });
+        expect((host.querySelector("input") as HTMLInputElement).placeholder).toBe("Pick platforms in settings");
+    });
+
+    it("colours chips through colorOf", () => {
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: ["Netflix"], suggestions: () => [], colorOf: () => "#E50914", onChange: vi.fn() });
+        expect((host.querySelector(".hoard-chips__list > *") as HTMLElement).getAttribute("style")).toContain("--hoard-chip-color: #E50914");
+    });
 });

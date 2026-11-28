@@ -12,6 +12,12 @@ export interface ChipsFieldOptions {
     /** Read each time the list opens, so it follows the caller's data. */
     suggestions: () => readonly string[];
     placeholder?: string;
+    /** Only suggestions can be added (in the suggestion's spelling); free text is dropped. */
+    restrict?: boolean;
+    /** Already translated; replaces the placeholder while `restrict` is set and there is nothing to suggest. */
+    emptyHint?: string;
+    /** A chip's colour; none draws it in the neutral chip look. */
+    colorOf?: (value: string) => string | undefined;
     onChange(values: string[]): void;
 }
 
@@ -35,7 +41,11 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
     const box = row.controlEl.createDiv({ cls: "hoard-chips" });
     const list = box.createDiv({ cls: "hoard-chips__list" });
     const input = box.createEl("input", { cls: "hoard-chips__input", attr: { type: "text", "aria-label": opts.label } });
-    if (opts.placeholder !== undefined) input.placeholder = opts.placeholder;
+    const syncPlaceholder = (): void => {
+        const hint = opts.restrict && opts.emptyHint !== undefined && opts.suggestions().length === 0;
+        if (hint) input.placeholder = opts.emptyHint ?? "";
+        else if (opts.placeholder !== undefined) input.placeholder = opts.placeholder;
+    };
     const menu = box.createDiv({ cls: "hoard-chips__suggestions" });
     let open = false;
 
@@ -45,8 +55,9 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
         opts.onChange([...values]);
     };
     const add = (raw: string): void => {
-        const name = raw.trim();
+        const typed = raw.trim();
         input.value = "";
+        const name = opts.restrict ? opts.suggestions().find((s) => sameName(s, typed)) : typed;
         if (!name || values.some((v) => sameName(v, name))) {
             renderMenu();
             return;
@@ -62,6 +73,8 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
         list.empty();
         values.forEach((value, index) => {
             const chip = list.createSpan({ cls: "hoard-chips__chip" });
+            const color = opts.colorOf?.(value);
+            if (color) chip.setCssProps({ "--hoard-chip-color": color });
             chip.createSpan({ cls: "hoard-chips__chip-text", text: value });
             const remove = chip.createEl("button", { cls: "hoard-chips__remove clickable-icon", attr: { type: "button", "aria-label": t("common.removeItem", { name: value }) } });
             setIcon(remove, "x");
@@ -106,6 +119,7 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
             removeAt(values.length - 1);
         }
     });
+    syncPlaceholder();
     renderChips();
     return { destroy: () => row.settingEl.remove() };
 }
