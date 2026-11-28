@@ -17,7 +17,7 @@ Track what you watch and read, on every device. Films, series, anime, manga and 
 
 ## Get started
 
-1. Install Hoard from Community plugins and enable it.
+1. Install Hoard with [BRAT](https://github.com/TfTHacker/obsidian42-brat) (add `Macavity/obsidian-hoard`) and enable it. Hoard is not in the Community plugins directory yet.
 2. Open it with the ribbon icon or the command "Open panel".
 3. Press "+" and search for a title, or paste a link.
 

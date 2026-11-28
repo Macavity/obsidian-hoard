@@ -6,6 +6,8 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
 ### Added
 
 - Watchlist tab: films, series and anime from your notes as a card grid, with a detail view, episode progress per season, an edit form and adding by hand.
@@ -19,4 +21,5 @@ The release workflow takes the section of the released version from this file as
 - Comics from Tenrai, Comic Vine (needs a key) and Wikidata: one search over all three, or paste a MyAnimeList, AniList, Comic Vine or Wikidata link; cover, totals and volumes are filled in, never lowered or removed. A category per source kind can be set in the settings.
 - Sources settings page: TMDB, OMDb, Comic Vine and Tenrai keys with a test, and a custom Tenrai endpoint. Keys stay on the device.
 - Agent skills: a button in the settings installs the `hoard-migrate` skill into your vault (`.agents/skills`, `.claude/skills` or a folder of your choice), so a coding agent can migrate movies, series, anime and comics from another plugin into Hoard notes.
+- Platforms per title: where you watch or read it (streaming services, Kindle, Webtoon, print, your own), picked from lists in the settings, shown as coloured pills in the detail view, with a platform filter and search.
 - Root folder setting: move the Movie, Series, Anime and Comics folders and Hoard.base to any folder of the vault, the vault root included. Hoard also follows when the folder is moved or renamed in the file explorer or by sync.
