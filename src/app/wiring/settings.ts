@@ -24,7 +24,9 @@ export interface SettingsWiring {
     /** Called after the root moved (base renamed, synced in or moved by the plugin): entries must be read again. */
     onRootChanged(cb: () => void): () => void;
     /** Finds the root again from the base files; resolves once the layout follows. */
-    relocate(): Promise<void>;
+    relocate: () => Promise<void>;
+    /** Without a base: makes `root` the root and creates the base there. */
+    createBaseAt: (root: string) => Promise<void>;
     /** The base exists but has no folder filter; the app shows a notice. */
     filterMissing: boolean;
     /** Saves a pending change and stops watching the base; call from `onunload`. */
@@ -89,6 +91,19 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
         return running;
     };
 
+    const createBaseAt = async (at: string): Promise<void> => {
+        if (store.baseFile()) return;
+        const previous = layout;
+        layout = new VaultLayout(at);
+        try {
+            await store.ensureBase();
+        } catch (e) {
+            layout = previous;
+            throw e;
+        }
+        if (layout.root !== previous.root) rootChanged.emit();
+    };
+
     store.onRelocate(relocate);
     if (root === null) store.deferBase(creator);
     await settings.load();
@@ -105,6 +120,7 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
             return () => rootChanged.remove(cb);
         },
         relocate,
+        createBaseAt,
         filterMissing,
         unload: async () => {
             store.stop();

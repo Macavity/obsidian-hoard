@@ -1,0 +1,100 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse, stringify } from "yaml";
+import type { TAbstractFile } from "obsidian";
+import { createFakeApp } from "../../../test/helpers/fakeApp";
+import { startSettings } from "./settings";
+import { RootMover } from "./rootMove";
+
+const base = (root: string): string => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n`;
+const note = "---\nName: A\n---\n";
+
+async function setup(files: Record<string, string>) {
+    const fake = createFakeApp(files);
+    const wired = await startSettings(fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
+    const flush = vi.fn(() => Promise.resolve());
+    const mover = (fileManager: Pick<typeof fake.app.fileManager, "renameFile"> = fake.app.fileManager): RootMover =>
+        new RootMover(fake.app.vault, fileManager, wired.layout, flush, wired.createBaseAt, wired.relocate);
+    return { fake, wired, mover, flush, paths: () => [...fake.files.keys()].sort() };
+}
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("RootMover", () => {
+    it("moves the type folders and the base, base last, and the root follows", async () => {
+        const { fake, wired, mover, flush } = await setup({
+            "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note, "Hoard/Comics/C.md": note, "Hoard/own.md": "x",
+        });
+        const order: string[] = [];
+        fake.app.vault.on("rename", (f: TAbstractFile) => order.push(f.path));
+        const rescan = vi.fn();
+        wired.onRootChanged(rescan);
+        expect(await mover().move("Referenzen/Media")).toEqual({ ok: true, root: "Referenzen/Media" });
+        expect(flush).toHaveBeenCalledTimes(1);
+        expect(order.at(-1)).toBe("Referenzen/Media/Hoard.base");
+        expect(fake.files.has("Referenzen/Media/Movie/A.md")).toBe(true);
+        expect(fake.files.has("Referenzen/Media/Comics/C.md")).toBe(true);
+        expect(fake.files.has("Hoard/own.md")).toBe(true);
+        expect(fake.files.get("Referenzen/Media/Hoard.base")).toContain('file.inFolder("Referenzen/Media")');
+        expect(wired.layout().root).toBe("Referenzen/Media");
+        expect(rescan).toHaveBeenCalledTimes(1);
+    });
+
+    it("moves to the vault root and back", async () => {
+        const { fake, wired, mover } = await setup({ "Hoard/Hoard.base": base("Hoard"), "Hoard/Series/S.md": note });
+        expect(await mover().move("/")).toEqual({ ok: true, root: "" });
+        expect(fake.files.has("Series/S.md")).toBe(true);
+        expect(fake.files.has("Hoard.base")).toBe(true);
+        expect(await mover().move("Library")).toEqual({ ok: true, root: "Library" });
+        expect(fake.files.has("Library/Series/S.md")).toBe(true);
+        expect(wired.layout().root).toBe("Library");
+    });
+
+    it.each([
+        ["../out", "invalid"],
+        ["A\u0007B", "invalid"],
+        ["Hoard", "same"],
+        ["Hoard/", "same"],
+        ["file.md", "target-is-file"],
+        ["Hoard/Movie", "inside-type-folder"],
+        ["Hoard/Movie/sub", "inside-type-folder"],
+        ["Taken", "target-occupied"],
+        ["HasBase", "target-occupied"],
+    ])("refuses %j with %s and changes nothing", async (target, reason) => {
+        const { mover, flush, paths } = await setup({
+            "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note, "file.md": "x",
+            "Taken/Series/S.md": note, "HasBase/Hoard.base": "views: []\n",
+        });
+        const before = paths();
+        expect(await mover().move(target)).toEqual({ ok: false, reason, moved: [] });
+        expect(paths()).toEqual(before);
+        expect(flush).not.toHaveBeenCalled();
+    });
+
+    it("creates the base at the target on a fresh install, without traces at the old root", async () => {
+        const { fake, wired, mover, paths } = await setup({});
+        expect(await mover().move("Library")).toEqual({ ok: true, root: "Library" });
+        expect(paths()).toEqual(["Library/Hoard.base"]);
+        expect(fake.app.vault.getAbstractFileByPath("Hoard")).toBeNull();
+        expect(wired.layout().root).toBe("Library");
+    });
+
+    it("takes empty type folders along on a fresh install", async () => {
+        const { fake, mover } = await setup({});
+        await fake.app.vault.createFolder("Hoard/Movie");
+        expect(await mover().move("Library")).toEqual({ ok: true, root: "Library" });
+        expect(fake.app.vault.getAbstractFileByPath("Library/Movie")).not.toBeNull();
+        expect(fake.app.vault.getAbstractFileByPath("Hoard/Movie")).toBeNull();
+    });
+
+    it("stops at a failing rename, reports what moved, and keeps the root", async () => {
+        const { fake, wired, mover } = await setup({ "Hoard/Hoard.base": base("Hoard"), "Hoard/Movie/A.md": note, "Hoard/Comics/C.md": note });
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const fm = fake.app.fileManager;
+        const failing = { renameFile: (f: TAbstractFile, to: string) => (f.path === "Hoard/Comics" ? Promise.reject(new Error("io")) : fm.renameFile(f, to)) };
+        expect(await mover(failing).move("Library")).toEqual({ ok: false, reason: "failed", moved: ["Hoard/Movie"] });
+        expect(fake.files.has("Hoard/Hoard.base")).toBe(true);
+        expect(wired.layout().root).toBe("Hoard");
+    });
+});
