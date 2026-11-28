@@ -27,4 +27,8 @@ export default {
         Medium: "Mittel",
         High: "Hoch",
     },
+    platform: {
+        "Physical media": "Physische Medien",
+        Print: "Gedruckt",
+    },
 } as const satisfies DeepPartial<typeof enLabels>;

@@ -6,7 +6,7 @@ import { draftOf } from "../domain/comicEdit";
 import { blankDraft, type ComicDraft } from "../domain/newComic";
 import { type ComicFormOptions, type ComicFormSettings, mountComicForm } from "./ComicForm";
 
-const SETTINGS: ComicFormSettings = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" };
+const SETTINGS: ComicFormSettings = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso", readPlatforms: [{ name: "Tapas", color: "#abc" }] };
 
 afterEach(() => {
     Notice.shown.length = 0;
@@ -54,7 +54,7 @@ describe("mountComicForm: adding", () => {
     it("shows title, author, category, status, rating, mode, chapters, cover, link and dates, and no source ids", () => {
         const { labels } = mount();
         expect(labels()).toEqual([
-            "Title", "Author", "Category", "Status", "Track by", "Chapters read", "Total chapters", "Number of volumes", "Cover URL", "External link", "Date started", "Release date",
+            "Title", "Author", "Category", "Platform", "Status", "Track by", "Chapters read", "Total chapters", "Number of volumes", "Cover URL", "External link", "Date started", "Release date",
         ]);
     });
 
@@ -80,6 +80,8 @@ describe("mountComicForm: adding", () => {
         type("Title", "  Tower of God ");
         addChip("Author", "SIU");
         addChip("Category", "Manhwa");
+        addChip("Platform", "Tapas");
+        addChip("Platform", "Nowhere");
         pick("Status", "Reading");
         pick("Track by", "volumes");
         type("Number of volumes", "4");
@@ -91,6 +93,7 @@ describe("mountComicForm: adding", () => {
             name: "Tower of God",
             author: ["SIU"],
             category: ["Manhwa"],
+            platform: ["Tapas"],
             status: "Reading",
             mode: "volumes",
             volumeCount: 4,

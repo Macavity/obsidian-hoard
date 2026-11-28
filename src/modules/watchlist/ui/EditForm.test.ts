@@ -10,11 +10,13 @@ afterEach(() => {
     for (const h of hosts.splice(0)) h.remove();
 });
 
+const PLATFORMS = [{ name: "Netflix", color: "#e50914" }];
+
 function mount(entry: WatchEntry, categories: readonly string[] = []) {
     const host = document.body.createDiv();
     hosts.push(host);
     const onSave = vi.fn((_edit: EntryEdit) => Promise.resolve());
-    mountEditForm(host, { entry, phone: false, nameTaken: () => false, categories: () => categories, onSave, onCancel: vi.fn() });
+    mountEditForm(host, { entry, phone: false, nameTaken: () => false, categories: () => categories, platforms: PLATFORMS, onSave, onCancel: vi.fn() });
     const form = formDriver(host);
     const save = async (): Promise<EntryEdit | undefined> => {
         form.button("Save changes").click();
@@ -27,6 +29,18 @@ function mount(entry: WatchEntry, categories: readonly string[] = []) {
 const key = (input: HTMLInputElement, k: string): void => {
     input.dispatchEvent(new KeyboardEvent("keydown", { key: k }));
 };
+
+describe("mountEditForm: platform", () => {
+    it("hands a picked platform on, in the settings spelling, and drops one that is not configured", async () => {
+        const { form, save } = mount(movie());
+        const platform = form.field<HTMLInputElement>("Platform");
+        platform.value = "netflix";
+        key(platform, "Enter");
+        platform.value = "Hulu";
+        key(platform, "Enter");
+        expect(await save()).toEqual({ platform: ["Netflix"] });
+    });
+});
 
 describe("mountEditForm: category and trailer", () => {
     it("hands a changed category and trailer link on in the edit", async () => {

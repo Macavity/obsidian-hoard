@@ -1,14 +1,15 @@
 // The edit form: master data of one entry. Status, priority, rating, notes and dates stay in the detail view.
 
 import { Notice } from "obsidian";
-import { chipsField } from "../../../design-system/ChipsInput";
 import { choiceField, numberField, textAreaField, textField } from "../../../design-system/FormRows";
 import { t } from "../../../shared/i18n";
 import type { EntryEdit } from "../domain/entryEdit";
 import type { WatchEntry, WatchType } from "../domain/model";
 import { formatSeasonLines, parseSeasonLines } from "../domain/seasonText";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
-import { typeOf, typeOptions } from "./entryFormFields";
+import type { ReadonlySettings } from "../../settings/exports";
+import { platformField } from "../../../design-system/PlatformField";
+import { categoryField, typeOf, typeOptions } from "./entryFormFields";
 
 export interface EditFormOptions {
     /** The entry as the form opens; the fields start from it, and only what differs from it is handed on. */
@@ -18,6 +19,8 @@ export interface EditFormOptions {
     nameTaken(name: string): boolean;
     /** Every category the watchlist uses, offered while typing one. */
     categories: () => readonly string[];
+    /** The platforms of the settings, read when the form opens. */
+    platforms: ReadonlySettings["watchPlatforms"];
     /** Saves the changed fields; the form stays usable when it throws. */
     onSave: (edit: EntryEdit) => Promise<void>;
     onCancel: () => void;
@@ -31,6 +34,7 @@ interface Values {
     url: string;
     cover: string;
     category: string[];
+    platform: string[];
     trailer: string;
     seasonsText: string;
 }
@@ -47,6 +51,7 @@ function changes(e: WatchEntry, v: Values, initialText: string): EntryEdit {
     if (v.url.trim() !== e.url) edit.url = v.url.trim();
     if (v.cover.trim() !== e.cover) edit.cover = v.cover.trim();
     if (v.category.join("\n") !== e.category.join("\n")) edit.category = v.category;
+    if (v.platform.join("\n") !== e.platform.join("\n")) edit.platform = v.platform;
     if (v.trailer.trim() !== e.trailer) edit.trailer = v.trailer.trim();
     if (v.seasonsText !== initialText) edit.seasons = parseSeasonLines(v.seasonsText);
     return edit;
@@ -90,7 +95,7 @@ function renderSeasons(form: HTMLElement, v: Values): HTMLElement {
 export function mountEditForm(host: HTMLElement, opts: EditFormOptions): FormHandle {
     const e = opts.entry;
     const initialText = formatSeasonLines(e.seasons);
-    const v: Values = { name: e.name, type: e.type, runtime: e.runtime, url: e.url, cover: e.cover, category: [...e.category], trailer: e.trailer, seasonsText: initialText };
+    const v: Values = { name: e.name, type: e.type, runtime: e.runtime, url: e.url, cover: e.cover, category: [...e.category], platform: [...e.platform], trailer: e.trailer, seasonsText: initialText };
     const form = formRoot(host, opts.phone);
     textField(form, {
         label: t("form.title"),
@@ -111,13 +116,8 @@ export function mountEditForm(host: HTMLElement, opts: EditFormOptions): FormHan
             if (seasons) hideForFilm(seasons, v.type);
         },
     });
-    chipsField(form, {
-        label: t("form.category"),
-        values: v.category,
-        suggestions: opts.categories,
-        placeholder: t("form.categoryPlaceholder"),
-        onChange: (values) => { v.category = values; },
-    });
+    categoryField(form, { values: v.category, suggestions: opts.categories, onChange: (values) => { v.category = values; } });
+    platformField(form, { values: v.platform, platforms: opts.platforms, onChange: (values) => { v.platform = values; } });
     numberField(form, { label: t("form.runtime"), value: v.runtime, placeholder: "24", onInput: (n) => { v.runtime = n; } });
     textField(form, { label: t("form.externalLink"), value: v.url, inputType: "url", placeholder: "https://example.com", onInput: (url) => { v.url = url; } });
     textField(form, {

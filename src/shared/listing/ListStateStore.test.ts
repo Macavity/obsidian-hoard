@@ -62,6 +62,10 @@ describe("ListStateStore", () => {
         expect(state.layout.find((e) => e.id === "byType")).toEqual({ id: "byType", enabled: false });
         expect(state.preset).toEqual({ ...NO_FILTERS, categoryExclude: ["Noir"] });
     });
+    it("reads a stored state without platformExclude as an empty list", async () => {
+        const store = await fakeStore({ list: { filters: { categoryExclude: ["Noir"] } } });
+        expect(new ListStateStore(store, SPEC).load().filters.platformExclude).toEqual([]);
+    });
     it("keeps a valid second key and its direction", async () => {
         const store = await fakeStore({ list: { sort: { key: "title", dir: "asc", secondKey: "rating", secondDir: "desc" } } });
         expect(new ListStateStore(store, SPEC).load().sort).toEqual({ key: "title", dir: "asc", secondKey: "rating", secondDir: "desc" });

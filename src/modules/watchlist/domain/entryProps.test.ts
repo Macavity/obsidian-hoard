@@ -4,6 +4,14 @@ import { movie, series } from "./entryFakes";
 import { entryFromProps, entryToProps } from "./entryProps";
 
 describe("entryFromProps", () => {
+    it("reads and writes Platform as a list", () => {
+        expect(entryFromProps("Movie/Dark", "Movie", { Name: "Dark", Platform: "Netflix" }).platform).toEqual(["Netflix"]);
+        const props = entryToProps({ ...movie(), category: ["Drama"], platform: ["Netflix", "Blu-ray"] });
+        expect(props.Platform).toEqual(["Netflix", "Blu-ray"]);
+        expect(Object.keys(props).indexOf("Platform")).toBe(Object.keys(props).indexOf("Category") + 1);
+        expect("Platform" in entryToProps({ ...movie(), platform: [] })).toBe(false);
+    });
+
     it("treats a missing and an empty priority both as none", () => {
         expect(entryFromProps("Movie/Heat", "Movie", {}).priority).toBe("");
         expect(entryFromProps("Movie/Heat", "Movie", { Priority: "" }).priority).toBe("");
@@ -56,6 +64,7 @@ describe("entryFromProps", () => {
             url: "",
             cover: "",
             category: [],
+            platform: [],
             imdbId: "",
             tmdbId: 0,
             malId: 0,

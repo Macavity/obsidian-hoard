@@ -9,6 +9,7 @@ export interface EntryEdit {
     url?: string;
     cover?: string;
     category?: string[];
+    platform?: string[];
     trailer?: string;
     /** The seasons text as read; present only when the text changed. */
     seasons?: SeasonLine[];

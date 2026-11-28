@@ -18,6 +18,7 @@ const SETTINGS: AddSettings = {
     ratingTiers: [],
     halfStarRatings: false,
     dateFormat: "iso",
+    watchPlatforms: [],
     autoCompleteOnLastEpisode: true,
     setFinishDateAutomatically: true,
 };

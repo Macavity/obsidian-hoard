@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_CATEGORY, passesCommonFilters, type CommonFilterable, type CommonFilterCriteria } from "./filterCriteria";
+import { NO_CATEGORY, NO_PLATFORM, passesCommonFilters, type CommonFilterable, type CommonFilterCriteria } from "./filterCriteria";
 
 const today = "2026-11-26";
 const none: CommonFilterCriteria = {
@@ -11,6 +11,7 @@ const none: CommonFilterCriteria = {
     ratingExclude: new Set(),
     priorityExclude: new Set(),
     categoryExclude: new Set(),
+    platformExclude: new Set(),
 };
 const item: CommonFilterable = {
     favorite: false,
@@ -20,9 +21,16 @@ const item: CommonFilterable = {
     priority: "",
     releaseDate: "",
     category: [],
+    platform: [],
 };
 
 describe("passesCommonFilters", () => {
+    it("hides an entry only when all its platforms are excluded; none is excludable", () => {
+        const c = { ...none, platformExclude: new Set(["netflix"]) };
+        expect(passesCommonFilters({ ...item, platform: ["netflix", "print"] }, c, today)).toBe(true);
+        expect(passesCommonFilters({ ...item, platform: ["netflix"] }, c, today)).toBe(false);
+        expect(passesCommonFilters({ ...item, platform: [] }, { ...none, platformExclude: new Set([NO_PLATFORM]) }, today)).toBe(false);
+    });
     it("passes everything without criteria", () => {
         expect(passesCommonFilters(item, none, today)).toBe(true);
     });

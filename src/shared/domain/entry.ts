@@ -18,6 +18,8 @@ export interface EntryBase {
     cover: string;
     /** Tags of the user; no effect on the path. */
     category: string[];
+    /** Where the user watches or reads it; no effect on the path. */
+    platform: string[];
     /** Only boolean `true` in the note is a favourite. */
     favorite: boolean;
     /** ISO timestamp the favourite was set; '' without one. */

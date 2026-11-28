@@ -30,6 +30,10 @@ export interface HoardSettings {
     comicStatusColors: Record<ComicStatusName, string>;
     typeColors: Record<TypeFolder, string>;
     priorities: ColoredName[];
+    /** Platforms entries are watched on; seeded from the catalog or added by hand. */
+    watchPlatforms: ColoredName[];
+    /** Platforms entries are read on. */
+    readPlatforms: ColoredName[];
     /** Always five, one per star. */
     ratingTiers: RatingTier[];
     seasonPalette: string[];

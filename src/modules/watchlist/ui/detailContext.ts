@@ -9,7 +9,7 @@ import type { SourceIds, SourceKey } from "../domain/sourceKey";
 import type { RefreshField, RefreshOutcome } from "../services/SourceRefreshService";
 
 /** The settings the detail view reads. */
-export type DetailSettings = Pick<ReadonlySettings, "typeColors" | "statusColors" | "coloredTypeBadges" | "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat">;
+export type DetailSettings = Pick<ReadonlySettings, "typeColors" | "statusColors" | "coloredTypeBadges" | "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "watchPlatforms">;
 
 /** The entry a detail view shows and the one way to change it. */
 export interface DetailEditor {

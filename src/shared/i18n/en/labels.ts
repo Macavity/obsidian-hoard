@@ -25,6 +25,10 @@ const labels = {
         Medium: "Medium",
         High: "High",
     },
+    platform: {
+        "Physical media": "Physical media",
+        Print: "Print",
+    },
 } as const;
 
 export default labels;

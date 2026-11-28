@@ -16,6 +16,10 @@ describe("applyEdit (edit form R1, R5–R7)", () => {
         expect(applyEdit(e, { name: "Heat (1995)", url: "https://x", cover: "" }, TODAY)).toMatchObject({ name: "Heat (1995)", url: "https://x", cover: "" });
     });
 
+    it("takes platform", () => {
+        expect(applyEdit(movie(), { platform: ["Netflix"] }, TODAY)).toMatchObject({ platform: ["Netflix"] });
+    });
+
     it("takes category and trailer", () => {
         expect(applyEdit(movie(), { category: ["Crime"], trailer: "https://t" }, TODAY)).toMatchObject({ category: ["Crime"], trailer: "https://t" });
     });
