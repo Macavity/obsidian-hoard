@@ -98,5 +98,5 @@ export function showRootMoveResult(result: RootMoveResult): void {
         return;
     }
     const text = t(`notices.root.${result.reason}`);
-    new Notice(result.moved.length > 0 ? `${text} ${t("notices.root.partly", { moved: result.moved.join(", ") })}` : text);
+    new Notice(result.reason === "failed" && result.moved.length > 0 ? `${text} ${t("notices.root.partly", { moved: result.moved.join(", ") })}` : text);
 }

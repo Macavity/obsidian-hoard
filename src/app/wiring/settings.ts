@@ -98,6 +98,8 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
         layout = new VaultLayout(at);
         try {
             await store.ensureBase();
+            // nothing deferred (the root comes from a base with another name): no base was created
+            if (!store.baseFile()) throw new Error("no base was created");
         } catch (e) {
             layout = previous;
             throw e;

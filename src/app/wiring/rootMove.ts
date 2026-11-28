@@ -1,4 +1,4 @@
-import { TFolder, type App, type FileManager, type Vault } from "obsidian";
+import { TFolder, type App, type FileManager, type TAbstractFile, type Vault } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { t } from "../../shared/i18n";
@@ -7,24 +7,39 @@ import { TYPE_FOLDERS, VaultLayout } from "../../shared/storage/VaultLayout";
 import { showRootMoveResult } from "../notices";
 
 /** Why a move of the root folder did not happen, or stopped. */
-export type RootMoveFailure = "invalid" | "same" | "inside-type-folder" | "target-occupied" | "target-is-file" | "failed";
+export type RootMoveFailure =
+    | "invalid" | "same" | "case-only" | "inside-type-folder" | "target-occupied" | "target-is-file" | "other-base" | "failed";
 
 /** The outcome of a move; `moved` names the folders that already went before a move stopped. */
 export type RootMoveResult = { ok: true; root: string } | { ok: false; reason: RootMoveFailure; moved: string[] };
 
-/** A parent segment or a control character: no folder of this vault. */
-const isInvalid = (target: string): boolean =>
-    target.split("/").includes("..") || [...target].some((c) => c.charCodeAt(0) < 0x20);
+/**
+ * No folder Hoard can live in: a control character, or, after normalizing (`\\` is a separator too), a parent
+ * segment or a hidden folder (the config dir among them), which the vault index does not see.
+ */
+function isInvalid(target: string, to: VaultLayout): boolean {
+    if ([...target].some((c) => c.charCodeAt(0) < 0x20)) return true;
+    return to.root.split("/").some((segment) => segment === ".." || segment.startsWith("."));
+}
 
-const isAtOrBelow = (path: string, folder: string): boolean => path === folder || path.startsWith(folder + "/");
+const lower = (path: string): string => path.toLowerCase();
+const isAtOrBelow = (path: string, folder: string): boolean => lower(path) === lower(folder) || lower(path).startsWith(lower(folder) + "/");
 
-function refusal(vault: Pick<Vault, "getAbstractFileByPath">, from: VaultLayout, to: VaultLayout): RootMoveFailure | null {
+type FolderLookup = Pick<Vault, "getAbstractFileByPath" | "getAllLoadedFiles">;
+
+/** The file or folder at `path`, ignoring case: on macOS and Windows `library` and `Library` are one folder. */
+function lookup(vault: FolderLookup, path: string): TAbstractFile | null {
+    return vault.getAbstractFileByPath(path) ?? vault.getAllLoadedFiles().find((f) => lower(f.path) === lower(path)) ?? null;
+}
+
+function refusal(vault: FolderLookup, from: VaultLayout, to: VaultLayout): RootMoveFailure | null {
     if (to.root === from.root) return "same";
-    const existing = to.root ? vault.getAbstractFileByPath(to.root) : null;
+    if (lower(to.root) === lower(from.root)) return "case-only";
+    const existing = to.root ? lookup(vault, to.root) : null;
     if (existing && !(existing instanceof TFolder)) return "target-is-file";
     if (TYPE_FOLDERS.some((t) => isAtOrBelow(to.root, from.folderFor(t)))) return "inside-type-folder";
     const taken = [...TYPE_FOLDERS.map((t) => to.folderFor(t)), to.basePath];
-    if (taken.some((p) => vault.getAbstractFileByPath(p))) return "target-occupied";
+    if (taken.some((p) => lookup(vault, p))) return "target-occupied";
     return null;
 }
 
@@ -34,7 +49,7 @@ function refusal(vault: Pick<Vault, "getAbstractFileByPath">, from: VaultLayout,
  */
 export class RootMover {
     constructor(
-        private readonly vault: Pick<Vault, "getAbstractFileByPath" | "createFolder">,
+        private readonly vault: Pick<Vault, "getAbstractFileByPath" | "getAllLoadedFiles" | "createFolder">,
         private readonly fileManager: Pick<FileManager, "renameFile">,
         private readonly layout: () => VaultLayout,
         /** Writes pending edits, so none is left behind at the old path. */
@@ -47,8 +62,9 @@ export class RootMover {
 
     /** Why `target` cannot take the root; null when it can. Changes nothing. */
     check(target: string): RootMoveFailure | null {
-        if (isInvalid(target)) return "invalid";
-        return refusal(this.vault, this.layout(), new VaultLayout(target));
+        const to = new VaultLayout(target);
+        if (isInvalid(target, to)) return "invalid";
+        return refusal(this.vault, this.layout(), to);
     }
 
     async move(target: string): Promise<RootMoveResult> {
@@ -71,14 +87,18 @@ export class RootMover {
                 await this.fileManager.renameFile(folder, to.folderFor(type));
                 moved.push(path);
             }
-            if (base) await this.fileManager.renameFile(base, to.basePath);
-            else if (!this.vault.getAbstractFileByPath(to.basePath)) return fail("failed", moved);
+            if (base) {
+                await this.fileManager.renameFile(base, to.basePath);
+                moved.push(from.basePath);
+            } else if (!this.vault.getAbstractFileByPath(to.basePath)) return fail("failed", moved);
             await this.relocate();
         } catch (e) {
             console.error("[Hoard] could not move the root folder", e);
             return fail("failed", moved);
         }
-        return { ok: true, root: this.layout().root };
+        // another hoard base that sorts first takes the root: everything moved, but the root is elsewhere
+        if (this.layout().root !== to.root) return fail("other-base", moved);
+        return { ok: true, root: to.root };
     }
 }
 
