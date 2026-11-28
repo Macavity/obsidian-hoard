@@ -17,6 +17,7 @@ const SETTINGS: ComicDetailSettings = {
         { label: "Masterpiece", color: "#r5" },
     ],
     halfStarRatings: false,
+    readPlatforms: [{ name: "Tapas", color: "#abc" }],
     dateFormat: "european",
     autoCompleteOnLastEpisode: true,
     setFinishDateAutomatically: true,
@@ -280,12 +281,15 @@ describe("ComicDetailModal volumes", () => {
 
 describe("ComicDetailModal header and fields", () => {
     it("shows cover placeholder, title, authors, status, categories and link", () => {
-        const { el } = openDetail(fakeComic({ name: "Berserk", author: ["Miura", "Studio Gaga"], status: "Reading", category: ["Dark fantasy"], url: "https://example.com/b" }));
+        const { el } = openDetail(fakeComic({ name: "Berserk", author: ["Miura", "Studio Gaga"], status: "Reading", category: ["Dark fantasy"], platform: ["Tapas"], url: "https://example.com/b" }));
         expect(q(el, ".hoard-detail__cover-placeholder").textContent).toBe("B");
         expect(q(el, ".hoard-detail__title").textContent).toBe("Berserk");
         expect(q(el, ".hoard-detail__author").textContent).toBe("by Miura, Studio Gaga");
         expect(q(el, ".hoard-detail__status").textContent).toBe("Reading");
         expect(q(el, ".hoard-detail__category").textContent).toBe("Dark fantasy");
+        const pill = q(el, ".hoard-detail__platform");
+        expect(pill.textContent).toBe("Tapas");
+        expect(pill.getAttribute("style")).toContain("#abc");
         expect(q(el, ".hoard-detail__link").getAttribute("href")).toBe("https://example.com/b");
     });
 

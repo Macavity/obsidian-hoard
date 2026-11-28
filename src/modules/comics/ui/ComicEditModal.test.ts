@@ -7,7 +7,7 @@ import type { ComicsRead } from "../services/comicsReader";
 import { ComicEditModal, type ComicEditWrite } from "./ComicEditModal";
 
 const TODAY = "2026-11-26";
-const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const };
+const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const, readPlatforms: [] };
 const vols: Volume[] = [{ name: "Volume 1", read: true, releaseDate: "" }, { name: "Volume 2", read: false, releaseDate: "" }];
 
 class Store implements ComicsRead {

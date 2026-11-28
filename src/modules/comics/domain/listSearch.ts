@@ -7,6 +7,7 @@ export function comicSearchFields(authorOf: (e: ComicEntry) => readonly string[]
         { name: "title", weight: 0.6, text: (e) => [e.name] },
         { name: "author", weight: 0.2, text: (e) => [...authorOf(e)] },
         { name: "category", weight: 0.1, text: (e) => e.category },
+        { name: "platform", weight: 0.1, text: (e) => e.platform },
         yearField((e) => e.releaseDate),
         ratingField(),
         // the chapters a comic has; unknown matches no range

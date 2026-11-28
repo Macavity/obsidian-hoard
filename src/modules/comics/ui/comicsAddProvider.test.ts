@@ -12,7 +12,7 @@ import type { ComicAnswer, ComicLinkResult } from "../services/ComicGateway";
 import { type ComicAddSources, createComicsAddProvider } from "./comicsAddProvider";
 
 const NOW = new Date(2026, 10, 26, 10, 0);
-const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const, sourceKindCategories: DEFAULT_KIND_MAP };
+const SETTINGS = { ratingTiers: [], halfStarRatings: false, dateFormat: "iso" as const, readPlatforms: [], sourceKindCategories: DEFAULT_KIND_MAP };
 const NO_SOURCES: ComicAddSources = {
     gateway: { search: () => Promise.resolve({ hits: [], skipped: [] }), details: () => Promise.resolve(NOT_FOUND), resolveLink: () => Promise.resolve(NOT_FOUND) },
     refresh: { adopt: () => Promise.resolve() },

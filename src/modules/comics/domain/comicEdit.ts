@@ -9,6 +9,7 @@ export function draftOf(e: ComicEntry): ComicDraft {
         name: e.name,
         author: [...e.author],
         category: [...e.category],
+        platform: [...e.platform],
         status: e.status,
         rating: e.rating,
         mode: trackingMode(e),
@@ -25,7 +26,7 @@ export function draftOf(e: ComicEntry): ComicDraft {
     };
 }
 
-const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category", "status", "rating", "mode", "chaptersRead", "totalChapters", "volumeCount", "cover", "url", "dateStarted", "releaseDate", "malId", "comicVineId", "wikidataId"];
+const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category", "platform", "status", "rating", "mode", "chaptersRead", "totalChapters", "volumeCount", "cover", "url", "dateStarted", "releaseDate", "malId", "comicVineId", "wikidataId"];
 
 /**
  * The draft an edit applies: only the fields the user changed since the form opened with `opened`, everything else
@@ -63,6 +64,7 @@ export function applyEdit(before: ComicEntry, draft: ComicDraft, today: string):
         name: draft.name,
         author: draft.author,
         category: draft.category,
+        platform: draft.platform,
         status: draft.status,
         rating: draft.rating,
         cover: draft.cover,

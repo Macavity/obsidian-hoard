@@ -3,7 +3,7 @@ import { fakeComic } from "./entryFakes";
 import { matchedComics } from "./listSearch";
 
 const entries = [
-    fakeComic({ id: "s", name: "Solo Leveling", totalChapters: 200, rating: 4.5, releaseDate: "2018-03-04", category: ["Manhwa"] }),
+    fakeComic({ id: "s", name: "Solo Leveling", totalChapters: 200, rating: 4.5, releaseDate: "2018-03-04", category: ["Manhwa"], platform: ["Tapas"] }),
     fakeComic({ id: "o", name: "One Piece", author: ["Eiichiro Oda"], totalChapters: 1100, releaseDate: "1997-07-22" }),
     fakeComic({ id: "u", name: "Unknown Total", chaptersRead: 300 }),
 ];
@@ -22,6 +22,7 @@ describe("matchedComics", () => {
         expect(search("rating:>4")).toEqual(["s"]);
         expect(search("chapters:>=200")).toEqual(["o", "s"]);
         expect(search("category:manhwa")).toEqual(["s"]);
+        expect(search("platform:tapas")).toEqual(["s"]);
     });
     it("is null without a query", () => {
         expect(matchedComics(entries, "  ", authorOf)).toBeNull();

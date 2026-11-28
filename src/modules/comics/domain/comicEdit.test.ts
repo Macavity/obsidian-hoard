@@ -35,6 +35,16 @@ describe("changedOnly", () => {
     });
 });
 
+describe("platform edit", () => {
+    it("applies a changed platform only and keeps one changed elsewhere otherwise", () => {
+        const opened = fakeComic({ platform: ["Tapas"] });
+        const now = { ...opened, platform: ["Tapas", "Webtoon"] };
+        expect(changedOnly(now, draftOf(opened), { ...draftOf(opened), rating: 3 }).platform).toEqual(["Tapas", "Webtoon"]);
+        const after = applyEdit(now, changedOnly(now, draftOf(opened), { ...draftOf(opened), platform: ["Paperback"] }), TODAY);
+        expect(after.platform).toEqual(["Paperback"]);
+    });
+});
+
 describe("applyEdit", () => {
     it("saves no more chapters read than a known total", () => {
         const before = fakeComic();

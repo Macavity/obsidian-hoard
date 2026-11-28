@@ -42,10 +42,12 @@ function renderStatusPill(host: HTMLElement, editor: ComicEditor): void {
     });
 }
 
-/** Status pill, the categories, the link icon when the link is a web address, and "Open note". */
+/** Status pill, the platforms, the categories, the link icon when the link is a web address, and "Open note". */
 export function paintBadges(host: HTMLElement, editor: ComicEditor, openNote: () => void): void {
     host.empty();
     renderStatusPill(host, editor);
     const entry = editor.current();
-    renderBadgeTail(host, { categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote });
+    const colors = editor.settings().readPlatforms;
+    const platforms = entry.platform.map((name) => ({ label: labelFor("platform", name), color: colors.find((p) => p.name === name)?.color ?? NEUTRAL_COLOR }));
+    renderBadgeTail(host, { platforms, categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote });
 }

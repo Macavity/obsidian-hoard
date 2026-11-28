@@ -6,7 +6,7 @@ import type { ComicEntry } from "../domain/model";
 /** The settings the detail view reads; they include the rules of `domain/progress`. */
 export type ComicDetailSettings = Pick<
     ReadonlySettings,
-    "comicStatusColors" | "typeColors" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "autoCompleteOnLastEpisode" | "setFinishDateAutomatically"
+    "comicStatusColors" | "readPlatforms" | "typeColors" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "autoCompleteOnLastEpisode" | "setFinishDateAutomatically"
 >;
 
 /** The entry a detail view shows and the one way to change it. */
