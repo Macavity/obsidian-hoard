@@ -37,20 +37,24 @@ function canon(v: unknown): string {
     return JSON.stringify(v) ?? 'null';
 }
 
-/** Fresh install without a base: it is created on the first write; a synced one is adopted. */
+/** Fresh install without a base: it is created on the first write; a synced one is adopted through `onRelocate`. */
 export interface DeferredBase {
     /** Creates the base (folder, file); called at most once. */
     create(): Promise<void>;
-    /** A base with a `hoard:` block appeared (sync): adopt root and settings. */
-    appeared(): Promise<void> | void;
 }
+
+/** The base may have moved: find the root again and adopt its settings. */
+export type Relocate = () => Promise<void> | void;
 
 export class SharedConfigStore {
     private deferred: DeferredBase | null = null;
+    private relocate: Relocate = () => undefined;
     private config: SharedConfig = { version: VERSION, settings: {} };
     private listeners: (() => void)[] = [];
     private modifyRef: EventRef | null = null;
     private createRef: EventRef | null = null;
+    private renameRef: EventRef | null = null;
+    private deleteRef: EventRef | null = null;
 
     constructor(
         private vault: Vault,
@@ -142,12 +146,17 @@ export class SharedConfigStore {
             // another device created the base meanwhile (sync): adopt it
             const f = this.baseFile();
             if (f && hasHoardKey(await this.vault.read(f))) {
-                await d.appeared();
+                await this.relocate();
                 return;
             }
             this.deferred = d;
             throw e;
         }
+    }
+
+    /** Called whenever the base may have moved: renamed, deleted, or a `hoard:` base appeared while none is current. */
+    onRelocate(cb: Relocate): void {
+        this.relocate = cb;
     }
 
     /** Marks the base as missing: created on the first write, or adopted when one syncs in. */
@@ -184,30 +193,45 @@ export class SharedConfigStore {
     start(): void {
         this.modifyRef = this.vault.on('modify', (file: unknown) => {
             if (!(file instanceof TFile)) return;
-            if (this.deferred) void this.checkAppeared(file);
+            if (this.deferred) void this.checkCreated(file);
             if (file.path !== this.baseFile()?.path) return;
             void this.reload(file);
         });
         this.register(this.modifyRef);
-        this.createRef = this.vault.on('create', (file: unknown) => void this.checkAppeared(file));
+        this.createRef = this.vault.on('create', (file: unknown) => void this.checkCreated(file));
         this.register(this.createRef);
+        this.renameRef = this.vault.on('rename', (file: unknown, oldPath: string) => {
+            if (!(file instanceof TFile)) return;
+            if (file.extension === 'base' || oldPath.endsWith('.base')) void this.relocate();
+        });
+        this.register(this.renameRef);
+        this.deleteRef = this.vault.on('delete', (file: unknown) => {
+            if (file instanceof TFile && file.path === this.layout().basePath) void this.relocate();
+        });
+        this.register(this.deleteRef);
     }
 
-    /** A `.base` with a `hoard:` block shows up while the base is deferred (sync). */
-    private async checkAppeared(file: unknown): Promise<void> {
-        if (!this.deferred || !(file instanceof TFile) || file.extension !== 'base') return;
+    /**
+     * A `.base` with a `hoard:` block shows up while there is no current base: deferred (fresh install), or the
+     * current one is gone (a sync delivers a move as delete + create).
+     */
+    private async checkCreated(file: unknown): Promise<void> {
+        if (!(file instanceof TFile) || file.extension !== 'base') return;
+        if (!this.deferred && this.baseFile()) return;
         if (!hasHoardKey(await this.vault.read(file))) return;
-        const d = this.deferred;
-        if (!d) return;
+        if (!this.deferred && this.baseFile()) return;
         this.deferred = null;
-        await d.appeared();
+        await this.relocate();
     }
 
     stop(): void {
-        if (this.modifyRef) this.vault.offref(this.modifyRef);
+        for (const ref of [this.modifyRef, this.createRef, this.renameRef, this.deleteRef]) {
+            if (ref) this.vault.offref(ref);
+        }
         this.modifyRef = null;
-        if (this.createRef) this.vault.offref(this.createRef);
         this.createRef = null;
+        this.renameRef = null;
+        this.deleteRef = null;
     }
 
     onChange(cb: () => void): void {
