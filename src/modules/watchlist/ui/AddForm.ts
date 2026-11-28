@@ -1,7 +1,6 @@
 // The form that adds an entry: step 2 of the add dialog, prefilled from a search hit or blank for an entry by hand.
 
 import { Notice } from "obsidian";
-import { chipsField } from "../../../design-system/ChipsInput";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { dateField, ratingField } from "../../../design-system/FormFields";
 import { type ChoiceOption, choiceField, formRow, numberField, textField } from "../../../design-system/FormRows";
@@ -13,7 +12,7 @@ import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import type { FormHandle } from "../../../design-system/FormShell";
-import { platformField, typeOf, typeOptions } from "./entryFormFields";
+import { categoryField, platformField, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
 export type AddFormSettings = Pick<ReadonlySettings, "priorities" | "ratingTiers" | "halfStarRatings" | "dateFormat" | "watchPlatforms">;
@@ -186,13 +185,7 @@ function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): Date
         onChange: (rating) => { v.rating = rating; },
     });
     const started = dateField(form, { label: t("add.dateStarted"), value: "", format: settings.dateFormat, lenient: false, onChange: (iso) => { v.dateStarted = iso; } });
-    chipsField(form, {
-        label: t("form.category"),
-        values: v.category,
-        suggestions: opts.categories,
-        placeholder: t("form.categoryPlaceholder"),
-        onChange: (values) => { v.category = values; },
-    });
+    categoryField(form, { values: v.category, suggestions: opts.categories, onChange: (values) => { v.category = values; } });
     platformField(form, { values: v.platform, platforms: settings.watchPlatforms, onChange: (values) => { v.platform = values; } });
     return started;
 }

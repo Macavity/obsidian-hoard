@@ -1,4 +1,4 @@
-// What the edit form and the add form of the watchlist share: the Type choice and the Platform field.
+// What the edit form and the add form of the watchlist share: the Type choice, the Category and the Platform fields.
 
 import { chipsField } from "../../../design-system/ChipsInput";
 import type { ChoiceOption } from "../../../design-system/FormRows";
@@ -26,4 +26,9 @@ export function platformField(form: HTMLElement, opts: { values: readonly string
         colorOf: (value) => colors.get(value.toLowerCase()) ?? NEUTRAL_COLOR,
         onChange: opts.onChange,
     });
+}
+
+/** The Category chips: free text, suggestions from the names in use. */
+export function categoryField(form: HTMLElement, opts: { values: readonly string[]; suggestions: () => readonly string[]; onChange: (values: string[]) => void }): void {
+    chipsField(form, { label: t("form.category"), values: opts.values, suggestions: opts.suggestions, placeholder: t("form.categoryPlaceholder"), onChange: opts.onChange });
 }

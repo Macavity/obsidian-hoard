@@ -1,7 +1,6 @@
 // The edit form: master data of one entry. Status, priority, rating, notes and dates stay in the detail view.
 
 import { Notice } from "obsidian";
-import { chipsField } from "../../../design-system/ChipsInput";
 import { choiceField, numberField, textAreaField, textField } from "../../../design-system/FormRows";
 import { t } from "../../../shared/i18n";
 import type { EntryEdit } from "../domain/entryEdit";
@@ -9,7 +8,7 @@ import type { WatchEntry, WatchType } from "../domain/model";
 import { formatSeasonLines, parseSeasonLines } from "../domain/seasonText";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import type { ReadonlySettings } from "../../settings/exports";
-import { platformField, typeOf, typeOptions } from "./entryFormFields";
+import { categoryField, platformField, typeOf, typeOptions } from "./entryFormFields";
 
 export interface EditFormOptions {
     /** The entry as the form opens; the fields start from it, and only what differs from it is handed on. */
@@ -116,13 +115,7 @@ export function mountEditForm(host: HTMLElement, opts: EditFormOptions): FormHan
             if (seasons) hideForFilm(seasons, v.type);
         },
     });
-    chipsField(form, {
-        label: t("form.category"),
-        values: v.category,
-        suggestions: opts.categories,
-        placeholder: t("form.categoryPlaceholder"),
-        onChange: (values) => { v.category = values; },
-    });
+    categoryField(form, { values: v.category, suggestions: opts.categories, onChange: (values) => { v.category = values; } });
     platformField(form, { values: v.platform, platforms: opts.platforms, onChange: (values) => { v.platform = values; } });
     numberField(form, { label: t("form.runtime"), value: v.runtime, placeholder: "24", onInput: (n) => { v.runtime = n; } });
     textField(form, { label: t("form.externalLink"), value: v.url, inputType: "url", placeholder: "https://example.com", onInput: (url) => { v.url = url; } });
