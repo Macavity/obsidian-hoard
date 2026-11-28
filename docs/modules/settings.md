@@ -10,6 +10,8 @@ source:
   - src/modules/settings/ui/SettingsTab.ts
   - src/modules/settings/ui/controls.ts
   - src/modules/settings/ui/sourceRows.ts
+  - src/modules/settings/ui/rootRow.ts
+  - src/app/wiring/rootMove.ts
   - src/modules/settings/exports.ts
   - src/app/wiring/settings.ts
   - src/app/wiring/sources.ts
@@ -30,6 +32,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 | `services/SettingsService.ts` | `SettingsService`, the roles `SettingsRead<S>` and `SettingsWrite` |
 | `ui/SettingsTab.ts` | `HoardSettingsTab extends PluginSettingTab`, built from the host's setting definitions |
 | `ui/controls.ts`, `ui/rowContext.ts` | `ControlBindings` (control key → read/write of a setting), `RowContext`, `toggleRow` |
+| `ui/rootRow.ts` | the "Root folder" row (first of the Folders group): path input with folder suggest, Move button, `RootActions` |
 | `ui/*Rows.ts`, `ui/quickInfo.ts` | one builder per group of the tab |
 | `exports.ts` | the public surface: types `ReadonlySettings` and `SettingsRead` only |
 
@@ -80,15 +83,16 @@ Two kinds of rows:
 
 ## Actions injected from `app/wiring`
 
-The tab runs work it does not own through three interfaces declared next to their rows; each says "the settings module imports no other module":
+The tab runs work it does not own through four interfaces declared next to their rows; each says "the settings module imports no other module":
 
 | Interface (file) | Members | Wired in |
 | --- | --- | --- |
 | `SourcesActions` (`ui/sourceRows.ts`) | `secret`, `setSecret`, `closed`, `test`, `refreshAll` | `sourcesActions()` in `app/wiring/sources.ts`; `refreshAll` added in `compose.ts` |
 | `MaintenanceActions` (`ui/maintenanceRows.ts`) | `fetchMissingTotals` | `compose.ts` |
 | `AgentActions` (`ui/agentRows.ts`) | `installSkills`, `skillsStatus` | `agentActions()` in `app/wiring/settings.ts` |
+| `RootActions` (`ui/rootRow.ts`) | `root`, `move` | `rootActions()` in `app/wiring/rootMove.ts` (check, confirm, move, notice); `compose.ts` |
 
-`registerSettingsTab` is called right after `startSettings`, before the rest is wired, so a later wiring failure still leaves a settings tab. Until the real actions exist, `lazySourcesActions` / `lazyMaintenanceActions` / `lazyAgentActions` answer safely: default secret name shown as not found, a pick dropped, a test failing, clicks doing nothing, skills reading `missing`.
+`registerSettingsTab` is called right after `startSettings`, before the rest is wired, so a later wiring failure still leaves a settings tab. Until the real actions exist, `lazySourcesActions` / `lazyMaintenanceActions` / `lazyAgentActions` / `lazyRootActions` answer safely: default secret name shown as not found, a pick dropped, a test failing, clicks doing nothing, skills reading `missing`.
 
 `startSettings(vault, yaml, register, notify)` detects the root (`detectRoot`), builds `VaultLayout`, `SharedConfigStore` (with `SHARED_SETTING_KEYS`) and `SettingsService`, defers base creation when no base exists, loads, checks the base's folder filter, creates the folders when `autoCreateFolders` is on, and starts watching. It returns `SettingsWiring`: `settings`, `store`, `layout()`, `onRootChanged`, `filterMissing`, `unload()`. Start order: [../flows/startup.md](../flows/startup.md).
 

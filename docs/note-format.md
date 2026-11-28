@@ -17,7 +17,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 
 # Note format
 
-One entry is one note. Notes lie in one folder per Type directly under the root folder (default `Hoard/`): `Movie/`, `Series/`, `Anime/` and `Comics/`; a note deeper down or elsewhere is no entry. The Type of an entry is its folder, never a property it is read from. The entry id is the path below the root without `.md` (`Series/Dark`). A note also needs at least one property to count as an entry.
+One entry is one note. Notes lie in one folder per Type directly under the root folder (chosen by the user, default `Hoard/`): `Movie/`, `Series/`, `Anime/` and `Comics/`; a note deeper down or elsewhere is no entry. The Type of an entry is its folder, never a property it is read from. The entry id is the path below the root without `.md` (`Series/Dark`). A note also needs at least one property to count as an entry.
 
 The file name is the entry's name with characters no OS accepts replaced by `-`; a taken name gets ` 2`, ` 3` …. The body of a new note is an empty `## Notes` section; the plugin reads and replaces only that section and leaves the rest of the body alone.
 

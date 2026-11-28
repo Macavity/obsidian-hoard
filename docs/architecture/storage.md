@@ -13,6 +13,7 @@ source:
   - src/shared/services/SourceCache.ts
   - src/shared/listing/ListStateStore.ts
   - src/app/wiring/settings.ts
+  - src/app/wiring/rootMove.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---
 
@@ -55,7 +56,9 @@ flowchart LR
 - Base file: `<root>/Hoard.base` (`basePath`).
 
 The layout is created in `startSettings` (`src/app/wiring/settings.ts`) and handed around as a function
-`() => VaultLayout`, because the root changes when a synced base is adopted.
+`() => VaultLayout`, because the root changes when a synced base is adopted or moved.
+
+The root follows the base file. `SharedConfigStore.onRelocate` reports a rename or delete of a `.base` and a `hoard:` base that appears while the store is deferred or its base is missing; `SettingsWiring.relocate` then detects the root, builds a new `VaultLayout`, reloads the settings, fixes the folder filter and emits `onRootChanged` if the root differs. `createBaseAt(root)` makes a given root the root and creates the base there (fresh install). The user moves the root with `RootMover` (`src/app/wiring/rootMove.ts`): type folders first, `Hoard.base` last, via `fileManager.renameFile`. Why and which refusals: [../settings.md](../settings.md).
 
 ## Entry notes
 
