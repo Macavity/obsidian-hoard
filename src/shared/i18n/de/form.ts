@@ -9,4 +9,6 @@ export default {
     releaseDate: "Erscheinungsdatum",
     category: "Kategorie",
     categoryPlaceholder: "Kategorie hinzufügen",
+    platform: "Plattform",
+    platformEmptyHint: "Plattformen in den Einstellungen wählen",
 } as const;

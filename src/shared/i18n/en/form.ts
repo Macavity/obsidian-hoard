@@ -10,6 +10,8 @@ const form = {
     releaseDate: "Release date",
     category: "Category",
     categoryPlaceholder: "Add a category",
+    platform: "Platform",
+    platformEmptyHint: "Pick your platforms in the settings",
 } as const;
 
 export default form;
