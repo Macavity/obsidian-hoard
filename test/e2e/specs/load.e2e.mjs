@@ -1,8 +1,10 @@
 // Step "load": Obsidian loads and enables the plugin built from this checkout.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { env } from "node:process";
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
+import { giveFocusBack } from "../focus.mjs";
 import { bodyClasses, loaded, shot, until, variant, vaultPath } from "../support.mjs";
 
 describe("load", () => {
@@ -30,6 +32,8 @@ describe("load", () => {
 
     it("comes back in the same variant after Obsidian restarts", async () => {
         await browser.reloadObsidian();
+        // the restarted Obsidian took the focus again
+        if (env.WDIO_SHOW !== "1") giveFocusBack(env.HOARD_FRONT_APP);
         await until("plugin loaded", loaded, 30000);
         expect((await bodyClasses()).includes("is-phone")).toBe(variant() === "phone");
     });

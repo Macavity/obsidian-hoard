@@ -1,5 +1,8 @@
 // Runs the e2e specs in a sandboxed Obsidian that wdio-obsidian-service downloads itself. No registered vault needed.
 // Every spec runs twice: desktop and phone emulation (360x800, DPR 2).
+// By default every spec file gets an Obsidian of its own (the container runs several side by side). WDIO_ONE_INSTANCE=1
+// runs all specs of a variant in one Obsidian instead, which test/e2e/root.mjs resets between spec files: on the host
+// desktop every start takes the focus, and one start per variant is bearable where one per spec file is not.
 import { mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import * as path from "node:path";
@@ -48,7 +51,11 @@ if (!env.WDIO_WORKER_ID) {
     stageVault(path.join(repo, "hoard-test-vault"), vault);
     // the app in front before the first Obsidian starts; a worker asking later could find another worker's Obsidian
     env.HOARD_FRONT_APP = frontApp() ?? "";
+    // `--spec` narrows a group down to the named files and would drop root.mjs with it: a named spec runs on its own
+    env.HOARD_ONE_INSTANCE = env.WDIO_ONE_INSTANCE === "1" && !process.argv.includes("--spec") ? "1" : "";
 }
+const oneInstance = env.HOARD_ONE_INSTANCE === "1";
+const SPECS = "./test/e2e/specs/**/*.e2e.mjs";
 
 const obsidianOptions = { appVersion: "latest", installerVersion: "latest", plugins: [pluginDir], vault };
 /** A covered window must keep painting: animations and scroll events depend on frames. */
@@ -59,7 +66,8 @@ let socketBefore = "none";
 export const config = {
     runner: "local",
     framework: "mocha",
-    specs: ["./test/e2e/specs/**/*.e2e.mjs"],
+    // a nested list is one session: root.mjs first, so its hooks are in place for every spec
+    specs: oneInstance ? [["./test/e2e/root.mjs", SPECS]] : [SPECS],
     maxInstances: Number(env.WDIO_MAX_INSTANCES || 1),
     capabilities: [
         { browserName: "obsidian", "wdio:obsidianOptions": obsidianOptions, "goog:chromeOptions": { args: KEEP_PAINTING } },
@@ -71,8 +79,9 @@ export const config = {
     ],
     services: ["obsidian"],
     reporters: [ObsidianReporter],
-    // the tests of a spec build on each other: after the first failure the rest would only fail for want of its state
-    mochaOpts: { ui: "bdd", timeout: 120 * 1000, bail: true },
+    // the tests of a spec build on each other: after the first failure the rest would only fail for want of its state.
+    // With one instance `bail` would end every spec after it too, so root.mjs skips the rest of the failed file instead.
+    mochaOpts: { ui: "bdd", timeout: 120 * 1000, bail: !oneInstance },
     waitforInterval: 250,
     waitforTimeout: 10 * 1000,
     logLevel: "warn",
