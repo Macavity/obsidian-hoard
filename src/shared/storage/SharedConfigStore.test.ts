@@ -79,7 +79,7 @@ describe('SharedConfigStore', () => {
         const f = createFakeApp({});
         const register = vi.fn();
         new SharedConfigStore(f.app.vault, () => new VaultLayout('W'), yaml, KEYS, register).start();
-        expect(register).toHaveBeenCalledTimes(2);
+        expect(register).toHaveBeenCalledTimes(4);
     });
     it('ignores the echo of its own writes', async () => {
         const { s } = mk({ 'W/Hoard.base': 'hoard:\n  version: 1\n' });
@@ -140,7 +140,7 @@ describe('SharedConfigStore', () => {
     it('creates a deferred base on the first write only', async () => {
         const { f, s } = mk({});
         const create = vi.fn(async () => { await s.createBase({}); });
-        s.deferBase({ create, appeared: vi.fn() });
+        s.deferBase({ create });
         await s.update({});
         expect(create).not.toHaveBeenCalled();
         await s.update({ halfStarRatings: true });
@@ -157,7 +157,7 @@ describe('SharedConfigStore', () => {
         const { f, s } = mk({});
         const appeared = vi.fn();
         const create = vi.fn();
-        s.deferBase({ create, appeared }); s.start();
+        s.onRelocate(appeared); s.deferBase({ create }); s.start();
         f.externalWrite('X/Hoard.base', 'views: []\n');
         f.externalWrite('X/Note.md', 'hoard:\n');
         await tick();
@@ -171,7 +171,7 @@ describe('SharedConfigStore', () => {
     it('adopts a deferred base that a sync fills in with a modify', async () => {
         const { f, s } = mk({ 'X/Hoard.base': '' });
         const appeared = vi.fn();
-        s.deferBase({ create: vi.fn(), appeared }); s.start();
+        s.onRelocate(appeared); s.deferBase({ create: vi.fn() }); s.start();
         f.externalWrite('X/Hoard.base', 'hoard:\n  version: 1\n');
         await tick();
         expect(appeared).toHaveBeenCalledTimes(1);
@@ -183,14 +183,14 @@ describe('SharedConfigStore', () => {
             f.externalWrite('W/Hoard.base', 'hoard:\n  version: 1\n');
             return Promise.reject(new Error('File already exists.'));
         });
-        s.deferBase({ create, appeared });
+        s.onRelocate(appeared); s.deferBase({ create });
         await s.ensureBase();
         expect(appeared).toHaveBeenCalledTimes(1);
     });
     it('keeps the deferred base when create fails otherwise', async () => {
         const { s } = mk({});
         const create = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(undefined);
-        s.deferBase({ create, appeared: vi.fn() });
+        s.deferBase({ create });
         await expect(s.ensureBase()).rejects.toThrow('boom');
         await s.ensureBase();
         expect(create).toHaveBeenCalledTimes(2);
@@ -232,5 +232,52 @@ describe('SharedConfigStore', () => {
     it('takes the version of the block, and 1 when it has none', async () => {
         expect((await mk({ 'W/Hoard.base': 'hoard:\n  version: 3\n' }).s.load()).version).toBe(3);
         expect((await mk({ 'W/Hoard.base': 'hoard:\n  halfStarRatings: true\n' }).s.load()).version).toBe(1);
+    });
+    describe('relocate events', () => {
+        const base = 'filters:\n  and:\n    - file.inFolder("W")\nhoard:\n  version: 1\n';
+        it('fires when the base is renamed', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base });
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalRename('W/Hoard.base', 'X/Hoard.base'); await tick();
+            expect(cb).toHaveBeenCalledTimes(1);
+        });
+        it('ignores renames of notes', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base, 'W/Movie/A.md': '---\nName: A\n---\n' });
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalRename('W/Movie/A.md', 'W/Movie/B.md'); await tick();
+            expect(cb).not.toHaveBeenCalled();
+        });
+        it('fires when the current base is deleted, and when a hoard base is then created (sync: delete + create)', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base });
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalDelete('W/Hoard.base'); await tick();
+            expect(cb).toHaveBeenCalledTimes(1);
+            f.externalWrite('X/Hoard.base', base); await tick();
+            expect(cb).toHaveBeenCalledTimes(2);
+        });
+        it('does not fire for a deleted base that is not the current one', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base, 'Z/Other.base': 'views: []\n' });
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalDelete('Z/Other.base'); await tick();
+            expect(cb).not.toHaveBeenCalled();
+        });
+        it('does not fire for a created base without a hoard block', async () => {
+            const { f, s } = mk({});
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalWrite('X/Other.base', 'views: []\n'); await tick();
+            expect(cb).not.toHaveBeenCalled();
+        });
+        it('does not fire for a second hoard base while the current one exists and nothing is deferred', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base });
+            const cb = vi.fn(); s.onRelocate(cb); s.start();
+            f.externalWrite('Z/Hoard.base', base); await tick();
+            expect(cb).not.toHaveBeenCalled();
+        });
+        it('stops listening on stop', async () => {
+            const { f, s } = mk({ 'W/Hoard.base': base });
+            const cb = vi.fn(); s.onRelocate(cb); s.start(); s.stop();
+            f.externalRename('W/Hoard.base', 'X/Hoard.base'); await tick();
+            expect(cb).not.toHaveBeenCalled();
+        });
     });
 });

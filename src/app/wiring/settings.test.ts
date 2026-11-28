@@ -6,9 +6,10 @@ import { Notice, Plugin } from "../../../test/__mocks__/obsidian";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import type { Notify } from "../../shared/storage/storageTypes";
+import { VaultLayout } from "../../shared/storage/VaultLayout";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { agentActions, lazyAgentActions, lazyMaintenanceActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
+import { agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { storedSeasonFolds } from "./seasonFolds";
 
 const tick = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
@@ -158,6 +159,65 @@ describe("startSettings", () => {
     });
 });
 
+describe("relocate", () => {
+    const base = (root: string) => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n  halfStarRatings: true\n`;
+    const settle = async (): Promise<void> => { for (let i = 0; i < 5; i++) await tick(); };
+
+    it("follows a moved base: new layout, filter rewritten, one rescan", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalRename("Hoard/Hoard.base", "Library/Hoard.base"); await settle();
+        expect(wired.layout().root).toBe("Library");
+        expect(fake.files.get("Library/Hoard.base")).toContain('file.inFolder("Library")');
+        expect(rescan).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not rescan when a rename leaves the root unchanged", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard"), "Other/x.base": "views: []\n" });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalRename("Other/x.base", "Other/y.base"); await settle();
+        expect(rescan).not.toHaveBeenCalled();
+        expect(wired.layout().root).toBe("Hoard");
+    });
+
+    it("runs at most once more for a burst of events", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard"), "Other/x.base": "views: []\n" });
+        const load = vi.spyOn(wired.store, "load");
+        fake.externalRename("Other/x.base", "Other/a.base");
+        fake.externalRename("Other/a.base", "Other/b.base");
+        fake.externalRename("Other/b.base", "Other/c.base");
+        await settle();
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps settings writable after the move", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        fake.externalRename("Hoard/Hoard.base", "Library/Hoard.base"); await settle();
+        await wired.settings.update((s) => { s.halfStarRatings = false; });
+        expect(fake.files.get("Library/Hoard.base")).toContain("halfStarRatings: false");
+        expect(fake.files.has("Hoard/Hoard.base")).toBe(false);
+    });
+
+    it("falls back to deferred when the base is deleted; the next change creates it at the old root", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        fake.externalDelete("Hoard/Hoard.base"); await settle();
+        // the file wins: without a base the defaults apply
+        expect(wired.settings.get().halfStarRatings).toBe(false);
+        await wired.settings.update((s) => { s.halfStarRatings = true; });
+        expect(fake.files.get("Hoard/Hoard.base")).toContain("halfStarRatings: true");
+    });
+
+    it("adopts a base that syncs in as delete + create at a new place", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalDelete("Hoard/Hoard.base");
+        fake.externalWrite("Media/Hoard.base", base("Media"));
+        await settle();
+        expect(wired.layout().root).toBe("Media");
+        expect(rescan).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("lazySourcesActions", () => {
     const refreshAll = vi.fn();
     const setSecret = vi.fn(() => Promise.resolve());
@@ -201,6 +261,19 @@ describe("lazyMaintenanceActions", () => {
     });
 });
 
+describe("lazyRootActions", () => {
+    it("shows the layout's root and moves nothing until wired, then uses the wiring", async () => {
+        const lazy = lazyRootActions(() => undefined, () => new VaultLayout("Media"));
+        expect(lazy.root()).toBe("Media");
+        await expect(lazy.move("X")).resolves.toBeUndefined();
+        const move = vi.fn(() => Promise.resolve());
+        const wired = lazyRootActions(() => ({ root: () => "Lib", move }), () => new VaultLayout("Media"));
+        expect(wired.root()).toBe("Lib");
+        await wired.move("X");
+        expect(move).toHaveBeenCalledWith("X");
+    });
+});
+
 describe("lazyAgentActions", () => {
     it("reads missing and does nothing before the install is wired, then hands over", async () => {
         const installSkills = vi.fn(() => Promise.resolve());
@@ -230,7 +303,7 @@ describe("registerSettingsTab", () => {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
         const sources = { secret: () => ({ name: "hoard-tmdb-key", custom: false, found: false }), setSecret: () => Promise.resolve(), closed: () => undefined, test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
-        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
+        registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") }, { root: () => "Hoard", move: () => Promise.resolve() });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");
         return { ...started, tab };

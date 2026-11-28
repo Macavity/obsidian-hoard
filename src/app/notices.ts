@@ -1,3 +1,4 @@
+import type { RootMoveResult } from "./wiring/rootMove";
 import { Notice } from "obsidian";
 import type { TargetOutcome } from "../modules/agent-skills/services/SkillInstaller";
 import { t, type TranslationKey } from "../shared/i18n";
@@ -88,4 +89,14 @@ export function showMissingTotalsResult({ refreshed, failed, cancelled }: { refr
 export function showSkillsInstalled(outcomes: readonly TargetOutcome[]): void {
     const lines = outcomes.map((o) => (o.ok ? t("notices.skills.ok", { target: o.target }) : t("notices.skills.failed", { target: o.target, error: o.error ?? "" })));
     new Notice([t("notices.skills.title"), ...lines].join("\n"));
+}
+
+/** The outcome of a root folder move; a stopped move names the folders that already moved. */
+export function showRootMoveResult(result: RootMoveResult): void {
+    if (result.ok) {
+        new Notice(t("notices.root.moved", { root: result.root || "/" }));
+        return;
+    }
+    const text = t(`notices.root.${result.reason}`);
+    new Notice(result.reason === "failed" && result.moved.length > 0 ? `${text} ${t("notices.root.partly", { moved: result.moved.join(", ") })}` : text);
 }

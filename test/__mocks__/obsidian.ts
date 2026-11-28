@@ -548,3 +548,14 @@ export class Menu {
         return this;
     }
 }
+
+/** Obsidian's input suggest: holds the input; the popover itself is not drawn. */
+export abstract class AbstractInputSuggest<T> {
+    constructor(readonly app: unknown, readonly textInputEl: HTMLInputElement) {}
+    protected abstract getSuggestions(query: string): T[] | Promise<T[]>;
+    abstract renderSuggestion(value: T, el: HTMLElement): void;
+    setValue(value: string): void { this.textInputEl.value = value; }
+    getValue(): string { return this.textInputEl.value; }
+    closed = false;
+    close(): void { this.closed = true; }
+}

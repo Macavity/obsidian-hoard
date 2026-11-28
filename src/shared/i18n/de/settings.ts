@@ -67,6 +67,16 @@ export default {
         name: "Farbige Typ-Badges",
         desc: "Zeigt das Typ-Badge auf Karten und in der Detailansicht als Pill in der Typfarbe. Aus: schlichter Text.",
     },
+    root: {
+        name: "Root-Ordner",
+        desc: "Wo Hoard die Ordner Movie, Series, Anime und Comics und die Hoard.base ablegt. Verschieben nimmt sie mit; andere Dateien im alten Ordner bleiben. / ist der Vault-Root.",
+        button: "Verschieben",
+        confirmTitle: "Hoard verschieben",
+        confirm: {
+            one: "{count} Eintrag, die Typordner und Hoard.base von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
+            other: "{count} Einträge, die Typordner und Hoard.base von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
+        },
+    },
     autoCreateFolders: {
         name: "Ordner automatisch anlegen",
         desc: "Legt beim Start den Wurzelordner und die Ordner Movie, Series, Anime und Comics an, wenn sie fehlen. Aus: Ein Ordner entsteht mit seinem ersten Eintrag.",

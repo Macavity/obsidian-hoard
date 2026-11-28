@@ -4,6 +4,7 @@ import { SHARED_SETTING_KEYS } from "../../modules/settings/domain/defaults";
 import { SettingsService } from "../../modules/settings/services/SettingsService";
 import type { AgentActions } from "../../modules/settings/ui/agentRows";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
+import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { HoardSettingsTab } from "../../modules/settings/ui/SettingsTab";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { t } from "../../shared/i18n";
@@ -21,8 +22,12 @@ export interface SettingsWiring {
     store: SharedConfigStore;
     /** The current layout; the root changes when a synced base is adopted. */
     layout: () => VaultLayout;
-    /** Called after a synced base was adopted (new root, new settings): entries must be read again. */
+    /** Called after the root moved (base renamed, synced in or moved by the plugin): entries must be read again. */
     onRootChanged(cb: () => void): () => void;
+    /** Finds the root again from the base files; resolves once the layout follows. */
+    relocate: () => Promise<void>;
+    /** Without a base: makes `root` the root and creates the base there. */
+    createBaseAt: (root: string) => Promise<void>;
     /** The base exists but has no folder filter; the app shows a notice. */
     filterMissing: boolean;
     /** Saves a pending change and stops watching the base; call from `onunload`. */
@@ -45,27 +50,65 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
     const settings = new SettingsService(store);
     const rootChanged = new ChangeListeners();
 
-    const adopt = async (): Promise<void> => {
+    const creator = {
+        create: async (): Promise<void> => {
+            await ensureFolder(vault, layout.root);
+            await store.createBase({ ...settings.get() });
+        },
+    };
+
+    /** Finds the root again; without a `hoard:` base the root stays and the base is created on the next write. */
+    const relocateNow = async (): Promise<void> => {
+        const previous = layout;
         try {
             const found = await detectRoot(vault);
-            if (found !== null) layout = new VaultLayout(found);
+            if (found === null) store.deferBase(creator);
+            else layout = new VaultLayout(found);
+            await settings.flush();
             await settings.load();
-            await store.ensureFilter();
-            rootChanged.emit();
+            if (found !== null) await store.ensureFilter();
+            if (layout.root !== previous.root) rootChanged.emit();
         } catch (e) {
-            console.error("[Hoard] could not adopt the synced base", e);
+            layout = previous;
+            console.error("[Hoard] could not follow the moved base", e);
         }
     };
 
-    if (root === null) {
-        store.deferBase({
-            create: async () => {
-                await ensureFolder(vault, layout.root);
-                await store.createBase({ ...settings.get() });
-            },
-            appeared: adopt,
-        });
-    }
+    // a folder rename fires one event per file: one run at a time, and at most one more after it
+    let running: Promise<void> | null = null;
+    let again = false;
+    const relocate = (): Promise<void> => {
+        if (running) {
+            again = true;
+            return running;
+        }
+        running = (async () => {
+            do {
+                again = false;
+                await relocateNow();
+            } while (again);
+            running = null;
+        })();
+        return running;
+    };
+
+    const createBaseAt = async (at: string): Promise<void> => {
+        if (store.baseFile()) return;
+        const previous = layout;
+        layout = new VaultLayout(at);
+        try {
+            await store.ensureBase();
+            // nothing deferred (the root comes from a base with another name): no base was created
+            if (!store.baseFile()) throw new Error("no base was created");
+        } catch (e) {
+            layout = previous;
+            throw e;
+        }
+        if (layout.root !== previous.root) rootChanged.emit();
+    };
+
+    store.onRelocate(relocate);
+    if (root === null) store.deferBase(creator);
     await settings.load();
     const filterMissing = root !== null && (await store.ensureFilter()) === "missing";
     if (settings.get().autoCreateFolders) await createFolders(vault, layout);
@@ -79,6 +122,8 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
             rootChanged.add(cb);
             return () => rootChanged.remove(cb);
         },
+        relocate,
+        createBaseAt,
         filterMissing,
         unload: async () => {
             store.stop();
@@ -108,6 +153,14 @@ export function lazyMaintenanceActions(wired: () => MaintenanceActions | undefin
     };
 }
 
+/** The root actions of a wiring that may not exist yet: the current root shows, a move does nothing. */
+export function lazyRootActions(wired: () => RootActions | undefined, layout: () => VaultLayout): RootActions {
+    return {
+        root: () => wired()?.root() ?? layout().root,
+        move: (target) => wired()?.move(target) ?? Promise.resolve(),
+    };
+}
+
 /** The agent actions of a wiring that may not exist yet; until then the skills read as missing and a click does nothing. */
 export function lazyAgentActions(wired: () => AgentActions | undefined): AgentActions {
     return {
@@ -122,6 +175,6 @@ export function agentActions(skills: Pick<SkillInstall, "install" | "status">): 
 }
 
 /** Registers the settings tab on the started settings and the wired actions; the host removes it on unload. */
-export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions, agents: AgentActions): void {
-    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance, agents));
+export function registerSettingsTab(plugin: Plugin, wiring: Pick<SettingsWiring, "settings">, sources: SourcesActions, maintenance: MaintenanceActions, agents: AgentActions, root: RootActions): void {
+    plugin.addSettingTab(new HoardSettingsTab(plugin.app, plugin, wiring.settings, sources, maintenance, agents, root));
 }

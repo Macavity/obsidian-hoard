@@ -136,6 +136,29 @@ export function createFakeApp(initial: Record<string, string> = {}) {
         vaultEvents.fire('rename', file, oldPath);
     }
 
+    /** Like Obsidian: moves every file below the folder (one `rename` each), then the folder itself. */
+    function renameFolder(folder: TFolder, newPath: string): void {
+        if (nodes.has(newPath)) throw new Error('Destination file already exists!');
+        const oldPath = folder.path;
+        const below = [...nodes.entries()].filter(([p]) => p.startsWith(oldPath + '/'));
+        for (const [p, node] of below) {
+            if (node instanceof TFile) renameFile(node, newPath + p.slice(oldPath.length));
+        }
+        for (const [p, node] of below) {
+            if (node instanceof TFolder) nodes.delete(p);
+        }
+        const parent = folder.parent;
+        if (parent) parent.children = parent.children.filter((c) => c !== folder);
+        nodes.delete(oldPath);
+        const moved = ensureFolder(newPath);
+        vaultEvents.fire('rename', moved, oldPath);
+    }
+
+    function renameAny(file: TAbstractFile, newPath: string): void {
+        if (file instanceof TFolder) renameFolder(file, newPath);
+        else renameFile(file as TFile, newPath);
+    }
+
     function fileCache(file: TFile): { frontmatter?: Record<string, unknown> } {
         const fm = parseFrontmatter(files.get(file.path) ?? '');
         return fm ? { frontmatter: fm } : {};
@@ -161,6 +184,8 @@ export function createFakeApp(initial: Record<string, string> = {}) {
         offref: (ref: Ref) => vaultEvents.offref(ref),
         getRoot: () => root,
         getAbstractFileByPath: (path: string) => nodes.get(path) ?? null,
+        getAllLoadedFiles: () => [...nodes.values()],
+        getAllFolders: (includeRoot = false) => [...nodes.values()].filter((n): n is TFolder => n instanceof TFolder && (includeRoot || n !== root)),
         getFiles: () => [...nodes.values()].filter((n): n is TFile => n instanceof TFile),
         getMarkdownFiles: () => vault.getFiles().filter((f) => f.extension === 'md'),
         read: (file: TFile) => settle(() => files.get(file.path) ?? ''),
@@ -198,7 +223,7 @@ export function createFakeApp(initial: Record<string, string> = {}) {
             const head = `---\n${yaml}---${m ? m[2] || '\n' : '\n'}`;
             writeFile(file, head + (m ? content.slice(m[0].length) : content));
         }),
-        renameFile: (file: TAbstractFile, newPath: string) => settle(() => renameFile(file as TFile, newPath)),
+        renameFile: (file: TAbstractFile, newPath: string) => settle(() => renameAny(file, newPath)),
         trashFile: (file: TAbstractFile) => settle(() => deleteFile(file as TFile)),
     };
 
