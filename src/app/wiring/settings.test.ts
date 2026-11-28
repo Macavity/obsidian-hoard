@@ -158,6 +158,65 @@ describe("startSettings", () => {
     });
 });
 
+describe("relocate", () => {
+    const base = (root: string) => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n  halfStarRatings: true\n`;
+    const settle = async (): Promise<void> => { for (let i = 0; i < 5; i++) await tick(); };
+
+    it("follows a moved base: new layout, filter rewritten, one rescan", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalRename("Hoard/Hoard.base", "Library/Hoard.base"); await settle();
+        expect(wired.layout().root).toBe("Library");
+        expect(fake.files.get("Library/Hoard.base")).toContain('file.inFolder("Library")');
+        expect(rescan).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not rescan when a rename leaves the root unchanged", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard"), "Other/x.base": "views: []\n" });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalRename("Other/x.base", "Other/y.base"); await settle();
+        expect(rescan).not.toHaveBeenCalled();
+        expect(wired.layout().root).toBe("Hoard");
+    });
+
+    it("runs at most once more for a burst of events", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard"), "Other/x.base": "views: []\n" });
+        const load = vi.spyOn(wired.store, "load");
+        fake.externalRename("Other/x.base", "Other/a.base");
+        fake.externalRename("Other/a.base", "Other/b.base");
+        fake.externalRename("Other/b.base", "Other/c.base");
+        await settle();
+        expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps settings writable after the move", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        fake.externalRename("Hoard/Hoard.base", "Library/Hoard.base"); await settle();
+        await wired.settings.update((s) => { s.halfStarRatings = false; });
+        expect(fake.files.get("Library/Hoard.base")).toContain("halfStarRatings: false");
+        expect(fake.files.has("Hoard/Hoard.base")).toBe(false);
+    });
+
+    it("falls back to deferred when the base is deleted; the next change creates it at the old root", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        fake.externalDelete("Hoard/Hoard.base"); await settle();
+        // the file wins: without a base the defaults apply
+        expect(wired.settings.get().halfStarRatings).toBe(false);
+        await wired.settings.update((s) => { s.halfStarRatings = true; });
+        expect(fake.files.get("Hoard/Hoard.base")).toContain("halfStarRatings: true");
+    });
+
+    it("adopts a base that syncs in as delete + create at a new place", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": base("Hoard") });
+        const rescan = vi.fn(); wired.onRootChanged(rescan);
+        fake.externalDelete("Hoard/Hoard.base");
+        fake.externalWrite("Media/Hoard.base", base("Media"));
+        await settle();
+        expect(wired.layout().root).toBe("Media");
+        expect(rescan).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("lazySourcesActions", () => {
     const refreshAll = vi.fn();
     const setSecret = vi.fn(() => Promise.resolve());

@@ -21,8 +21,10 @@ export interface SettingsWiring {
     store: SharedConfigStore;
     /** The current layout; the root changes when a synced base is adopted. */
     layout: () => VaultLayout;
-    /** Called after a synced base was adopted (new root, new settings): entries must be read again. */
+    /** Called after the root moved (base renamed, synced in or moved by the plugin): entries must be read again. */
     onRootChanged(cb: () => void): () => void;
+    /** Finds the root again from the base files; resolves once the layout follows. */
+    relocate(): Promise<void>;
     /** The base exists but has no folder filter; the app shows a notice. */
     filterMissing: boolean;
     /** Saves a pending change and stops watching the base; call from `onunload`. */
@@ -45,27 +47,50 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
     const settings = new SettingsService(store);
     const rootChanged = new ChangeListeners();
 
-    const adopt = async (): Promise<void> => {
+    const creator = {
+        create: async (): Promise<void> => {
+            await ensureFolder(vault, layout.root);
+            await store.createBase({ ...settings.get() });
+        },
+    };
+
+    /** Finds the root again; without a `hoard:` base the root stays and the base is created on the next write. */
+    const relocateNow = async (): Promise<void> => {
+        const previous = layout;
         try {
             const found = await detectRoot(vault);
-            if (found !== null) layout = new VaultLayout(found);
+            if (found === null) store.deferBase(creator);
+            else layout = new VaultLayout(found);
+            await settings.flush();
             await settings.load();
-            await store.ensureFilter();
-            rootChanged.emit();
+            if (found !== null) await store.ensureFilter();
+            if (layout.root !== previous.root) rootChanged.emit();
         } catch (e) {
-            console.error("[Hoard] could not adopt the synced base", e);
+            layout = previous;
+            console.error("[Hoard] could not follow the moved base", e);
         }
     };
 
-    if (root === null) {
-        store.deferBase({
-            create: async () => {
-                await ensureFolder(vault, layout.root);
-                await store.createBase({ ...settings.get() });
-            },
-            appeared: adopt,
-        });
-    }
+    // a folder rename fires one event per file: one run at a time, and at most one more after it
+    let running: Promise<void> | null = null;
+    let again = false;
+    const relocate = (): Promise<void> => {
+        if (running) {
+            again = true;
+            return running;
+        }
+        running = (async () => {
+            do {
+                again = false;
+                await relocateNow();
+            } while (again);
+            running = null;
+        })();
+        return running;
+    };
+
+    store.onRelocate(relocate);
+    if (root === null) store.deferBase(creator);
     await settings.load();
     const filterMissing = root !== null && (await store.ensureFilter()) === "missing";
     if (settings.get().autoCreateFolders) await createFolders(vault, layout);
@@ -79,6 +104,7 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
             rootChanged.add(cb);
             return () => rootChanged.remove(cb);
         },
+        relocate,
         filterMissing,
         unload: async () => {
             store.stop();
