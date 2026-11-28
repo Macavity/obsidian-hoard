@@ -25,13 +25,18 @@ describe("togglePlatform", () => {
 
 describe("addPlatform", () => {
     it("rejects empty and taken names", () => {
-        expect(addPlatform([], "  ", "#123")).toBe("empty");
-        expect(addPlatform([{ name: "Plex", color: "#123" }], " plex ", "#456")).toBe("exists");
+        expect(addPlatform([], "  ", "#123", [])).toBe("empty");
+        expect(addPlatform([{ name: "Plex", color: "#123" }], " plex ", "#456", [])).toBe("exists");
     });
     it("appends trimmed", () => {
-        expect(addPlatform([], " Plex ", "#123")).toEqual([{ name: "Plex", color: "#123" }]);
+        expect(addPlatform([], " Plex ", "#123", [])).toEqual([{ name: "Plex", color: "#123" }]);
     });
     it("hasPlatform ignores case", () => {
         expect(hasPlatform([{ name: "Plex", color: "#123" }], "PLEX")).toBe(true);
+    });
+
+    it("stores the catalog spelling for a catalog name typed in any case", () => {
+        expect(addPlatform([], "netflix", "#123456", WATCH_PLATFORM_CATALOG)).toEqual([{ name: "Netflix", color: "#123456" }]);
+        expect(addPlatform([], " physical media ", "#123456", WATCH_PLATFORM_CATALOG)).toEqual([{ name: "Physical media", color: "#123456" }]);
     });
 });

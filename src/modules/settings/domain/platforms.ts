@@ -40,10 +40,11 @@ export function togglePlatform(list: readonly ColoredName[], item: ColoredName, 
     return hasPlatform(list, item.name) ? [...list] : [...list, { ...item }];
 }
 
-/** `list` plus the platform with the trimmed `name`; "empty" or "exists" when that cannot be. */
-export function addPlatform(list: readonly ColoredName[], name: string, color: string): ColoredName[] | "empty" | "exists" {
+/** `list` plus the platform with the trimmed `name` (the catalog's spelling on a case-insensitive hit); "empty" or "exists" when that cannot be. */
+export function addPlatform(list: readonly ColoredName[], name: string, color: string, catalog: readonly ColoredName[]): ColoredName[] | "empty" | "exists" {
     const trimmed = name.trim();
     if (trimmed === "") return "empty";
     if (hasPlatform(list, trimmed)) return "exists";
-    return [...list, { name: trimmed, color }];
+    const known = catalog.find((c) => same(c.name, trimmed));
+    return [...list, { name: known?.name ?? trimmed, color }];
 }

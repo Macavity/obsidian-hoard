@@ -1,9 +1,9 @@
-import { Notice, type SettingDefinitionList, type SettingDefinitionRender, type SettingGroupItem } from "obsidian";
+import { Notice, type SettingDefinitionGroup, type SettingDefinitionList, type SettingDefinitionRender, type SettingGroupItem } from "obsidian";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { ColoredName } from "../domain/model";
 import { READ_PLATFORM_CATALOG, WATCH_PLATFORM_CATALOG, addPlatform, hasPlatform, togglePlatform } from "../domain/platforms";
-import { isBoolean, isString } from "./controls";
+import { isString } from "./controls";
 import { NEW_ITEM_COLOR } from "./priorityRows";
 import type { RowContext } from "./rowContext";
 
@@ -29,24 +29,21 @@ function colorRows(ctx: RowContext, key: PlatformKey): SettingGroupItem[] {
     }));
 }
 
-/** A switch per catalog platform: on adds it with its brand colour, off removes it. */
-function catalogToggle(ctx: RowContext, key: PlatformKey, item: ColoredName): SettingGroupItem {
+/** A switch per catalog platform: on adds it with its brand colour, off removes it; the colour list depends on it, so it refreshes. */
+function catalogToggle(ctx: RowContext, key: PlatformKey, item: ColoredName): SettingDefinitionRender {
     return {
         name: labelFor("platform", item.name),
         desc: t("settings.platform.toggleDesc"),
-        control: {
-            type: "toggle",
-            key: ctx.controls.bind(`${key}.toggle.${item.name}`, {
-                is: isBoolean,
-                get: (s) => hasPlatform(s[key], item.name),
-                set: (s, on) => { s[key] = togglePlatform(s[key], item, on); },
-            }),
+        render: (setting) => {
+            setting.addToggle((toggle) => toggle.setValue(hasPlatform(ctx.settings.get()[key], item.name)).onChange((on) => {
+                void ctx.save((s) => { s[key] = togglePlatform(s[key], item, on); }).then(() => ctx.refresh());
+            }));
         },
     };
 }
 
 /** Name field, colour and button that add an own platform; empty is ignored, a taken name rejected with a notice. */
-function addRow(ctx: RowContext, key: PlatformKey): SettingDefinitionRender {
+function addRow(ctx: RowContext, key: PlatformKey, catalog: readonly ColoredName[]): SettingDefinitionRender {
     return {
         name: t("settings.platform.add"),
         desc: t("settings.platform.addDesc"),
@@ -56,7 +53,7 @@ function addRow(ctx: RowContext, key: PlatformKey): SettingDefinitionRender {
             setting.addText((text) => text.setPlaceholder(t("settings.platform.placeholder")).onChange((v) => { name = v.trim(); }));
             setting.addColorPicker((picker) => picker.setValue(color).onChange((v) => { color = v; }));
             setting.addButton((button) => button.setButtonText(t("settings.platform.button")).setCta().onClick(() => {
-                const added = addPlatform(ctx.settings.get()[key], name, color);
+                const added = addPlatform(ctx.settings.get()[key], name, color, catalog);
                 if (added === "exists") new Notice(t("settings.platform.exists", { name }));
                 if (typeof added === "string") return;
                 void ctx.save((s) => { s[key] = added; }).then(() => ctx.refresh());
@@ -65,24 +62,32 @@ function addRow(ctx: RowContext, key: PlatformKey): SettingDefinitionRender {
     };
 }
 
-/** Active platforms with a colour each (own ones deletable, catalog ones only by their switch), then the catalog switches and the add row. */
-function platformList(ctx: RowContext, key: PlatformKey, heading: string, catalog: readonly ColoredName[]): SettingDefinitionList {
+/** The active platforms with a colour each; deleting one removes it, a catalog one too (like its switch). */
+function activeList(ctx: RowContext, key: PlatformKey, heading: string): SettingDefinitionList {
     return {
         type: "list",
         heading,
-        items: [...colorRows(ctx, key), ...catalog.map((item) => catalogToggle(ctx, key, item)), addRow(ctx, key)],
+        items: colorRows(ctx, key),
+        emptyState: t("settings.platform.empty"),
         onDelete: (index: number) => {
             const target = ctx.settings.get()[key][index];
-            if (target === undefined || catalog.some((c) => same(c.name, target.name))) return;
+            if (target === undefined) return;
             void ctx.save((s) => { s[key] = s[key].filter((p) => !same(p.name, target.name)); }).then(() => ctx.refresh());
         },
     };
 }
 
-/** The watch and the read platforms: switches for the catalog, colours, own entries. */
-export function platformGroups(ctx: RowContext): SettingDefinitionList[] {
+/** The catalog switches and the add row. */
+function offerGroup(ctx: RowContext, key: PlatformKey, catalog: readonly ColoredName[]): SettingDefinitionGroup {
+    return { type: "group", items: [...catalog.map((item) => catalogToggle(ctx, key, item)), addRow(ctx, key, catalog)] };
+}
+
+/** The watch and the read platforms: per owner the active list, then the catalog switches and the add row. */
+export function platformGroups(ctx: RowContext): (SettingDefinitionList | SettingDefinitionGroup)[] {
     return [
-        platformList(ctx, "watchPlatforms", t("settings.heading.watchPlatforms"), WATCH_PLATFORM_CATALOG),
-        platformList(ctx, "readPlatforms", t("settings.heading.readPlatforms"), READ_PLATFORM_CATALOG),
+        activeList(ctx, "watchPlatforms", t("settings.heading.watchPlatforms")),
+        offerGroup(ctx, "watchPlatforms", WATCH_PLATFORM_CATALOG),
+        activeList(ctx, "readPlatforms", t("settings.heading.readPlatforms")),
+        offerGroup(ctx, "readPlatforms", READ_PLATFORM_CATALOG),
     ];
 }

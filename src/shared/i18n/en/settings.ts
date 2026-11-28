@@ -77,6 +77,7 @@ const settings = {
         keepOne: "Keep at least one priority.",
     },
     platform: {
+        empty: "No platforms yet. Switch one on below or add your own.",
         add: "Add own platform",
         addDesc: "Name and color of a platform that is not in the list.",
         placeholder: "Name",

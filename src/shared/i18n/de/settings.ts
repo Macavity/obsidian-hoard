@@ -80,6 +80,7 @@ export default {
         keepOne: "Mindestens eine Priorität muss bleiben.",
     },
     platform: {
+        empty: "Noch keine Plattformen. Unten eine einschalten oder eigene hinzufügen.",
         add: "Eigene Plattform hinzufügen",
         addDesc: "Name und Farbe einer Plattform, die nicht in der Liste steht.",
         placeholder: "Name",
