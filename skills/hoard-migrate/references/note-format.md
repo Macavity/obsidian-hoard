@@ -215,6 +215,8 @@ Keys of the `hoard:` block, with the form of the value and the default. Write a 
 | `priorities` | List of `{name, color}`; the names are the values valid for `Priority`. | `Low` `#888780`, `Medium` `#3b82f6`, `High` `#E24B4A` |
 | `ratingTiers` | List of exactly five `{label, color}`, one per star. | `Poor`, `Fair`, `Good`, `Great`, `Masterpiece` with colours |
 | `seasonPalette` | List of hex colours. | eight colours |
+| `watchPlatforms` | List of `{name, color}`: the platforms the user watches on (streaming services, physical media); offered for `Platform` of a watchlist note. | empty |
+| `readPlatforms` | List of `{name, color}`: the platforms the user reads on (apps, print); offered for `Platform` of a comic note. | empty |
 | `halfStarRatings` | Boolean. When true, `Rating` may be in half steps. | `false` |
 | `episodeNumbering` | `absolute` or `per-season`. Display only; the notes always store per-season numbers. | `absolute` |
 | `autoCompleteOnLastEpisode` | Boolean. | `true` |
