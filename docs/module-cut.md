@@ -1,61 +1,110 @@
+---
+type: Decision
+title: Module cut
+description: Why the modules are cut the way they are, what is shared and what stays with an owner, and the rules for one module reading another.
+source:
+  - .fallowrc.json
+  - eslint.config.mjs
+  - src/modules/settings/exports.ts
+  - src/modules/add/exports.ts
+  - src/shared/domain/entry.ts
+  - src/shared/storage/VaultLayout.ts
+  - src/shared/services/SourceCache.ts
+  - src/shared/listing/ListStateStore.ts
+  - src/app/wiring/compose.ts
+  - src/modules/comics/domain/model.test.ts
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
+
 # Module cut
+
+The rules behind the cut. The zones, edges and lint rules as they are now: [overview](architecture/overview.md).
 
 ## Owners
 
 Two modules own entries, cut by the form of progress:
 
-- `watchlist` owns `Anime`, `Movie` and `Series`.
-- `comics` owns `Comic`, in the folder `Comics/` (plural on purpose: it is a collection, unlike `Movie/`, `Series/`, `Anime/`).
+- `watchlist` owns `Movie`, `Series` and `Anime` ([watchlist](modules/watchlist.md)).
+- `comics` owns the comics, in the folder `Comics/` (plural on purpose: it is a collection, unlike `Movie/`,
+  `Series/`, `Anime/`) ([comics](modules/comics.md)).
 
-No module knows all Types. Each owner reads only the folders of its own Types. There is no shared entry index and no shared dispatcher.
+No module knows all Types. Each owner reads only its own folders: its reader passes its folders to
+`VaultLayout.classify`. There is no shared entry index. Only `src/app/wiring` knows both owners, where it builds them
+and runs the bulk actions over them.
 
-Most features are specific to one owner and stay there. Only what is listed below is shared.
-
-There is no import between the owners, in either direction. What both need was taken out of `watchlist` into a shared place when `comics` first needed it, never ahead of need; the watchlist's behaviour did not change.
+There is no import between the owners, in either direction. Something moves to a shared place when both owners need
+it, never ahead of need. Most features are specific to one owner and stay there.
 
 ## What goes where
 
-- **Shared UI** lives in `design-system`. Its components know no Type: they get rows, field definitions and callbacks.
-- **`domain/`** holds types and pure functions about glossary terms (see `context.md`), nothing else: no Obsidian, no I/O, no UI, no state. `shared/domain` holds only the Entry base contract and the vocabulary every owner uses. Anything specific to a Type lives in the `domain/` of its owner.
-- **`shared/listing`** holds the list logic that is the same for every owner: search, filter, sorting, shelves. Generic and strictly typed, without state and without knowledge of a Type.
+- **Shared UI** lives in `design-system`. Its components know no Type: they get rows, field definitions and
+  callbacks. It imports only `shared` ([design-system](modules/design-system.md)).
+- **`domain/`** of a module holds types and pure functions about glossary terms (see [context.md](context.md)):
+  no Obsidian import, no I/O, no UI. Anything specific to a Type lives in the `domain/` of its owner.
+- **`shared/domain`** holds the Entry base contract (`entry.ts`) and small pure helpers every owner uses (dates,
+  colours, durations, tolerant readers, names, web addresses).
+- **`shared/listing`** holds the list logic that is the same for every owner: search, filter, sorting, shelves, and
+  the saved list state (`ListStateStore`, the only class there). Generic, without knowledge of a Type
+  ([shared-listing](modules/shared-listing.md)).
 - **`shared/util`** holds helpers that touch no glossary term. One file per topic, no catch-all file.
 
-## What was generalised out of `watchlist`
+## What is shared between the owners
 
-- **Entry base contract** (`shared/domain`): the fields every entry has. Priority, seasons and credits stay with the watchlist.
-- **Entry reader and writer** (`shared/services`, `shared/storage`): scanning a folder, change events, careful writing with baseline and queue. Parametrised by the folder and the two property functions of the owner.
-- **Device source cache** (`shared/services`): API data per source id with a retry state per field; each owner has its own, with its own key space.
-- **List logic** (`shared/listing`): shelves, filter state, saved list state and its tolerant reading, search and sorting. Each owner keeps its own state key on the device.
-- **List building blocks** (`design-system`): the tab, cards, list, toolbar, selection, count line, popovers, the detail frame and form building blocks. CSS classes carry the prefix `hoard-list__`, not an owner's. The two-tab bar of the Hoard view lives there too.
-- **Bulk runs** (`shared/services`, `app/wiring`): "Refresh all titles" and "Fetch missing source data" run over every owner, one entry at a time.
+- **Entry base contract** (`shared/domain/entry.ts`, `EntryBase`): the fields every entry has. Priority, seasons
+  and credits stay with the watchlist.
+- **Entry reader and writer** (`shared/services/EntryReader.ts`, `shared/storage/EntryWriter.ts`): scanning the
+  folders, change events, careful writing with baseline and queue. Each owner subclasses them with its folders and
+  its two property functions ([shared-entries](modules/shared-entries.md)).
+- **Device source cache** (`shared/services/SourceCache.ts`, `DeviceSourceCache`): API data per source id with a
+  retry state per field. Each owner has its own subclass with its own store key (`sources`, `comicSources`)
+  ([storage](architecture/storage.md)).
+- **List logic** (`shared/listing`): each owner keeps its own state key on the device (`list`, `comicsList`).
+- **List building blocks** (`design-system`): the tab, cards, list, toolbar, selection, count line, popovers, the
+  detail frame and form building blocks, and the tab bar of the Hoard view (`ViewTabs`). No CSS class there carries
+  an owner's name (`hoard-list__`, `hoard-card__`, `hoard-detail__`, `hoard-shelf__`, …).
+- **Bulk runs** (`shared/services/refreshAll.ts`, `app/wiring/refreshAllAction.ts`): "Refresh all titles" and
+  "Fetch missing source data" run over every owner, one entry at a time ([source-refresh](flows/source-refresh.md)).
 
-What only one owner uses (credits, trailers, collections, episode grid for the watchlist; volume grid and chapter counter for comics) stayed where it is.
+What only one owner uses stays with it: credits, trailers, collections and the episode grid in `watchlist`; the
+volume grid and the chapter counter in `comics`.
 
 ## Kinds of classes
 
-- No managers. A class does one thing: a `*Reader` reads and holds the entries of its owner and reports changes, a `*Writer` writes notes, a small `*Service` does one task. Rules about progress, status and dates are pure functions in `domain/`.
-- No codecs. Turning note properties into an entry and back is two pure functions per Type, kept in the owner.
+- No managers. A class does one thing: a `*Reader` reads and holds the entries of its owner and reports changes, a
+  `*Writer` writes notes, a small `*Service` does one task. Rules about progress, status and dates are pure
+  functions in `domain/`.
+- No codecs. Turning note properties into an entry and back is two pure functions per owner, kept in its
+  `domain/entryProps.ts`.
+- Classes with these name endings are constructed only in `src/app` (lint rule, see
+  [overview](architecture/overview.md)).
 
-## Boundaries
+## Rules for edges
 
-The technical framework starts with an empty frame: `app`, `design-system`, `shared`, `styles`, `tooling` and `test-helpers`. The zone of a module and its edges are defined when the module is built.
-
-Rules for those edges:
-
-- The spec of the task that adds a module names its zone and its edges.
-- No cycles between modules, checked in review.
-- A module that only reads and is called by nobody depends on the owners (the dashboard). A module that owners call defines the interface itself and the owners implement it (the add dialog).
-- `shared` may import a module through a listed edge, as a rare way out.
+- No cycles between modules. Today the only module-to-module edges are type-only: `watchlist` and `comics` to
+  `settings` and `add`.
+- A module that owners call defines the interface itself and the owners implement it. `add` is that module: it
+  defines `AddProvider`, `watchlist` and `comics` each implement it through the type-only edge, and `app` constructs
+  the dialog with both providers. `add` imports only `design-system` and `shared`
+  ([add-title](flows/add-title.md)).
+- A module that only reads and is called by nobody would depend on the owners, not the other way round. No such
+  module exists yet.
+- `shared` and `design-system` have no edge to any module in `.fallowrc.json`. The lint rule would let them import a
+  module's `exports.ts`; that stays a rare way out and needs a new edge and the `exports-reviewer` agent.
 
 ## Reading another module
 
-`settings` and `watchlist` are the first modules, and the pattern for every further one (`add` followed):
-
-- A settings action that needs `watchlist` ("Fetch missing source data") is built in `app/wiring` and handed to `settings`, so `settings` still imports no module.
-- A module that reads another gets a type-only edge to it and imports only from its `exports.ts`. `settings` imports no module, so there is no cycle.
-- `settings` exports its values read-only and a read role; changing settings stays inside `settings` and `app`.
-- A consumer names the slice of settings it reads and takes the read role narrowed to that slice. No consumer takes the whole model.
-- A module gets an `exports.ts` with its first consumer outside `app`, not before. `add` got its `exports.ts` with `watchlist`, its first consumer.
-- `add` is the module that owners call: it defines `AddProvider`, `watchlist` implements it through a type-only edge, and `app` constructs the dialog. `add` imports only `design-system` and `shared`.
-- `comics` has the same edges as `watchlist`: `design-system`, `shared`, and type-only `settings` and `add`. `app` and `styles` have an edge to `comics`. `app/wiring` builds both owners and stops both on unload.
-- The status names are written twice, in `watchlist` and `comics` (which own them, for the rules) and in `settings` (as keys of the colours), because `settings` cannot import either. A type test per owner keeps the lists equal (`cardModel.test.ts`, `comics/domain/model.test.ts`).
+- A module that reads another gets a type-only edge to it and imports only from its `exports.ts`.
+- A module gets an `exports.ts` with its first consumer outside `app`, not before. `settings` and `add` have one;
+  `watchlist`, `comics` and `agent-skills` have none.
+- `settings` imports no module, so there is no cycle. A settings action that needs an owner ("Refresh all titles",
+  "Fetch missing source data", the key tests, the skill install) is built in `app/wiring` and handed to the settings
+  tab as an actions object.
+- `settings` exports its values read-only (`ReadonlySettings`) and a read role (`SettingsRead`); changing settings
+  stays inside `settings` and `app`.
+- A consumer names the slice of settings it reads and takes the read role narrowed to that slice
+  (`SettingsRead<CardSettings>`, `SettingsRead<ComicsTabSettings>`, …). No UI class takes the whole model.
+- `comics` has the same edges as `watchlist`. `app/wiring` builds both owners and stops both on unload
+  ([startup](flows/startup.md)).
+- The status names are written twice: in the owner (`watchlist`, `comics`), which needs them for its rules, and in
+  `settings`, as keys of the status colours, because `settings` cannot import an owner. A type test per owner keeps
+  the lists equal (`watchlist/ui/cardModel.test.ts`, `comics/domain/model.test.ts`).

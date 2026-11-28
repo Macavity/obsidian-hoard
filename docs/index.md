@@ -1,17 +1,96 @@
-# Hoard docs
+---
+title: Hoard wiki
+description: Router of the Hoard codebase wiki; names the page that answers a question.
+profile:
+  depth: standard
+  coverage:
+    - src/
+    - skills/hoard-migrate/
+  exclusions:
+    - scripts/
+    - test/
+    - hoard-test-vault/
+    - node_modules/
+    - dist/
+    - coverage/
+    - pnpm-lock.yaml
+    - docs/images/
+    - .claude/
+    - root tooling config
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
 
-Wiki of the Hoard Obsidian plugin: pages are read before touching an unfamiliar area.
+# Context
 
-- [agent-skills.md](agent-skills.md): the bundled migration skill for coding agents, why it is embedded and analysis-driven, and how it is installed.
-- [comics.md](comics.md): the decisions behind one Type for comics, chapters or volumes, and the comic sources.
-- [context.md](context.md): glossary of the plugin's domain language.
-- [copy-list.md](copy-list.md): which source files may be taken over and which are rewritten.
-- [data-sources.md](data-sources.md): the sources and keys (per Type, per id for comics), composed data, failure handling, attribution.
-- [feature-tasks.md](feature-tasks.md): how the work after the technical framework is cut, and its order.
-- [module-cut.md](module-cut.md): the modules, what goes where, kinds of classes, boundaries and how one module reads another.
-- [note-format.md](note-format.md): how entries are stored as notes under `Hoard/` (`Movie/`, `Series/`, `Anime/`, `Comics/`), and the principles for reading and writing them.
-- [release.md](release.md): licence, versions, channels, repository and terms of the data sources.
-- [settings.md](settings.md): why every setting syncs through the base file, and how the base file is treated.
-- [technical-framework.md](technical-framework.md): deviations in tooling and rules kept, plus test vault and smoke.
-- [watchlist.md](watchlist.md): the decisions behind careful writing and status.
-- [values.md](values.md): what Hoard will not trade away.
+Hoard is an Obsidian plugin that tracks films, series, anime and comics. Every tracked work is one note in the vault; its properties hold the user's values, and data fetched from the sources lives in a cache on the device. Two owner modules (`watchlist`, `comics`) share generic entry, listing and UI code and are wired together in `src/app/wiring`. Setup, commands and the PR gate are in [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md) and [CLAUDE.md](../CLAUDE.md).
+
+- **Entry**: one tracked work, stored as exactly one note.
+- **Owner**: a module that owns entries: `watchlist` (Movie, Series, Anime) or `comics` (folder `Comics/`).
+- **Type**: what a watchlist entry is; it follows from the note's folder.
+- **Category**: the user's own free classification; no effect on behaviour or path.
+- **Season / Volume**: a section of an entry with its own progress and release date.
+- **Progress**: computed when shown, never stored.
+- **Source**: an external API (TMDB, OMDb, Cinemeta, Tenrai, Comic Vine, Wikidata).
+- **Device cache**: API data per source id; not synced.
+- **Base file**: the `.base` file in the root folder whose `hoard:` block holds the synced settings.
+- **Shelf**: a row of the card view (a strip or a grouping).
+
+Full glossary: [context.md](context.md).
+
+```mermaid
+flowchart TD
+    app["app: main.ts + wiring"] --> watchlist & comics & settings & add & agentskills["agent-skills"]
+    watchlist & comics -. types only .-> settings & add
+    watchlist & comics & settings & add --> ds["design-system"]
+    watchlist & comics & settings & add & agentskills & ds --> shared
+    shared --> api["api: source clients"]
+    shared --> entries["services + storage: reader, writer, cache"]
+    shared --> listing["listing: search, filter, shelves"]
+    entries --> vault[("vault notes + base file")]
+    entries --> device[("plugin data + secrets")]
+    api --> net(("sources"))
+```
+
+# Types
+
+No additions to the shipped vocabulary. The flat pages in `docs/` are `Decision` pages (the why); `context.md` is `Domain`.
+
+# Navigation
+
+## Architecture
+
+- [architecture/overview.md](architecture/overview.md): which zones and layers exist, which imports are allowed, where objects are built?
+- [architecture/storage.md](architecture/storage.md): what is stored where (note, base file, plugin data, secrets, device cache), by which class, and what syncs?
+
+## Modules
+
+- [modules/watchlist.md](modules/watchlist.md): how is the watchlist module built and where do I change what?
+- [modules/comics.md](modules/comics.md): how is the comics module built (chapter or volume mode, sources, UI) and where do I change what?
+- [modules/settings.md](modules/settings.md): how is a setting modelled, validated, persisted and read by other modules, and how do I add one?
+- [modules/shared-api.md](modules/shared-api.md): which client talks to which source, how are failures classified and requests paced, how do I add a source?
+- [modules/shared-entries.md](modules/shared-entries.md): what do `EntryReader`, `EntryWriter` and `DeviceSourceCache` do and how does an owner parametrise them?
+- [modules/shared-listing.md](modules/shared-listing.md): how do search (grammar), filter, sort, shelves and the saved list state work?
+- [modules/design-system.md](modules/design-system.md): which UI building block for what, and how is a list tab composed?
+
+## Flows
+
+- [flows/startup.md](flows/startup.md): what happens from `onload` to a usable view, how does a failed start degrade, what does unload do?
+- [flows/add-title.md](flows/add-title.md): how does the add dialog get from a query or pasted link to a written note?
+- [flows/source-refresh.md](flows/source-refresh.md): what triggers a fetch, how is the answer composed and retried, what lands in the note versus the cache?
+- [flows/edit-and-write.md](flows/edit-and-write.md): what happens between a user edit and the redrawn view (baseline, changed properties, stamps, failures)?
+
+## Decisions (the why)
+
+- [values.md](values.md): what will Hoard not trade away? Normative; read before proposing work.
+- [module-cut.md](module-cut.md): why are the modules cut this way, and what are the rules for one module reading another?
+- [technical-framework.md](technical-framework.md): which architecture and tooling rules are enforced, and where?
+- [note-format.md](note-format.md): which folders and properties make up a note, and what are the principles for reading and writing it?
+- [settings.md](settings.md): why does every setting sync through the base file, and why do keys stay on the device?
+- [data-sources.md](data-sources.md): which sources serve which Type, what is the ranking per field, what must a fetch keep when a source fails?
+- [watchlist.md](watchlist.md): which rules does the watchlist follow for writing, status, source data and the library, and why?
+- [comics.md](comics.md): why do comics behave as they do (one type, chapters or volumes, what a source may change, what was left out)?
+- [agent-skills.md](agent-skills.md): why is the migration skill embedded, analysis-driven and installed only on a click?
+
+## Concepts
+
+- [context.md](context.md): what do the domain terms mean and where is each defined?

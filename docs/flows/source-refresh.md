@@ -1,0 +1,135 @@
+---
+type: Flow
+title: Source refresh
+description: What triggers a fetch of source data, how the answer is composed and retried, and what lands in the note versus the device cache.
+source:
+  - src/modules/watchlist/services/SourceGateway.ts
+  - src/modules/watchlist/services/SourceRefreshService.ts
+  - src/modules/watchlist/domain/ranking.ts
+  - src/modules/comics/services/ComicGateway.ts
+  - src/modules/comics/services/ComicRefreshService.ts
+  - src/shared/services/SourceCache.ts
+  - src/shared/services/backgroundRuns.ts
+  - src/shared/services/refreshAll.ts
+  - src/app/wiring/sources.ts
+  - src/app/wiring/refreshAllAction.ts
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
+
+# Source refresh
+
+Both owners have the same three parts: a **gateway** (asks the clients of [shared-api](../modules/shared-api.md),
+composes by ranking), a **refresh service** (decides what to fetch and where it goes) and a **device cache** with a
+retry state per field. Watchlist: `SourceGateway`, `SourceRefreshService`, `SourceCache`
+(`src/modules/watchlist/services/`). Comics: `ComicGateway`, `ComicRefreshService`, `ComicSourceCache`
+(`src/modules/comics/services/`). Both caches are `DeviceSourceCache` (`src/shared/services/SourceCache.ts`).
+Built in `src/app/wiring/sources.ts` (`wireSources`) and `comicSources.ts` (`wireComicSources`). The why of the
+ranking and the retry times: [data-sources.md](../data-sources.md).
+
+An entry without a source id (property, or derivable from its `url`: `sourceKeyOf` / `leadSourceKey`) is never
+asked about; every entry point returns early or answers `noid`.
+
+```mermaid
+flowchart TD
+    A["Card visible, no cover<br/>queueCover(id)"] --> Q
+    B["Detail view opens<br/>refreshDue(id)"] --> Q
+    Q["cache.due(key, field)?<br/>BackgroundRuns + ApiCheckQueue"] --> F
+    C["Card menu / detail button<br/>refresh, refreshCover, refreshEntry"] --> F
+    D["Settings: Refresh all titles /<br/>Fetch missing source data"] --> R["refreshAllTitles<br/>one entry after the other"] --> F
+    F["fetch: gateway.details(ids)"] --> G{found?}
+    G -- no --> X["recordLookupFailure:<br/>check per field = notfound / transient / nokey"]
+    G -- yes --> W["writer.flush(), then saveQuiet<br/>note: ids, cover, seasons / totals"]
+    W --> K["cache.batch: patch values +<br/>recordCheck per field"]
+    K --> U["cache.onChange → views repaint"]
+```
+
+## Triggers
+
+| Trigger | Call | Fields |
+|---|---|---|
+| Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
+| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, seasons when a series/anime has none; comics: `details`, plus `cover` when empty; each only if due |
+| Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
+| Comic card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)` | cover, replaces a set one |
+| Comic detail sources section | `ComicRefreshService.refreshEntry(id)` | everything |
+| Settings "Refresh all titles" | `refreshAllAction` → `refreshEntry(id)` per entry | everything |
+| Settings maintenance "Fetch missing source data" | `missingTotalsAction` → `refreshEntry(id)` | only entries from `idsMissingTotals()` |
+| A title was just added | `adopt(id, details)` | cache only, no request ([add-title](add-title.md)) |
+
+The first two are background work: `BackgroundRuns.run(tag, task)` runs each tag (`cover:<id>`, `due:<id>`) once
+at a time on the owner's `ApiCheckQueue`; a failing task is logged. The others are awaited by the caller, which
+shows the notice.
+
+## Bulk runs
+
+`refreshAllAction.ts` runs over `RefreshOwner`s (`watchlistBulkOwner`, `comicsBulkOwner` in the wiring; comics only
+when wired). `run`: count, confirm dialog, progress notice with cancel, `refreshAllTitles`
+(`src/shared/services/refreshAll.ts`), result notice. Entries go strictly one after the other; cancel and unload
+are checked between entries, so the one in flight finishes; a throwing entry counts as failed.
+
+- "Refresh all titles" walks every id, counts entries without a source id as skipped, and after a complete run
+  calls `prune()`: cache keys of titles no longer in the vault are dropped.
+- "Fetch missing source data" walks only `idsMissingTotals()` (watchlist: series/anime with a source id and no
+  seasons; comics: source id, no volumes, `totalChapters === 0`) and never prunes.
+- `oneRunAtATime` (`bulkRun.ts`) ignores a second click while a run or its question is open; `stop()` on unload.
+  `byId` maps each id to its owner.
+
+`src/shared/services/bulkActions.ts` (`removeMany`, `changeMany`) is the multi-select of the list tabs (delete, set
+status); it does not touch the sources.
+
+## Ranking and fallback
+
+**Watchlist** (`SourceGateway.details`): anime asks Tenrai by `malId` only. Film/series: TMDB first (by `tmdbId`,
+else found through the IMDb id), then Cinemeta and OMDb by the IMDb id (the entry's, else the one TMDB returned).
+OMDb fetches seasons only when neither TMDB nor Cinemeta has any. A source without the id it needs is not asked; one
+without its key answers `nokey`. `compose` (`domain/ranking.ts`) takes per field the first non-empty value in the
+order TMDB, Cinemeta, OMDb; studio only from TMDB or Tenrai; ratings per kind from fixed sources (`imdb`: OMDb then
+Cinemeta, `rt`: OMDb, `mal`: Tenrai). Sources that failed while another answered are listed in `details.failed`.
+No source found: any `failed` → `failed`, else any `notfound` → `notfound`, else `nokey`.
+
+**Comics** (`ComicGateway.details`): every id the comic has is asked in parallel (Tenrai manga, Comic Vine,
+Wikidata), each through its pace; `composeComic` takes per field the first value in that order. A busy Wikidata
+answers `failed` without a request.
+
+## Note versus cache
+
+| | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
+|---|---|---|
+| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
+| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
+
+Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
+in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never
+overwrite (`cachePart`, `valuesOf`). With a failed source in the answer, a watchlist note that already has seasons
+keeps them untouched, and a held rating is only filled with kinds it lacks. A comic fetch for the cover alone
+(`coverOnly`) leaves totals and volumes alone.
+
+## Retry state
+
+`DeviceSourceCache.recordCheck(key, field, result)` stores `{ at, result }`; `due(key, field)` reads it:
+
+| Result | Due again | Set when |
+|---|---|---|
+| `ok` | never (rating: 30 days after `ratingsAt`, `expiring` in the watchlist's `SourceCache`) | value kept |
+| `transient` | 1 hour | lookup `failed`, or the value is missing while a source that could deliver it failed (`couldDeliver`) |
+| `notfound` | 7 days | all sources answered, none had it |
+| `nokey` | after `resetNoKey()` | no usable key; also a film's missing studio without a TMDB key |
+
+A cached value for credits, studio or trailer is final regardless of its check (`has` in the spec). `syncKeys`
+(`sources.ts`) compares the device's keys with the last seen ones at start, after a secret is picked and when the
+settings close; on a change it calls `resetNoKey()` on the watchlist cache and, through `onKeysChanged`, on the
+comics cache.
+
+## Unload
+
+`compose.ts` `stopSources`: both `ApiCheckQueue`s stop (waiting tasks are dropped, a running one finishes), both
+bulk actions stop after the entry in flight; then the writers flush. See [startup](startup.md).
+
+## Where to change what
+
+- Field ranking: `watchlist/domain/ranking.ts`, `comics/domain/ranking.ts`. Retry times: `RETRY_AFTER` in
+  `shared/services/SourceCache.ts`, rating age in `watchlist/services/SourceCache.ts`.
+- What a refresh may write to the note: `noteAfter` in each refresh service, `seasonMerge.ts`, `sourceMerge.ts`.
+- A new cached field: the owner's `sourceData.ts`, its cache spec (`fields`, `read`, `has`), and the refresh service.
+- Cache internals and note writing: [shared-entries](../modules/shared-entries.md), [storage](../architecture/storage.md),
+  [edit-and-write](edit-and-write.md).

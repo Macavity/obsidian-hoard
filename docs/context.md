@@ -1,6 +1,22 @@
+---
+type: Domain
+title: Glossary
+description: What the plugin's domain terms (entry, type, category, source kind, season, volume, shelf, favourite, progress) mean.
+source:
+  - src/shared/domain/entry.ts
+  - src/modules/watchlist/domain/model.ts
+  - src/modules/comics/domain/model.ts
+  - src/modules/comics/domain/sourceKind.ts
+  - src/modules/comics/domain/progress.ts
+  - src/modules/watchlist/domain/progress.ts
+  - src/shared/listing/shelves.ts
+  - src/shared/storage/VaultLayout.ts
+source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+---
+
 # Context
 
-Glossary of the plugin's domain language. No implementation details.
+Glossary of the plugin's domain language. No implementation details; "lives in" names where the term is defined.
 
 ## Terminology
 
@@ -8,36 +24,51 @@ Glossary of the plugin's domain language. No implementation details.
 
 ### Entry
 
-One tracked work (a series, a film, a comic run), stored as exactly one note in the vault. Entry is the shared base concept: the fields every tracked work has, regardless of where its data comes from.
+One tracked work (a series, a film, a comic run), stored as exactly one note in the vault. Entry is the shared base concept: the fields every tracked work has (name, status, rating, dates, cover, category, favourite), regardless of where its data comes from.
+Lives in: `src/shared/domain/entry.ts` (`EntryBase`); extended by `WatchEntry` and `ComicEntry`.
 
 ### Type
 
-What an entry is: `Movie`, `Series`, `Anime` or `Comic`. Fixed vocabulary; it decides what progress means for the entry: a film is simply completed once, a series is watched episode by episode, a comic is read by chapters or by volumes. A comic of any origin (manga, manhwa, manhua, western comic, webtoon) is one Type, `Comic`. For a comic the source of its data follows from the source ids of the entry, not from the Type.
+What a watchlist entry is: `Movie`, `Series` or `Anime`. Fixed vocabulary; it decides what progress means: a film is simply completed once, a series or anime is watched episode by episode. The type of a watchlist entry is decided by its folder, not by a property.
+Comics are not one of these types: a comic has no `type` field. Its own folder is `Comics`, and a comic of any origin (manga, manhwa, manhua, western comic) is the same kind of entry; where its data comes from follows from its source ids (`malId`, `comicVineId`, `wikidataId`). The four vault folders are `Movie`, `Series`, `Anime`, `Comics`.
+Lives in: `src/modules/watchlist/domain/model.ts` (`WATCH_TYPES`), `src/shared/storage/VaultLayout.ts` (`TYPE_FOLDERS`).
+
+### Status
+
+Where an entry stands. Watchlist: Watching, Plan to watch, Completed, To be released, Dropped. Comics: Reading, Plan to read, Completed, To be released, Dropped. "To be released" is set by a future release date, never picked by hand.
+Lives in: the owners' `domain/model.ts`.
 
 ### Category
 
 The user's own classification of an entry. Freely definable and changeable; an entry can have several. A label for grouping and display with no effect on behaviour and no effect on where the entry is stored.
+Lives in: `EntryBase.category`; `src/shared/listing/category.ts` (names in use).
 
 ### Source kind
 
-What a data source calls the form of a work: manga, manhwa, manhua, one-shot, doujinshi, comic, graphic novel, webcomic, comic strip. Finer than the Type and not stored with the entry. Its only use is to prefill the Category when an entry is added.
+What a comic data source calls the form of a work: Manga, Manhwa, Manhua, One-shot, Doujinshi, Comic, Graphic novel, Webcomic, Comic strip. Finer than the comic itself and not stored with the entry. Its only use is to prefill the Category when a comic is added, through a mapping of kind to category (by default the category has the kind's name; the user can change the mapping).
+Lives in: `src/shared/api/comicTypes.ts` (`SOURCE_KINDS`), `src/modules/comics/domain/sourceKind.ts`.
 
 ### Season
 
 A section of a series or anime with its own episodes, its own progress and its own release date. A season that is not released yet does not count towards the entry's total or progress.
+Lives in: `src/modules/watchlist/domain/model.ts` (`Season`).
 
 ### Volume
 
 A section of a comic that the user ticks as read, with its own release date; the counterpart of a season, but without chapters of its own. A volume that is not released yet does not count towards the entry's total or progress.
+Lives in: `src/modules/comics/domain/model.ts` (`Volume`).
 
 ### Shelf
 
-A row of the card view: a strip such as "Recently added", or a grouping of the library by Type, status or Category. The user switches shelves on and off and orders them.
+A row of the card view: a strip such as "Recently added", "Favorites", "Recently released" or the owner's "recently used" strip (Recently watched, Recently read), or a grouping of the library by status, Category and, for the watchlist only, Type. The user switches shelves on and off and orders them; only one grouping can be on at a time.
+Lives in: `src/shared/listing/shelves.ts`, the owners' `domain/shelves.ts` and `domain/listConfig.ts`.
 
 ### Favourite
 
 An entry the user marked with the heart. It has its own shelf and filter.
+Lives in: `EntryBase.favorite`.
 
 ### Progress
 
-How far the user has got through an entry. What it consists of follows from the Type: none for a film, episodes per Season. A comic counts chapters or volumes, one of the two per entry; online readers only know chapters, so chapters are the default.
+How far the user has got through an entry. What it consists of follows from the kind of entry: for a film, completed or not (100 or 0); for a series or anime, watched episodes of the released seasons, skipped episodes not counted. A comic counts chapters or volumes, one of the two per entry: volumes as soon as the note has any, chapters otherwise (the default).
+Lives in: `src/modules/watchlist/domain/progress.ts`, `src/modules/comics/domain/progress.ts`.
