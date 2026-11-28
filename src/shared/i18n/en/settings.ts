@@ -6,6 +6,8 @@ const settings = {
         comicStatusColors: "Comic status colors",
         typeColors: "Type colors",
         priorities: "Priorities",
+        watchPlatforms: "Watch platforms",
+        readPlatforms: "Read platforms",
         ratingTiers: "Rating tiers",
         seasonColors: "Season colors",
         folders: "Folders",
@@ -73,6 +75,14 @@ const settings = {
         button: "Add",
         exists: '"{name}" already exists.',
         keepOne: "Keep at least one priority.",
+    },
+    platform: {
+        add: "Add own platform",
+        addDesc: "Name and color of a platform that is not in the list.",
+        placeholder: "Name",
+        button: "Add",
+        exists: '"{name}" already exists.',
+        toggleDesc: "Offer this platform when editing an entry.",
     },
     rating: {
         tier: { one: "{count} star", other: "{count} stars" },

@@ -1,0 +1,88 @@
+import { Notice, type SettingDefinitionList, type SettingDefinitionRender, type SettingGroupItem } from "obsidian";
+import { t } from "../../../shared/i18n";
+import { labelFor } from "../../../shared/i18n/labels";
+import type { ColoredName } from "../domain/model";
+import { READ_PLATFORM_CATALOG, WATCH_PLATFORM_CATALOG, addPlatform, hasPlatform, togglePlatform } from "../domain/platforms";
+import { isBoolean, isString } from "./controls";
+import { NEW_ITEM_COLOR } from "./priorityRows";
+import type { RowContext } from "./rowContext";
+
+type PlatformKey = "watchPlatforms" | "readPlatforms";
+
+const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** One colour row per active platform, in list order, so a row's index is its index in the setting. */
+function colorRows(ctx: RowContext, key: PlatformKey): SettingGroupItem[] {
+    return ctx.settings.get()[key].map((p) => ({
+        name: labelFor("platform", p.name),
+        control: {
+            type: "color",
+            key: ctx.controls.bind(`${key}.color.${p.name}`, {
+                is: isString,
+                get: (s) => s[key].find((x) => same(x.name, p.name))?.color,
+                set: (s, v) => {
+                    const own = s[key].find((x) => same(x.name, p.name));
+                    if (own) own.color = v;
+                },
+            }),
+        },
+    }));
+}
+
+/** A switch per catalog platform: on adds it with its brand colour, off removes it. */
+function catalogToggle(ctx: RowContext, key: PlatformKey, item: ColoredName): SettingGroupItem {
+    return {
+        name: labelFor("platform", item.name),
+        desc: t("settings.platform.toggleDesc"),
+        control: {
+            type: "toggle",
+            key: ctx.controls.bind(`${key}.toggle.${item.name}`, {
+                is: isBoolean,
+                get: (s) => hasPlatform(s[key], item.name),
+                set: (s, on) => { s[key] = togglePlatform(s[key], item, on); },
+            }),
+        },
+    };
+}
+
+/** Name field, colour and button that add an own platform; empty is ignored, a taken name rejected with a notice. */
+function addRow(ctx: RowContext, key: PlatformKey): SettingDefinitionRender {
+    return {
+        name: t("settings.platform.add"),
+        desc: t("settings.platform.addDesc"),
+        render: (setting) => {
+            let name = "";
+            let color = NEW_ITEM_COLOR;
+            setting.addText((text) => text.setPlaceholder(t("settings.platform.placeholder")).onChange((v) => { name = v.trim(); }));
+            setting.addColorPicker((picker) => picker.setValue(color).onChange((v) => { color = v; }));
+            setting.addButton((button) => button.setButtonText(t("settings.platform.button")).setCta().onClick(() => {
+                const added = addPlatform(ctx.settings.get()[key], name, color);
+                if (added === "exists") new Notice(t("settings.platform.exists", { name }));
+                if (typeof added === "string") return;
+                void ctx.save((s) => { s[key] = added; }).then(() => ctx.refresh());
+            }));
+        },
+    };
+}
+
+/** Active platforms with a colour each (own ones deletable, catalog ones only by their switch), then the catalog switches and the add row. */
+function platformList(ctx: RowContext, key: PlatformKey, heading: string, catalog: readonly ColoredName[]): SettingDefinitionList {
+    return {
+        type: "list",
+        heading,
+        items: [...colorRows(ctx, key), ...catalog.map((item) => catalogToggle(ctx, key, item)), addRow(ctx, key)],
+        onDelete: (index: number) => {
+            const target = ctx.settings.get()[key][index];
+            if (target === undefined || catalog.some((c) => same(c.name, target.name))) return;
+            void ctx.save((s) => { s[key] = s[key].filter((p) => !same(p.name, target.name)); }).then(() => ctx.refresh());
+        },
+    };
+}
+
+/** The watch and the read platforms: switches for the catalog, colours, own entries. */
+export function platformGroups(ctx: RowContext): SettingDefinitionList[] {
+    return [
+        platformList(ctx, "watchPlatforms", t("settings.heading.watchPlatforms"), WATCH_PLATFORM_CATALOG),
+        platformList(ctx, "readPlatforms", t("settings.heading.readPlatforms"), READ_PLATFORM_CATALOG),
+    ];
+}

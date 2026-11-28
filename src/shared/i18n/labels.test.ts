@@ -13,6 +13,8 @@ describe("labelFor", () => {
         expect(labelFor("status", "Plan to watch")).not.toBe("Plan to watch");
         expect(labelFor("type", "Movie")).toBe("Film");
         expect(labelFor("priority", "High")).toBe("Hoch");
+        expect(labelFor("platform", "Physical media")).toBe("Physische Medien");
+        expect(labelFor("platform", "Netflix")).toBe("Netflix");
     });
 
     it("translates the comic statuses for display only", () => {
@@ -39,7 +41,7 @@ describe("labelFor", () => {
 
     it("en labels equal the stored values", () => {
         setLanguage("en");
-        for (const kind of ["status", "comicStatus", "type", "priority"] as const) {
+        for (const kind of ["status", "comicStatus", "type", "priority", "platform"] as const) {
             for (const k of Object.keys(en.labels[kind])) expect(labelFor(kind, k)).toBe(k);
         }
     });
@@ -49,5 +51,6 @@ describe("labelFor", () => {
         expect(Object.keys(en.labels.comicStatus)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
         expect(Object.keys(en.labels.type)).toEqual(["Movie", "Series", "Anime", "Comics"]);
         expect(Object.keys(en.labels.priority)).toEqual(["Low", "Medium", "High"]);
+        expect(Object.keys(en.labels.platform)).toEqual(["Physical media", "Print"]);
     });
 });
