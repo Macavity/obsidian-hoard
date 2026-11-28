@@ -46,6 +46,7 @@ describe(STEP, () => {
             },
             INPUT,
         );
+        await browser.execute((sel) => window.document.querySelector(sel)?.scrollIntoView({ block: "center" }), INPUT);
         await shot(STEP, "typed");
         await click(MOVE);
         await waitForSelector(CONFIRM);
