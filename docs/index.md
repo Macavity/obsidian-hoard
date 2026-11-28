@@ -94,8 +94,3 @@ No additions to the shipped vocabulary. The flat pages in `docs/` are `Decision`
 ## Concepts
 
 - [context.md](context.md): what do the domain terms mean and where is each defined?
-
-## Not verified against the code
-
-- [feature-tasks.md](feature-tasks.md): task planning; holds a "Decided against" list found nowhere else. Removal pending the owner's decision.
-- [release.md](release.md): licence and release policy; mostly covered by README, LICENSE and the release skill. Removal pending the owner's decision.

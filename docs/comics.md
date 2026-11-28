@@ -60,4 +60,4 @@ Sequence and retry states: [flows/source-refresh.md](flows/source-refresh.md); c
 
 ## Not built, on purpose
 
-- Priority (a foreign `Priority` in a note is kept), chapters per volume, a "Recommended" shelf, and the hint banner with its switch (see [feature-tasks.md](feature-tasks.md)).
+- Priority (a foreign `Priority` in a note is kept), chapters per volume, a "Recommended" shelf, and the hint banner with its switch.
