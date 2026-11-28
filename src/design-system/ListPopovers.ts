@@ -43,8 +43,9 @@ export function categorySection(entries: readonly { category: readonly string[] 
 }
 
 /** The platforms the entries use, then "No platform". */
-export function platformSection(entries: readonly { platform: readonly string[] }[], texts: { title: string; none: string }): FilterSectionSpec {
-    return { id: "platform", label: texts.title, options: [...optionsOf(usedPlatforms(entries), (v) => v), { value: NO_PLATFORM, label: texts.none }] };
+/** The platforms the entries use (shown through `label`), then "No platform". */
+export function platformSection(entries: readonly { platform: readonly string[] }[], texts: { title: string; none: string; label: (name: string) => string }): FilterSectionSpec {
+    return { id: "platform", label: texts.title, options: [...optionsOf(usedPlatforms(entries), texts.label), { value: NO_PLATFORM, label: texts.none }] };
 }
 
 export function toDraft(f: ListFilters): FilterDraft {

@@ -11,6 +11,6 @@ export function comicFilterSections(entries: readonly ComicEntry[]): FilterSecti
         statusSection(COMIC_STATUSES, { title: t("list.filter.status"), recentlyArrived: t("list.filter.recentlyArrived"), label: (v) => labelFor("comicStatus", v) }),
         ratingSection(entries, { title: t("list.filter.rating"), empty: t("list.filter.empty") }),
         categorySection(entries, { title: t("list.filter.category"), none: t("list.noCategory") }),
-        platformSection(entries, { title: t("list.filter.platform"), none: t("list.noPlatform") }),
+        platformSection(entries, { title: t("list.filter.platform"), none: t("list.noPlatform"), label: (v) => labelFor("platform", v) }),
     ];
 }

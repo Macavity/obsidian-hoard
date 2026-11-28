@@ -22,6 +22,6 @@ export function filterSections(entries: readonly WatchEntry[], settings: Pick<Re
             options: [...optionsOf(priorities, (v) => labelFor("priority", v)), { value: NO_PRIORITY, label: t("list.noPriority") }],
         },
         categorySection(entries, { title: t("list.filter.category"), none: t("list.noCategory") }),
-        platformSection(entries, { title: t("list.filter.platform"), none: t("list.noPlatform") }),
+        platformSection(entries, { title: t("list.filter.platform"), none: t("list.noPlatform"), label: (v) => labelFor("platform", v) }),
     ];
 }
