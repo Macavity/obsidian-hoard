@@ -3,6 +3,7 @@ import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { isRecord } from "../../../shared/util/isRecord";
 import { CARD_SIZE_MAX, CARD_SIZE_MIN, defaultSettings } from "./defaults";
 import type { ColoredName, HoardSettings, RatingTier } from "./model";
+import { READ_PLATFORM_CATALOG, WATCH_PLATFORM_CATALOG } from "./platforms";
 
 const RATING_TIER_COUNT = 5;
 
@@ -37,6 +38,27 @@ function readColoredName(item: unknown, defaults: readonly ColoredName[]): Color
     if (typeof name !== "string" || name === "" || item.color === undefined) return undefined;
     const fallback = defaults.find((p) => p.name === name)?.color ?? NEUTRAL_COLOR;
     return { name, color: readColor(item.color, fallback) };
+}
+
+/** A platform with a trimmed name; a colour that is no hex colour becomes the catalog colour of that name, else neutral. */
+function readPlatform(item: unknown, catalog: readonly ColoredName[]): ColoredName | undefined {
+    if (!isRecord(item) || typeof item.name !== "string") return undefined;
+    const name = item.name.trim();
+    if (name === "") return undefined;
+    const fallback = catalog.find((p) => p.name.toLowerCase() === name.toLowerCase())?.color ?? NEUTRAL_COLOR;
+    return { name, color: readColor(item.color, fallback) };
+}
+
+/** The valid platforms of a stored list, first of each name (ignoring case); empty is a valid list. */
+function readPlatforms(v: unknown, catalog: readonly ColoredName[]): ColoredName[] {
+    const items: unknown[] = Array.isArray(v) ? v : [];
+    const seen = new Set<string>();
+    return items.flatMap((item) => {
+        const p = readPlatform(item, catalog);
+        if (!p || seen.has(p.name.toLowerCase())) return [];
+        seen.add(p.name.toLowerCase());
+        return [p];
+    });
 }
 
 /** A rating tier with a label; a colour that is no hex colour becomes that of the default tier at the same place. */
@@ -91,6 +113,8 @@ function validateColors(r: Record<string, unknown>, d: HoardSettings) {
         comicStatusColors: readColorMap(r.comicStatusColors, d.comicStatusColors),
         typeColors: readColorMap(r.typeColors, d.typeColors),
         priorities: readPriorities(r.priorities, d.priorities),
+        watchPlatforms: readPlatforms(r.watchPlatforms, WATCH_PLATFORM_CATALOG),
+        readPlatforms: readPlatforms(r.readPlatforms, READ_PLATFORM_CATALOG),
         ratingTiers: readRatingTiers(r.ratingTiers, d.ratingTiers),
         seasonPalette: readPalette(r.seasonPalette, d.seasonPalette),
     };
