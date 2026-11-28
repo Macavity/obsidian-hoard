@@ -58,6 +58,10 @@ Sequence and retry states: [flows/source-refresh.md](flows/source-refresh.md); c
 - **Comic Vine without a key is named, not hidden:** the search runs with the other sources and says which gave no results; a pasted Comic Vine link says a key is needed.
 - **An AniList link is resolved to its MyAnimeList id**; an AniList manga without one cannot be added from the link and says so.
 
+## Platform
+
+- **`Platform` is a list per comic**, picked from the **read platforms** of the settings (Kindle, Webtoon, Print, own ones); a value outside them stays and shows neutral. Filter, search, detail pills and the rules are those of the watchlist: [watchlist.md](watchlist.md#platform), storage in [note-format.md](note-format.md).
+
 ## Not built, on purpose
 
 - Priority (a foreign `Priority` in a note is kept), chapters per volume, a "Recommended" shelf, and the hint banner with its switch.

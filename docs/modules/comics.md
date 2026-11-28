@@ -5,6 +5,7 @@ description: How the comics module is built (entry model, progress rules, source
 source:
   - src/modules/comics/domain/model.ts
   - src/modules/comics/domain/entryProps.ts
+  - src/modules/comics/ui/ComicForm.ts
   - src/modules/comics/domain/progress.ts
   - src/modules/comics/domain/comicEdit.ts
   - src/modules/comics/domain/sourceKey.ts
@@ -52,6 +53,7 @@ flowchart LR
 | `comicLink.ts` / `sourceLinks.ts` | `parseComicLink` (MAL, AniList, Comic Vine `4050-`, Wikidata; pattern only) / `sourceLinks`, `SOURCE_NAMES` (Tenrai is shown as MyAnimeList) |
 | `ranking.ts` | `composeComic`: per field the first of Tenrai, Comic Vine, Wikidata with a value |
 | `sourceData.ts` / `sourceMerge.ts` | `ComicSourceData` (what the cache holds) / `adoptSource` (additive merge into the note) |
+| `entryProps.ts`, `comicEdit.ts` | `Platform` is read, written and edited like `Category` (`EntryBase.platform`); `ui/ComicForm.ts` has the Platform chips from `readPlatforms`, `ui/detailHeader.ts` the pills, `ui/filterModel.ts` the filter section, `listSearch.ts` the `platform` field |
 | `hitDraft.ts` / `sourceKind.ts` | `hitDraft` (add form from a hit and the answer), `withoutSourceAuthor` / `categoryForKind` |
 | `library.ts` / `shown.ts` | `comicInLibrary` (source key, else exact normalised title) / `shownAuthor` (note's, else cache's) |
 | `listConfig.ts`, `listSort.ts`, `listSearch.ts` | `COMIC_SHELVES`, `COMIC_LIST_STATE` (store key `comicsList`, default sort `dateAdded` desc), sort keys and comparators, search fields (title, author, category, year, rating, chapters); built on [shared-listing.md](shared-listing.md) |

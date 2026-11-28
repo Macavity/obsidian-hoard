@@ -10,6 +10,8 @@ source:
   - src/modules/settings/ui/SettingsTab.ts
   - src/modules/settings/ui/controls.ts
   - src/modules/settings/ui/sourceRows.ts
+  - src/modules/settings/domain/platforms.ts
+  - src/modules/settings/ui/platformRows.ts
   - src/modules/settings/exports.ts
   - src/app/wiring/settings.ts
   - src/app/wiring/sources.ts
@@ -26,10 +28,12 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 | --- | --- |
 | `domain/model.ts` | `HoardSettings` (every setting) and `ReadonlySettings = DeepReadonly<HoardSettings>` |
 | `domain/defaults.ts` | `defaultSettings()` (fresh object per call), `DEFAULT_SETTINGS`, `CARD_SIZE_MIN/MAX`, `SHARED_SETTING_KEYS` (= all keys of the defaults) |
+| `domain/platforms.ts` | `WATCH_PLATFORM_CATALOG`, `READ_PLATFORM_CATALOG` (code constants, name + brand colour), `hasPlatform`, `togglePlatform`, `addPlatform` |
 | `domain/validate.ts` | `validateSettings(raw: unknown): HoardSettings`, `storedTenraiEndpoint` |
 | `services/SettingsService.ts` | `SettingsService`, the roles `SettingsRead<S>` and `SettingsWrite` |
 | `ui/SettingsTab.ts` | `HoardSettingsTab extends PluginSettingTab`, built from the host's setting definitions |
 | `ui/controls.ts`, `ui/rowContext.ts` | `ControlBindings` (control key → read/write of a setting), `RowContext`, `toggleRow` |
+| `ui/platformRows.ts` | `platformGroups`: per owner a list group (colour row per active platform, a switch per catalog platform, an add row) |
 | `ui/*Rows.ts`, `ui/quickInfo.ts` | one builder per group of the tab |
 | `exports.ts` | the public surface: types `ReadonlySettings` and `SettingsRead` only |
 
@@ -45,7 +49,17 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 - `seasonPalette`: no valid colour → default palette; otherwise bad entries take the default at the same index;
 - `cardSize*`: integer in `-3..3`; enums and booleans must match exactly;
 - `tenraiEndpoint`: trimmed, kept only when `resolveTenraiEndpoint` calls it valid, else `''`;
-- `sourceKindCategories`: trimmed text per source kind, missing → the kind's name.
+- `sourceKindCategories`: trimmed text per source kind, missing → the kind's name;
+- `watchPlatforms`, `readPlatforms`: items need a non-empty trimmed `name` (duplicates ignoring case dropped); a bad colour takes the catalog colour of that name, else `NEUTRAL_COLOR`; no valid item → empty list.
+
+## Platforms
+
+`watchPlatforms` and `readPlatforms` (`ColoredName[]`) are the platforms the user can pick for a watchlist or a comic entry. Two lists, one per owner: a film platform means nothing for comics and the two catalogs do not overlap.
+
+- **The catalog is code, the user's list is the setting.** `platforms.ts` holds what Hoard offers; the setting holds what the user switched on or added. Defaults are empty, so a catalog platform added in a later release simply shows up as a new switch, no migration. A switch on adds the platform with its brand colour (neutral where the colour is not certain), off removes it.
+- **The tab** (`platformRows.ts`) shows per owner: a colour row per active platform, then a switch per catalog platform, then an add row for an own platform (name + colour; a taken name, ignoring case, is rejected with a notice). Own platforms can be deleted from the list; catalog ones only through their switch.
+- **Names of the catalog are shown through `labelFor`**; own names unchanged.
+- Consumers read the lists through `ReadonlySettings`; `exports.ts` does not change.
 
 ## Read, change, persist
 

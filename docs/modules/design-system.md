@@ -47,7 +47,7 @@ flowchart TD
 | `ListToolbar` `renderListToolbar` | header row layout with slots; phone: search and actions as two crossfading panes |
 | `SearchBox` | debounced (250 ms) input with clear and help buttons: `onInput`, `onHelp` |
 | `ActionBar` | the selection bar: red ✕ delete + a select that sets a status (`statuses` from `TabToolbar`) |
-| `ListPopovers` | `openListFilters` (FilterPanel on a draft of `ListFilters`, nothing applies before Apply), `openViewMenu`; section helpers `statusSection`, `ratingSection`, `categorySection`, `optionsOf` |
+| `ListPopovers` | `openListFilters` (FilterPanel on a draft of `ListFilters`, nothing applies before Apply), `openViewMenu`; section helpers `statusSection`, `ratingSection`, `categorySection`, `platformSection`, `optionsOf` |
 | `FilterPanel` (+`filterDraft`) | popover of `FilterSectionSpec`s (checkbox options, optional exclusive row), include/exclude all; `openFilterPanel` |
 | `SortPopover` | `openSortPopover(anchor, {keys, texts, choice, onChange})`: first and second criterion with direction |
 | `CardsView` | card view: count line + rows gear + all shelf sections in one scroller; `CardsSpec` (card model, menu, `shown`, size, empty icon); `cardSizeOf`, `askForMissingCover` (only cards in view are built, a missing cover is queued) |
@@ -78,7 +78,7 @@ Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTab
 | Block | Use |
 |---|---|
 | `DetailFrame` | `markDetailRoot` (root class, phone layout), `buildDetailHeader(root, phone)` → `{cover, heading, title, body}`, `openNoteOrWarn`, `confirmRemoval` |
-| `DetailHeader` | `paintDetailCover`, `renderBadgeTail` |
+| `DetailHeader` | `paintDetailCover`, `renderBadgeTail` (`BadgeTail.platforms`: coloured `.hoard-detail__platform` pills before the categories) |
 | `DetailBar` | `renderDetailBar(host, percent)` thin progress bar |
 | `DetailFields` | over a `FieldEditor {current, edit(change)}`: `paintRating`, `renderNotes`, `standardDates`/`renderDates`, footer |
 | `InlineEdit` | `startInlineEdit(host, opts)` input in place of a title |
@@ -96,7 +96,7 @@ before saving a taken name), `ConfirmModal` (`confirmAction`). Add-dialog search
 
 ## Inputs
 
-`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds), `DatePicker` (`createDatePicker`, European/American mask,
+`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds; option `restrict` accepts only suggestions, in their spelling, `emptyHint` replaces the placeholder while there is nothing to suggest, `colorOf` colours a chip, none draws it neutral), `DatePicker` (`createDatePicker`, European/American mask,
 `lenient` also accepts `YYYY-MM-DD`), `PillSelect` (`renderPillSelect` coloured menu pill), `StarRating` (`renderStarRating`, 5 tiers, optional
 halves, a click on the set value reports 0), `SearchBox`.
 

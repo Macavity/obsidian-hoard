@@ -13,6 +13,7 @@ source:
   - src/app/wiring/sources.ts
   - src/modules/settings/ui/sourceRows.ts
   - src/modules/settings/domain/defaults.ts
+  - src/modules/settings/domain/platforms.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---
 
@@ -31,6 +32,10 @@ How a setting is modelled, validated, changed and saved: [modules/settings.md](m
 - **One exception: the folder filter.** At start with an existing base and on adoption, `ensureFilter` checks the `file.inFolder("…")` item under `filters: and:`. If it names another folder than the root, that one line is rewritten to the root. If there is no such filter, nothing is written and the app shows a notice at start that the base may list notes outside the root.
 - **The file wins.** A change of the base from outside (sync, hand edit) is reloaded on the vault's `modify` event and applied at once; the plugin's own write echoes back identical and is ignored. A broken or missing value falls back to its default, field by field. A block the plugin cannot parse is neither loaded nor overwritten: a settings save then writes nothing and reports `config-unreadable`.
 - **Only what changed is written.** A save sends the keys whose value differs from what the base already yields; no difference, no write. With an existing base, the in-memory config moves on only after a successful write, so the next save diffs against the file state and tries again. A base that could not be created is logged, not shown, and is created with the next change.
+
+## Platform lists
+
+`watchPlatforms` and `readPlatforms` sync like every other setting: they are lists of `{name, color}` in the `hoard:` block. The catalog they are picked from is code (`platforms.ts`), not part of the base, so the base holds only what the user turned on or added. Details: [modules/settings.md](modules/settings.md).
 
 ## Sources and keys
 

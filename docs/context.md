@@ -7,6 +7,7 @@ source:
   - src/modules/watchlist/domain/model.ts
   - src/modules/comics/domain/model.ts
   - src/modules/comics/domain/sourceKind.ts
+  - src/modules/settings/domain/platforms.ts
   - src/modules/comics/domain/progress.ts
   - src/modules/watchlist/domain/progress.ts
   - src/shared/listing/shelves.ts
@@ -42,6 +43,11 @@ Lives in: the owners' `domain/model.ts`.
 
 The user's own classification of an entry. Freely definable and changeable; an entry can have several. A label for grouping and display with no effect on behaviour and no effect on where the entry is stored.
 Lives in: `EntryBase.category`; `src/shared/listing/category.ts` (names in use).
+
+### Platform
+
+Where an entry is watched or read (Netflix, Kindle, Physical media, Print …). A list per entry, stored as the note property `Platform`. The user picks from their own platform list in the settings (one for watching, one for reading), filled from a catalog in code or by hand, each with a colour. A value outside that list is kept and shown neutral.
+Lives in: `EntryBase.platform`; `src/modules/settings/domain/platforms.ts` (catalog and list helpers).
 
 ### Source kind
 

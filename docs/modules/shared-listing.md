@@ -48,12 +48,13 @@ number: bare `2020` is text, `year:>2020` compares), `ratingField()` (number onl
 
 ## Filters (`listFilter.ts`, `filterCriteria.ts`)
 
-`ListFilters` = three flags (`favoritesOnly`, `recentlyArrivedOnly`, `ratingEmptyOnly`) + five exclusion lists
-(`typeExclude`, `statusExclude`, `ratingExclude`, `priorityExclude`, `categoryExclude`): the stored form lists what is
+`ListFilters` = three flags (`favoritesOnly`, `recentlyArrivedOnly`, `ratingEmptyOnly`) + six exclusion lists
+(`typeExclude`, `statusExclude`, `ratingExclude`, `priorityExclude`, `categoryExclude`, `platformExclude`): the stored form lists what is
 **left out**. `NO_FILTERS` is shared, copy before changing. Rules in `passesCommonFilters`:
 - Recently arrived **replaces** the status filter (`isRecentlyReleased`: released 0..7 days before today).
 - Rating labels are `4★`/`4½★` (`ratingOptions.ts`: 1-5 plus each half step an entry has); `ratingEmptyOnly` shows only rating 0.
 - Category compares trimmed and lower-cased; no category is the value `NO_CATEGORY` (`""`) and excludable like any other.
+- Platform has the semantics of Category for a list: an entry is hidden only when **all** its platforms are excluded; none is the value `NO_PLATFORM` (`""`), excludable like any other. Compared trimmed and lower-cased; `usedPlatforms` (`category.ts`) lists the names in use for the filter section.
 - An owner without type/priority leaves them off its entries; they read as `""`.
 - `hasActiveFilter`, `sameFilters` (order-insensitive) serve the toolbar.
 
