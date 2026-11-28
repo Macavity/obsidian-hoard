@@ -76,6 +76,14 @@ it reports through the notice channel, or through the result of its bulk run. Me
 Sequence and retry states: [flows/source-refresh.md](flows/source-refresh.md); sources and ranking:
 [data-sources.md](data-sources.md).
 
+## Platform
+
+- **A list per entry** (`Platform`): a title is often on several services, or on one and as physical media.
+- **Pick from the settings, keep what is outside.** The form offers only the watch platforms of the settings, but a value already in the note stays in the form and in the list, shown neutral. Details of storage: [note-format.md](note-format.md); the lists and the catalog: [settings.md](settings.md), [modules/settings.md](modules/settings.md).
+- **Filter by Category rules:** a title is hidden only when all its platforms are excluded; "No platform" is an option. The platform is also a search field (`platform`).
+- **Shown in the detail view** as coloured pills in the badge row, next to the categories.
+- **No logos**, on purpose: trademarks, and fetching them would break the offline and privacy stance.
+
 ## Library
 
 - **There is no watch history.** "Recently watched" comes from `Last Watched`, falling back to `Date Finished`; an

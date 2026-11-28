@@ -21,6 +21,7 @@ export const PROPS = {
     url: "URL",
     cover: "Cover",
     category: "Category",
+    platform: "Platform",
     imdbId: "IMDb ID",
     tmdbId: "TMDB ID",
     malId: "MAL ID",
@@ -140,6 +141,7 @@ export function entryFromProps(id: string, type: WatchType, props: unknown): Wat
         url: text(PROPS.url),
         cover: text(PROPS.cover),
         category: readList(p[PROPS.category]),
+        platform: readList(p[PROPS.platform]),
         imdbId: text(PROPS.imdbId),
         tmdbId: readId(p[PROPS.tmdbId]) ?? 0,
         malId: readId(p[PROPS.malId]) ?? 0,
@@ -178,7 +180,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
 /**
  * The properties of an entry's note in the order of a new note. Always present: Name, Type, Status, Rating,
  * Runtime, the four dates (empty as null). Present only with a
- * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, source ids, credit overrides, Seasons. Progress and totals are derived, never written.
+ * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, Platform, source ids, credit overrides, Seasons. Progress and totals are derived, never written.
  */
 export function entryToProps(entry: WatchEntry): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
@@ -199,6 +201,7 @@ export function entryToProps(entry: WatchEntry): Record<string, unknown> {
         ...withValue(PROPS.cover, entry.cover),
         ...withValue(PROPS.url, entry.url),
         ...withValue(PROPS.category, entry.category),
+        ...withValue(PROPS.platform, entry.platform),
         ...withValue(PROPS.imdbId, entry.imdbId),
         ...withNumber(PROPS.tmdbId, entry.tmdbId),
         ...withNumber(PROPS.malId, entry.malId),

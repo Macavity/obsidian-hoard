@@ -29,6 +29,8 @@ export function paintDetailCover(host: HTMLElement, opts: CoverOptions): void {
 }
 
 export interface BadgeTail {
+    /** Display-only pills in their colour, drawn before the categories. */
+    platforms?: readonly { label: string; color: string }[];
     categories: readonly string[];
     /** The entry's link; an icon that opens it only when it is a web address. */
     url: string;
@@ -38,8 +40,11 @@ export interface BadgeTail {
     onOpenNote: () => void;
 }
 
-/** The categories as tags, the link icon and the "open note" button: the end of the badge row. */
+/** The platforms as pills, the categories as tags, the link icon and the "open note" button: the end of the badge row. */
 export function renderBadgeTail(host: HTMLElement, tail: BadgeTail): void {
+    for (const platform of tail.platforms ?? []) {
+        host.createSpan({ cls: "hoard-detail__platform", text: platform.label }).setCssProps({ "--hoard-pill-color": platform.color });
+    }
     for (const category of tail.categories) host.createSpan({ cls: "hoard-detail__category", text: category });
     if (isWebAddress(tail.url)) {
         const link = host.createEl("a", {

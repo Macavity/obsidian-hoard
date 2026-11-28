@@ -1,4 +1,4 @@
-// The comic form: adds a comic by hand (step 2 of the add dialog) and edits one. Title, author, category, status,
+// The comic form: adds a comic by hand (step 2 of the add dialog) and edits one. Title, author, category, platform, status,
 // rating, whether chapters or volumes are tracked and their counters, cover, link and dates; an edit also shows the
 // source ids.
 
@@ -7,6 +7,7 @@ import { chipsField } from "../../../design-system/ChipsInput";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { dateField, ratingField } from "../../../design-system/FormFields";
 import { type ChoiceOption, choiceField, numberField, textField } from "../../../design-system/FormRows";
+import { platformField } from "../../../design-system/PlatformField";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
@@ -16,7 +17,7 @@ import { PICKABLE_COMIC_STATUSES } from "../domain/model";
 import type { TrackingMode } from "../domain/progress";
 
 /** The settings the comic form reads. */
-export type ComicFormSettings = Pick<ReadonlySettings, "ratingTiers" | "halfStarRatings" | "dateFormat">;
+export type ComicFormSettings = Pick<ReadonlySettings, "ratingTiers" | "halfStarRatings" | "dateFormat" | "readPlatforms">;
 
 export interface ComicFormOptions {
     settings: ComicFormSettings;
@@ -55,7 +56,7 @@ function modeOptions(): ChoiceOption[] {
 
 const modeOf = (value: string): TrackingMode => (value === "volumes" ? "volumes" : "chapters");
 
-/** Title, author, category, status and rating. */
+/** Title, author, category, platform, status and rating. */
 function renderIdentity(form: HTMLElement, v: ComicDraft, opts: ComicFormOptions, onName: () => void): void {
     textField(form, {
         label: t("form.title"),
@@ -68,6 +69,7 @@ function renderIdentity(form: HTMLElement, v: ComicDraft, opts: ComicFormOptions
     });
     chipsField(form, { label: t("comics.form.author"), values: v.author, suggestions: opts.authors, placeholder: t("comics.form.authorPlaceholder"), onChange: (values) => { v.author = values; } });
     chipsField(form, { label: t("form.category"), values: v.category, suggestions: opts.categories, placeholder: t("form.categoryPlaceholder"), onChange: (values) => { v.category = values; } });
+    platformField(form, { values: v.platform, platforms: opts.settings.readPlatforms, onChange: (values) => { v.platform = values; } });
     choiceField(form, { label: t("add.status"), options: statusOptions(v.status), value: v.status, onChange: (status) => { v.status = status; } });
     ratingField(form, { label: t("add.rating"), value: v.rating, half: opts.settings.halfStarRatings, tiers: opts.settings.ratingTiers, onChange: (rating) => { v.rating = rating; } });
 }
@@ -125,7 +127,7 @@ function textsFor(purpose: ComicFormOptions["purpose"]) {
  * the counters; the draft handed to `onSubmit` carries every field, trimmed.
  */
 export function mountComicForm(host: HTMLElement, opts: ComicFormOptions): FormHandle {
-    const v: ComicDraft = { ...opts.initial, author: [...opts.initial.author], category: [...opts.initial.category] };
+    const v: ComicDraft = { ...opts.initial, author: [...opts.initial.author], category: [...opts.initial.category], platform: [...opts.initial.platform] };
     const texts = textsFor(opts.purpose);
     const form = formRoot(host, opts.phone);
     renderIdentity(form, v, opts, () => guard.reset());

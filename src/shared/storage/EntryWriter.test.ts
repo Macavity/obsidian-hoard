@@ -39,6 +39,7 @@ function testFromProps(id: string, type: Folder, props: unknown): TestEntry {
         url: textOf(p.URL),
         cover: textOf(p.Cover),
         category: Array.isArray(p.Category) ? p.Category.map(textOf) : [],
+        platform: [],
         favorite: false,
         dateFavorited: "",
     };

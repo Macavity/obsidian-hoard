@@ -5,6 +5,7 @@ description: How an entry is stored as a note (folders, properties, body) and th
 source:
   - src/modules/watchlist/domain/entryProps.ts
   - src/modules/comics/domain/entryProps.ts
+  - src/modules/settings/domain/platforms.ts
   - src/shared/storage/VaultLayout.ts
   - src/shared/domain/entry.ts
   - src/shared/storage/EntryWriter.ts
@@ -28,9 +29,10 @@ How the generic reader and writer work: [modules/shared-entries.md](modules/shar
 Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProps`, `entryToProps`).
 
 - **Always written:** `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Started`, `Date Finished` (empty as null), `Date Added`, `Date Modified`. `Type` is written but never read back: the folder decides.
-- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, and `Seasons`.
+- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, and `Seasons`.
 - **`Seasons`** (series and anime only): a list of objects `{Name, Episodes, Watched, Skipped, Release Date}`; `Watched` and `Skipped` are episode ranges as text, written only when non-empty. A film's `Seasons` are neither read nor touched.
 - `Category` is a list and has no effect on the path.
+- `Platform` is a list of platform names (where the entry is watched), only written when non-empty. See "Platform" below.
 
 `Seasons` and `Volumes` are lists of nested objects, each with its own progress and release date. Seasons of one series are often released years apart, and one release state per entry cannot express that. The cost: Obsidian's property editor shows nested objects read-only.
 
@@ -39,13 +41,22 @@ Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProp
 Defined in `src/modules/comics/domain/entryProps.ts` (`COMIC_PROPS`, `comicFromProps`, `comicToProps`). A comic note is in `Comics/`, whatever its origin.
 
 - **Always written:** `Name`, `Status`, `Rating`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`; in chapters mode also `Chapters Read` and `Total Chapters`.
-- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, and `Volumes`.
+- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, and `Volumes`.
 - `Author`: a list, only what the user wrote. A source refresh writes ids, a missing cover, a higher chapter total and added volumes to the note; the source's author stays in the device cache.
 - `Total Chapters`: 0 or none means unknown.
 - `Volumes`: a list of `{Name, Read, Release Date}`; only boolean `true` counts as read.
 - No `Type`, no `Runtime`, no `Priority`. A `Priority` already in the note stays as a foreign property.
 
 **Chapters or volumes.** The mode is whether the note has `Volumes`; there is no property for it. When a note has `Volumes` and a chapter counter, the volumes win and the counter stays in the note as it is.
+
+## Platform
+
+`Platform` (watchlist and comics) is a list of names, one entry can sit on several platforms. It is stored as plain text, like `Category`, and read tolerantly (a single value reads as a one-element list).
+
+- **The names in a note are the user's truth, not the settings'.** The settings hold the platforms the user can pick from ([settings.md](settings.md)); a value in a note that is not in them is kept and shown, in the neutral colour. Removing a platform from the settings changes no note.
+- **Catalog names are stored in English** (`Netflix`, `Prime Video`, `Print`), whatever the UI language; the display goes through `labelFor("platform", name)`. A name the user added is shown as written.
+- **Catalog renames are not migrated.** A note keeps the name it was written with; renaming a catalog entry in code later leaves old notes showing the old name as an own value.
+- No logos: they are trademarks, and fetching them would break the plugin's offline and privacy stance. A platform is a name with a colour.
 
 ## Note and cache
 

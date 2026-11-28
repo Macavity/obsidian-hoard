@@ -20,6 +20,7 @@ export const COMIC_PROPS = {
     url: "URL",
     cover: "Cover",
     category: "Category",
+    platform: "Platform",
     author: "Author",
     malId: "MAL ID",
     comicVineId: "Comic Vine ID",
@@ -99,6 +100,7 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         url: t(COMIC_PROPS.url),
         cover: t(COMIC_PROPS.cover),
         category: readTexts(p[COMIC_PROPS.category]),
+        platform: readTexts(p[COMIC_PROPS.platform]),
         favorite: p[COMIC_PROPS.favorite] === true,
         dateFavorited: t(COMIC_PROPS.dateFavorited),
         author: readTexts(p[COMIC_PROPS.author]),
@@ -141,7 +143,7 @@ function countProps(e: ComicEntry): Record<string, unknown> {
 /**
  * The properties of a comic note in the order of a new note. Always present: Name, Status, Rating, the
  * chapter counters of the mode, the four dates (empty as null). Present only with a value: Favorite with Date Favorited,
- * Last Read, Release Date, Cover, URL, Category, Author, source ids, Volumes. Progress and volume counts are derived, never written.
+ * Last Read, Release Date, Cover, URL, Category, Platform, Author, source ids, Volumes. Progress and volume counts are derived, never written.
  */
 export function comicToProps(entry: ComicEntry): Record<string, unknown> {
     return {
@@ -159,6 +161,7 @@ export function comicToProps(entry: ComicEntry): Record<string, unknown> {
         ...optional(COMIC_PROPS.cover, entry.cover),
         ...optional(COMIC_PROPS.url, entry.url),
         ...optional(COMIC_PROPS.category, entry.category),
+        ...optional(COMIC_PROPS.platform, entry.platform),
         ...optional(COMIC_PROPS.author, entry.author),
         ...optional(COMIC_PROPS.malId, entry.malId),
         ...optional(COMIC_PROPS.comicVineId, entry.comicVineId),

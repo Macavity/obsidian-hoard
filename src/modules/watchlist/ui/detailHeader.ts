@@ -2,6 +2,7 @@
 
 import { setTooltip } from "obsidian";
 import { type BadgeTail, paintDetailCover, renderBadgeTail } from "../../../design-system/DetailHeader";
+import { platformPills } from "../../../design-system/PlatformField";
 import { startInlineEdit } from "../../../design-system/InlineEdit";
 import { renderTypeBadge } from "../../../design-system/TypeBadge";
 import { t } from "../../../shared/i18n";
@@ -50,6 +51,6 @@ export function paintBadges(host: HTMLElement, editor: DetailEditor, openNote: (
     host.appendChild(renderTypeBadge(labelFor("type", entry.type), typeColor(editor), editor.settings().coloredTypeBadges));
     renderStatusPill(host, editor);
     renderPriorityPill(host, editor);
-    const tail: BadgeTail = { categories: entry.category, url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote };
+    const tail: BadgeTail = { categories: entry.category, platforms: platformPills(entry.platform, editor.settings().watchPlatforms), url: entry.url, linkLabel: t("detail.openLink"), noteLabel: t("detail.openNote"), onOpenNote: openNote };
     renderBadgeTail(host, tail);
 }

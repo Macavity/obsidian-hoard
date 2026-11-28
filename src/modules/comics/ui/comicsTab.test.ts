@@ -179,7 +179,7 @@ describe("comics tab", () => {
         click(host.querySelector(".hoard-search__help"));
         const [texts, fields] = opened.help.mock.calls[0] as [{ searches: string }, { name: string }[]];
         expect(texts.searches).toBe("The comics search");
-        expect(fields.map((f) => f.name)).toEqual(["title", "author", "category", "year", "rating", "chapters"]);
+        expect(fields.map((f) => f.name)).toEqual(["title", "author", "category", "platform", "year", "rating", "chapters"]);
     });
 
     it("sorts by author with the shown authors, ties by title", () => {
@@ -190,10 +190,10 @@ describe("comics tab", () => {
     });
 
     it("offers status, rating and category filters with the comic statuses", () => {
-        const { host } = mountComicsTab([fakeComic({ category: ["Isekai"], rating: 4 })]);
+        const { host } = mountComicsTab([fakeComic({ category: ["Isekai"], platform: ["Tapas"], rating: 4 })]);
         click(host.querySelector(".hoard-list__filters"));
         const rows = Array.from(document.body.querySelectorAll(".hoard-filter-panel__row"), (r) => r.textContent);
-        expect(rows).toEqual(expect.arrayContaining(["Reading", "Plan to read", "✦ Recently arrived", "4★", "Empty", "Isekai", "No category"]));
+        expect(rows).toEqual(expect.arrayContaining(["Reading", "Plan to read", "✦ Recently arrived", "4★", "Empty", "Isekai", "No category", "Tapas", "No platform"]));
         expect(rows).not.toContain("Movie");
     });
 

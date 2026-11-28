@@ -38,6 +38,7 @@ Types: text is a YAML string (a bare number is read as its text). Write every fr
 | `URL` | Text. Link to the title's page (any site). | user |
 | `Cover` | Text. Image URL of the poster. | user |
 | `Category` | List of texts (genres or the user's own tags). No effect on the path. | user |
+| `Platform` | List of texts: where the user watches it. The names should be among `watchPlatforms` of the base file; other values are kept and shown. Leave out when empty. No effect on the path. | user |
 | `IMDb ID` | Text, like `tt0903747`. | user |
 | `TMDB ID` | Whole number above 0, as a number or as digits. | user |
 | `MAL ID` | Whole number above 0 (MyAnimeList id), as a number or as digits. | user |
@@ -52,7 +53,7 @@ Types: text is a YAML string (a bare number is read as its text). Write every fr
 
 Notes:
 
-- For a note the plugin writes, the order is: `Name`, `Type`, `Status`, `Priority`, `Rating`, `Favorite`, `Date Favorited`, `Runtime`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, the ids, the overrides, `Seasons`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
+- For a note the plugin writes, the order is: `Name`, `Type`, `Status`, `Priority`, `Rating`, `Favorite`, `Date Favorited`, `Runtime`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the ids, the overrides, `Seasons`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
 - `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Added` and `Date Modified` are always present in a note the plugin writes.
 - The user's own properties from the source plugin may stay as extra keys. The plugin keeps them.
 - Anything with a lookup source (cover, cast, director, trailer, ratings) is fetched by the plugin from `IMDb ID`, `TMDB ID` or `MAL ID`; the overrides above only exist for values the user chose by hand. Do not copy fetched data into the override fields just because the source note has it, unless it clearly was hand-written.
@@ -134,6 +135,7 @@ The frontmatter keys of a comic note in `Comics/`. The value forms and the quoti
 | `URL` | Text. Link to the comic's page (any site). | user |
 | `Cover` | Text. Image URL of the cover. | user |
 | `Category` | List of texts (what the work is, such as `Manga`, `Manhwa`, `Comic`, genres or the user's own tags). No effect on the path. | user |
+| `Platform` | List of texts: where the user reads it. The names should be among `readPlatforms` of the base file; other values are kept and shown. Leave out when empty. No effect on the path. | user |
 | `Author` | List of texts. Only names the user's own source data holds as the user's value; see the notes below. | user |
 | `MAL ID` | Whole number above 0, the MyAnimeList id of the manga (not of an anime), as a number or as digits. | user |
 | `Comic Vine ID` | Whole number above 0, as a number or as digits. Comic Vine shows its ids as `4050-12345`: write only the number after `4050-`, anything else is read as no id. | user |
@@ -142,7 +144,7 @@ The frontmatter keys of a comic note in `Comics/`. The value forms and the quoti
 
 Notes:
 
-- For a note the plugin writes, the order is: `Name`, `Status`, `Rating`, `Favorite`, `Date Favorited`, the counters, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Author`, the ids, `Volumes`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
+- For a note the plugin writes, the order is: `Name`, `Status`, `Rating`, `Favorite`, `Date Favorited`, the counters, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the ids, `Volumes`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
 - `Name`, `Status`, `Rating`, the counters of the mode, `Date Added` and `Date Modified` are always present in a note the plugin writes.
 - The mode is whether the note has `Volumes`; there is no property for it. Without `Volumes` the comic counts chapters (`Chapters Read` over `Total Chapters`). With at least one readable volume it counts volumes, and the volumes win: a chapter counter next to them stays in the note but is not counted. Nothing converts between the two. Pick the mode the source's data has, and never turn a chapter count into volumes or the other way round. Write `Volumes` when the source tracks single volumes, or when it only counts them ("5 of 12 volumes read") and the total is known: then write one volume per number, `Volume 1` to `Volume 12`, the first five with `Read: true`, and say in the mapping you propose that the read ones are taken to be the first. A volume count without a known total is not written; put it before the user as an open point.
 - An unreadable `Volumes` value (not a list, or no element with a name) makes the comic read as chapter mode.
@@ -215,6 +217,8 @@ Keys of the `hoard:` block, with the form of the value and the default. Write a 
 | `priorities` | List of `{name, color}`; the names are the values valid for `Priority`. | `Low` `#888780`, `Medium` `#3b82f6`, `High` `#E24B4A` |
 | `ratingTiers` | List of exactly five `{label, color}`, one per star. | `Poor`, `Fair`, `Good`, `Great`, `Masterpiece` with colours |
 | `seasonPalette` | List of hex colours. | eight colours |
+| `watchPlatforms` | List of `{name, color}`: the platforms the user watches on (streaming services, physical media); offered for `Platform` of a watchlist note. | empty |
+| `readPlatforms` | List of `{name, color}`: the platforms the user reads on (apps, print); offered for `Platform` of a comic note. | empty |
 | `halfStarRatings` | Boolean. When true, `Rating` may be in half steps. | `false` |
 | `episodeNumbering` | `absolute` or `per-season`. Display only; the notes always store per-season numbers. | `absolute` |
 | `autoCompleteOnLastEpisode` | Boolean. | `true` |

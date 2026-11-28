@@ -42,6 +42,7 @@ export function newEntry(draft: EntryDraft, rules: ProgressRules, now: Date): Wa
         url: "",
         cover: "",
         category: [],
+        platform: [],
         imdbId: "",
         tmdbId: 0,
         malId: 0,

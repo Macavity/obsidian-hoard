@@ -26,6 +26,7 @@ export function movie(fields: Partial<WatchEntry> = {}): WatchEntry {
         url: "",
         cover: "",
         category: [],
+        platform: [],
         imdbId: "",
         tmdbId: 0,
         malId: 0,

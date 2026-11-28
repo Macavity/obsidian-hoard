@@ -11,6 +11,7 @@ export interface ListFilters {
     ratingExclude: string[];
     priorityExclude: string[];
     categoryExclude: string[];
+    platformExclude: string[];
 }
 
 /** Shared: callers copy before they change it. */
@@ -23,10 +24,11 @@ export const NO_FILTERS: ListFilters = {
     ratingExclude: [],
     priorityExclude: [],
     categoryExclude: [],
+    platformExclude: [],
 };
 
 const FLAGS = ["favoritesOnly", "recentlyArrivedOnly", "ratingEmptyOnly"] as const;
-const EXCLUSIONS = ["typeExclude", "statusExclude", "ratingExclude", "priorityExclude", "categoryExclude"] as const;
+const EXCLUSIONS = ["typeExclude", "statusExclude", "ratingExclude", "priorityExclude", "categoryExclude", "platformExclude"] as const;
 
 export function hasActiveFilter(f: ListFilters): boolean {
     return FLAGS.some((flag) => f[flag]) || EXCLUSIONS.some((list) => f[list].length > 0);
@@ -46,8 +48,8 @@ export function sameFilters(a: ListFilters, b: ListFilters): boolean {
 /** The key the common filter checks for a rating label: "4½★" → "4.5★", "½★" → "0.5★". */
 const ratingKey = (label: string): string => label.replace(/^(\d*)½/, (_m, whole: string) => `${whole || "0"}.5`);
 
-/** Categories compare without case and outer spaces, as the By category shelf and the filter options group them. */
-const categoryKey = (name: string): string => name.trim().toLowerCase();
+/** Categories and platforms compare without case and outer spaces, as the By category shelf and the filter options group them. */
+const nameKey = (name: string): string => name.trim().toLowerCase();
 
 function criteriaOf(f: ListFilters): CommonFilterCriteria {
     return {
@@ -58,7 +60,8 @@ function criteriaOf(f: ListFilters): CommonFilterCriteria {
         statusExclude: new Set(f.statusExclude),
         ratingExclude: new Set(f.ratingExclude.map(ratingKey)),
         priorityExclude: new Set(f.priorityExclude),
-        categoryExclude: new Set(f.categoryExclude.map(categoryKey)),
+        categoryExclude: new Set(f.categoryExclude.map(nameKey)),
+        platformExclude: new Set(f.platformExclude.map(nameKey)),
     };
 }
 
@@ -72,7 +75,8 @@ export function visibleEntries<E extends Omit<CommonFilterable, "type" | "priori
         ...e,
         type: e.type ?? "",
         priority: e.priority ?? "",
-        category: criteria.categoryExclude.size > 0 ? e.category.map(categoryKey) : e.category,
+        category: criteria.categoryExclude.size > 0 ? e.category.map(nameKey) : e.category,
+        platform: criteria.platformExclude.size > 0 ? e.platform.map(nameKey) : e.platform,
     });
     return entries.filter((e) => (matched === null || matched.has(e.id)) && passesCommonFilters(filterable(e), criteria, today));
 }

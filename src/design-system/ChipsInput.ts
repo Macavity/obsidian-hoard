@@ -12,6 +12,12 @@ export interface ChipsFieldOptions {
     /** Read each time the list opens, so it follows the caller's data. */
     suggestions: () => readonly string[];
     placeholder?: string;
+    /** Only a suggestion (typed as its value or its label) can be added, in its stored spelling; other text is discarded. */
+    restrict?: boolean;
+    /** How a value is shown (chips, suggestions); values stay as stored. Typed text and the suggestion filter match value or label. */
+    labelOf?: (value: string) => string;
+    /** A chip's colour; none draws it in the neutral chip look. */
+    colorOf?: (value: string) => string | undefined;
     onChange(values: string[]): void;
 }
 
@@ -26,8 +32,9 @@ const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 
 /**
  * A row with the values as removable chips and a text field: Enter, a comma or leaving the field adds the typed text
- * (trimmed, once ignoring case), so text typed right before a click on "Save" is not lost. Backspace in the empty field removes the last chip. While the field has focus, unchosen suggestions
- * that contain the typed text are listed; a pick adds one.
+ * (trimmed, once ignoring case), so text typed right before a click on "Save" is not lost. With `restrict`, only a suggestion
+ * (by value or label) is taken, in its stored spelling; any other text is discarded. Backspace in the empty field removes the last chip.
+ * While the field has focus, unchosen suggestions whose value or label contains the typed text are listed; a pick adds one.
  */
 export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHandle {
     const values = [...opts.values];
@@ -36,6 +43,7 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
     const list = box.createDiv({ cls: "hoard-chips__list" });
     const input = box.createEl("input", { cls: "hoard-chips__input", attr: { type: "text", "aria-label": opts.label } });
     if (opts.placeholder !== undefined) input.placeholder = opts.placeholder;
+    const labelOf = (value: string): string => opts.labelOf?.(value) ?? value;
     const menu = box.createDiv({ cls: "hoard-chips__suggestions" });
     let open = false;
 
@@ -45,8 +53,9 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
         opts.onChange([...values]);
     };
     const add = (raw: string): void => {
-        const name = raw.trim();
+        const typed = raw.trim();
         input.value = "";
+        const name = opts.restrict ? opts.suggestions().find((s) => sameName(s, typed) || sameName(labelOf(s), typed)) : typed;
         if (!name || values.some((v) => sameName(v, name))) {
             renderMenu();
             return;
@@ -62,8 +71,10 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
         list.empty();
         values.forEach((value, index) => {
             const chip = list.createSpan({ cls: "hoard-chips__chip" });
-            chip.createSpan({ cls: "hoard-chips__chip-text", text: value });
-            const remove = chip.createEl("button", { cls: "hoard-chips__remove clickable-icon", attr: { type: "button", "aria-label": t("common.removeItem", { name: value }) } });
+            const color = opts.colorOf?.(value);
+            if (color) chip.setCssProps({ "--hoard-chip-color": color });
+            chip.createSpan({ cls: "hoard-chips__chip-text", text: labelOf(value) });
+            const remove = chip.createEl("button", { cls: "hoard-chips__remove clickable-icon", attr: { type: "button", "aria-label": t("common.removeItem", { name: labelOf(value) }) } });
             setIcon(remove, "x");
             remove.addEventListener("click", () => removeAt(index));
         });
@@ -74,10 +85,10 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
         const typed = input.value.trim().toLowerCase();
         const offered = opts
             .suggestions()
-            .filter((s) => !values.some((v) => sameName(v, s)) && s.toLowerCase().includes(typed))
+            .filter((s) => !values.some((v) => sameName(v, s)) && (s.toLowerCase().includes(typed) || labelOf(s).toLowerCase().includes(typed)))
             .slice(0, MAX_SUGGESTIONS);
         for (const suggestion of offered) {
-            const item = menu.createEl("button", { cls: "hoard-chips__suggestion", text: suggestion, attr: { type: "button" } });
+            const item = menu.createEl("button", { cls: "hoard-chips__suggestion", text: labelOf(suggestion), attr: { type: "button" } });
             // mousedown, not click: it runs before the field loses focus and closes the list
             item.addEventListener("mousedown", (e) => {
                 e.preventDefault();

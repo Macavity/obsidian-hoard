@@ -11,6 +11,7 @@ describe("filterModel", () => {
             ["rating", ["1★", "2★", "2½★", "3★", "4★", "5★"], "ratingEmpty"],
             ["priority", ["High", ""], undefined],
             ["category", ["Noir", ""], undefined],
+            ["platform", [""], undefined],
         ]);
     });
 });

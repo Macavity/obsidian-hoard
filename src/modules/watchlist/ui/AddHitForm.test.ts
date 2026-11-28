@@ -8,7 +8,7 @@ import { type HitFormBase, mountHitForm } from "./AddHitForm";
 import { formDriver } from "../../../../test/helpers/formDriver";
 
 const BASE: HitFormBase = {
-    settings: { priorities: [], ratingTiers: [], halfStarRatings: false, dateFormat: "iso" },
+    settings: { priorities: [], ratingTiers: [], halfStarRatings: false, dateFormat: "iso", watchPlatforms: [] },
     phone: false,
     nameTaken: () => false,
     categories: () => [],

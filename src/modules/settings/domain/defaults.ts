@@ -28,6 +28,8 @@ export function defaultSettings(): HoardSettings {
             { name: "Medium", color: "#3b82f6" },
             { name: "High", color: "#E24B4A" },
         ],
+        watchPlatforms: [],
+        readPlatforms: [],
         ratingTiers: [
             { label: "Poor", color: "#E24B4A" },
             { label: "Fair", color: "#E28C3C" },

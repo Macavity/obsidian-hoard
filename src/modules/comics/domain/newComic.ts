@@ -9,6 +9,7 @@ export interface ComicDraft {
     name: string;
     author: string[];
     category: string[];
+    platform: string[];
     /** A known status, or the one an entry already has (an unknown one is kept as written). */
     status: string;
     rating: number;
@@ -32,6 +33,7 @@ export function blankDraft(name: string): ComicDraft {
         name,
         author: [],
         category: [],
+        platform: [],
         status: "Plan to read",
         rating: 0,
         mode: "chapters",
@@ -67,6 +69,7 @@ export function newComic(draft: ComicDraft, now: Date): ComicEntry {
         url: draft.url,
         cover: draft.cover,
         category: draft.category,
+        platform: draft.platform,
         favorite: false,
         dateFavorited: "",
         author: draft.author,

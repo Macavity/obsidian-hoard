@@ -82,4 +82,86 @@ describe("chipsField", () => {
         handle.destroy();
         expect(host.childElementCount).toBe(0);
     });
+
+    it("with restrict, adds only suggestions, in their spelling", () => {
+        const onChange = vi.fn();
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: [], suggestions: () => ["Netflix"], restrict: true, onChange });
+        const input = host.querySelector("input") as HTMLInputElement;
+        input.value = "netflix";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        input.value = "Plex";
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenLastCalledWith(["Netflix"]);
+        expect(input.value).toBe("");
+    });
+
+    it("with restrict, free text left in the field on blur is discarded and cleared", () => {
+        const onChange = vi.fn();
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: [], suggestions: () => ["Netflix"], restrict: true, onChange });
+        const input = host.querySelector("input") as HTMLInputElement;
+        input.value = "Plex";
+        input.dispatchEvent(new Event("blur"));
+        expect(input.value).toBe("");
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("with restrict, clicking a suggestion adds it", () => {
+        const onChange = vi.fn();
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: [], suggestions: () => ["Netflix"], restrict: true, onChange });
+        const input = host.querySelector("input") as HTMLInputElement;
+        input.dispatchEvent(new Event("focus"));
+        host.querySelector<HTMLElement>(".hoard-chips__suggestion")?.dispatchEvent(new MouseEvent("mousedown"));
+        expect(onChange).toHaveBeenLastCalledWith(["Netflix"]);
+    });
+
+    describe("labelOf", () => {
+        const labelOf = (v: string): string => (v === "Print" ? "Gedruckt" : v);
+        const mountLabelled = (values: string[] = []) => {
+            const onChange = vi.fn();
+            const host = document.createElement("div");
+            chipsField(host, { label: "Platform", values, suggestions: () => ["Print", "Kindle"], restrict: true, labelOf, onChange });
+            const input = host.querySelector("input") as HTMLInputElement;
+            const shown = (): string[] => Array.from(host.querySelectorAll(".hoard-chips__suggestion"), (c) => c.textContent ?? "");
+            return { host, input, onChange, shown };
+        };
+
+        it("shows chips and suggestions through the label", () => {
+            const { host, input, shown } = mountLabelled(["Print"]);
+            expect(host.querySelector(".hoard-chips__chip-text")?.textContent).toBe("Gedruckt");
+            expect(host.querySelector('[aria-label="Remove Gedruckt"]')).not.toBeNull();
+            input.dispatchEvent(new Event("focus"));
+            expect(shown()).toEqual(["Kindle"]);
+        });
+
+        it("filters suggestions by value or label", () => {
+            const { input, shown } = mountLabelled();
+            input.dispatchEvent(new Event("focus"));
+            input.value = "gedr";
+            input.dispatchEvent(new Event("input"));
+            expect(shown()).toEqual(["Gedruckt"]);
+            input.value = "pri";
+            input.dispatchEvent(new Event("input"));
+            expect(shown()).toEqual(["Gedruckt"]);
+        });
+
+        it("adds the stored name when a label or the value is typed", () => {
+            const { input, onChange } = mountLabelled();
+            input.value = "gedruckt";
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+            expect(onChange).toHaveBeenLastCalledWith(["Print"]);
+            input.value = "kindle";
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+            expect(onChange).toHaveBeenLastCalledWith(["Print", "Kindle"]);
+        });
+    });
+
+    it("colours chips through colorOf", () => {
+        const host = document.createElement("div");
+        chipsField(host, { label: "Platform", values: ["Netflix"], suggestions: () => [], colorOf: () => "#E50914", onChange: vi.fn() });
+        expect((host.querySelector(".hoard-chips__list > *") as HTMLElement).getAttribute("style")).toContain("--hoard-chip-color: #E50914");
+    });
 });

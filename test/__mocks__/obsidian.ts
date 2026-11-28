@@ -275,6 +275,29 @@ export class DropdownComponent {
     }
 }
 
+/** A real checkbox; `onChange` fires on its `change` event, as a click would. */
+export class ToggleComponent {
+    readonly toggleEl: HTMLInputElement;
+
+    constructor(containerEl: HTMLElement) {
+        this.toggleEl = containerEl.createEl("input", { attr: { type: "checkbox" } });
+    }
+
+    getValue(): boolean {
+        return this.toggleEl.checked;
+    }
+
+    setValue(value: boolean): this {
+        this.toggleEl.checked = value;
+        return this;
+    }
+
+    onChange(cb: (value: boolean) => unknown): this {
+        this.toggleEl.addEventListener("change", () => cb(this.toggleEl.checked));
+        return this;
+    }
+}
+
 export class ButtonComponent {
     readonly buttonEl: HTMLButtonElement;
 
@@ -349,6 +372,11 @@ export class Setting {
 
     addSlider(cb: (c: SliderComponent) => unknown): this {
         cb(new SliderComponent(this.controlEl));
+        return this;
+    }
+
+    addToggle(cb: (c: ToggleComponent) => unknown): this {
+        cb(new ToggleComponent(this.controlEl));
         return this;
     }
 

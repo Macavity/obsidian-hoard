@@ -20,7 +20,7 @@
     max-width: 100%;
     padding: var(--size-2-1) var(--size-2-1) var(--size-2-1) var(--size-4-2);
     border-radius: var(--radius-l);
-    background-color: var(--background-modifier-hover);
+    background-color: var(--hoard-chip-color, var(--background-modifier-hover));
     font-size: var(--font-ui-small);
 }
 
@@ -28,6 +28,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* a coloured chip (colorOf) reads like the pills: text on the accent */
+.hoard-chips__chip[style*="--hoard-chip-color"] {
+    color: var(--text-on-accent);
 }
 
 .hoard-chips__remove {

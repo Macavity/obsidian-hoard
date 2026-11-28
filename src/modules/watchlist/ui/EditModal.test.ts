@@ -53,7 +53,7 @@ function openEdit(entry: WatchEntry, opts: { others?: WatchEntry[]; phone?: bool
     for (const e of [entry, ...(opts.others ?? [])]) store.map.set(e.id, e);
     const writer = fakeWriter(store);
     const renamed = vi.fn();
-    const modal = new EditModal({} as App, entry.id, store, writer, () => opts.phone ?? false, renamed, () => TODAY);
+    const modal = new EditModal({} as App, entry.id, store, writer, () => opts.phone ?? false, { get: () => ({ watchPlatforms: [] }) }, renamed, () => TODAY);
     modals.push(modal);
     modal.open();
     const el = modal.contentEl;
@@ -107,7 +107,7 @@ describe("EditModal: fields (R1)", () => {
     it("has no status, priority, rating, dates or group fields, and no total input", () => {
         const { el } = openEdit(series([{ episodes: 12 }]));
         const labels = Array.from(el.querySelectorAll("input[aria-label], select[aria-label], textarea[aria-label]")).map((f) => f.getAttribute("aria-label"));
-        expect(labels).toEqual(["Title", "Type", "Category", "Duration (min)", "External link", "Cover URL", "Trailer URL", "Seasons"]);
+        expect(labels).toEqual(["Title", "Type", "Category", "Platform", "Duration (min)", "External link", "Cover URL", "Trailer URL", "Seasons"]);
         expect(el.querySelector('input[name="totalEpisodes"]')).toBeNull();
     });
 
@@ -277,7 +277,7 @@ describe("EditModal: same name (R4)", () => {
 describe("EditModal: an entry that is gone", () => {
     it("closes on open with a notice when the entry no longer exists", () => {
         const store = new Store();
-        const modal = new EditModal({} as App, "Movie/Gone", store, fakeWriter(store), () => false, vi.fn(), () => TODAY);
+        const modal = new EditModal({} as App, "Movie/Gone", store, fakeWriter(store), () => false, { get: () => ({ watchPlatforms: [] }) }, vi.fn(), () => TODAY);
         modal.open();
         expect(modal.containerEl.isConnected).toBe(false);
         expect(Notice.shown).toContain("The note of this entry no longer exists.");

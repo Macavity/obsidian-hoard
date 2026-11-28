@@ -1,14 +1,14 @@
 // ListPopovers: a list tab's popovers: the filter panel on the stored filters, and the view switch.
 
 import { Menu } from "obsidian";
-import { usedCategories } from "../shared/listing/category";
-import { NO_CATEGORY } from "../shared/listing/filterCriteria";
+import { usedCategories, usedPlatforms } from "../shared/listing/category";
+import { NO_CATEGORY, NO_PLATFORM } from "../shared/listing/filterCriteria";
 import type { ListFilters } from "../shared/listing/listFilter";
 import type { ListState } from "../shared/listing/listState";
 import { ratingOptions } from "../shared/listing/ratingOptions";
 import { type FilterDraft, type FilterOption, type FilterPanelTexts, type FilterSectionSpec, openFilterPanel } from "./FilterPanel";
 
-type Exclusion = "typeExclude" | "statusExclude" | "ratingExclude" | "priorityExclude" | "categoryExclude";
+type Exclusion = "typeExclude" | "statusExclude" | "ratingExclude" | "priorityExclude" | "categoryExclude" | "platformExclude";
 
 /** Section id → the stored list of names it leaves out; an owner offers the sections it has. */
 const EXCLUDES: Record<string, Exclusion> = {
@@ -17,6 +17,7 @@ const EXCLUDES: Record<string, Exclusion> = {
     rating: "ratingExclude",
     priority: "priorityExclude",
     category: "categoryExclude",
+    platform: "platformExclude",
 };
 
 /** The ids of the exclusive rows of the status and the rating section. */
@@ -41,6 +42,11 @@ export function categorySection(entries: readonly { category: readonly string[] 
     return { id: "category", label: texts.title, options: [...optionsOf(usedCategories(entries), (v) => v), { value: NO_CATEGORY, label: texts.none }] };
 }
 
+/** The platforms the entries use (shown through `label`), then "No platform". */
+export function platformSection(entries: readonly { platform: readonly string[] }[], texts: { title: string; none: string; label: (name: string) => string }): FilterSectionSpec {
+    return { id: "platform", label: texts.title, options: [...optionsOf(usedPlatforms(entries), texts.label), { value: NO_PLATFORM, label: texts.none }] };
+}
+
 export function toDraft(f: ListFilters): FilterDraft {
     const excludes: Record<string, Set<string>> = {};
     for (const [section, list] of Object.entries(EXCLUDES)) excludes[section] = new Set(f[list]);
@@ -61,6 +67,7 @@ export function fromDraft(d: FilterDraft): ListFilters {
         ratingExclude: list("rating"),
         priorityExclude: list("priority"),
         categoryExclude: list("category"),
+        platformExclude: list("platform"),
     };
 }
 

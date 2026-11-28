@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NEUTRAL_COLOR } from "../../../shared/domain/color";
 import { DEFAULT_SETTINGS, SHARED_SETTING_KEYS, defaultSettings } from "./defaults";
 import { validateSettings } from "./validate";
 
@@ -14,6 +15,8 @@ describe("validateSettings", () => {
             comicStatusColors: { ...defaultSettings().comicStatusColors, Reading: "#010101" },
             typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444" },
             priorities: [{ name: "Urgent", color: "#FF0000" }],
+            watchPlatforms: [{ name: "Netflix", color: "#E50914" }, { name: "Plex", color: "#123456" }],
+            readPlatforms: [{ name: "Kindle", color: "#FF9900" }],
             ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `L${n}`, color: `#00000${n}` })),
             seasonPalette: ["#ABCDEF"],
             halfStarRatings: true,
@@ -49,6 +52,8 @@ describe("validateSettings", () => {
         ["comicStatusColors", "red"],
         ["typeColors", ["#000000"]],
         ["priorities", "Low"],
+        ["watchPlatforms", "Netflix"],
+        ["readPlatforms", {}],
         ["ratingTiers", null],
         ["seasonPalette", {}],
         ["halfStarRatings", "yes"],
@@ -187,5 +192,16 @@ describe("validateSettings", () => {
             expect(validateSettings({ tenraiEndpoint: bad }).tenraiEndpoint).toBe("");
         }
         expect(validateSettings({}).tenraiEndpoint).toBe("");
+    });
+
+    it("reads platform lists: drops nameless and duplicate items, repairs colours, keeps empty", () => {
+        const s = validateSettings({
+            watchPlatforms: [{ name: " Netflix ", color: "nope" }, { name: "netflix", color: "#000000" }, { color: "#111111" }, "x", { name: "Plex", color: "#222222" }],
+            readPlatforms: [],
+        });
+        expect(s.watchPlatforms).toEqual([{ name: "Netflix", color: "#E50914" }, { name: "Plex", color: "#222222" }]);
+        expect(s.readPlatforms).toEqual([]);
+        expect(validateSettings({ watchPlatforms: "x" }).watchPlatforms).toEqual([]);
+        expect(validateSettings({ readPlatforms: [{ name: "Own", color: 3 }] }).readPlatforms).toEqual([{ name: "Own", color: NEUTRAL_COLOR }]);
     });
 });

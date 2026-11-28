@@ -38,6 +38,7 @@ const list = {
         moveDown: "Move down",
     },
     noCategory: "No category",
+    noPlatform: "No platform",
     noPriority: "No priority",
     search: {
         placeholder: "Search titles, cast, studio…",
@@ -76,6 +77,7 @@ const list = {
         rating: "Rating",
         priority: "Priority",
         category: "Category",
+        platform: "Platform",
         recentlyArrived: "Recently arrived",
         empty: "Empty",
     },

@@ -20,6 +20,7 @@ describe("searchFields", () => {
             ["director", 0.2, ["dir"]],
             ["studio", 0.1, []],
             ["cast", 0.1, ["actor"]],
+            ["platform", 0.1, []],
             ["year", 0.05, []],
             ["rating", undefined, []],
         ]);
@@ -32,6 +33,10 @@ describe("searchFields", () => {
         expect(search("year:>2000")).toEqual(["b"]);
         expect(search("1995")).toEqual(["a"]);
         expect(search("rating:>=3")).toEqual(["a", "c"]);
+    });
+    it("searches the platform", () => {
+        const found = searchItems([movie({ id: "n", platform: ["Netflix"] }), movie({ id: "o" })], { id: (e) => e.id, fields: searchFields(credits) }, "platform:netflix");
+        expect([...(found ?? [])]).toEqual(["n"]);
     });
     it("reads an unrated entry as no rating and an undated one as no year", () => {
         const fields = searchFields(credits);

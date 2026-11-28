@@ -88,6 +88,18 @@ input.hoard-detail__title-input {
     font-size: var(--font-ui-large);
 }
 
+/* platforms: display-only pills in the colour of the configured platform, like the status pill without the button */
+.hoard-detail__platform {
+    padding: 2px 10px;
+    border-radius: var(--radius-l);
+    background-color: var(--hoard-pill-color, var(--background-modifier-hover));
+    color: var(--text-on-accent);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    line-height: var(--line-height-normal);
+    white-space: nowrap;
+}
+
 /* categories: tags in the theme's tag look, so they do not read as a status or priority pill */
 .hoard-detail__category {
     padding: var(--tag-padding-y) var(--tag-padding-x);

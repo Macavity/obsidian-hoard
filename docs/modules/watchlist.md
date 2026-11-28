@@ -5,6 +5,7 @@ description: How the watchlist module (Movie, Series, Anime) is built, and where
 source:
   - src/modules/watchlist/domain/model.ts
   - src/modules/watchlist/domain/entryProps.ts
+  - src/modules/watchlist/ui/entryFormFields.ts
   - src/modules/watchlist/domain/progress.ts
   - src/modules/watchlist/domain/shown.ts
   - src/modules/watchlist/services/SourceRefreshService.ts
@@ -63,6 +64,7 @@ flowchart LR
   (`isInLibrary`), `collectionMatch.ts` (TMDB collection parts against the library).
 - **Shown values** – `shown.ts`: `shownCredits`, `shownTrailer`, `shownRatings` combine note override, cache and
   hand-added names. `creditPool.ts` feeds the "add credit" dialog.
+- **Platform** – `Platform` is read and written in `entryProps.ts` and `entryEdit.ts` (`EntryBase.platform`); `listSearch.ts` has a `platform` search field; the add and edit forms use the design system's `platformField` (restricted, coloured chips from `watchPlatforms`); `ui/detailHeader.ts` turns the names into badge-tail pills with its `platformPills`; `ui/filterModel.ts` adds the Platform filter section. Decisions: [watchlist.md](../watchlist.md#platform).
 - **List** – `listSort.ts` (`SORT_KEYS`, `entryComparator`), `listSearch.ts` (`searchFields`, `creditQuery`),
   `shelves.ts` (`SHELF_REGISTRY`, `WATCH_SHELVES`), `listState.ts` (`WATCH_LIST_STATE`, store key `list`). The generic
   machinery is in [modules/shared-listing.md](shared-listing.md).

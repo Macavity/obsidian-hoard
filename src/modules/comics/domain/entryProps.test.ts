@@ -37,6 +37,7 @@ describe("comicToProps / comicFromProps", () => {
             cover: "https://x/c.jpg",
             url: "https://x",
             category: ["Seinen"],
+            platform: ["Tapas", "Paperback"],
             author: ["Kentaro Miura"],
             malId: 2,
             comicVineId: 12345,
@@ -61,6 +62,14 @@ describe("comicToProps / comicFromProps", () => {
         expect(comicToProps(fakeComic({ volumes: vols }))[COMIC_PROPS.volumes]).toEqual([
             { "Name": "Volume 1", "Read": false, "Release Date": "2027-01-01" },
         ]);
+    });
+
+    it("reads and writes Platform as a list, right after Category", () => {
+        expect(comicFromProps("Comics/X", { Name: "X", Platform: "Tapas" }).platform).toEqual(["Tapas"]);
+        const props = comicToProps(fakeComic({ category: ["Drama"], platform: ["Tapas", "Paperback"] }));
+        expect(props.Platform).toEqual(["Tapas", "Paperback"]);
+        expect(Object.keys(props).indexOf("Platform")).toBe(Object.keys(props).indexOf("Category") + 1);
+        expect("Platform" in comicToProps(fakeComic())).toBe(false);
     });
 
     it("writes no Type and empty dates as null", () => {
