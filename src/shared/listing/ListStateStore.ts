@@ -38,6 +38,7 @@ function readFilters(v: unknown): ListFilters {
         ratingExclude: names(r, "ratingExclude"),
         priorityExclude: names(r, "priorityExclude"),
         categoryExclude: names(r, "categoryExclude"),
+        platformExclude: names(r, "platformExclude"),
     };
 }
 

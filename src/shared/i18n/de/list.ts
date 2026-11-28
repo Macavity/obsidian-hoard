@@ -38,6 +38,7 @@ export default {
         moveDown: "Nach unten",
     },
     noCategory: "Keine Kategorie",
+    noPlatform: "Keine Plattform",
     noPriority: "Keine Priorität",
     search: {
         placeholder: "Titel, Besetzung, Studio suchen…",
@@ -76,6 +77,7 @@ export default {
         rating: "Bewertung",
         priority: "Priorität",
         category: "Kategorie",
+        platform: "Plattform",
         recentlyArrived: "Gerade erschienen",
         empty: "Leer",
     },

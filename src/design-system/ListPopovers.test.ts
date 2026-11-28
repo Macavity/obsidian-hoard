@@ -13,12 +13,18 @@ describe("list filter draft", () => {
             ratingExclude: ["1★"],
             priorityExclude: [""],
             categoryExclude: ["Noir"],
+            platformExclude: ["Netflix"],
         };
         const draft = toDraft(filters);
         expect([...draft.exclusives].sort()).toEqual(["ratingEmpty", "recentlyArrived"]);
         expect(draft.excludes["category"]).toEqual(new Set(["Noir"]));
         expect(fromDraft(draft)).toEqual(filters);
         expect(fromDraft(toDraft(NO_FILTERS))).toEqual(NO_FILTERS);
+    });
+
+    it("round-trips platformExclude through the draft", () => {
+        const f = { ...NO_FILTERS, platformExclude: ["Netflix"] };
+        expect(fromDraft(toDraft(f))).toEqual(f);
     });
 
     it("reads a draft without a section as nothing left out", () => {

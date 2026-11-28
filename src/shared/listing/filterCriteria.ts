@@ -3,6 +3,9 @@ import { isRecentlyReleased } from "./listOrder";
 /** Category value of an entry without any category, so "none" is excludable like a real one. */
 export const NO_CATEGORY = "";
 
+/** Platform value of an entry without any platform, so "none" is excludable like a real one. */
+export const NO_PLATFORM = "";
+
 export interface CommonFilterCriteria {
     favoritesOnly: boolean;
     recentlyArrivedOnly: boolean;
@@ -12,6 +15,7 @@ export interface CommonFilterCriteria {
     ratingExclude: ReadonlySet<string>;
     priorityExclude: ReadonlySet<string>;
     categoryExclude: ReadonlySet<string>;
+    platformExclude: ReadonlySet<string>;
 }
 
 export interface CommonFilterable {
@@ -23,6 +27,7 @@ export interface CommonFilterable {
     /** YYYY-MM-DD, "" = none. */
     releaseDate: string;
     category: readonly string[];
+    platform: readonly string[];
 }
 
 function passesStatus(item: CommonFilterable, c: CommonFilterCriteria, today: string): boolean {
@@ -44,6 +49,12 @@ function passesCategory(item: CommonFilterable, c: CommonFilterCriteria): boolea
     return values.some((v) => !c.categoryExclude.has(v));
 }
 
+function passesPlatform(item: CommonFilterable, c: CommonFilterCriteria): boolean {
+    if (c.platformExclude.size === 0) return true;
+    const values = item.platform.length > 0 ? item.platform : [NO_PLATFORM];
+    return values.some((v) => !c.platformExclude.has(v));
+}
+
 export function passesCommonFilters(item: CommonFilterable, c: CommonFilterCriteria, today: string): boolean {
     if (c.favoritesOnly && !item.favorite) return false;
     if (c.typeExclude.has(item.type)) return false;
@@ -51,5 +62,5 @@ export function passesCommonFilters(item: CommonFilterable, c: CommonFilterCrite
     if (!passesRating(item, c)) return false;
     // "" is a real option — no-priority items are excludable like any other
     if (c.priorityExclude.has(item.priority)) return false;
-    return passesCategory(item, c);
+    return passesCategory(item, c) && passesPlatform(item, c);
 }

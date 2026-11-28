@@ -26,6 +26,17 @@ describe("sameFilters", () => {
     });
 });
 
+describe("visibleEntries platform", () => {
+    it("compares platforms without case and outer spaces", () => {
+        const e = fakeEntry({ platform: [" Netflix "] });
+        expect(visibleEntries([e], { ...NO_FILTERS, platformExclude: ["netflix"] }, null, today)).toEqual([]);
+    });
+    it("counts a platform exclusion as an active filter", () => {
+        expect(hasActiveFilter({ ...NO_FILTERS, platformExclude: [""] })).toBe(true);
+        expect(sameFilters(NO_FILTERS, { ...NO_FILTERS, platformExclude: ["x"] })).toBe(false);
+    });
+});
+
 describe("visibleEntries", () => {
     const entries = [
         fakeEntry({ id: "fav", favorite: true, rating: 4.5 }),
