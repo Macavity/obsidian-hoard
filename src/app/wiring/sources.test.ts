@@ -15,56 +15,57 @@ async function wire(secretStorage?: SecretBackend, endpoint = "") {
     const watchlist = wireWatchlist(plugin, settings, vi.fn());
     watchlist.reader.start();
     let file: unknown;
+    let failing = false;
     const local = new LocalStore({
         loadData: () => Promise.resolve(file),
         saveData: (d) => {
+            if (failing) return Promise.reject(new Error("disk"));
             file = d;
             return Promise.resolve();
         },
     });
     await local.load();
     const sources = wireSources({ app: { secretStorage } }, { local, watchlist, endpoint: () => endpoint });
-    return { sources, watchlist, saved: () => JSON.stringify(file ?? null), vault: () => JSON.stringify([...fake.files.values()]) };
+    return { sources, watchlist, failSaves: () => void (failing = true), saved: () => JSON.stringify(file ?? null), vault: () => JSON.stringify([...fake.files.values()]) };
 }
 
 function memorySecrets(): SecretBackend & { kept: Map<string, string> } {
     const kept = new Map<string, string>();
-    return { kept, getSecret: (id) => kept.get(id) ?? null, setSecret: (id, v) => void kept.set(id, v) };
+    return { kept, getSecret: (id) => kept.get(id) ?? null };
 }
 
 describe("wireSources", () => {
-    it("keeps keys in secret storage, never in data.json, and makes nokey fields due again", async () => {
+    it("reads keys under the default names and never writes", async () => {
         const secrets = memorySecrets();
+        secrets.kept.set("hoard-tmdb-key", " tmdb-secret ");
         const { sources, saved } = await wire(secrets);
-        await sources.cache.recordCheck("imdb:tt0113277", "studio", "nokey");
-        expect(sources.gateway.hasKey("tmdb")).toBe(false);
-        expect(await sources.setKeys({ tmdbKey: "  tmdb-secret " })).toEqual([]);
+        expect(sources.keys()).toEqual({ tmdbKey: "tmdb-secret" });
         expect(sources.gateway.hasKey("tmdb")).toBe(true);
-        expect([...secrets.kept.values()]).toEqual(["tmdb-secret"]);
-        expect(sources.cache.due("imdb:tt0113277", "studio")).toBe(true);
         expect(saved()).not.toContain("tmdb-secret");
+        expect("setSecret" in secrets).toBe(false);
     });
 
-    it("holds a key for the session when Obsidian has no secret storage", async () => {
-        const { sources, saved } = await wire();
-        expect(await sources.setKeys({ omdbKey: "omdb-secret" })).toEqual(["omdbKey"]);
-        expect(sources.gateway.hasKey("omdb")).toBe(true);
-        expect(saved()).not.toContain("omdb-secret");
-        await sources.setKeys({ omdbKey: "" });
-        expect(sources.gateway.hasKey("omdb")).toBe(false);
-    });
-
-    it("drops the session key once the device keeps it", async () => {
+    it("makes nokey fields due again once a key appeared, and only then", async () => {
         const secrets = memorySecrets();
-        let refuse = true;
-        const backend: SecretBackend = { getSecret: (id) => secrets.getSecret(id), setSecret: (id, v) => (refuse ? undefined : secrets.setSecret(id, v)) };
-        const { sources } = await wire(backend);
-        await sources.setKeys({ tmdbKey: "first" });
-        refuse = false;
-        expect(await sources.setKeys({ tmdbKey: "second" })).toEqual([]);
-        await sources.setKeys({});
-        expect(sources.secrets.read().tmdbKey).toBe("second");
-        expect(sources.gateway.hasKey("tmdb")).toBe(true);
+        const { sources } = await wire(secrets);
+        const changed = vi.fn(() => Promise.resolve());
+        sources.onKeysChanged(changed);
+        await sources.cache.recordCheck("imdb:tt0113277", "studio", "nokey");
+        await sources.syncKeys();
+        expect(changed).not.toHaveBeenCalled();
+        expect(sources.cache.due("imdb:tt0113277", "studio")).toBe(false);
+        secrets.kept.set("hoard-tmdb-key", "k");
+        await sources.syncKeys();
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(sources.cache.due("imdb:tt0113277", "studio")).toBe(true);
+        await sources.syncKeys();
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no key without secret storage", async () => {
+        const { sources } = await wire();
+        expect(sources.keys()).toEqual({});
+        expect(sources.gateway.hasKey("omdb")).toBe(false);
     });
 
     it("refreshes entries of the watchlist through the wired gateway", async () => {
@@ -75,34 +76,66 @@ describe("wireSources", () => {
 });
 
 describe("sources actions", () => {
-    it("keeps keys out of the vault and the data file", async () => {
+    it("follows a picked secret name, stores only the name and reports its state", async () => {
         const backend = memorySecrets();
+        backend.kept.set("my-omdb", "fake-omdb");
         const { sources, saved, vault } = await wire(backend);
         await sources.cache.recordCheck("imdb:tt0113277", "studio", "nokey");
-        expect(await sources.actions.setKey("tmdbKey", "  fake-abc ")).toBe(true);
-        expect(backend.kept.get("hoard-tmdb-key")).toBe("fake-abc");
-        expect(sources.actions.key("tmdbKey")).toBe("fake-abc");
+        expect(sources.actions.secret("omdbKey")).toEqual({ name: "hoard-omdb-key", custom: false, found: false });
+        await sources.actions.setSecret("omdbKey", "my-omdb");
+        expect(sources.actions.secret("omdbKey")).toEqual({ name: "my-omdb", custom: true, found: true });
+        expect(sources.gateway.hasKey("omdb")).toBe(true);
         expect(sources.cache.due("imdb:tt0113277", "studio")).toBe(true);
-        expect(saved()).not.toContain("fake-abc");
-        expect(vault()).not.toContain("fake-abc");
+        expect(saved()).toContain("my-omdb");
+        expect(saved()).not.toContain("fake-omdb");
+        expect(vault()).not.toContain("fake-omdb");
+        await sources.actions.setSecret("omdbKey", null);
+        expect(sources.actions.secret("omdbKey")).toEqual({ name: "", custom: true, found: false });
+        expect(sources.gateway.hasKey("omdb")).toBe(false);
+        expect(saved()).not.toContain("my-omdb");
     });
 
-    it("reports a key the device would not keep, and still uses it for the session", async () => {
-        const { sources } = await wire();
-        expect(await sources.actions.setKey("omdbKey", "fake-omdb")).toBe(false);
-        expect(sources.actions.key("omdbKey")).toBe("fake-omdb");
+    it("treats a picked secret this device lacks as no key", async () => {
+        const { sources } = await wire(memorySecrets());
+        await sources.actions.setSecret("tmdbKey", "elsewhere");
+        expect(sources.actions.secret("tmdbKey")).toEqual({ name: "elsewhere", custom: true, found: false });
+        expect(sources.gateway.hasKey("tmdb")).toBe(false);
+        expect(await sources.actions.test("tmdb")).toEqual({ ok: false, text: "No key" });
+    });
+
+    it("still compares the keys when the picked name could not be stored", async () => {
+        const backend = memorySecrets();
+        backend.kept.set("my-omdb", "fake-omdb");
+        const { sources, failSaves } = await wire(backend);
+        const changed = vi.fn(() => Promise.resolve());
+        sources.onKeysChanged(changed);
+        failSaves();
+        await expect(sources.actions.setSecret("omdbKey", "my-omdb")).rejects.toThrow("disk");
+        expect(sources.gateway.hasKey("omdb")).toBe(true);
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it("picks up a secret created while the settings were open, when they close", async () => {
+        const backend = memorySecrets();
+        const { sources } = await wire(backend);
+        const changed = vi.fn(() => Promise.resolve());
+        sources.onKeysChanged(changed);
+        backend.kept.set("hoard-tmdb-key", "fake-tmdb");
+        sources.actions.closed();
+        await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
     });
 
     it("tests a key against its source and answers with the short error", async () => {
-        const { sources } = await wire(memorySecrets());
+        const backend = memorySecrets();
+        const { sources } = await wire(backend);
         expect(await sources.actions.test("tmdb")).toEqual({ ok: false, text: "No key" });
-        await sources.actions.setKey("tmdbKey", "fake-tmdb");
+        backend.kept.set("hoard-tmdb-key", "fake-tmdb");
         mockRequest.reply = { status: 200, text: JSON.stringify({ id: 550 }) };
         expect(await sources.actions.test("tmdb")).toEqual({ ok: true });
         expect(mockRequest.calls.at(-1)?.url).toContain("/movie/550");
         mockRequest.reply = { status: 401, text: "{}" };
         expect(await sources.actions.test("tmdb")).toEqual({ ok: false, text: "Credential refused" });
-        await sources.actions.setKey("omdbKey", "fake-omdb");
+        backend.kept.set("hoard-omdb-key", "fake-omdb");
         mockRequest.reply = { status: 200, text: JSON.stringify({ Response: "True", Title: "x", imdbID: "tt0111161" }) };
         expect(await sources.actions.test("omdb")).toEqual({ ok: true });
     });
@@ -113,8 +146,9 @@ describe("sources actions", () => {
     });
 
     it("tests the Tenrai endpoint of the setting and sends the key only there", async () => {
-        const { sources } = await wire(memorySecrets(), "https://jikan.example.org/v4");
-        await sources.actions.setKey("tenraiKey", "fake-tenrai");
+        const backend = memorySecrets();
+        backend.kept.set("hoard-tenrai-key", "fake-tenrai");
+        const { sources } = await wire(backend, "https://jikan.example.org/v4");
         mockRequest.reply = { status: 200, text: JSON.stringify({ data: { mal_id: 1 } }) };
         expect(await sources.actions.test("tenrai")).toEqual({ ok: true });
         expect(mockRequest.calls.at(-1)).toMatchObject({

@@ -12,7 +12,7 @@ import { wireWatchlist } from "./watchlist";
 
 function memorySecrets(): SecretBackend & { kept: Map<string, string> } {
     const kept = new Map<string, string>();
-    return { kept, getSecret: (id) => kept.get(id) ?? null, setSecret: (id, v) => void kept.set(id, v) };
+    return { kept, getSecret: (id) => kept.get(id) ?? null };
 }
 
 async function wire() {
@@ -28,7 +28,7 @@ async function wire() {
     const backend = memorySecrets();
     let comics: ReturnType<typeof wireComicSources> | null = null;
     const sources = wireSources({ app: { secretStorage: backend } }, { local, watchlist, endpoint: () => "", comicVine: () => testComicVine(comics) });
-    const keys = () => ({ comicVine: sources.actions.key("comicVineKey"), tenrai: sources.actions.key("tenraiKey") });
+    const keys = () => ({ comicVine: sources.keys().comicVineKey ?? "", tenrai: sources.keys().tenraiKey ?? "" });
     comics = wireComicSources({ local, comics: comicsOwner, keys, endpoint: () => "", tenrai: sources.tenraiPace });
     const wired = comics;
     sources.onKeysChanged(() => wired.cache.resetNoKey());
@@ -40,17 +40,17 @@ describe("wireComicSources", () => {
         const { sources, comics, backend, saved } = await wire();
         expect(await comics.refresh.refreshEntry("Comics/Saga")).toBe("failed");
         expect(comics.cache.due("comicvine:46568", "details")).toBe(false);
-        expect(await sources.actions.setKey("comicVineKey", " fake-cv ")).toBe(true);
-        expect(backend.kept.get("hoard-comicvine-key")).toBe("fake-cv");
+        backend.kept.set("hoard-comicvine-key", " fake-cv ");
+        await sources.syncKeys();
         expect(comics.gateway.hasKey()).toBe(true);
         expect(comics.cache.due("comicvine:46568", "details")).toBe(true);
         expect(saved()).not.toContain("fake-cv");
     });
 
     it("tests the Comic Vine key through the comics' gateway and names the reason, never the key", async () => {
-        const { sources } = await wire();
+        const { sources, backend } = await wire();
         expect(await sources.actions.test("comicvine")).toEqual({ ok: false, text: "No key" });
-        await sources.actions.setKey("comicVineKey", "fake-cv");
+        backend.kept.set("hoard-comicvine-key", "fake-cv");
         mockRequest.reply = { status: 200, text: JSON.stringify({ status_code: 1, results: [] }) };
         expect(await sources.actions.test("comicvine")).toEqual({ ok: true });
         expect(mockRequest.calls.at(-1)?.url).toContain("comicvine.gamespot.com/api/search/");

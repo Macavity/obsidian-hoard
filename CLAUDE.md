@@ -12,7 +12,7 @@ Obsidian plugin (id `hoard`). Package manager: pnpm.
 - `pnpm quality:audit` – fallow audit of changed files vs `main`; also runs in CI
 - `pnpm check` – typecheck + lint + test + quality
 - `pnpm smoke` – integration check (desktop + phone): WebdriverIO specs in a Docker container, own temporary copy of `hoard-test-vault/`, no window, needs Docker running; not in CI (see CONTRIBUTING.md)
-- `pnpm smoke:native` – same specs on the host desktop (real Obsidian windows open briefly); for macOS-looking screenshots and debugging
+- `pnpm smoke:native` – same specs on the host desktop, one Obsidian per variant (a window opens and takes the focus a few times per run); for macOS-looking screenshots, debugging, and when Docker is not running
 - **Gate before every PR** (no git or agent hook): `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build`, `pnpm smoke`.
 - `pnpm quality:audit` exits 0 with advisories open: its "Styling" section (duplicate blocks, dead surface, selector complexity) is only a warning locally, but CI posts it on the PR as "Review needed". Before a PR, read that section, not just the exit code: fix what is a real duplicate or dead rule, and name the rest to the user with the reason (e.g. a class set from TypeScript).
 - `fallow-ignore` comments are forbidden. Any fallow exception (`thresholdOverrides`, config `ignore*` entries) needs the user's explicit approval first, as a config entry with a reason. Never add one on your own.

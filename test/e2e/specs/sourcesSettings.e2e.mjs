@@ -1,5 +1,5 @@
-// Step "sourcesSettings": the settings tab has the group "Sources": TMDB and OMDb with a masked key
-// field, a Test button and their status, Cinemeta without a key, the Tenrai endpoint (empty = Tenrai) and key, and
+// Step "sourcesSettings": the settings tab has the group "Sources": TMDB and OMDb with a SecretComponent
+// (the secret picker, no text field), a Test button and their status, Cinemeta without a key, the Tenrai endpoint (empty = Tenrai) and key, and
 // "Refresh all titles". Tenrai needs no key, so its test runs on every device and reports "Working"; TMDB and OMDb are
 // tested when the device holds their key. "Refresh all titles" asks first, with the number of titles; the spec cancels.
 import { browser, expect } from "@wdio/globals";
@@ -27,9 +27,9 @@ const status = (name) => browser.execute((sel) => window.document.querySelector(
 /** The value or type of the first input in the row, `missing` without one. */
 const input = (name, prop) => browser.execute((sel, p) => window.document.querySelector(sel)?.[p] ?? "missing", `${row(name)} input`, prop);
 
-/** Clicks Test in the row and waits for "Working". */
+/** Clicks Hoard's Test button (the last control of the row; the picker's button comes first) and waits for "Working". */
 async function test(name) {
-    await click(`${row(name)} button`);
+    await click(`${row(name)} .setting-item-control > button:last-child`);
     let last = "";
     await until(
         () => `${name} test says Working (status: ${last})`,
@@ -44,12 +44,15 @@ const showTmdbRow = async () => {
 };
 
 describe(STEP, () => {
-    it("shows the sources group with masked keys, statuses, Cinemeta without a key and an empty endpoint", async () => {
+    it("shows the sources group with secret pickers, statuses, Cinemeta without a key and an empty endpoint", async () => {
         await openSettings();
         for (const [name, labels] of Object.entries(ROWS)) await until(`row ${labels[0]}`, () => markSourceRow(labels, `row-${name}`));
-        for (const name of ["tmdb", "omdb", "tenraiKey"]) expect(`${name}: ${await input(name, "type")}`).toBe(`${name}: password`);
+        for (const name of ["tmdb", "omdb", "tenraiKey"]) {
+            expect(`${name}: ${await count(`${row(name)} .setting-secret-value`)}`).toBe(`${name}: 1`);
+            expect(`${name}: ${await count(`${row(name)} input`)}`).toBe(`${name}: 0`);
+        }
         for (const name of ["tmdb", "omdb"]) expect([...NO_KEY, ...KEY_SET]).toContain(await status(name));
-        // Cinemeta has no key field
+        // Cinemeta has no key picker
         expect(await count(`${row("cinemeta")} input`)).toBe(0);
         // the endpoint is empty (Tenrai)
         expect(await input("endpoint", "value")).toBe("");

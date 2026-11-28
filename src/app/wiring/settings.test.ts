@@ -160,12 +160,16 @@ describe("startSettings", () => {
 
 describe("lazySourcesActions", () => {
     const refreshAll = vi.fn();
-    const wired = (): SourcesActions => ({ key: () => "k", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true }), refreshAll });
+    const setSecret = vi.fn(() => Promise.resolve());
+    const closed = vi.fn();
+    const wired = (): SourcesActions => ({ secret: () => ({ name: "mine", custom: true, found: true }), setSecret, closed, test: () => Promise.resolve({ ok: true }), refreshAll });
 
     it("answers safely before the sources are wired", async () => {
         const actions = lazySourcesActions(() => undefined);
-        expect(actions.key("tmdbKey")).toBe("");
-        expect(await actions.setKey("tmdbKey", "x")).toBe(false);
+        expect(actions.secret("tmdbKey")).toEqual({ name: "hoard-tmdb-key", custom: false, found: false });
+        await actions.setSecret("tmdbKey", "x");
+        expect(() => actions.closed()).not.toThrow();
+        expect(setSecret).not.toHaveBeenCalled();
         expect(await actions.test("tmdb")).toEqual({ ok: false, text: "Failed" });
         expect(() => actions.refreshAll()).not.toThrow();
     });
@@ -174,8 +178,11 @@ describe("lazySourcesActions", () => {
         let current: SourcesActions | undefined;
         const actions = lazySourcesActions(() => current);
         current = wired();
-        expect(actions.key("tmdbKey")).toBe("k");
-        expect(await actions.setKey("tmdbKey", "x")).toBe(true);
+        expect(actions.secret("tmdbKey")).toEqual({ name: "mine", custom: true, found: true });
+        await actions.setSecret("tmdbKey", "x");
+        expect(setSecret).toHaveBeenCalledWith("tmdbKey", "x");
+        actions.closed();
+        expect(closed).toHaveBeenCalledTimes(1);
         expect(await actions.test("omdb")).toEqual({ ok: true });
         actions.refreshAll();
         expect(refreshAll).toHaveBeenCalledTimes(1);
@@ -222,7 +229,7 @@ describe("registerSettingsTab", () => {
     async function withTab(files: Record<string, string> = {}) {
         const started = await start(files);
         const plugin = Object.assign(new Plugin(), { app: started.fake.app });
-        const sources = { key: () => "", setKey: () => Promise.resolve(true), test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
+        const sources = { secret: () => ({ name: "hoard-tmdb-key", custom: false, found: false }), setSecret: () => Promise.resolve(), closed: () => undefined, test: () => Promise.resolve({ ok: true as const }), refreshAll: () => undefined };
         registerSettingsTab(plugin as unknown as ObsidianPlugin, started.wired, sources, { fetchMissingTotals: () => undefined }, { installSkills: () => Promise.resolve(), skillsStatus: () => Promise.resolve("missing") });
         const tab = plugin.settingTabs[0];
         if (!(tab instanceof HoardSettingsTab)) throw new Error("no settings tab registered");

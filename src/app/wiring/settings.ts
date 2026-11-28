@@ -9,6 +9,7 @@ import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { t } from "../../shared/i18n";
 import { ChangeListeners } from "../../shared/services/changeListeners";
 import { ensureFolder } from "../../shared/storage/noteWrite";
+import { DEFAULT_SECRET_NAMES } from "../../shared/storage/SecretStore";
 import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
 import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
 import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectRoot } from "../../shared/storage/VaultLayout";
@@ -88,12 +89,13 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
 
 /**
  * The sources actions of a wiring that may not exist yet: the settings tab is registered right after the settings
- * start, the sources are wired later. Until then no key is shown, none is stored, a test fails and refreshing does nothing.
+ * start, the sources are wired later. Until then the default secret names show as missing, a pick is dropped, a test fails and refreshing does nothing.
  */
 export function lazySourcesActions(wired: () => SourcesActions | undefined): SourcesActions {
     return {
-        key: (name) => wired()?.key(name) ?? "",
-        setKey: (name, value) => wired()?.setKey(name, value) ?? Promise.resolve(false),
+        secret: (name) => wired()?.secret(name) ?? { name: DEFAULT_SECRET_NAMES[name], custom: false, found: false },
+        setSecret: (name, secretName) => wired()?.setSecret(name, secretName) ?? Promise.resolve(),
+        closed: () => wired()?.closed(),
         test: (source) => wired()?.test(source) ?? Promise.resolve({ ok: false, text: t("notices.api.short.failed") }),
         refreshAll: () => wired()?.refreshAll(),
     };
