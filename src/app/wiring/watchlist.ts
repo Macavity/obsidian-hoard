@@ -25,6 +25,7 @@ import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
 import { type TabCredits, watchlistTabSpec } from "../../modules/watchlist/ui/WatchlistTab";
 import { ListTab, type ListGaps } from "../../design-system/ListTab";
+import type { DetailGaps } from "../../design-system/GapIcons";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import { creditQuery } from "../../modules/watchlist/domain/listSearch";
@@ -156,7 +157,7 @@ export function watchlistAddProvider(watchlist: WatchlistWiring, settings: Setti
  * Where a card and "+" lead: the detail view of the entry, with its progress section and the collapsed seasons kept on
  * the device, and the edit form, from the card menu and the detail view alike; a new id from the edit form takes the
  * collapsed seasons along. "+" runs `openAdd`, the add dialog of both owners. A film's detail view shows its TMDB
- * collection.
+ * collection. `gaps`, asked each time a detail view opens, gives it the icons of the entry's missing data.
  */
 export function watchlistOpeners(
     app: App,
@@ -167,6 +168,7 @@ export function watchlistOpeners(
     sources: WatchlistSources,
     tabSearch: Pick<TabSearch, "searchFor">,
     openAdd: () => void,
+    gaps?: () => DetailGaps | undefined,
 ): WatchlistOpeners {
     const openEdit = (id: string): void => {
         new EditModal(app, id, watchlist.reader, watchlist.writer, isPhone, settings, (from, to) => folds.renamed(from, to)).open();
@@ -185,7 +187,8 @@ export function watchlistOpeners(
     const mountProgress = progressMount(watchlist.reader, watchlist.writer, settings, folds, () => toIsoDate(new Date()));
     const openDetail = (id: string): void => {
         const entry = watchlist.reader.get(id);
-        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, actions, isPhone, mountProgress, detail, collections).open();
+        const shown = gaps?.();
+        if (entry) new DetailModal(app, entry, watchlist.reader, watchlist.writer, settings, shown ? { ...actions, gaps: shown } : actions, isPhone, mountProgress, detail, collections).open();
     };
     const collections = detailCollections(app, watchlist, settings, sources, openDetail);
     return {

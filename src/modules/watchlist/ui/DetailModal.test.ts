@@ -6,6 +6,7 @@ import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
 import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
+import type { DetailGaps, GapCounts } from "../../../design-system/GapIcons";
 import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { type SourceData, emptySourceData } from "../domain/sourceData";
 import type { RefreshOutcome } from "../services/SourceRefreshService";
@@ -90,9 +91,34 @@ const NO_SOURCES: DetailSources = { data: () => undefined, onChange: () => () =>
 /** No TMDB key: films show the collection button disabled, nothing is asked. */
 const NO_COLLECTIONS: DetailCollections = { hasKey: () => false, find: () => Promise.resolve({ status: "nokey" }), open: () => undefined };
 
+/** Gaps per entry id that tests can change; `emit` notifies like a cache change. */
+function fakeGaps(initial: Record<string, GapCounts>) {
+    const counts = { ...initial };
+    const listeners = new Set<() => void>();
+    const open = vi.fn();
+    const gaps: DetailGaps = {
+        counts: (id) => counts[id] ?? { fillable: 0, elsewhere: 0 },
+        onChange: (cb) => {
+            listeners.add(cb);
+            return () => listeners.delete(cb);
+        },
+        open,
+        texts: { fillable: (n) => `fillable ${n}`, elsewhere: (n) => `elsewhere ${n}` },
+    };
+    return {
+        gaps,
+        open,
+        listeners,
+        set(id: string, next: GapCounts) {
+            counts[id] = next;
+            for (const cb of listeners) cb();
+        },
+    };
+}
+
 const modals: DetailModal[] = [];
 
-function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean; sources?: DetailSources; collections?: DetailCollections } = {}) {
+function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; settings?: Partial<DetailSettings>; confirm?: boolean; noteExists?: boolean; sources?: DetailSources; collections?: DetailCollections; gaps?: DetailGaps } = {}) {
     const store = new Store();
     store.map.set(entry.id, entry);
     const notes = new Map([[entry.id, opts.notes ?? ""]]);
@@ -112,6 +138,7 @@ function openDetail(entry: WatchEntry, opts: { phone?: boolean; notes?: string; 
         removed: vi.fn(),
         addCredit: vi.fn(),
         searchCredit: vi.fn(),
+        ...(opts.gaps ? { gaps: opts.gaps } : {}),
     } satisfies DetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
     const modal = new DetailModal({} as App, entry, store, writer, { get: () => settings }, actions, () => opts.phone ?? false, mountProgress, opts.sources ?? NO_SOURCES, opts.collections ?? NO_COLLECTIONS);
@@ -941,5 +968,44 @@ describe("DetailModal history", () => {
         store.map.set(base.id, { ...base, history: [{ at: "2026-05-04 08:00", action: "watched", detail: "S1: 1" }] });
         store.emit();
         expect(text(el, ".hoard-detail__history-row")).toContain("S1: 1");
+    });
+});
+
+describe("DetailModal missing data", () => {
+    const iconText = (el: HTMLElement): string => el.querySelector(".hoard-detail__title-slot")?.textContent ?? "";
+
+    it("shows the gaps of this entry only, in the title slot", () => {
+        const g = fakeGaps({ "Series/Dark": { fillable: 2, elsewhere: 1 }, other: { fillable: 9, elsewhere: 9 } });
+        const { el } = openDetail(dark(), { gaps: g.gaps });
+        const slot = q(el, ".hoard-detail__title-slot");
+        expect(slot.querySelector(".hoard-missing-icons__btn--fillable")?.textContent).toContain("2");
+        expect(slot.querySelector(".hoard-missing-icons__btn--elsewhere")?.textContent).toContain("1");
+        expect(iconText(el)).not.toContain("9");
+    });
+
+    it("hides the warning once a cache change fills the gap", () => {
+        const g = fakeGaps({ "Series/Dark": { fillable: 1, elsewhere: 0 } });
+        const { el } = openDetail(dark(), { gaps: g.gaps });
+        const warn = q<HTMLElement>(el, ".hoard-missing-icons__btn--fillable");
+        expect(warn.hidden).toBe(false);
+        g.set("Series/Dark", { fillable: 0, elsewhere: 0 });
+        expect(warn.hidden).toBe(true);
+        expect(q(el, ".hoard-missing-icons").hidden).toBe(true);
+    });
+
+    it("opens the dialog of this entry on a click", () => {
+        const g = fakeGaps({ "Series/Dark": { fillable: 1, elsewhere: 0 } });
+        const { el } = openDetail(dark(), { gaps: g.gaps });
+        q(el, ".hoard-missing-icons__btn--fillable").click();
+        expect(g.open).toHaveBeenCalledWith("Series/Dark");
+    });
+
+    it("shows no icons without gaps and stops listening when closed", () => {
+        expect(openDetail(dark()).el.querySelector(".hoard-missing-icons")).toBeNull();
+        const g = fakeGaps({ "Series/Dark": { fillable: 1, elsewhere: 0 } });
+        const { modal } = openDetail(dark(), { gaps: g.gaps });
+        expect(g.listeners.size).toBe(1);
+        modal.close();
+        expect(g.listeners.size).toBe(0);
     });
 });

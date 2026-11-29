@@ -9,8 +9,9 @@ import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
 import { fillGapsAction, ownerFillAction, type RefreshOwner, refreshAllAction } from "./refreshAllAction";
-import { gapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
+import { detailGaps, gapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
 import type { BulkAction } from "./bulkRun";
+import type { DetailGaps } from "../../design-system/GapIcons";
 import type { ListGaps } from "../../design-system/ListTab";
 import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
@@ -151,6 +152,7 @@ const keyChanges = (sources: SourcesWiring): { onChange(cb: () => void): () => v
 /** An owner's gaps UI: the tab's icons, the owner side the detail views reuse, and the one fill run it shares. */
 interface GapsWiring {
     tab: ListGaps;
+    detail: DetailGaps;
     owner: OwnerGaps;
     fill: BulkAction;
 }
@@ -167,7 +169,8 @@ function gapsWiring(
         openEntry: (id) => parts.openEntry(id),
         openSettings: () => openHoardSettings(app),
     });
-    return { tab: listGaps(app, gaps, gapsTexts(parts.totals)), owner: gaps, fill };
+    const texts = gapsTexts(parts.totals);
+    return { tab: listGaps(app, gaps, texts), detail: detailGaps(app, gaps, texts, owner), owner: gaps, fill };
 }
 
 /** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
@@ -217,9 +220,9 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const providers = [watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics.owner, settings.settings, comics.sources)] : [])];
         // the owners are built below; the dialog asks for them once something is added
         const addTitle = addDialog(plugin.app, providers, (kind) => (id) => (kind === "comic" ? comicOpeners?.openDetail(id) : openers.openDetail(id)), () => Platform.isPhone);
-        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search, () => addTitle());
+        const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search, () => addTitle(), () => watchlistGaps?.detail);
         const comicOpeners = comics
-            ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources)
+            ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources, () => comicsGaps?.detail)
             : undefined;
         // one fill run per owner, shared by the tab's gaps dialog; stopped on unload
         const watchlistGaps = owners[0] && gapsWiring(plugin.app, owners[0], { names: watchlist.reader, changes: [watchlist.reader, sources.cache, keyChanges(sources)], openEntry: (id) => openers.openDetail(id), totals: "seasons" });

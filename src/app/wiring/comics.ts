@@ -1,6 +1,7 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { toggleFavorite } from "../../design-system/favoriteToggle";
+import type { DetailGaps } from "../../design-system/GapIcons";
 import { ListTab, type ListGaps } from "../../design-system/ListTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
@@ -104,7 +105,7 @@ export function detailSources(sources: ComicViewSources): Pick<ComicDetailAction
  * Where a card, "+" and the detail view lead: the detail view of a comic with its Edit button and, with `sources`, its
  * sources section (opening it fetches what is due), the edit form from there and from the card menu, and `openAdd`
  * for "+" (none: the tab has no "+"). The favourite toggle saves through the writer. `openNote` opens a note in the
- * editor, false when it is gone.
+ * editor, false when it is gone. `gaps`, asked each time a detail view opens, gives it the icons of the entry's missing data.
  */
 export function comicsOpeners(
     app: App,
@@ -114,6 +115,7 @@ export function comicsOpeners(
     openNote: (id: string) => boolean,
     openAdd?: () => void,
     sources?: ComicViewSources,
+    gaps?: () => DetailGaps | undefined,
 ): ComicsOpeners {
     const now = (): Date => new Date();
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
@@ -132,7 +134,8 @@ export function comicsOpeners(
     return {
         openDetail: (id) => {
             sources?.refresh.refreshDue(id);
-            new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+            const shown = gaps?.();
+            new ComicDetailModal(app, id, entries, writer, settings, shown ? { ...actions, gaps: shown } : actions, isPhone).open();
         },
         ...(openAdd ? { openAdd } : {}),
         openEdit,

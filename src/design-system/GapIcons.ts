@@ -52,3 +52,23 @@ export function renderGapIcons(parent: HTMLElement, texts: GapIconsTexts, onOpen
         },
     };
 }
+
+/** What a detail view needs to show the missing data of its one entry. */
+export interface DetailGaps {
+    /** The gaps of entry `id` per category. */
+    counts(id: string): GapCounts;
+    /** Subscribes to changes; returns the unsubscribe function. */
+    onChange(cb: () => void): () => void;
+    /** Opens the gaps dialog of entry `id`. */
+    open(id: string): void;
+    texts: GapIconsTexts;
+}
+
+/** Draws the icons of the entry `id()` names into `slot` and keeps them current; returns the unsubscribe function. Without `gaps` it draws nothing. */
+export function mountDetailGaps(slot: HTMLElement, gaps: DetailGaps | undefined, id: () => string): () => void {
+    if (!gaps) return () => undefined;
+    const icons = renderGapIcons(slot, gaps.texts, () => gaps.open(id()));
+    const show = (): void => icons.set(gaps.counts(id()));
+    show();
+    return gaps.onChange(show);
+}

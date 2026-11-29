@@ -2,6 +2,7 @@
 
 import { type App, Modal } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { type DetailGaps, mountDetailGaps } from "../../../design-system/GapIcons";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -46,6 +47,8 @@ export interface ComicDetailActions {
     sources?: { render(host: HTMLElement, current: () => ComicEntry): { refresh(): void; destroy(): void } };
     /** Changes of the source data (the cached authors and publisher): the view redraws. */
     onSourcesChange?(cb: () => void): () => void;
+    /** The missing data of the entry; without it the view shows no icons. */
+    gaps?: DetailGaps;
 }
 
 /** The progress section of the entry's mode, redrawn from the entry shown now. */
@@ -83,6 +86,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     private heart: HTMLElement | null = null;
     private offChange: (() => void) | null = null;
     private offSources: (() => void) | null = null;
+    private offGaps: (() => void) | null = null;
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
     private removed = false;
@@ -137,6 +141,8 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         }
         this.offChange?.();
         this.offSources?.();
+        this.offGaps?.();
+        this.offGaps = null;
         this.contentEl.empty();
         this.parts = null;
         this.heart = null;
@@ -155,7 +161,8 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     private build(phone: boolean): void {
         const root = this.contentEl;
         markDetailRoot(root, phone);
-        const { cover, heading, title, body } = buildDetailHeader(root, phone);
+        const { cover, heading, title, titleSlot, body } = buildDetailHeader(root, phone);
+        this.offGaps = mountDetailGaps(titleSlot, this.actions.gaps, () => this.id);
         const phoneRating = phone ? heading.createDiv({ cls: "hoard-detail__rating" }) : null;
         const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });

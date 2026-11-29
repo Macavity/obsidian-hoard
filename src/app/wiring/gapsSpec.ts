@@ -2,11 +2,14 @@
 // design system draws it; what an owner lacks, how to fetch it and where an entry opens come in through OwnerGaps.
 
 import type { App } from "obsidian";
-import type { GapIconsTexts } from "../../design-system/GapIcons";
+import type { DetailGaps, GapIconsTexts } from "../../design-system/GapIcons";
 import { type GapRow, type GapsModalSpec, type GapsModalTexts, openGapsModal } from "../../design-system/GapsModal";
 import type { ListGaps } from "../../design-system/ListTab";
 import { type EntryGap, type GapKind, type GapReason, gapIds, gapsIn } from "../../shared/domain/gaps";
 import { t } from "../../shared/i18n";
+import { diffGaps } from "../../shared/services/gapsDiff";
+import type { EntryRefreshOutcome, RefreshAllResult } from "../../shared/services/refreshAll";
+import { showGapsResult } from "../notices";
 import type { RefreshOwner } from "./refreshAllAction";
 
 /** Every text of the gaps UI, resolved from i18n by the wiring. */
@@ -83,6 +86,43 @@ export function listGaps(app: App, owner: OwnerGaps, texts: GapsTexts): ListGaps
         },
         onChange: (cb) => owner.onChange(cb),
         open: () => void openGapsModal(app, gapsModalSpec(owner, texts)),
+        texts: texts.icons,
+    };
+}
+
+/** The result of one entry's refresh in the shape the bulk runs report. */
+function resultOf(id: string, outcome: EntryRefreshOutcome): RefreshAllResult {
+    const failed = outcome !== "done" && outcome !== "noid";
+    return { refreshed: outcome === "done" ? 1 : 0, failures: failed ? [{ id, reason: outcome }] : [], skipped: outcome === "noid" ? 1 : 0, cancelled: false };
+}
+
+/**
+ * The detail view's icons on an owner: the gaps of one entry, and a dialog on it whose fill button refreshes that
+ * entry at once (no question, no bulk run) and reports what it filled; a second click while it runs does nothing.
+ */
+export function detailGaps(app: App, owner: OwnerGaps, texts: GapsTexts, refresh: { refreshEntry(id: string): Promise<EntryRefreshOutcome> }): DetailGaps {
+    let running = false;
+    const fill = async ([id]: readonly string[]): Promise<void> => {
+        if (id === undefined || running) return;
+        running = true;
+        try {
+            const before = owner.gaps();
+            const outcome = await refresh.refreshEntry(id).catch((error: unknown): EntryRefreshOutcome => {
+                console.error("[Hoard] could not refresh a title", error);
+                return "error";
+            });
+            showGapsResult(diffGaps(before, owner.gaps(), [id]), resultOf(id, outcome));
+        } finally {
+            running = false;
+        }
+    };
+    return {
+        counts: (id) => {
+            const own = owner.gaps().filter((g) => g.id === id);
+            return { fillable: gapsIn(own, "fillable").length, elsewhere: gapsIn(own, "elsewhere").length };
+        },
+        onChange: (cb) => owner.onChange(cb),
+        open: (id) => void openGapsModal(app, gapsModalSpec({ ...owner, fill: (ids) => void fill(ids) }, texts, id)),
         texts: texts.icons,
     };
 }

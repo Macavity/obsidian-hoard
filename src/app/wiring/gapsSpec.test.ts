@@ -1,7 +1,10 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { showGapsResult } from "../notices";
 import type { EntryGap } from "../../shared/domain/gaps";
-import { debouncedChanges, gapsModalSpec, type GapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
+import { debouncedChanges, detailGaps, gapsModalSpec, type GapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
+
+vi.mock("../notices", () => ({ showGapsResult: vi.fn() }));
 
 const texts: GapsTexts = {
     icons: { fillable: (n) => `fillable ${n}`, elsewhere: (n) => `elsewhere ${n}` },
@@ -31,6 +34,7 @@ function owner(over: Partial<OwnerGaps> = {}): OwnerGaps {
 }
 
 afterEach(() => {
+    vi.clearAllMocks();
     vi.useRealTimers();
     document.body.empty();
 });
@@ -86,6 +90,55 @@ describe("listGaps", () => {
     it("opens the modal with the rows", () => {
         listGaps({} as App, owner(), texts).open();
         expect(document.body.querySelector(".modal")?.textContent).toContain("Title a");
+    });
+});
+
+describe("detailGaps", () => {
+    const many: EntryGap[] = [
+        { id: "a", gap: "totals", category: "fillable", reason: { kind: "never" } },
+        { id: "a", gap: "cover", category: "fillable", reason: { kind: "never" } },
+        { id: "a", gap: "seasonDates", category: "elsewhere", reason: { kind: "manual" } },
+        { id: "b", gap: "cover", category: "fillable", reason: { kind: "never" } },
+    ];
+    const press = (label: string): void => (Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent === label) as HTMLButtonElement).click();
+
+    it("counts the gaps of that entry per category", () => {
+        const d = detailGaps({} as App, owner({ gaps: () => many }), texts, { refreshEntry: vi.fn() });
+        expect(d.counts("a")).toEqual({ fillable: 2, elsewhere: 1 });
+        expect(d.counts("b")).toEqual({ fillable: 1, elsewhere: 0 });
+        expect(d.counts("zzz")).toEqual({ fillable: 0, elsewhere: 0 });
+    });
+
+    it("opens the dialog on that entry; fetching refreshes it once, without a question, and reports the diff", async () => {
+        let current = many;
+        const refreshEntry = vi.fn(() => {
+            current = many.filter((g) => g.id !== "a" || g.gap === "seasonDates");
+            return Promise.resolve("done" as const);
+        });
+        const d = detailGaps({} as App, owner({ gaps: () => current, fill: calls.fill }), texts, { refreshEntry });
+        d.open("a");
+        expect(document.body.querySelectorAll(".hoard-gaps__row")).toHaveLength(3);
+        press("Fill 1");
+        press("Fill 1");
+        await vi.waitFor(() => expect(showGapsResult).toHaveBeenCalledOnce());
+        expect(refreshEntry).toHaveBeenCalledOnce();
+        expect(refreshEntry).toHaveBeenCalledWith("a");
+        expect(calls.fill).not.toHaveBeenCalled();
+        expect(showGapsResult).toHaveBeenCalledWith({ filled: 2, elsewhere: 0, open: 0 }, { refreshed: 1, failures: [], skipped: 0, cancelled: false });
+    });
+
+    it("reports a failed refresh with its reason", async () => {
+        const d = detailGaps({} as App, owner({ gaps: () => many }), texts, { refreshEntry: () => Promise.resolve("nokey") });
+        d.open("a");
+        press("Fill 1");
+        await vi.waitFor(() => expect(showGapsResult).toHaveBeenCalled());
+        expect(showGapsResult).toHaveBeenLastCalledWith({ filled: 0, elsewhere: 0, open: 2 }, { refreshed: 0, failures: [{ id: "a", reason: "nokey" }], skipped: 0, cancelled: false });
+    });
+
+    it("follows the owner's changes", () => {
+        const off = vi.fn();
+        const d = detailGaps({} as App, owner({ onChange: () => off }), texts, { refreshEntry: vi.fn() });
+        expect(d.onChange(() => undefined)).toBe(off);
     });
 });
 
