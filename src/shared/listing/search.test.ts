@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { searchItems, yearOf, type SearchConfig } from "./search";
+import { fakeEntry, type FakeEntry } from "../../../test/helpers/fakeEntry";
+import { authoredEntryFields, searchItems, yearOf, type SearchConfig } from "./search";
 
 interface Film {
     id: string;
@@ -255,5 +256,24 @@ describe("yearOf", () => {
         expect(yearOf("")).toBeNull();
         expect(yearOf("abcd")).toBeNull();
         expect(yearOf("0000")).toBeNull();
+    });
+});
+
+describe("authoredEntryFields", () => {
+    type Item = FakeEntry & { pages: number };
+    const fields = authoredEntryFields<Item>((e) => (e.id === "a" ? ["Herbert"] : []), { name: "pages", number: (e) => e.pages });
+    const items: Item[] = [
+        { ...fakeEntry({ id: "a", name: "Dune", releaseDate: "1965-08-01", rating: 8 }), pages: 600 },
+        { ...fakeEntry({ id: "b", name: "Emma", category: ["Classic"], platform: ["Kindle"] }), pages: 100 },
+    ];
+    const ids = (query: string) => [...(searchItems(items, { id: (e) => e.id, fields }, query) ?? [])];
+
+    it("covers title, the authors shown, category, platform, year and rating, then the extra fields", () => {
+        expect(fields.map((f) => f.name)).toEqual(["title", "author", "category", "platform", "year", "rating", "pages"]);
+        expect(ids("author:herbert")).toEqual(["a"]);
+        expect(ids("category:classic platform:kindle")).toEqual(["b"]);
+        expect(ids("year:1965")).toEqual(["a"]);
+        expect(ids("rating:>5")).toEqual(["a"]);
+        expect(ids("pages:<200")).toEqual(["b"]);
     });
 });

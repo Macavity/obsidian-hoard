@@ -1,4 +1,5 @@
 import Fuse from "fuse.js";
+import type { EntryBase } from "../domain/entry";
 
 /**
  * One searchable field. `text` feeds the fuzzy index, `number` feeds comparisons; a field may carry
@@ -292,4 +293,20 @@ export function yearField<T>(date: (item: T) => string): SearchFieldSpec<T> {
 /** The `rating` field, comparisons only; an unrated item (0) has no rating. */
 export function ratingField<T extends { rating: number }>(): SearchFieldSpec<T> {
     return { name: "rating", number: (item) => (item.rating > 0 ? item.rating : null) };
+}
+
+/**
+ * The fields an entry with authors is searched by: title, author, category, platform, year and rating, then the
+ * owner's own `extra` fields. `authorOf` gives the authors shown.
+ */
+export function authoredEntryFields<T extends EntryBase>(authorOf: (item: T) => readonly string[], ...extra: SearchFieldSpec<T>[]): SearchFieldSpec<T>[] {
+    return [
+        { name: "title", weight: 0.6, text: (e) => [e.name] },
+        { name: "author", weight: 0.2, text: (e) => [...authorOf(e)] },
+        { name: "category", weight: 0.1, text: (e) => e.category },
+        { name: "platform", weight: 0.1, text: (e) => e.platform },
+        yearField((e) => e.releaseDate),
+        ratingField(),
+        ...extra,
+    ];
 }
