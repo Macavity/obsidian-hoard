@@ -81,7 +81,7 @@ flowchart LR
   (TMDB collection with at least two parts), `hasKey`. Clients: [modules/shared-api.md](shared-api.md).
 - `SourceCache` – `DeviceSourceCache` under store key `sources`: credits, studio and trailer are final once found,
   the rating is due again after 30 days; poster and seasons only have check states (their values live in the note).
-- `SourceRefreshService` – `adopt(id, details)` (after adding), `refreshDue(id)` (detail view opened),
+- `SourceRefreshService` – `adopt(id, details)` (after adding; records the season checks when the details have seasons), `refreshDue(id)` (detail view opened),
   `queueCover(id)` (card without cover shown), `refresh(id, what)` (user asked: `poster | rating | credits |
   trailer`), `refreshEntry(id)` (bulk runs). Writes ids, cover and seasons through `writer.saveQuiet` after
   `writer.flush()`, everything else to the cache. An anime never asks for credits. Sequence and retry states:
@@ -147,4 +147,5 @@ Gateway, cache and refresh service are built in `src/app/wiring/sources.ts` (`wi
 - `SourceRefreshService.writeNote` flushes queued episode clicks first; skipping that would drop a queued edit.
 - When the reader has no entry (note gone, invalid YAML), `DetailModal.save` and `EpisodeProgress.change` still hand
   the change to the writer, which reports the reason; the view keeps its last state.
-- A details answer with failed sources merges seasons only into a note that has none (`noteAfter`).
+- A details answer whose failed sources rank at or above `seasonsSource` merges seasons only into a note that has none
+  (`takesSeasons`, `seasonsInDoubt`). On open, later seasons are appended only by `timedAppend`'s rule.

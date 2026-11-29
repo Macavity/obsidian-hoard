@@ -5,8 +5,8 @@ import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
 import type { WatchEntry, WatchType } from "../domain/model";
 import { undatedSeasons } from "../domain/gaps";
-import { couldDeliver, mergeRatings } from "../domain/ranking";
-import { mergeSourceSeasons } from "../domain/seasonMerge";
+import { couldDeliver, mergeRatings, seasonsInDoubt } from "../domain/ranking";
+import { mergeSourceSeasons, type SeasonAppend } from "../domain/seasonMerge";
 import type { SourceData, SourceField } from "../domain/sourceData";
 import { idsOf, sourceKeyOf, type SourceKey } from "../domain/sourceKey";
 import type { SourceCache } from "./SourceCache";
@@ -86,22 +86,36 @@ function cachePart(field: CacheField, d: MediaDetails, held: SourceData | undefi
 type SeasonMerge = "none" | "full" | "later";
 
 /**
+ * Which missing seasons the timed refresh appends to `e`. A note without seasons takes all of the source's. A note
+ * with seasons gets later ones only once the sources confirmed its seasons: the last seasons check was `ok`, or every
+ * season names a MAL ID (an anime chain, also one that broke off; a part with an id stands for one source season). Never
+ * checked, or only `transient` / `notfound` since, its seasons may be the user's own (the add form writes one season
+ * with the user's episode total): appending seasons 2..n would count episodes twice, so matched seasons are only filled.
+ * `later` itself appends nothing while a note season holds more episodes than its source season (`mergeSourceSeasons`).
+ */
+function timedAppend(e: WatchEntry, lastSeasonsCheck: ApiCheckResult | undefined): SeasonAppend {
+    if (e.seasons.length === 0) return "all";
+    const confirmed = lastSeasonsCheck === "ok" || e.seasons.every((s) => s.malId > 0);
+    return confirmed ? "later" : "none";
+}
+
+/**
  * The note after an answer: empty ids filled, the cover filled when empty (`replace`: always), seasons merged
  * additively. Name, type and the user's overrides are never touched.
  */
-function noteAfter(e: WatchEntry, d: MediaDetails, replaceCover: boolean, seasons: SeasonMerge): WatchEntry {
+function noteAfter(e: WatchEntry, d: MediaDetails, replaceCover: boolean, seasons: SeasonMerge, append: SeasonAppend): WatchEntry {
     const after = { ...e, imdbId: e.imdbId || d.imdbId, tmdbId: e.tmdbId || d.tmdbId, malId: e.malId || d.malId };
     if (d.posterUrl && (replaceCover || !e.cover)) after.cover = d.posterUrl;
-    if (seasons !== "none" && takesSeasons(e, d)) after.seasons = mergeSourceSeasons(e.seasons, d.seasons, seasons === "later");
+    if (seasons !== "none" && takesSeasons(e, d)) after.seasons = mergeSourceSeasons(e.seasons, d.seasons, seasons === "later" ? append : "all");
     return after;
 }
 
 /**
- * Whether the answer's seasons go into the note `e`. A lower-ranked source names seasons differently: with one down,
- * only a note without seasons takes them.
+ * Whether the answer's seasons go into the note `e`. A source ranked at or above the one the seasons came from may
+ * name them differently: with one of those down, only a note without seasons takes them.
  */
 function takesSeasons(e: WatchEntry, d: MediaDetails): boolean {
-    const whole = (d.failed ?? []).length === 0 || e.seasons.length === 0;
+    const whole = !seasonsInDoubt(d) || e.seasons.length === 0;
     return whole && e.type !== "Movie" && d.seasons.length > 0;
 }
 
@@ -125,10 +139,17 @@ export class SourceRefreshService {
         this.runs = new BackgroundRuns(queue);
     }
 
-    /** A title was just added from `details`: its credits, studio, trailer and ratings go to the cache. */
+    /**
+     * A title was just added from `details`: its credits, studio, trailer and ratings go to the cache. Seasons in the
+     * answer count as checked, so the first open after the add does not ask (and append) them again.
+     */
     async adopt(id: string, details: MediaDetails): Promise<void> {
         const target = this.target(id);
-        if (target) await this.storeCache(target, details, this.cacheFieldsOf(target.entry));
+        if (!target) return;
+        await this.cache.batch(async () => {
+            if (target.entry.type !== "Movie" && details.seasons.length > 0) await this.recordSeasonChecks(target, true, details);
+            await this.storeCache(target, details, this.cacheFieldsOf(target.entry));
+        });
     }
 
     /** The detail view opened: fetches what is due (and an empty cover, missing seasons) in the background. */
@@ -196,7 +217,7 @@ export class SourceRefreshService {
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
         const seasonsAsked = fields.includes("seasons") || fields.includes("seasonDates");
-        const written = await this.writeNote(id, result.value, false, seasonsAsked ? merge : "none");
+        const written = await this.writeNote(id, result.value, false, seasonsAsked ? merge : "none", this.cache.lastResult(target.key, "seasons"));
         if (!written) return "unsaved";
         const note = written.after;
         const settled = { entry: note, key: sourceKeyOf(note) ?? target.key };
@@ -236,15 +257,21 @@ export class SourceRefreshService {
 
     /**
      * Writes ids, cover and seasons from the note's current state; the state it started from and the entry as the
-     * note now holds it, or null.
+     * note now holds it, or null. `lastSeasonsCheck` decides what a timed merge appends (`timedAppend`).
      * Queued episode clicks are written first: a save drops the queued edit of its entry, so it must already be in
      * the state this write starts from.
      */
-    private async writeNote(id: string, d: MediaDetails, replaceCover: boolean, seasons: SeasonMerge): Promise<Written | null> {
+    private async writeNote(
+        id: string,
+        d: MediaDetails,
+        replaceCover: boolean,
+        seasons: SeasonMerge,
+        lastSeasonsCheck?: ApiCheckResult,
+    ): Promise<Written | null> {
         await this.writer.flush();
         const before = this.entries.get(id);
         if (!before) return null;
-        const after = noteAfter(before, d, replaceCover, seasons);
+        const after = noteAfter(before, d, replaceCover, seasons, timedAppend(before, lastSeasonsCheck));
         if (JSON.stringify(after) === JSON.stringify(before)) return { before, after: before };
         return (await this.writer.saveQuiet(before, after)).ok ? { before, after } : null;
     }

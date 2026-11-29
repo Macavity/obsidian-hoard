@@ -60,11 +60,12 @@ it reports through the notice channel, or through the result of its bulk run. Me
   are written with `saveQuiet`, without stamping `Date Modified`, as they are not the user's edit. Everything else
   stays in the cache. Adding a title is different: the add form is prefilled from the sources, so runtime, release
   date and link also land in the new note, as the user's first values.
-- **Seasons are merged additively:** on an explicit refresh ("Refresh", "Refresh all titles") missing seasons are added at the end; opening the detail view only appends seasons after the note's last one, so a season the user deleted stays deleted. In both, counts are only raised, empty release dates
+- **Seasons are merged additively:** on an explicit refresh ("Refresh", "Refresh all titles") missing seasons are added at the end; opening the detail view only appends seasons after the note's last one, so a season the user deleted stays deleted, and only once the sources confirmed the note's seasons (a found check, or MAL IDs on every season) and no season holds more episodes than the source's, so a season the user combined is not counted twice. In both, counts are only raised, empty release dates
   filled; nothing is lowered, removed or renamed, and watched and skipped episodes are never touched. A season
   matches by `MAL ID` (anime), else by name, else a generically named one ("Season 2") matches the source's season
-  of that number; a matching season without `MAL ID` gets it filled. When one of
-  the sources failed, only a note without seasons takes them, since a lower-ranked source names seasons differently.
+  of that number; a matching season without `MAL ID` gets it filled. When a source
+  ranked at or above the one the seasons came from failed, only a note without seasons takes them, since another
+  source names seasons differently.
 - **Anime seasons come from the MAL sequel chain, for a root note only.** A root note (TV/ONA entry without a TV/ONA
   prequel) gets one season per TV/ONA link of the chain, so the first part's note shows the whole series; later
   parts' notes keep their one season (and get its `MAL ID`). The add dialog's "already in library" also counts the

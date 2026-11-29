@@ -59,7 +59,7 @@ flowchart TD
 | Settings maintenance "Fetch missing source data" | `fillGapsAction` → `refreshEntry(id)` | every owner's entries with a fillable gap (`RefreshOwner.gaps()`) |
 | "Fetch again" in a tab's missing-data dialog | `ownerFillAction(...).startFor(ids)` → `refreshEntry(id)` | that owner's fillable entries, all or the ones passed |
 | "Fetch again" in a detail view's dialog | `detailGaps` → `refreshEntry(id)` | that entry, at once, no question or bulk run |
-| A title was just added | `adopt(id, details)` | cache only, no request ([add-title](add-title.md)) |
+| A title was just added | `adopt(id, details)` | cache only, no request; details with seasons also record the `seasons` / `seasonDates` checks, so the first open does not ask them again ([add-title](add-title.md)) |
 
 The first two are background work: `BackgroundRuns.run(tag, task)` runs each tag (`cover:<id>`, `due:<id>`) once
 at a time on the owner's `ApiCheckQueue`; a failing task is logged. The others are awaited by the caller, which
@@ -104,7 +104,8 @@ else found through the IMDb id), then Cinemeta and OMDb by the IMDb id (the entr
 OMDb fetches seasons only when neither TMDB nor Cinemeta has any. A source without the id it needs is not asked; one
 without its key answers `nokey`. `compose` (`domain/ranking.ts`) takes per field the first non-empty value in the
 order TMDB, Cinemeta, OMDb; studio only from TMDB or Tenrai; ratings per kind from fixed sources (`imdb`: OMDb then
-Cinemeta, `rt`: OMDb, `mal`: Tenrai). Sources that failed while another answered are listed in `details.failed`.
+Cinemeta, `rt`: OMDb, `mal`: Tenrai); `seasonsSource` names the source the seasons came from. Sources that failed
+while another answered are listed in `details.failed`.
 No source found: any `failed` → `failed`, else any `notfound` → `notfound`, else `nokey`.
 
 **Comics** (`ComicGateway.details`): every id the comic has is asked in parallel (Tenrai manga, Comic Vine,
@@ -115,13 +116,13 @@ answers `failed` without a request.
 
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
-| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on an explicit refresh; on open (`refreshDue`) only seasons after the note's last are appended and empty fields filled, so a deleted season stays deleted | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
+| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on an explicit refresh; on open (`refreshDue`) empty fields of matched seasons are filled; seasons after the note's last are appended only once the sources confirmed the note's seasons (last `seasons` check `ok`, or every season has a MAL ID) and no matched season holds more episodes than the source's (`timedAppend`, `mergeSourceSeasons`), so a deleted season stays deleted and a season the user combined ("Season 1: 52") is not counted twice; a note without seasons takes all | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
 | Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode; on open (`refreshDue`, `timed`) only volumes after the note's highest number are appended and `totalChapters` is set only while 0 | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
 
 Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
 in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never
-overwrite (`cachePart`, `valuesOf`). With a failed source in the answer, a watchlist note that already has seasons
-keeps them untouched, and a held rating is only filled with kinds it lacks. A comic fetch for the cover alone
+overwrite (`cachePart`, `valuesOf`). With a failed source ranked at or above `seasonsSource` (`seasonsInDoubt`), a watchlist
+note that already has seasons keeps them untouched, and a held rating is only filled with kinds it lacks. A comic fetch for the cover alone
 (`coverOnly`) leaves totals and volumes alone.
 
 ## Retry state
