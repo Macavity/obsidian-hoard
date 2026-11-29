@@ -101,4 +101,12 @@ describe("comicToProps / comicFromProps", () => {
             { name: "Volume 2", read: false, releaseDate: "" },
         ]);
     });
+
+    it("reads History tolerantly and writes it back only when present", () => {
+        const line = "2026-11-29 19:04 · rating · 8";
+        const e = comicFromProps("Comics/X", { Name: "X", History: [line, 5, "junk"] });
+        expect(e.history).toEqual([{ at: "2026-11-29 19:04", action: "rating", detail: "8" }]);
+        expect(comicToProps(e).History).toEqual([line]);
+        expect("History" in comicToProps({ ...e, history: [] })).toBe(false);
+    });
 });

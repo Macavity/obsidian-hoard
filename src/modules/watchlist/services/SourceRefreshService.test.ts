@@ -271,7 +271,14 @@ describe("SourceRefreshService", () => {
 
     it("reports a full refresh whose note write failed", async () => {
         const { service } = await setup({ entries: [matrix()], details: found({ ...noDetails, posterUrl: "https://api.example/p.jpg" }), saveFails: true });
-        expect(await service.refreshEntry("Movie/Matrix")).toBe("failed");
+        expect(await service.refreshEntry("Movie/Matrix")).toBe("unsaved");
+    });
+
+    it("says why a full refresh found nothing: no answer, or no key", async () => {
+        const none = await setup({ entries: [matrix()], details: NOT_FOUND });
+        expect(await none.service.refreshEntry("Movie/Matrix")).toBe("notfound");
+        const nokey = await setup({ entries: [matrix()], details: NO_KEY });
+        expect(await nokey.service.refreshEntry("Movie/Matrix")).toBe("nokey");
     });
 
     it("logs a background task that throws and lets the next one run", async () => {

@@ -11,5 +11,9 @@ export function detailChromeTexts() {
         favorite: { add: t("detail.favorite.add"), remove: t("detail.favorite.remove") },
         noteMissing: t("detail.noteNotFound"),
         ratingLabel: t("detail.rating"),
+        history: {
+            title: t("detail.history.title"),
+            actions: { watched: t("detail.history.watched"), read: t("detail.history.read"), status: t("detail.history.status"), rating: t("detail.history.rating") },
+        },
     };
 }

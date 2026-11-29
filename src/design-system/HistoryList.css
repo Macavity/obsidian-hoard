@@ -1,0 +1,32 @@
+/* History section (src/design-system/HistoryList.ts): collapsible lines of an entry's history, newest first. */
+
+.hoard-detail__history.is-empty {
+    display: none;
+}
+
+.hoard-detail__history-box > summary {
+    cursor: pointer;
+}
+
+.hoard-detail__history-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-1);
+    margin-top: var(--size-4-1);
+    font-size: var(--font-ui-small);
+}
+
+.hoard-detail__history-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-2);
+}
+
+.hoard-detail__history-time {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.hoard-detail__history-action {
+    font-weight: var(--font-semibold);
+}

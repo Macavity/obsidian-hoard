@@ -16,8 +16,13 @@ const COVER: Record<ComicRefreshOutcome, TranslationKey> = {
 
 const ENTRY: Record<EntryRefreshOutcome, TranslationKey> = {
     done: "comics.refresh.done",
-    failed: "detail.refresh.failed",
     noid: "comics.refresh.noid",
+    notfound: "comics.refresh.notFound",
+    nokey: "detail.refresh.nokey",
+    failed: "detail.refresh.failed",
+    unsaved: "comics.refresh.unsaved",
+    // only a bulk run reports `error` (a throw); here a throw falls back to `failed` in `runWithNotice`
+    error: "detail.refresh.failed",
 };
 
 const coverKey = (id: string): string => `${id}\ncomic-cover`;

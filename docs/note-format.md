@@ -29,7 +29,7 @@ How the generic reader and writer work: [modules/shared-entries.md](modules/shar
 Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProps`, `entryToProps`).
 
 - **Always written:** `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Started`, `Date Finished` (empty as null), `Date Added`, `Date Modified`. `Type` is written but never read back: the folder decides.
-- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, and `Seasons`.
+- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, `Seasons`, and `History` (written last).
 - **`Seasons`** (series and anime only): a list of objects `{Name, Episodes, Watched, Skipped, Release Date, MAL ID}`; `Watched` and `Skipped` are episode ranges as text, written only when non-empty. `MAL ID` (anime only, whole number > 0) is written only with a value and read tolerantly; it joins a season to its MyAnimeList entry in the merge. A film's `Seasons` are neither read nor touched.
 - `Category` is a list and has no effect on the path.
 - `Platform` is a list of platform names (where the entry is watched), only written when non-empty. See "Platform" below.
@@ -41,7 +41,7 @@ Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProp
 Defined in `src/modules/comics/domain/entryProps.ts` (`COMIC_PROPS`, `comicFromProps`, `comicToProps`). A comic note is in `Comics/`, whatever its origin.
 
 - **Always written:** `Name`, `Status`, `Rating`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`; in chapters mode also `Chapters Read` and `Total Chapters`.
-- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, and `Volumes`.
+- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, `Volumes`, and `History` (written last).
 - `Author`: a list, only what the user wrote. A source refresh writes ids, a missing cover, a higher chapter total and added volumes to the note; the source's author stays in the device cache.
 - `Total Chapters`: 0 or none means unknown.
 - `Volumes`: a list of `{Name, Read, Release Date}`; only boolean `true` counts as read.
@@ -68,6 +68,10 @@ The note holds what the user decides and what makes the entry: progress, status,
 - `Date Modified` (ISO timestamp) is stamped on every user edit that changes a property, and when the `## Notes` text changes. Writes made by a source refresh do not stamp it. An edit that changes nothing writes nothing.
 - `Last Watched` (ISO timestamp) is set when the number of watched episodes rises or the entry newly becomes Completed, which includes marking a film watched. Taking a tick back does not touch it.
 - `Last Read` (ISO timestamp) is set when chapters read rise, a volume is newly ticked or the comic newly becomes Completed. Taking back does not touch it.
+- `History` (list of text lines, oldest first) gets one line per local day and action, written together with the edit in the same `processFrontMatter` write; only when non-empty. Line: `YYYY-MM-DD HH:mm · action · detail`, local wall-clock time without zone. Actions: `watched` (`S1: 3-5; S2: 1`, season = 1-based position in `Seasons`), `read` (`Ch: 12-15` in chapter mode, `Vol. 3; Vol. 4` in volume mode), `status` (`from → to`, as stored, untranslated), `rating` (the new number, `0` = removed).
+  - Merge: today's line of an action is updated (progress unioned, take-backs removed, an empty line dropped; `status` keeps the first from and the last to, a round trip drops the line; `rating` last value wins; several lines of one day merge in time order, not note order). Earlier days are never changed; lines Hoard does not understand stay in place. A write rebases onto the note's current `History`, so a line synced in meanwhile is kept.
+  - Only the user's own saves are logged: source refresh and favourite write none, and hand edits in Obsidian are not logged, so a change that arrives by sync is not logged twice.
+  - Limit: a user-owned property named `History` is shared with Hoard; its unknown lines are kept, and a single value that is no list stays as the first element.
 
 ## Principles
 

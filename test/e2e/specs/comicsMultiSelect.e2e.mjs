@@ -43,7 +43,7 @@ describe(STEP, () => {
         for (const id of PICKED) {
             const was = parseNote(before.get(id));
             const now = readNote(id);
-            expect(changedKeys(was.props, now.props)).toEqual(["Date Modified", "Last Read", "Status"]);
+            expect(changedKeys(was.props, now.props)).toEqual(["Date Modified", "History", "Last Read", "Status"]);
             expect(now.body).toBe(was.body);
             // no calculated value is written with the status
             expect(now.props.has("Progress")).toBe(false);

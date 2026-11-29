@@ -1,4 +1,4 @@
-import { joinRuns, numbersBetween, sortedUnique } from "./episodeRange";
+import { joinRuns, numbersBetween, sortedUnique } from "../../../shared/domain/episodeRange";
 import type { Season } from "./model";
 import { fillWatched, isReleased } from "./progress";
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stringify } from "yaml";
 import { stringifyNote, writerFixture } from "../../../../test/helpers/writerFixture";
+import { localStamp } from "../../../shared/domain/history";
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import { found } from "../../../shared/api/lookup";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
@@ -100,12 +101,12 @@ describe("WatchlistWriter.save: changed keys only (R1, R7)", () => {
         expect(f.props(DARK)["Last Watched"]).toBe(STAMP);
     });
 
-    it("ticking an episode changes exactly Seasons and Date Modified", async () => {
+    it("ticking an episode changes exactly Seasons, History and Date Modified", async () => {
         const note = { Name: "Dark", Type: "Series", Status: "Watching", Rating: 0, Runtime: 0, "Date Modified": "old", Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-3" }] };
         const f = make({ [DARK]: stringifyNote(note) });
         const before = f.get("Series/Dark");
         await f.writer.save(before, { ...before, seasons: [{ ...before.seasons[0]!, watched: [1, 2, 3, 4] }] });
-        expect(f.props(DARK)).toEqual({ ...note, "Date Modified": STAMP, Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
+        expect(f.props(DARK)).toEqual({ ...note, "Date Modified": STAMP, History: [`${localStamp(NOW)} · watched · S1: 4`], Seasons: [{ Name: "Season 1", Episodes: 19, Watched: "1-4" }] });
     });
 
     it("leaves a former Total Episodes untouched and writes Seasons only with the first progress write", async () => {
@@ -315,5 +316,94 @@ describe("WatchlistWriter.create (add by hand R5)", () => {
         const id = await f.writer.create(series([{ episodes: 24 }], { name: "Dark" }));
         expect(id).toBe("Series/Dark 2");
         expect(f.props("Hoard/Series/Dark 2.md")).toMatchObject({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 24 }] });
+    });
+});
+
+describe("WatchlistWriter: History", () => {
+    const ONE = (watched: string) => ({ Name: "Dark", Seasons: [{ Name: "Season 1", Episodes: 10, Watched: watched }] });
+    const tick = (before: WatchEntry, watched: number[]): WatchEntry => ({ ...before, seasons: [{ ...before.seasons[0]!, watched }] });
+    const LINE = `${localStamp(NOW)} · watched · S1: 2`;
+    const FOREIGN = "2026-11-20 10:00 · rating · 7";
+
+    it("a stamped tick adds today's line in the same write", async () => {
+        const f = make({ [DARK]: stringifyNote(ONE("1")) });
+        const before = f.get("Series/Dark");
+        await f.writer.save(before, tick(before, [1, 2]));
+        expect(f.props(DARK).History).toEqual([LINE]);
+    });
+
+    it("keeps a History line the reader does not know yet (synced meanwhile)", async () => {
+        const f = make({ [DARK]: stringifyNote(ONE("1")) });
+        const before = f.get("Series/Dark");
+        f.fake.files.set(DARK, stringifyNote({ ...ONE("1"), History: [FOREIGN] }));
+        await f.writer.save(before, tick(before, [1, 2]));
+        expect(f.props(DARK).History).toEqual([FOREIGN, LINE]);
+    });
+
+    it("saveQuiet writes no History key", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        const before = f.get("Movie/Heat");
+        await f.writer.saveQuiet(before, { ...before, favorite: true });
+        expect(f.props(HEAT)).not.toHaveProperty("History");
+    });
+
+    it("an edit without an event writes no History key", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat" }) });
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, platform: ["Netflix"] });
+        expect(f.props(HEAT)).not.toHaveProperty("History");
+    });
+
+    it("two queued clicks and a flush make one line", async () => {
+        const f = make({ [DARK]: stringifyNote(ONE("1")) });
+        const a = f.get("Series/Dark");
+        const b = tick(a, [1, 2]);
+        f.writer.queueSave(a, b);
+        f.writer.queueSave(b, tick(b, [1, 2, 3]));
+        await f.writer.flush();
+        expect(f.props(DARK).History).toEqual([`${localStamp(NOW)} · watched · S1: 2-3`]);
+    });
+
+    it("a take-back keeps a synced line the reader does not know", async () => {
+        const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
+        const before = f.get("Series/Dark");
+        f.fake.files.set(DARK, stringifyNote({ ...ONE("1-2"), History: [LINE, FOREIGN] }));
+        await f.writer.save(before, tick(before, [1]));
+        expect(f.props(DARK).History).toEqual([FOREIGN]);
+    });
+
+    it("a take-back clicked while the tick's write runs removes its line", async () => {
+        const f = make({ [DARK]: stringifyNote(ONE("1")) });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, tick(start, [1, 2]));
+        const first = f.writer.flush();
+        await f.settle();
+        f.writer.queueSave(start, tick(start, [1]));
+        release();
+        await first;
+        await f.writer.flush();
+        expect(f.props(DARK)).not.toHaveProperty("History");
+    });
+
+    it("a take-back clicked while a merging tick's write runs restores the earlier line", async () => {
+        const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, tick(start, [1, 2, 3]));
+        const first = f.writer.flush();
+        await f.settle();
+        f.writer.queueSave(start, tick(start, [1, 2]));
+        release();
+        await first;
+        await f.writer.flush();
+        expect(f.props(DARK).History).toEqual([LINE]);
+    });
+
+    it("a take-back of today's only tick removes the line", async () => {
+        const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
+        const before = f.get("Series/Dark");
+        await f.writer.save(before, tick(before, [1]));
+        expect(f.props(DARK)).not.toHaveProperty("History");
     });
 });

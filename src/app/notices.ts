@@ -2,6 +2,7 @@ import type { RootMoveResult } from "./wiring/rootMove";
 import { Notice } from "obsidian";
 import type { TargetOutcome } from "../modules/agent-skills/services/SkillInstaller";
 import { t, type TranslationKey } from "../shared/i18n";
+import type { RefreshAllResult } from "../shared/services/refreshAll";
 import type { StorageNotice } from "../shared/storage/storageTypes";
 
 /** Text key of each storage notice code and the name its detail fills in. */
@@ -75,14 +76,29 @@ export function showRefreshProgress(onCancel: () => void): ProgressNotice {
     return progressNotice("notices.refresh.progress", onCancel);
 }
 
-/** The end of "Refresh all titles": what was done and what was left. */
-export function showRefreshResult({ refreshed, failed, skipped, cancelled }: { refreshed: number; failed: number; skipped: number; cancelled: boolean }): void {
-    new Notice(t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed, skipped }));
+/** Failed titles named in full; the rest are only counted. */
+const NAMED_FAILURES = 5;
+
+/**
+ * The summary line, then one line per failed title (type folder and name, so a film and a series of one name differ; and the reason), the first five, then "… and N more". With
+ * failures it stays until dismissed, so the list can be read.
+ */
+function showWithFailures(summary: string, failures: RefreshAllResult["failures"]): void {
+    const lines = failures.slice(0, NAMED_FAILURES).map(({ id, reason }) => t("notices.refresh.failure", { name: id, reason: t(`notices.refresh.reason.${reason}`) }));
+    if (failures.length > NAMED_FAILURES) lines.push(t("common.andMore", { count: failures.length - NAMED_FAILURES }));
+    new Notice([summary, ...lines].join("\n"), failures.length > 0 ? 0 : undefined);
 }
 
-/** The end of "Fetch missing source data": what was fetched and what failed. */
-export function showMissingTotalsResult({ refreshed, failed, cancelled }: { refreshed: number; failed: number; cancelled: boolean }): void {
-    new Notice(t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed }));
+/** The end of "Refresh all titles": what was done, what was left, and why each failed title failed. */
+export function showRefreshResult({ refreshed, failures, skipped, cancelled }: RefreshAllResult): void {
+    const summary = t(cancelled ? "notices.refresh.cancelled" : "notices.refresh.done", { refreshed, failed: failures.length, skipped });
+    showWithFailures(summary, failures);
+}
+
+/** The end of "Fetch missing source data": what was fetched, and why each failed title failed. */
+export function showMissingTotalsResult({ refreshed, failures, cancelled }: Omit<RefreshAllResult, "skipped">): void {
+    const summary = t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed: failures.length });
+    showWithFailures(summary, failures);
 }
 
 /** The end of "Install Hoard agent skills": one line per target, saying whether it was written. */

@@ -55,7 +55,7 @@ Constructor: `(vault, fileManager, layout, entries: WriterEntries<E>, spec, yaml
 | `create(entry)` | free path via `freeNotePath` (` 2`, ` 3` …) from `folderOf(entry)` + `safeName(name)`; tells the reader first, then `vault.create` with the YAML of `toProps` and an empty `## Notes` section. Failure: reader entry withdrawn, notice `create-failed`, returns `null` |
 | `save(before, after, opts?)` | writes the properties that differ, with the stamps; moves the note when name or folder changed |
 | `saveQuiet(before, after)` | the same without `spec.stamp` (source writes, favourite toggle) |
-| `queueSave(before, after)` | holds the edit per id and writes after 500 ms without a further click (`QUEUED_SAVE_DELAY_MS`) |
+| `queueSave(before, after)` | holds the edit per id and writes after 500 ms without a further click (`QUEUED_SAVE_DELAY_MS`); a click made while the entry's queued write runs builds on that write, including the history lines it stamps |
 | `flush()` | writes everything queued now and waits for running writes |
 | `setNotes(id, text)` / `readNotes(id)` | replace / read the `## Notes` body; `setNotes` does nothing when the text is unchanged, else stamps `spec.dateModifiedProp` |
 | `remove(id)` | drops a queued edit, `fileManager.trashFile`, removes the entry from the reader |
@@ -84,8 +84,8 @@ flowchart TD
 | `folderOf(entry)` | folder of an entry's note | `entry.type` | `COMIC_FOLDER` |
 | `toProps(entry)` | note properties in the order of a new note | `entryToProps` | `comicToProps` |
 | `dateModifiedProp` | property `setNotes` stamps | `Date Modified` | `Date Modified` |
-| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified` | `stampRead` (sets `lastRead` on progress) + `dateModified` |
-| `patchProp?` | value a changed property gets | `Seasons` → `patchSeasons` | `Volumes` → `patchVolumes` |
+| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified`; `history` via `applyHistory(…, watchHistoryOf)` | `stampRead` (sets `lastRead` on progress) + `dateModified`; `history` via `applyHistory(…, comicHistoryOf)` |
+| `patchProp?` | value a changed property gets (`next` undefined for a removed key; undefined result deletes it) | `Seasons` → `patchSeasons`; `History` → `rebaseHistory` | `Volumes` → `patchVolumes`; `History` → `rebaseHistory` |
 | `keptProps?(after)` | properties a save never touches | `Seasons` when `after.type === "Movie"` | – |
 
 `patchSeasons` / `patchVolumes` call `patchList(raw, before, after, codec)`: only the fields this edit changed are written onto the note's own objects, so unknown fields and elements the reader skipped stay; removed items drop their element from the end, added ones are appended. When the note's list does not line up with `before` (not a list, or a different number of readable elements) the whole list of `after` is written.

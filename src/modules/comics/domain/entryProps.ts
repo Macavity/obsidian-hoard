@@ -1,3 +1,4 @@
+import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { ComicEntry, Volume } from "./model";
 import { trackingMode } from "./progress";
@@ -26,6 +27,7 @@ export const COMIC_PROPS = {
     comicVineId: "Comic Vine ID",
     wikidataId: "Wikidata ID",
     volumes: "Volumes",
+    history: HISTORY_PROP,
 } as const;
 
 /** Field names of a volume object. */
@@ -111,6 +113,7 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         totalChapters: count(p[COMIC_PROPS.totalChapters]),
         volumes: readVolumes(p[COMIC_PROPS.volumes]),
         lastRead: t(COMIC_PROPS.lastRead),
+        history: readHistory(p[COMIC_PROPS.history]),
     };
 }
 
@@ -167,5 +170,6 @@ export function comicToProps(entry: ComicEntry): Record<string, unknown> {
         ...optional(COMIC_PROPS.comicVineId, entry.comicVineId),
         ...optional(COMIC_PROPS.wikidataId, entry.wikidataId),
         ...optional(COMIC_PROPS.volumes, entry.volumes.map(volumeToProps)),
+        ...optional(COMIC_PROPS.history, entry.history.map(formatHistoryLine)),
     };
 }

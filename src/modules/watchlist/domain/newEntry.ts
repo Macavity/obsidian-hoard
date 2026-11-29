@@ -2,6 +2,7 @@ import { toIsoDate } from "../../../shared/domain/date";
 import { safeName } from "../../../shared/domain/safeName";
 import { defined } from "../../../shared/util/defined";
 import type { WatchEntry, WatchType } from "./model";
+import { blankEntry } from "./blankEntry";
 import { fillWatched, isReleased, totalEpisodes, type ProgressRules } from "./progress";
 import { withReleaseDate } from "./release";
 
@@ -23,39 +24,12 @@ function completedOnAdd(e: WatchEntry, rules: ProgressRules, today: string): Wat
 export function newEntry(draft: EntryDraft, rules: ProgressRules, now: Date): WatchEntry {
     const stamp = now.toISOString();
     const today = toIsoDate(now);
-    const base: WatchEntry = {
+    const base = blankEntry({
         id: `${draft.type}/${safeName(draft.name)}`,
-        name: draft.name,
-        type: draft.type,
-        status: "Plan to watch",
-        priority: "",
-        rating: 0,
-        runtime: 0,
-        dateStarted: "",
-        dateFinished: "",
         dateAdded: stamp,
         dateModified: stamp,
-        lastWatched: "",
-        favorite: false,
-        dateFavorited: "",
-        releaseDate: "",
-        url: "",
-        cover: "",
-        category: [],
-        platform: [],
-        imdbId: "",
-        tmdbId: 0,
-        malId: 0,
-        director: [],
-        cast: [],
-        studio: [],
-        trailer: "",
-        communityRating: 0,
-        addedDirector: [],
-        addedCast: [],
-        seasons: [],
         ...defined(draft),
-    };
+    });
     const entry = withReleaseDate(base.status === "Completed" ? completedOnAdd(base, rules, today) : base, base.releaseDate, today);
     // the release date wins over Completed, and only a Completed entry loses its priority
     return entry.status === "Completed" ? { ...entry, priority: "" } : entry;

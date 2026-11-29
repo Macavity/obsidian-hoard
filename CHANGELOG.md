@@ -11,6 +11,10 @@ The release workflow takes the section of the released version from this file as
 - Anime: the note of the first part (a TV or ONA entry without a TV/ONA prequel on MyAnimeList) now shows all seasons of the series, found through the sequel chain (films and specials are passed over, at most 15 links). Seasons are named `Season N` and carry the new field `MAL ID`; "Refresh all titles" fills them in, and takes a little longer, as each part is one request. Notes of later parts stay as they are, and progress is not synced between a first-part note and a separate part note.
 - The add dialog marks a title as already in the library when it is a season of an anime note.
 
+### Fixed
+
+- "Refresh all titles" and "Fetch missing source data" name the titles that failed and why; the result stays until dismissed.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
@@ -26,5 +30,6 @@ The release workflow takes the section of the released version from this file as
 - Comics from Tenrai, Comic Vine (needs a key) and Wikidata: one search over all three, or paste a MyAnimeList, AniList, Comic Vine or Wikidata link; cover, totals and volumes are filled in, never lowered or removed. A category per source kind can be set in the settings.
 - Sources settings page: TMDB, OMDb, Comic Vine and Tenrai keys with a test, and a custom Tenrai endpoint. Keys stay on the device.
 - Agent skills: a button in the settings installs the `hoard-migrate` skill into your vault (`.agents/skills`, `.claude/skills` or a folder of your choice), so a coding agent can migrate movies, series, anime and comics from another plugin into Hoard notes.
+- History per entry: the `History` property logs your watched episodes, chapters or volumes read, status changes and ratings, one line per day and action, and the detail view shows it newest first.
 - Platforms per title: where you watch or read it (streaming services, Kindle, Webtoon, print, your own), picked from lists in the settings, shown as coloured pills in the detail view, with a platform filter and search.
 - Root folder setting: move the Movie, Series, Anime and Comics folders and Hoard.base to any folder of the vault, the vault root included. Hoard also follows when the folder is moved or renamed in the file explorer or by sync.

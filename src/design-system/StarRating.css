@@ -39,10 +39,24 @@ button.hoard-star-rating__star.is-half {
     color: transparent;
 }
 
+/* as wide as the widest label: the ghosts and the label share one cell, so a hover preview never moves the stars */
+.hoard-star-rating__label-slot {
+    display: inline-grid;
+}
+
+.hoard-star-rating__label-ghost,
 .hoard-star-rating__label {
-    color: var(--hoard-star-rating-color);
+    grid-area: 1 / 1;
     font-size: var(--font-ui-small);
     font-weight: var(--font-semibold);
+}
+
+.hoard-star-rating__label-ghost {
+    visibility: hidden;
+}
+
+.hoard-star-rating__label {
+    color: var(--hoard-star-rating-color);
 }
 
 .hoard-star-rating__label.is-unrated {

@@ -81,7 +81,12 @@ describe("ComicRefreshService.refreshEntry", () => {
         expect(quiet.cache.get("mal-manga:5")?.author).toEqual(["X"]);
         const broken = refreshFor(fakeComic({ id: "Comics/F", malId: 6 }), { coverUrl: "https://c.jpg" });
         broken.writer.saveQuiet.mockResolvedValue({ id: "Comics/F", ok: false });
-        expect(await broken.service.refreshEntry("Comics/F")).toBe("failed");
+        expect(await broken.service.refreshEntry("Comics/F")).toBe("unsaved");
+    });
+
+    it("says why a refresh found nothing: no answer, or no key", async () => {
+        expect(await refreshFor(fakeComic({ id: "Comics/N", malId: 8 }), NOT_FOUND).service.refreshEntry("Comics/N")).toBe("notfound");
+        expect(await refreshFor(fakeComic({ id: "Comics/K", malId: 9 }), NO_KEY).service.refreshEntry("Comics/K")).toBe("nokey");
     });
 
     it("records a failed lookup as transient: due again after an hour", async () => {

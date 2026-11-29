@@ -17,6 +17,14 @@ const notices = {
         progress: "Refreshing titles… {done} / {total}",
         done: "Done: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
         cancelled: "Cancelled: {refreshed} refreshed, {failed} failed, {skipped} skipped (no source id)",
+        failure: "{name}: {reason}",
+        reason: {
+            notfound: "the sources know nothing about it",
+            nokey: "a source needs an API key",
+            failed: "no source answered",
+            unsaved: "the note could not be saved",
+            error: "unexpected error, see the developer console",
+        },
     },
     root: {
         moved: "Hoard now lives in {root}.",

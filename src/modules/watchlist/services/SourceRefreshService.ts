@@ -129,11 +129,8 @@ export class SourceRefreshService {
     async refresh(id: string, what: RefreshField): Promise<RefreshOutcome> {
         const target = this.target(id);
         if (!target) return "noid";
-        const result = await this.lookup(target.entry);
-        if (result.status !== "found") {
-            await this.recordFailure(target.key, [what], result);
-            return result.status;
-        }
+        const result = await this.lookup(target, [what]);
+        if (result.status !== "found") return result.status;
         if (what === "poster") return this.replacePoster(id, target, result.value);
         const kept = await this.storeCache(target, result.value, [what]);
         return kept ? "found" : "notfound";
@@ -145,7 +142,7 @@ export class SourceRefreshService {
         if (!target) return "noid";
         const fields: SourceField[] = ["poster", ...this.cacheFieldsOf(target.entry)];
         if (target.entry.type !== "Movie") fields.push("seasons");
-        return (await this.fetch(id, fields)) ? "done" : "failed";
+        return this.fetch(id, fields);
     }
 
     private target(id: string): Target | null {
@@ -158,24 +155,24 @@ export class SourceRefreshService {
         return entry.type === "Anime" ? ANIME_CACHE_FIELDS : CACHE_FIELDS;
     }
 
-    private lookup(entry: WatchEntry): Promise<LookupResult<MediaDetails>> {
-        return this.gateway.details(KIND[entry.type], idsOf(entry));
+    /** Asks the sources; an answer without a hit is recorded as the check of `fields`. */
+    private async lookup(target: Target, fields: readonly SourceField[]): Promise<LookupResult<MediaDetails>> {
+        const result = await this.gateway.details(KIND[target.entry.type], idsOf(target.entry));
+        if (result.status !== "found") await this.recordFailure(target.key, fields, result);
+        return result;
     }
 
     /**
      * Asks the sources once and keeps what they say for `fields`, from the entry's state at the time of the answer.
-     * True when the answer came and the note holds it.
+     * `done` when the answer came and the note holds it, else why not.
      */
-    private async fetch(id: string, fields: readonly SourceField[]): Promise<boolean> {
+    private async fetch(id: string, fields: readonly SourceField[]): Promise<EntryRefreshOutcome> {
         const target = this.target(id);
-        if (!target) return false;
-        const result = await this.lookup(target.entry);
-        if (result.status !== "found") {
-            await this.recordFailure(target.key, fields, result);
-            return false;
-        }
+        if (!target) return "noid";
+        const result = await this.lookup(target, fields);
+        if (result.status !== "found") return result.status;
         const note = await this.writeNote(id, result.value, false, fields.includes("seasons"));
-        if (!note) return false;
+        if (!note) return "unsaved";
         const settled = { entry: note, key: sourceKeyOf(note) ?? target.key };
         // one save for the checks and the cached values of this entry
         await this.cache.batch(async () => {
@@ -186,7 +183,7 @@ export class SourceRefreshService {
             if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", seasons);
             await this.storeCache(settled, result.value, fields.filter(isCacheField));
         });
-        return true;
+        return "done";
     }
 
     private async replacePoster(id: string, target: Target, d: MediaDetails): Promise<RefreshOutcome> {

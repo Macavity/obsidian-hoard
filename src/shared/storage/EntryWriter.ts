@@ -65,7 +65,10 @@ export interface EntryWriterSpec<E> {
     dateModifiedProp: string;
     /** Applied to `after` before a stamped save: `Date Modified` and the owner's use stamps. */
     stamp(before: E, after: E, now: Date): E;
-    /** The value a changed property gets in the note; by default the new value. Lets an owner patch a list field by field. */
+    /**
+     * The value a changed property gets in the note; by default the new value. Lets an owner patch a list field by field.
+     * Also called for a changed key the new properties lack, with `next` undefined; returning undefined deletes the key.
+     */
     patchProp?(key: string, current: unknown, next: unknown, before: E, after: E): unknown;
     /** Properties a save of `after` never touches, though they changed: they stay in the note, unread. */
     keptProps?(after: E): readonly string[];
@@ -81,8 +84,11 @@ export interface WriterEntries<E> {
 /** Quiet period after the last progress click before the note is written. */
 const QUEUED_SAVE_DELAY_MS = 500;
 
-/** A queued or running write; `origin` is the reader's state the edits were made on, when `before` is newer. */
-type Pending<E> = { before: E; after: E; origin?: E };
+/**
+ * A queued or running write; `origin` is the reader's state the edits were made on, when `before` is newer.
+ * `stamped` is `after` as the write stamps it, fixed once, so a click building on it sees the history it writes.
+ */
+type Pending<E> = { before: E; after: E; origin?: E; stamped?: E };
 
 export type WriterVault = Pick<Vault, "getAbstractFileByPath" | "createFolder" | "create" | "read" | "cachedRead" | "process" | "on" | "offref">;
 
@@ -230,7 +236,15 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const flight = this.inFlight.get(before.id);
         const origin = flight?.origin ?? flight?.before;
         if (!flight || (flight.before !== before && origin !== before)) return { before, after: before };
-        return { before: flight.after, after: flight.after, origin };
+        // only the history lines it writes: the other stamps are no part of the edit
+        const base = { ...flight.after, history: this.stampedOf(flight, this.now()).history };
+        return { before: base, after: base, origin };
+    }
+
+    /** `after` of an edit as its stamped write sends it; computed once per edit. */
+    private stampedOf(edit: Pending<E>, now: Date): E {
+        edit.stamped ??= this.spec.stamp(edit.before, edit.after, now);
+        return edit.stamped;
     }
 
     /**
@@ -241,7 +255,7 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
         const id = edit.before.id;
         if (buildable) this.inFlight.set(id, edit);
         else this.inFlight.delete(id);
-        const run = this.chain.then(() => this.write(edit.before, edit.after, stamp, notify)).finally(() => {
+        const run = this.chain.then(() => this.write(edit, stamp, notify)).finally(() => {
             if (this.inFlight.get(id) === edit) this.inFlight.delete(id);
         });
         this.chain = run.catch(() => undefined);
@@ -264,19 +278,22 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
     /** Sets the changed keys the new properties have and removes the ones they lack, patched as the owner says. */
     private apply(raw: Fm, keys: readonly string[], to: Fm, before: E, after: E): void {
         for (const key of keys) {
-            if (!(key in to)) delete raw[key];
-            else raw[key] = this.spec.patchProp ? this.spec.patchProp(key, raw[key], to[key], before, after) : to[key];
+            const next = key in to ? to[key] : undefined;
+            const value = this.spec.patchProp ? this.spec.patchProp(key, raw[key], next, before, after) : next;
+            if (value === undefined) delete raw[key];
+            else raw[key] = value;
         }
     }
 
-    private async write(before: E, after: E, stamp: boolean, notify: Notify): Promise<SaveResult> {
+    private async write(edit: Pending<E>, stamp: boolean, notify: Notify): Promise<SaveResult> {
+        const { before, after } = edit;
         const file = this.fileOf(before.id, notify);
         if (!file) return { id: before.id, ok: false };
         const now = this.now();
         const unstamped = this.spec.toProps({ ...after, dateModified: before.dateModified });
         const changed = this.changed(this.spec.toProps(before), unstamped, after);
         if (changed.length === 0) return { id: before.id, ok: true };
-        const to = stamp ? this.spec.toProps(this.spec.stamp(before, after, now)) : unstamped;
+        const to = stamp ? this.spec.toProps(this.stampedOf(edit, now)) : unstamped;
         // the stamps go after the edit's own keys, so a property they add comes last in the note
         const keys = stamp ? [...new Set([...changed, ...this.changed(unstamped, to, after)])] : changed;
         let written: Fm = {};
