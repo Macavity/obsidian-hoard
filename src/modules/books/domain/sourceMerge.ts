@@ -1,5 +1,6 @@
 import type { BookEntry } from "./model";
 import type { BookSourceData } from "./sourceData";
+import { WORK_ID } from "./sourceKey";
 
 /**
  * The note's fields after a source refresh, only ever additive: the work id and link when the note has none, the
@@ -9,7 +10,7 @@ import type { BookSourceData } from "./sourceData";
 export function adoptSource(e: BookEntry, data: BookSourceData, openLibraryId = ""): BookEntry {
     return {
         ...e,
-        openLibraryId: e.openLibraryId || openLibraryId,
+        openLibraryId: WORK_ID.test(e.openLibraryId) ? e.openLibraryId : openLibraryId,
         url: e.url || data.url,
         cover: e.cover || data.coverUrl,
         totalPages: e.totalPages > 0 ? e.totalPages : data.pages,

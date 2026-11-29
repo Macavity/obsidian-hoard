@@ -74,6 +74,12 @@ describe("BookRefreshService.refreshEntry", () => {
         expect(cache.due("openlibrary:OL1W", "cover")).toBe(false);
     });
 
+    it("a malformed id in the note is replaced by the resolved work id", async () => {
+        const { service, note } = refreshFor(fakeBook({ id: "Books/M", isbn: "9780441172719", openLibraryId: "junk" }), { openLibraryId: "OL7W" });
+        await service.refreshEntry("Books/M");
+        expect(note()?.openLibraryId).toBe("OL7W");
+    });
+
     it("a book with neither work id nor ISBN is not looked up", async () => {
         const { service, gateway } = refreshFor(fakeBook({ id: "Books/C" }), {});
         expect(await service.refreshEntry("Books/C")).toBe("noid");

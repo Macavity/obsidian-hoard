@@ -128,6 +128,37 @@ describe("mountBookForm: editing", () => {
         expect(submitted().openLibraryId).toBe("OL2W");
     });
 
+    it("stores a work id uppercase and takes the id from a work link", async () => {
+        const a = edit();
+        a.type("Open Library ID", "ol123w");
+        await a.save("Save changes");
+        expect(a.submitted().openLibraryId).toBe("OL123W");
+        document.body.empty();
+        const b = edit();
+        b.type("Open Library ID", "https://openlibrary.org/works/OL5W/Dune");
+        await b.save("Save changes");
+        expect(b.submitted().openLibraryId).toBe("OL5W");
+    });
+
+    it("refuses an invalid Open Library id with a hint and clears the hint on typing", async () => {
+        const { host, type, save, onSubmit } = edit();
+        type("Open Library ID", "/works/OL123W");
+        await save("Save changes");
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(host.textContent).toContain("Not a valid Open Library work id (OL…W)");
+        type("Open Library ID", "OL123W");
+        expect(host.textContent).not.toContain("Not a valid Open Library work id");
+        await save("Save changes");
+        expect(onSubmit).toHaveBeenCalled();
+    });
+
+    it("keeps an unchanged invalid ISBN or id from the note when something else is edited", async () => {
+        const { type, save, submitted } = edit({ isbn: "123", openLibraryId: "junk" });
+        type("Title", "Dune 2");
+        await save("Save changes");
+        expect(submitted()).toMatchObject({ name: "Dune 2", isbn: "123", openLibraryId: "junk" });
+    });
+
     it("keeps a status that cannot be picked, such as To be released", () => {
         const { field } = edit({ status: "To be released" });
         expect(field<HTMLSelectElement>("Status").value).toBe("To be released");

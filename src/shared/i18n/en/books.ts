@@ -70,6 +70,7 @@ const books = {
         isbn: "ISBN",
         isbnInvalid: "Not a valid ISBN",
         openLibraryId: "Open Library ID",
+        openLibraryIdInvalid: "Not a valid Open Library work id (OL…W)",
     },
     card: {
         pages: "p. {read}/{total}",

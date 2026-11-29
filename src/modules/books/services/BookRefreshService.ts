@@ -5,7 +5,7 @@ import { EntrySourceRefresh, type RefreshCache, type RefreshField, type RefreshT
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { BookEntry } from "../domain/model";
 import type { BookSourceData } from "../domain/sourceData";
-import { bookSourceKey, workIdOf } from "../domain/sourceKey";
+import { bookSourceKey, WORK_ID, workIdOf } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
 import type { BookGateway } from "./BookGateway";
 import type { BooksRead } from "./booksReader";
@@ -26,7 +26,7 @@ const sourceDataOf = (d: BookDetails): BookSourceData => ({ authors: d.authors, 
  * an empty cover are filled.
  */
 function noteAfter(e: BookEntry, d: BookDetails, replaceCover: boolean, coverOnly: boolean): BookEntry {
-    const after = coverOnly ? { ...e, openLibraryId: e.openLibraryId || d.openLibraryId, cover: e.cover || d.coverUrl } : adoptSource(e, sourceDataOf(d), d.openLibraryId);
+    const after = coverOnly ? { ...e, openLibraryId: WORK_ID.test(e.openLibraryId) ? e.openLibraryId : d.openLibraryId, cover: e.cover || d.coverUrl } : adoptSource(e, sourceDataOf(d), d.openLibraryId);
     return replaceCover && d.coverUrl ? { ...after, cover: d.coverUrl } : after;
 }
 

@@ -20,6 +20,10 @@ describe("adoptSource", () => {
         expect([own.openLibraryId, own.url]).toEqual(["OL9W", "https://mine.example"]);
     });
 
+    it("replaces a malformed id with the resolved work id", () => {
+        expect(adoptSource(fakeBook({ openLibraryId: "ol123w" }), emptyBookSourceData(), "OL1W").openLibraryId).toBe("OL1W");
+    });
+
     it("never empties or lowers anything, keeps progress", () => {
         const e = fakeBook({ totalPages: 300, pagesRead: 120, cover: "c.jpg", author: ["Me"] });
         expect(adoptSource(e, emptyBookSourceData())).toEqual(e);

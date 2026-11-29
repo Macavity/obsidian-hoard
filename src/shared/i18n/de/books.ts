@@ -70,6 +70,7 @@ export default {
         isbn: "ISBN",
         isbnInvalid: "Keine gültige ISBN",
         openLibraryId: "Open-Library-ID",
+        openLibraryIdInvalid: "Keine gültige Open-Library-Werk-ID (OL…W)",
     },
     card: {
         pages: "S. {read}/{total}",
