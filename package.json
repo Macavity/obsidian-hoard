@@ -1,6 +1,6 @@
 {
     "name": "obsidian-hoard",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "description": "Hoard plugin for Obsidian",
     "main": "dist/main.js",
     "type": "module",
