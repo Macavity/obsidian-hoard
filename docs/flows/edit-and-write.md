@@ -75,14 +75,15 @@ Callers of `save` flush first so queued clicks are already in the note the save 
 5. Stamped: `to = toProps(spec.stamp(before, after, now))`, and the keys that differ between `unstamped` and `to` are appended after the edit's own keys (so a property a stamp adds comes last in the note). Quiet: `to = unstamped`.
 6. Inside `processFrontMatter`, `apply` walks only those keys of the note's own property object `raw`: a key missing in `to` is deleted, otherwise `raw[key] = spec.patchProp ? patchProp(key, raw[key], to[key], before, after) : to[key]`.
 
-Consequences: properties the plugin does not know, and known properties this edit did not change (even if they were hand-edited meanwhile), keep the note's value. `patchProp` extends the same rule into `Seasons` / `Volumes` via `patchList`.
+Consequences: properties the plugin does not know, and known properties this edit did not change (even if they were hand-edited meanwhile), keep the note's value. `patchProp` extends the same rule into `Seasons` / `Volumes` via `patchList`. For `History` it rebases onto the note's raw current value, not the reader's state, so a line another device synced in meanwhile is kept; several lines of today with the same action (a sync merge) are joined.
 
 ## 4. Stamps
 
 - `Date Modified` is set by the owner's `spec.stamp` to `now.toISOString()` on every stamped write that changes something; `setNotes` stamps `spec.dateModifiedProp` directly.
 - Comics: `stamp` also applies `stampRead` (`Last Read`).
 - Watchlist: `Last Watched` is not a writer stamp. The progress section wraps its changes in `stampWatched`, and `changeStatus` applies it for a status picked by hand; it then travels as an ordinary changed property.
-- `saveQuiet` skips `spec.stamp` entirely.
+- `History`: `spec.stamp` also builds the history lines from `before → after` (one line per day and action, merged into today's line); the line is part of the same write as the edit.
+- `saveQuiet` (source refresh, favourite) skips `spec.stamp` entirely and so writes no history.
 
 ## 5. Vault, reader, redraw
 
