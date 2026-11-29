@@ -1,4 +1,5 @@
 import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
+import { readCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { ComicEntry, Volume } from "./model";
 import { trackingMode } from "./progress";
@@ -39,39 +40,18 @@ const VOLUME_PROPS = {
 
 const DEFAULT_STATUS = "Plan to read";
 
-/** A text value; one written as a number reads as its text. Anything else is ''. */
-function text(v: unknown): string {
-    if (typeof v === "string") return v;
-    return typeof v === "number" && Number.isFinite(v) ? String(v) : "";
-}
-
-/** A finite number, else 0. */
-const finite = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-
-/** A whole number from 0, else 0. */
-function count(v: unknown): number {
-    const n = finite(v);
-    return Number.isInteger(n) && n >= 0 ? n : 0;
-}
-
 /** A whole number above 0, written as a number or as digits; anything else is 0. */
 function sourceId(v: unknown): number {
-    const n = typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : finite(v);
+    const n = typeof v === "string" && /^\d+$/.test(v.trim()) ? Number(v) : readFinite(v);
     return Number.isInteger(n) && n > 0 ? n : 0;
-}
-
-/** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-function readTexts(v: unknown): string[] {
-    const items: unknown[] = Array.isArray(v) ? v : [v];
-    return items.flatMap((item) => text(item).trim() || []);
 }
 
 /** One element of the Volumes list; undefined when it has no name. Only boolean `true` is read. */
 export function readVolume(v: unknown): Volume | undefined {
     if (!isRecord(v)) return undefined;
-    const name = text(v[VOLUME_PROPS.name]);
+    const name = readText(v[VOLUME_PROPS.name]);
     if (!name) return undefined;
-    return { name, read: v[VOLUME_PROPS.read] === true, releaseDate: text(v[VOLUME_PROPS.releaseDate]) };
+    return { name, read: v[VOLUME_PROPS.read] === true, releaseDate: readText(v[VOLUME_PROPS.releaseDate]) };
 }
 
 function readVolumes(v: unknown): Volume[] {
@@ -88,12 +68,12 @@ const fileNameOf = (id: string): string => id.slice(id.lastIndexOf("/") + 1);
  */
 export function comicFromProps(id: string, props: unknown): ComicEntry {
     const p = isRecord(props) ? props : {};
-    const t = (key: string): string => text(p[key]);
+    const t = (key: string): string => readText(p[key]);
     return {
         id,
         name: t(COMIC_PROPS.name) || fileNameOf(id),
         status: t(COMIC_PROPS.status) || DEFAULT_STATUS,
-        rating: finite(p[COMIC_PROPS.rating]),
+        rating: readFinite(p[COMIC_PROPS.rating]),
         dateStarted: t(COMIC_PROPS.dateStarted),
         dateFinished: t(COMIC_PROPS.dateFinished),
         dateAdded: t(COMIC_PROPS.dateAdded),
@@ -109,8 +89,8 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         malId: sourceId(p[COMIC_PROPS.malId]),
         comicVineId: sourceId(p[COMIC_PROPS.comicVineId]),
         wikidataId: t(COMIC_PROPS.wikidataId),
-        chaptersRead: count(p[COMIC_PROPS.chaptersRead]),
-        totalChapters: count(p[COMIC_PROPS.totalChapters]),
+        chaptersRead: readCount(p[COMIC_PROPS.chaptersRead]),
+        totalChapters: readCount(p[COMIC_PROPS.totalChapters]),
         volumes: readVolumes(p[COMIC_PROPS.volumes]),
         lastRead: t(COMIC_PROPS.lastRead),
         history: readHistory(p[COMIC_PROPS.history]),

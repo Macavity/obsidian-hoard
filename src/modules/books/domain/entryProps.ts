@@ -1,4 +1,5 @@
 import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
+import { readCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { BookEntry } from "./model";
 
@@ -29,29 +30,8 @@ export const BOOK_PROPS = {
 
 const DEFAULT_STATUS = "Plan to read";
 
-/** A text value; one written as a number reads as its text. Anything else is ''. */
-function text(v: unknown): string {
-    if (typeof v === "string") return v;
-    return typeof v === "number" && Number.isFinite(v) ? String(v) : "";
-}
-
-/** A finite number, else 0. */
-const finite = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-
-/** A whole number from 0, else 0. */
-function count(v: unknown): number {
-    const n = finite(v);
-    return Number.isInteger(n) && n >= 0 ? n : 0;
-}
-
 /** An ISBN without hyphens and spaces; a number written without quotes reads as its digits. */
-const readIsbn = (v: unknown): string => text(v).replace(/[-\s]/g, "");
-
-/** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
-function readTexts(v: unknown): string[] {
-    const items: unknown[] = Array.isArray(v) ? v : [v];
-    return items.flatMap((item) => text(item).trim() || []);
-}
+const readIsbn = (v: unknown): string => readText(v).replace(/[-\s]/g, "");
 
 /** The file name part of an id: `Books/Dune` → `Dune`. */
 const fileNameOf = (id: string): string => id.slice(id.lastIndexOf("/") + 1);
@@ -62,12 +42,12 @@ const fileNameOf = (id: string): string => id.slice(id.lastIndexOf("/") + 1);
  */
 export function bookFromProps(id: string, props: unknown): BookEntry {
     const p = isRecord(props) ? props : {};
-    const t = (key: string): string => text(p[key]);
+    const t = (key: string): string => readText(p[key]);
     return {
         id,
         name: t(BOOK_PROPS.name) || fileNameOf(id),
         status: t(BOOK_PROPS.status) || DEFAULT_STATUS,
-        rating: finite(p[BOOK_PROPS.rating]),
+        rating: readFinite(p[BOOK_PROPS.rating]),
         dateStarted: t(BOOK_PROPS.dateStarted),
         dateFinished: t(BOOK_PROPS.dateFinished),
         dateAdded: t(BOOK_PROPS.dateAdded),
@@ -82,8 +62,8 @@ export function bookFromProps(id: string, props: unknown): BookEntry {
         author: readTexts(p[BOOK_PROPS.author]),
         isbn: readIsbn(p[BOOK_PROPS.isbn]),
         openLibraryId: t(BOOK_PROPS.openLibraryId),
-        pagesRead: count(p[BOOK_PROPS.pagesRead]),
-        totalPages: count(p[BOOK_PROPS.totalPages]),
+        pagesRead: readCount(p[BOOK_PROPS.pagesRead]),
+        totalPages: readCount(p[BOOK_PROPS.totalPages]),
         lastRead: t(BOOK_PROPS.lastRead),
         history: readHistory(p[BOOK_PROPS.history]),
     };

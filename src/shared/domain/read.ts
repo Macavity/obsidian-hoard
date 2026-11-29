@@ -44,3 +44,24 @@ export function at(v: unknown, ...path: (string | number)[]): unknown {
     }
     return cur;
 }
+
+/** A text value; one written as a number reads as its text. Anything else is ''. */
+export function readText(v: unknown): string {
+    if (typeof v === 'string') return v;
+    return typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+}
+
+/** A finite number, else 0. */
+export const readFinite = (v: unknown): number => readOptionalNumber(v) ?? 0;
+
+/** A whole number from 0, else 0. */
+export function readCount(v: unknown): number {
+    const n = readFinite(v);
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+}
+
+/** A list of texts; a single value is one element, an element that is no text or is blank is dropped. */
+export function readTexts(v: unknown): string[] {
+    const items: unknown[] = Array.isArray(v) ? v : [v];
+    return items.flatMap((item) => readText(item).trim() || []);
+}

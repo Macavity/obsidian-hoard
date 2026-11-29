@@ -1,12 +1,7 @@
-import { readOptionalNumber, readRecord, readString, readStringList } from "../../../shared/domain/read";
+import { readCount, readRecord, readString, readStringList } from "../../../shared/domain/read";
 import { DeviceSourceCache, type SourceCacheSpec } from "../../../shared/services/SourceCache";
 import type { LocalStore } from "../../../shared/storage/LocalStore";
 import { emptyBookSourceData, type BookSourceData, type BookSourceField } from "../domain/sourceData";
-
-const count = (v: unknown): number => {
-    const n = readOptionalNumber(v) ?? 0;
-    return Number.isInteger(n) && n > 0 ? n : 0;
-};
 
 function readData(v: unknown): BookSourceData {
     const r = readRecord(v);
@@ -14,7 +9,7 @@ function readData(v: unknown): BookSourceData {
         authors: readStringList(r.authors),
         year: readString(r.year),
         coverUrl: readString(r.coverUrl),
-        pages: count(r.pages),
+        pages: readCount(r.pages),
         isbns: readStringList(r.isbns),
         url: readString(r.url),
     };
