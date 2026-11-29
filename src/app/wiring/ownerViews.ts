@@ -36,7 +36,7 @@ export function cachedTabSources<E, D, O>(
 }
 
 /** The detail view's actions every owner has. */
-interface EntryDetailActions<E> {
+export interface EntryDetailActions<E> {
     openEdit(id: string): void;
     openNote(id: string): boolean;
     toggleFavorite(id: string): void;

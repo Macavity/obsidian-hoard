@@ -85,7 +85,7 @@ export interface ReadingTabParts<E extends ListEntry, R extends { id: string }, 
 }
 
 /** The searched fields as the help dialog lists them. */
-export function searchHelpFieldsOf<E>(fields: readonly SearchFieldSpec<E>[]): SearchHelpField[] {
+function searchHelpFieldsOf<E>(fields: readonly SearchFieldSpec<E>[]): SearchHelpField[] {
     return fields.map((f) => ({ name: f.name, text: f.text !== undefined, number: f.number !== undefined }));
 }
 

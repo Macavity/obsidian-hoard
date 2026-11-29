@@ -74,7 +74,7 @@ export interface ReadingFormBody<D extends ReadingDraft> {
 }
 
 /** The lookups from the owner's entries; `nameTaken` is the writer's (an edit leaves its own entry out). */
-export function formLookups(entries: { list(): readonly { category: readonly string[]; author: readonly string[] }[] }, nameTaken: (name: string) => boolean): FormLookups {
+function formLookups(entries: { list(): readonly { category: readonly string[]; author: readonly string[] }[] }, nameTaken: (name: string) => boolean): FormLookups {
     return {
         nameTaken,
         categories: () => usedCategories(entries.list()),
