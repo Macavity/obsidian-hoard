@@ -2,6 +2,7 @@ import type { RootMoveResult } from "./wiring/rootMove";
 import { Notice } from "obsidian";
 import type { TargetOutcome } from "../modules/agent-skills/services/SkillInstaller";
 import { t, type TranslationKey } from "../shared/i18n";
+import type { GapsOutcome } from "../shared/services/gapsDiff";
 import type { RefreshAllResult } from "../shared/services/refreshAll";
 import type { StorageNotice } from "../shared/storage/storageTypes";
 
@@ -66,9 +67,9 @@ function progressNotice(key: TranslationKey, onCancel: () => void): ProgressNoti
     };
 }
 
-/** "Fetch missing source data" found no title with a source id that lacks them. */
+/** A gaps run found no title with data the sources could still fill. */
 export function showNothingMissing(): void {
-    new Notice(t("notices.missingTotals.nothing"));
+    new Notice(t("notices.gaps.nothing"));
 }
 
 /** The lasting notice of a running "Refresh all titles". */
@@ -95,10 +96,17 @@ export function showRefreshResult({ refreshed, failures, skipped, cancelled }: R
     showWithFailures(summary, failures);
 }
 
-/** The end of "Fetch missing source data": what was fetched, and why each failed title failed. */
-export function showMissingTotalsResult({ refreshed, failures, cancelled }: Omit<RefreshAllResult, "skipped">): void {
-    const summary = t(cancelled ? "notices.missingTotals.cancelled" : "notices.missingTotals.done", { refreshed, failed: failures.length });
-    showWithFailures(summary, failures);
+/**
+ * The end of a gaps run, counted by gap: how many were filled, how many need another source (then a pointer to ⓘ),
+ * how many are still open, and why each failed title failed.
+ */
+export function showGapsResult({ filled, elsewhere, open }: GapsOutcome, { failures, cancelled }: RefreshAllResult): void {
+    const parts = [t("notices.gaps.filled", { count: filled })];
+    if (elsewhere > 0) parts.push(t("notices.gaps.elsewhere", { count: elsewhere }));
+    if (open > 0) parts.push(t("notices.gaps.open", { count: open }));
+    if (failures.length > 0) parts.push(t("notices.gaps.failed", { count: failures.length }));
+    const summary = t(cancelled ? "notices.gaps.cancelled" : "notices.gaps.done", { parts: parts.join(", ") });
+    showWithFailures(elsewhere > 0 ? `${summary}. ${t("notices.gaps.details")}` : summary, failures);
 }
 
 /** The end of "Install Hoard agent skills": one line per target, saying whether it was written. */

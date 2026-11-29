@@ -1,7 +1,8 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { toggleFavorite } from "../../design-system/favoriteToggle";
-import { ListTab } from "../../design-system/ListTab";
+import type { DetailGaps } from "../../design-system/GapIcons";
+import { ListTab, type ListGaps } from "../../design-system/ListTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import type { ViewTab } from "../../design-system/ViewTabs";
@@ -13,7 +14,9 @@ import { ComicEditModal } from "../../modules/comics/ui/ComicEditModal";
 import type { ComicFormSettings } from "../../modules/comics/ui/ComicForm";
 import type { ComicEntry } from "../../modules/comics/domain/model";
 import { shownAuthor } from "../../modules/comics/domain/shown";
+import { type ComicGapField, comicGaps } from "../../modules/comics/domain/gaps";
 import { comicIdsOf, comicSourceKeys, leadSourceKey } from "../../modules/comics/domain/sourceKey";
+import type { ComicGateway } from "../../modules/comics/services/ComicGateway";
 import type { ComicRefreshService } from "../../modules/comics/services/ComicRefreshService";
 import type { ComicSourceCache } from "../../modules/comics/services/ComicSourceCache";
 import { type ComicAddSettings, type ComicAddSources, createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
@@ -64,17 +67,21 @@ export function comicTabSources(sources: ComicViewSources): ComicTabSources {
     };
 }
 
-/** The comics as "Refresh all titles" and "Fetch missing source data" see them. */
+/** The comics as "Refresh all titles" and the missing data runs see them; gaps from the cache's last checks and the Comic Vine key. */
 export function comicsBulkOwner(
     entries: Pick<ComicsRead, "list">,
     refresh: Pick<ComicRefreshService, "refreshEntry">,
-    cache: Pick<ComicSourceCache, "prune">,
+    cache: Pick<ComicSourceCache, "prune" | "lastResult">,
+    gateway: Pick<ComicGateway, "hasKey">,
 ): RefreshOwner {
+    const checks = { lastResult: (key: string, field: ComicGapField) => cache.lastResult(key, field) };
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (leadSourceKey(e) ? [e.id] : [])),
-        // Adoption can only raise the chapter total of a comic without volumes.
-        idsMissingTotals: () => entries.list().flatMap((e) => (leadSourceKey(e) && e.volumes.length === 0 && e.totalChapters === 0 ? [e.id] : [])),
+        gaps: () => {
+            const keys = { comicvine: gateway.hasKey() };
+            return entries.list().flatMap((e) => comicGaps(e, checks, keys));
+        },
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => comicSourceKeys(comicIdsOf(e))))),
     };
@@ -98,7 +105,7 @@ export function detailSources(sources: ComicViewSources): Pick<ComicDetailAction
  * Where a card, "+" and the detail view lead: the detail view of a comic with its Edit button and, with `sources`, its
  * sources section (opening it fetches what is due), the edit form from there and from the card menu, and `openAdd`
  * for "+" (none: the tab has no "+"). The favourite toggle saves through the writer. `openNote` opens a note in the
- * editor, false when it is gone.
+ * editor, false when it is gone. `gaps`, asked each time a detail view opens, gives it the icons of the entry's missing data.
  */
 export function comicsOpeners(
     app: App,
@@ -108,6 +115,7 @@ export function comicsOpeners(
     openNote: (id: string) => boolean,
     openAdd?: () => void,
     sources?: ComicViewSources,
+    gaps?: () => DetailGaps | undefined,
 ): ComicsOpeners {
     const now = (): Date => new Date();
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
@@ -126,7 +134,8 @@ export function comicsOpeners(
     return {
         openDetail: (id) => {
             sources?.refresh.refreshDue(id);
-            new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+            const shown = gaps?.();
+            new ComicDetailModal(app, id, entries, writer, settings, shown ? { ...actions, gaps: shown } : actions, isPhone).open();
         },
         ...(openAdd ? { openAdd } : {}),
         openEdit,
@@ -145,6 +154,7 @@ export function comicsViewTab(
     state: ListStateStore,
     openers: ComicsOpeners,
     sources?: ComicViewSources,
+    gaps?: ListGaps,
 ): ViewTab {
     const bulk = comicsBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
     const tabSources = sources ? comicTabSources(sources) : undefined;
@@ -152,6 +162,6 @@ export function comicsViewTab(
         id: "comics",
         label: t("app.tabs.comics"),
         icon: "book-open",
-        mount: (host) => new ListTab(host, comicsTabSpec(entries, settings, openers, state, bulk, tabSources), isPhone),
+        mount: (host) => new ListTab(host, { ...comicsTabSpec(entries, settings, openers, state, bulk, tabSources), ...(gaps ? { gaps } : {}) }, isPhone),
     };
 }

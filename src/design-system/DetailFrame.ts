@@ -15,6 +15,8 @@ export interface DetailHeader {
     heading: HTMLElement;
     /** Host of the title, first in the heading. */
     title: HTMLElement;
+    /** Empty, beside the title in the same row; hidden while empty. */
+    titleSlot: HTMLElement;
     /** Where the rows under the title go: the heading on desktop, the whole header (full width) on the phone. */
     body: HTMLElement;
 }
@@ -28,8 +30,10 @@ export function buildDetailHeader(root: HTMLElement, phone: boolean): DetailHead
     const top = phone ? header.createDiv({ cls: "hoard-detail__header-top" }) : header;
     const cover = top.createDiv({ cls: "hoard-detail__cover" });
     const heading = top.createDiv({ cls: "hoard-detail__heading" });
-    const title = heading.createDiv({ cls: "hoard-detail__title-wrap" });
-    return { cover, heading, title, body: phone ? header : heading };
+    const titleRow = heading.createDiv({ cls: "hoard-detail__title-row" });
+    const title = titleRow.createDiv({ cls: "hoard-detail__title-wrap" });
+    const titleSlot = titleRow.createDiv({ cls: "hoard-detail__title-slot" });
+    return { cover, heading, title, titleSlot, body: phone ? header : heading };
 }
 
 /** Opens the note and closes the view; a note that is gone leaves the view open with a notice (`missing`). */

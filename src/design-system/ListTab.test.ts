@@ -10,7 +10,7 @@ import { ListStateStore, type ListStateSpec } from "../shared/listing/ListStateS
 import { bucketsOf, commonStrips, type ShelfSpec } from "../shared/listing/shelves";
 import type { BulkResult } from "../shared/services/bulkActions";
 import { cardSizeToMinWidth } from "./CardGrid";
-import { ListTab, type ListTabSpec } from "./ListTab";
+import { type ListGaps, ListTab, type ListTabSpec } from "./ListTab";
 import { renderTitleCell } from "./ListView";
 
 type Entry = FakeEntry & { type: string };
@@ -51,6 +51,7 @@ interface MountOptions {
     bulkResult?: (ids: readonly string[]) => BulkResult;
     /** The owner offers no "+". */
     noAdd?: boolean;
+    gaps?: ListGaps;
 }
 
 function texts(): ListTabSpec<Entry, Row>["texts"] {
@@ -103,6 +104,7 @@ function mountTab(list: Entry[], opts: MountOptions = {}) {
         texts: texts(),
         redrawOn: [(cb) => redraw.onChange(cb)],
         searchOn: [],
+        ...(opts.gaps ? { gaps: opts.gaps } : {}),
     };
     const host = document.body.createDiv();
     hosts.push(host);
@@ -122,6 +124,52 @@ afterEach(() => {
     for (const tab of tabs.splice(0)) tab.destroy();
     for (const host of hosts.splice(0)) host.remove();
     unstubLayout();
+});
+
+describe("ListTab missing data", () => {
+    const icons = { fillable: (n: number) => `fillable ${n}`, elsewhere: (n: number) => `elsewhere ${n}` };
+    function gapsOf(initial: { fillable: number; elsewhere: number }) {
+        const source = new Source(initial);
+        const open = vi.fn();
+        const gaps: ListGaps = { counts: () => source.value, onChange: (cb) => source.onChange(cb), open, texts: icons };
+        return { source, open, gaps };
+    }
+    const shown = (host: HTMLElement): string[] =>
+        Array.from(host.querySelectorAll<HTMLElement>(".hoard-list__count-slot .hoard-missing-icons__btn"))
+            .filter((b) => !b.hidden)
+            .map((b) => b.getAttribute("aria-label") ?? "");
+
+    it("shows the icons in the cards view, before the gear, and follows the owner's changes", () => {
+        const { gaps, source, open } = gapsOf({ fillable: 2, elsewhere: 0 });
+        const { host } = mountTab([plain("Heat")], { gaps });
+        expect(shown(host)).toEqual(["fillable 2"]);
+        const slot = host.querySelector(".hoard-list__count-slot");
+        expect(slot?.firstElementChild?.classList.contains("hoard-missing-icons")).toBe(true);
+        expect(slot?.querySelector(".hoard-list__customize")).not.toBeNull();
+        source.set({ fillable: 0, elsewhere: 3 });
+        expect(shown(host)).toEqual(["elsewhere 3"]);
+        click(host.querySelector(".hoard-missing-icons__btn:not([hidden])"));
+        expect(open).toHaveBeenCalledOnce();
+    });
+
+    it("shows the icons in the list view too, and keeps following after a view switch", () => {
+        const { gaps, source } = gapsOf({ fillable: 1, elsewhere: 1 });
+        const { host } = mountTab([plain("Heat")], { gaps, stored: { layout: FLAT, view: "list" } });
+        expect(rowTitles(host)).toEqual(["Heat"]);
+        expect(shown(host)).toEqual(["fillable 1", "elsewhere 1"]);
+        source.set({ fillable: 4, elsewhere: 0 });
+        expect(shown(host)).toEqual(["fillable 4"]);
+    });
+
+    it("draws no icons without gaps or with zero counts, and unsubscribes on destroy", () => {
+        expect(mountTab([plain("Heat")]).host.querySelector(".hoard-missing-icons")).toBeNull();
+        const { gaps, source } = gapsOf({ fillable: 0, elsewhere: 0 });
+        const { host, tab } = mountTab([plain("Heat")], { gaps });
+        expect(shown(host)).toEqual([]);
+        expect(source.count).toBe(1);
+        tab.destroy();
+        expect(source.count).toBe(0);
+    });
 });
 
 describe("ListTab", () => {

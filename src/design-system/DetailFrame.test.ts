@@ -23,10 +23,19 @@ describe("detail frame", () => {
         expect(desktop.classList.contains("hoard-detail--phone")).toBe(false);
     });
 
+    it("puts an empty title slot beside the title, on desktop and phone", () => {
+        for (const phone of [false, true]) {
+            const head = buildDetailHeader(createDiv(), phone);
+            expect(head.titleSlot.parentElement).toBe(head.title.parentElement);
+            expect(head.titleSlot.previousElementSibling).toBe(head.title);
+            expect(head.titleSlot.childElementCount).toBe(0);
+        }
+    });
+
     it("builds the head: the body rows sit in the heading on desktop and span the header on the phone", () => {
         const desktop = buildDetailHeader(createDiv(), false);
         expect(desktop.body).toBe(desktop.heading);
-        expect(desktop.heading.firstElementChild).toBe(desktop.title);
+        expect(desktop.heading.firstElementChild).toBe(desktop.title.parentElement);
         expect(desktop.cover.nextElementSibling).toBe(desktop.heading);
         const phone = buildDetailHeader(createDiv(), true);
         expect(phone.body).not.toBe(phone.heading);

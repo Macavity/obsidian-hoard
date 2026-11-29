@@ -201,12 +201,12 @@ const settings = {
     maintenance: {
         missingTotals: {
             name: "Fetch missing source data",
-            desc: "Fetches the seasons of series and anime, and the chapter total of comics, for titles with a source id that lack them. Titles that have them are not asked.",
+            desc: "Asks the sources again for titles with a source id that lack a cover, seasons, season dates or a chapter total. Data that needs another key, an id or your own hand is not asked for.",
             button: "Fetch",
             confirmTitle: "Fetch missing source data",
             confirm: {
-                one: "Ask the sources about {count} title that lacks seasons or a chapter total, one after the other? This can take a while.",
-                other: "Ask the sources about {count} titles that lack seasons or a chapter total, one after the other? This can take a while.",
+                one: "Ask the sources about {count} title with missing data, one after the other? This can take a while.",
+                other: "Ask the sources about {count} titles with missing data, one after the other? This can take a while.",
             },
         },
     },

@@ -113,7 +113,7 @@ hand), `query`, `back` and `done`. Only one form at a time; opening one while a 
 `EntryWriter.create` picks a free note path, registers the note in the reader's index before the file exists and
 writes frontmatter plus an empty `## Notes` section; on failure it notifies and returns `null`, and the form stays
 open. On success: notice "added", then `refresh.adopt(id, fetched)` puts the fetched answer into the device cache
-without another request (a failure there is only logged), then `ctx.done({ kind, id })` closes the dialog and
+(with seasons in it, the season checks count as done for 30 days) without another request (a failure there is only logged), then `ctx.done({ kind, id })` closes the dialog and
 `onAdded` opens the detail view of the owner of that kind.
 
 Defaults of a new entry are in `watchlist/domain/newEntry.ts` (`<Type>/<safe name>`, Plan to watch) and

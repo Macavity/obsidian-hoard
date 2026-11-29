@@ -476,15 +476,29 @@ describe("createTabSearch", () => {
 });
 
 describe("watchlistBulkOwner", () => {
-    it("counts series and anime with a source id and no seasons as lacking totals", () => {
+    it("lists the gaps of every entry with a source id, classified by the cache's last checks and the TMDB key", () => {
         const entries = [
-            series([], { id: "Series/NoSeasons", imdbId: "tt1" }),
-            series([{ episodes: 3 }], { id: "Series/Has", imdbId: "tt2" }),
+            series([], { id: "Series/NoSeasons", imdbId: "tt1", cover: "c.jpg" }),
+            series([{ episodes: 3, releaseDate: "2020-01-01" }], { id: "Series/Has", imdbId: "tt2", cover: "c.jpg" }),
             series([], { id: "Series/NoId" }),
-            series([], { id: "Anime/Bare", type: "Anime", malId: 5 }),
+            series([], { id: "Series/Gone", imdbId: "tt4", tmdbId: 4, cover: "c.jpg" }),
             movie({ id: "Movie/M", imdbId: "tt3" }),
         ];
-        const owner = watchlistBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
-        expect(owner.idsMissingTotals()).toEqual(["Series/NoSeasons", "Anime/Bare"]);
+        const lastResult = (key: string, field: string) => (key === "imdb:tt4" && field === "seasons" ? "nokey" : undefined);
+        const hasKey = vi.fn((_source: "tmdb" | "omdb") => false);
+        const owner = watchlistBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn(), lastResult }, { hasKey });
+        expect(owner.gaps().map((g) => [g.id, g.gap, g.category])).toEqual([
+            ["Series/NoSeasons", "totals", "fillable"],
+            ["Series/Gone", "totals", "elsewhere"],
+            ["Movie/M", "cover", "fillable"],
+        ]);
+    });
+
+    it("asks TMDB's key for a series the sources knew nothing of", () => {
+        const entries = [series([], { id: "Series/Gone", imdbId: "tt4", tmdbId: 4, cover: "c.jpg" })];
+        const lastResult = () => "notfound" as const;
+        const owner = (key: boolean) => watchlistBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn(), lastResult }, { hasKey: () => key });
+        expect(owner(false).gaps()[0]?.reason).toEqual({ kind: "key", source: "tmdb" });
+        expect(owner(true).gaps()[0]?.reason).toEqual({ kind: "manual" });
     });
 });

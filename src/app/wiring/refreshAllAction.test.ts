@@ -1,14 +1,17 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Notice } from "../../../test/__mocks__/obsidian";
-import { movie, series } from "../../modules/watchlist/domain/entryFakes";
+import { movie, season, series } from "../../modules/watchlist/domain/entryFakes";
 import { fakeComic } from "../../modules/comics/domain/entryFakes";
+import type { ApiCheckResult } from "../../shared/api/lookup";
 import type { EntryRefreshOutcome } from "../../shared/services/refreshAll";
-import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
+import { fillGapsAction, ownerFillAction, refreshAllAction } from "./refreshAllAction";
 import { watchlistBulkOwner } from "./watchlist";
 import { comicsBulkOwner } from "./comics";
 
 const app = {} as App;
+const noChecks = { lastResult: () => undefined };
+const noKey = { hasKey: () => false };
 const withId = (n: number) => movie({ id: `Movie/M${n}`, name: `M${n}`, imdbId: `tt${n}` });
 const noId = movie({ id: "Movie/None", name: "None" });
 
@@ -22,7 +25,7 @@ const press = (text: string): void => {
 function setup(entries = [withId(1), withId(2), noId], outcome: (id: string) => Promise<EntryRefreshOutcome> = (id) => Promise.resolve(id === noId.id ? "noid" : "done")) {
     const refreshEntry = vi.fn(outcome);
     const prune = vi.fn(() => Promise.resolve());
-    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { refreshEntry }, { prune })]);
+    const act = refreshAllAction(app, [watchlistBulkOwner({ list: () => entries }, { refreshEntry }, { ...noChecks, prune }, noKey)]);
     return { act, refreshEntry, prune };
 }
 
@@ -119,8 +122,8 @@ describe("refreshAllAction", () => {
         const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
         const comics = [fakeComic({ id: "Comics/Saga", malId: 3, wikidataId: "Q1" }), fakeComic({ id: "Comics/Hand" })];
         const act = refreshAllAction(app, [
-            watchlistBulkOwner({ list: () => [withId(1)] }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
-            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+            watchlistBulkOwner({ list: () => [withId(1)] }, { refreshEntry: watchRefresh }, { ...noChecks, prune: watchPrune }, noKey),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { ...noChecks, prune: comicPrune }, noKey),
         ]);
         act.start();
         expect(modal()?.textContent).toContain("2 titles with a source id");
@@ -134,55 +137,131 @@ describe("refreshAllAction", () => {
     });
 });
 
-describe("missingTotalsAction", () => {
-    it("refreshes only the titles that lack totals, of every owner, and does not prune", async () => {
-        const watchRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
-        const comicRefresh = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
-        const watchPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
-        const comicPrune = vi.fn((_keep: ReadonlySet<string>) => Promise.resolve());
-        const watch = [series([], { id: "Series/A", imdbId: "tt1" }), series([{ episodes: 3 }], { id: "Series/B", imdbId: "tt2" }), withId(3)];
-        const comics = [fakeComic({ id: "Comics/X", malId: 1, totalChapters: 9 }), fakeComic({ id: "Comics/Y", malId: 2 })];
-        const act = missingTotalsAction(app, [
-            watchlistBulkOwner({ list: () => watch }, { refreshEntry: watchRefresh }, { prune: watchPrune }),
-            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, { prune: comicPrune }),
+/** A device cache stand-in: the last check per source key and field, set by the fake refresh. */
+function checks() {
+    const results = new Map<string, ApiCheckResult>();
+    return {
+        record: (key: string, field: string, result: ApiCheckResult) => results.set(`${key} ${field}`, result),
+        lastResult: (key: string, field: string) => results.get(`${key} ${field}`),
+        prune: vi.fn((_keep: ReadonlySet<string>) => Promise.resolve()),
+    };
+}
+
+/** A series with a cover and an IMDb id but no seasons: one fillable gap, its seasons. */
+const bare = (n: number) => series([], { id: `Series/S${n}`, name: `S${n}`, imdbId: `tt${n}`, cover: "c.jpg" });
+
+describe("fillGapsAction", () => {
+    it("asks only the titles with fillable gaps, of every owner, counts each gap and does not prune", async () => {
+        let watch = [bare(1), bare(2), movie({ id: "Movie/Full", imdbId: "tt9", cover: "c.jpg" })];
+        const watchCache = checks();
+        watchCache.record("imdb:tt2", "seasons", "notfound");
+        const watchRefresh = vi.fn((id: string) => {
+            watch = watch.map((e) => (e.id === id ? { ...e, seasons: [season({ releaseDate: "2020-01-01" })] } : e));
+            return Promise.resolve<EntryRefreshOutcome>("done");
+        });
+        const comics = [fakeComic({ id: "Comics/X", malId: 1, totalChapters: 9, cover: "c.jpg" }), fakeComic({ id: "Comics/Y", malId: 2, cover: "c.jpg" })];
+        const comicCache = checks();
+        const comicRefresh = vi.fn((_id: string) => {
+            comicCache.record("mal-manga:2", "totals", "notfound");
+            return Promise.resolve<EntryRefreshOutcome>("done");
+        });
+        const act = fillGapsAction(app, [
+            watchlistBulkOwner({ list: () => watch }, { refreshEntry: watchRefresh }, watchCache, noKey),
+            comicsBulkOwner({ list: () => comics }, { refreshEntry: comicRefresh }, comicCache, noKey),
         ]);
         act.start();
-        expect(modal()?.textContent).toContain("2 titles that lack seasons or a chapter total");
+        expect(modal()?.textContent).toContain("2 titles with missing data");
         press("Fetch");
-        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 2 fetched, 0 failed"));
-        expect(watchRefresh.mock.calls).toEqual([["Series/A"]]);
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 1 filled, 1 needs another source. Details under ⓘ in the tab."));
+        expect(watchRefresh.mock.calls).toEqual([["Series/S1"]]);
         expect(comicRefresh.mock.calls).toEqual([["Comics/Y"]]);
-        expect(watchPrune).not.toHaveBeenCalled();
-        expect(comicPrune).not.toHaveBeenCalled();
+        expect(watchCache.prune).not.toHaveBeenCalled();
+        expect(comicCache.prune).not.toHaveBeenCalled();
     });
 
-    it("ends a cancelled run with its own result text, without a skipped part", async () => {
+    it("reports twelve gaps that all need another source after the run as such, none filled", async () => {
+        const watch = Array.from({ length: 12 }, (_, i) => bare(i + 1));
+        const cache = checks();
+        const refreshEntry = vi.fn((id: string) => {
+            cache.record(`imdb:tt${id.slice("Series/S".length)}`, "seasons", "notfound");
+            return Promise.resolve<EntryRefreshOutcome>("done");
+        });
+        const act = fillGapsAction(app, [watchlistBulkOwner({ list: () => watch }, { refreshEntry }, cache, noKey)]);
+        act.start();
+        press("Fetch");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 0 filled, 12 need another source. Details under ⓘ in the tab."));
+        expect(refreshEntry).toHaveBeenCalledTimes(12);
+    });
+
+    it("says so and asks nothing when every gap needs another source", () => {
+        const cache = checks();
+        cache.record("imdb:tt1", "seasons", "notfound");
+        const refreshEntry = vi.fn();
+        const act = fillGapsAction(app, [watchlistBulkOwner({ list: () => [bare(1)] }, { refreshEntry }, cache, noKey)]);
+        act.start();
+        expect(modal()).toBeNull();
+        expect(Notice.shown).toEqual(["No title lacks data the sources could still fill, so there is nothing to fetch."]);
+        expect(refreshEntry).not.toHaveBeenCalled();
+    });
+
+    it("ends a cancelled run with the gaps still open", async () => {
         const release: Array<() => void> = [];
         const refreshEntry = vi.fn(() => new Promise<EntryRefreshOutcome>((resolve) => release.push(() => resolve("done"))));
-        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { id: "Series/A", imdbId: "tt1" }), series([], { id: "Series/B", imdbId: "tt2" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        const act = fillGapsAction(app, [watchlistBulkOwner({ list: () => [bare(1), bare(2)] }, { refreshEntry }, checks(), noKey)]);
         act.start();
         press("Fetch");
         await vi.waitFor(() => expect(refreshEntry).toHaveBeenCalledTimes(1));
         Notice.all.find((n) => n.messageEl.querySelector("button"))?.messageEl.querySelector("button")?.click();
         release[0]?.();
-        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Cancelled: 1 fetched, 0 failed"));
-    });
-
-    it("says so and asks nothing when no title lacks totals", () => {
-        const refreshEntry = vi.fn();
-        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([{ episodes: 3 }], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
-        act.start();
-        expect(modal()).toBeNull();
-        expect(Notice.shown).toEqual(["No title lacks seasons or a chapter total, so there is nothing to fetch."]);
-        expect(refreshEntry).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Cancelled: 0 filled, 2 still open"));
     });
 
     it("asks nothing after a no", async () => {
         const refreshEntry = vi.fn();
-        const act = missingTotalsAction(app, [watchlistBulkOwner({ list: () => [series([], { imdbId: "tt1" })] }, { refreshEntry }, { prune: vi.fn() })]);
+        const act = fillGapsAction(app, [watchlistBulkOwner({ list: () => [bare(1)] }, { refreshEntry }, checks(), noKey)]);
         act.start();
         press("Cancel");
         await vi.waitFor(() => expect(modal()).toBeNull());
         expect(refreshEntry).not.toHaveBeenCalled();
+    });
+});
+
+describe("ownerFillAction", () => {
+    it("runs over the fillable gaps of its owner only", async () => {
+        const refreshEntry = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const act = ownerFillAction(app, watchlistBulkOwner({ list: () => [bare(1), bare(2)] }, { refreshEntry }, checks(), noKey));
+        act.start();
+        expect(modal()?.textContent).toContain("2 titles with missing data");
+        press("Fetch");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toBe("Done: 0 filled, 2 still open"));
+        expect(refreshEntry.mock.calls).toEqual([["Series/S1"], ["Series/S2"]]);
+    });
+
+    it("asks only the given ids that have a fillable gap", async () => {
+        const cache = checks();
+        cache.record("imdb:tt2", "seasons", "notfound");
+        const full = movie({ id: "Movie/Full", imdbId: "tt9", cover: "c.jpg" });
+        const refreshEntry = vi.fn((_id: string) => Promise.resolve<EntryRefreshOutcome>("done"));
+        const act = ownerFillAction(app, watchlistBulkOwner({ list: () => [bare(1), bare(2), bare(3), full] }, { refreshEntry }, cache, noKey));
+        act.startFor(["Series/S3", "Series/S2", "Movie/Full"]);
+        expect(modal()?.textContent).toContain("1 title with missing data");
+        press("Fetch");
+        await vi.waitFor(() => expect(Notice.shown.at(-1)).toContain("Done"));
+        expect(refreshEntry.mock.calls).toEqual([["Series/S3"]]);
+    });
+
+    it("starts no second run while one is active", () => {
+        const refreshEntry = vi.fn();
+        const act = ownerFillAction(app, watchlistBulkOwner({ list: () => [bare(1)] }, { refreshEntry }, checks(), noKey));
+        act.start();
+        act.startFor(["Series/S1"]);
+        expect(document.body.querySelectorAll(".modal")).toHaveLength(1);
+    });
+
+    it("says there is nothing to fetch when none of the given ids has a fillable gap", () => {
+        const act = ownerFillAction(app, watchlistBulkOwner({ list: () => [bare(1)] }, { refreshEntry: vi.fn() }, checks(), noKey));
+        act.startFor(["Series/Other"]);
+        expect(modal()).toBeNull();
+        expect(Notice.shown).toEqual(["No title lacks data the sources could still fill, so there is nothing to fetch."]);
     });
 });

@@ -107,6 +107,11 @@ export class CardsView<E extends { id: string }> {
     private gridOptions: CardGridOptions | null = null;
     private width = -1;
 
+    /** The right-hand slot of the count line, for controls the tab adds. */
+    get countSlot(): HTMLElement {
+        return this.count.slot;
+    }
+
     /** `onCustomize`: the gear on the count line. */
     constructor(
         parent: HTMLElement,
@@ -116,7 +121,7 @@ export class CardsView<E extends { id: string }> {
     ) {
         this.root = parent.createDiv({ cls: "hoard-list__cards hoard-fill-column" });
         this.count = renderCountLine(this.root, (n) => spec.texts.count(n));
-        const gear = createIconButton(this.count.el, { icon: "settings", label: spec.texts.rowsCustomize, cls: "hoard-list__customize" });
+        const gear = createIconButton(this.count.slot, { icon: "settings", label: spec.texts.rowsCustomize, cls: "hoard-list__customize" });
         gear.addEventListener("click", () => onCustomize());
         // the grids window against this one scroller; it carries their host class
         this.scroller = this.root.createDiv({ cls: "hoard-list__shelves hoard-card-grid-host" });

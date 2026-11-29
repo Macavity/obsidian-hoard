@@ -4,7 +4,7 @@ import { setLanguage } from "../shared/i18n";
 import {
     showBaseFilterMissing,
     showLoadFailed,
-    showMissingTotalsResult,
+    showGapsResult,
     showNothingToRefresh,
     showRefreshProgress,
     showRefreshResult,
@@ -77,15 +77,18 @@ describe("refresh notices", () => {
         expect(notice?.hidden).toBe(true);
     });
 
-    it("shows the result of the missing-totals run without a skipped part, in the UI language", () => {
-        showMissingTotalsResult({ refreshed: 3, failures: [{ id: "Series/Dark", reason: "notfound" }], cancelled: false });
-        showMissingTotalsResult({ refreshed: 1, failures: [], cancelled: true });
+    it("shows the result of a gaps run by gap, with the failures, in the UI language", () => {
+        const failures = [{ id: "Series/Dark", reason: "notfound" as const }];
+        showGapsResult({ filled: 3, elsewhere: 2, open: 0 }, { refreshed: 4, failures, skipped: 0, cancelled: false });
+        showGapsResult({ filled: 1, elsewhere: 0, open: 1 }, { refreshed: 1, failures: [], skipped: 0, cancelled: true });
+        showGapsResult({ filled: 0, elsewhere: 1, open: 0 }, { refreshed: 1, failures: [], skipped: 0, cancelled: false });
         setLanguage("de");
-        showMissingTotalsResult({ refreshed: 3, failures: [{ id: "Series/Dark", reason: "notfound" }], cancelled: false });
+        showGapsResult({ filled: 3, elsewhere: 2, open: 1 }, { refreshed: 4, failures, skipped: 0, cancelled: false });
         expect(Notice.shown).toEqual([
-            "Done: 3 fetched, 1 failed\nSeries/Dark: the sources know nothing about it",
-            "Cancelled: 1 fetched, 0 failed",
-            "Fertig: 3 abgerufen, 1 fehlgeschlagen\nSeries/Dark: den Quellen nicht bekannt",
+            "Done: 3 filled, 2 need another source, 1 failed. Details under ⓘ in the tab.\nSeries/Dark: the sources know nothing about it",
+            "Cancelled: 1 filled, 1 still open",
+            "Done: 0 filled, 1 needs another source. Details under ⓘ in the tab.",
+            "Fertig: 3 gefüllt, 2 brauchen eine andere Quelle, 1 weiter offen, 1 fehlgeschlagen. Details unter ⓘ im Tab.\nSeries/Dark: den Quellen nicht bekannt",
         ]);
     });
 
