@@ -114,7 +114,7 @@ export function wireSources(
     const cache = new SourceCache(parts.local, Date.now);
     const tenraiPace = createThrottle(TENRAI_GAP_MS);
     const gateway = new SourceGateway(obsidianHttp, keys, parts.endpoint, tenraiPace);
-    const keysChanged: (() => Promise<void>)[] = [];
+    const keysChanged = new Set<{ cb: () => Promise<void> }>();
     const { reader, writer } = parts.watchlist;
     const queue = new ApiCheckQueue();
     const refresh = new SourceRefreshService(reader, writer, cache, gateway, queue);
@@ -124,7 +124,7 @@ export function wireSources(
         if (SECRET_KEYS.every((key) => now[key] === seen[key])) return;
         seen = now;
         await cache.resetNoKey();
-        for (const cb of [...keysChanged]) await cb();
+        for (const { cb } of [...keysChanged]) await cb();
     };
     const comicVine = parts.comicVine ?? (() => Promise.reject(new ApiError("comicvine", "network", "comicvine is not wired")));
     return {
@@ -136,8 +136,9 @@ export function wireSources(
         actions: sourcesActions({ names, current, syncKeys, endpoint: parts.endpoint, comicVine }),
         tenraiPace,
         onKeysChanged: (cb) => {
-            keysChanged.push(cb);
-            return () => void keysChanged.splice(keysChanged.indexOf(cb), 1);
+            const entry = { cb };
+            keysChanged.add(entry);
+            return () => void keysChanged.delete(entry);
         },
         stop: () => queue.stop(),
     };
