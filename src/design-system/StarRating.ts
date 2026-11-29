@@ -40,6 +40,18 @@ function valueAt(star: HTMLElement, n: number, half: boolean, evt: MouseEvent): 
 }
 
 /**
+ * The tier label in a slot as wide as its widest text: hidden copies of every label share its grid cell. In a
+ * right-aligned row a label that changed width on hover would move the stars under the pointer.
+ */
+function createLabel(host: HTMLElement, tiers: readonly RatingTier[]): HTMLElement {
+    const slot = host.createSpan({ cls: "hoard-star-rating__label-slot" });
+    for (const text of [t("misc.starRating.unrated"), ...tiers.map((tier) => tier.label)]) {
+        slot.createSpan({ cls: "hoard-star-rating__label-ghost", text, attr: { "aria-hidden": "true" } });
+    }
+    return slot.createSpan({ cls: "hoard-star-rating__label" });
+}
+
+/**
  * Five stars in `host` (emptied first): every filled star and the label take the colour of the value's tier,
  * hovering previews a value. The control knows no Type; tiers and value come from the caller.
  */
@@ -50,7 +62,7 @@ export function renderStarRating(host: HTMLElement, opts: StarRatingOptions): HT
     const stars = Array.from({ length: STARS }, (_, i) =>
         wrap.createEl("button", { cls: "hoard-star-rating__star", text: "★", attr: { type: "button", "aria-label": t("misc.starRating.star", { count: i + 1 }) } }),
     );
-    const label = opts.showLabel ? host.createSpan({ cls: "hoard-star-rating__label" }) : null;
+    const label = opts.showLabel ? createLabel(host, opts.tiers) : null;
 
     const paint = (value: number): void => {
         const tier = tierOf(value, opts.tiers);
