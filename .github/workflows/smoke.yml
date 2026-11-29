@@ -10,9 +10,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Concurrency applies before the job's `if`: a run for any other label goes to a group of its own,
+# so it cannot cancel a smoke in progress. On main every commit keeps its smoke result.
 concurrency:
-  group: smoke-${{ github.ref }}
-  cancel-in-progress: true
+  group: smoke-${{ github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'smoke') && 'noop' || 'run' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
