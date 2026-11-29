@@ -1,8 +1,9 @@
 // Pure check: a `button.hoard-*` rule that sets padding must carry `:not(.clickable-icon)` on its button compound.
 // Obsidian's `.is-tablet button:not(.clickable-icon)` (specificity 0,2,1) sets padding on every other button;
 // `button.hoard-x` (0,1,1) loses to it, `button.hoard-x:not(.clickable-icon)` ties and wins by load order.
+// A guarded rule sets padding only: its raised specificity would also beat the component rules that size the button.
 
-const PADDING = /(^|[;\s])padding(-[a-z-]+)?\s*:/;
+const PADDING_PROPERTY = /^padding(-[a-z-]+)?$/;
 const GUARD = ":not(.clickable-icon)";
 
 /** Splits at `sep` (a regex matching one character) outside parentheses. */
@@ -24,21 +25,36 @@ function splitOutsideParens(text, sep) {
     return parts;
 }
 
-/** True when the selector has a `button.hoard-*` compound without the guard. */
-function isUnguarded(selector) {
-    const compounds = splitOutsideParens(selector, /[\s>+~]/).filter(Boolean);
-    return compounds.some((c) => c.startsWith("button.hoard-") && !c.includes(GUARD));
+/** The property names a declaration block sets. */
+function properties(body) {
+    return body
+        .split(";")
+        .map((d) => d.split(":")[0].trim())
+        .filter(Boolean);
 }
 
-/** Every selector (trimmed, one per list item) of a rule that sets padding on an unguarded `button.hoard-*`. */
+/** The `button.hoard-*` compounds of a selector. */
+function buttonCompounds(selector) {
+    return splitOutsideParens(selector, /[\s>+~]/).filter((c) => c.startsWith("button.hoard-"));
+}
+
+/**
+ * Every selector (trimmed, one per list item) that breaks the rule: an unguarded `button.hoard-*` in a block that
+ * sets padding, or a guarded one in a block that sets anything besides padding.
+ */
 export function unguardedButtonSelectors(css) {
     const noComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const out = [];
     // innermost blocks only: the text before `{` is the selector, also inside @media
     for (const [, selectorText, body] of noComments.matchAll(/([^{};]+)\{([^{}]*)\}/g)) {
-        if (!PADDING.test(body)) continue;
+        const props = properties(body);
+        const setsPadding = props.some((p) => PADDING_PROPERTY.test(p));
+        const setsOther = props.some((p) => !PADDING_PROPERTY.test(p));
         for (const selector of splitOutsideParens(selectorText, /,/).map((s) => s.trim())) {
-            if (isUnguarded(selector)) out.push(selector);
+            const compounds = buttonCompounds(selector);
+            const unguarded = compounds.some((c) => !c.includes(GUARD));
+            const guarded = compounds.some((c) => c.includes(GUARD));
+            if ((unguarded && setsPadding) || (guarded && setsOther)) out.push(selector);
         }
     }
     return out;

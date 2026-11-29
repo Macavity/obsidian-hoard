@@ -22,6 +22,12 @@ describe("button padding check", () => {
     it("requires the guard on the button compound, not elsewhere", () => {
         expect(unguardedButtonSelectors(".x:not(.clickable-icon) button.hoard-a { padding: 0; }")).toEqual([".x:not(.clickable-icon) button.hoard-a"]);
     });
+    it("flags a guarded rule that sets more than padding: the raised specificity would beat component rules", () => {
+        expect(unguardedButtonSelectors("button.hoard-a:not(.clickable-icon) { padding: 0; width: 22px; }")).toEqual([
+            "button.hoard-a:not(.clickable-icon)",
+        ]);
+        expect(unguardedButtonSelectors("button.hoard-a:not(.clickable-icon) { padding-inline: 0; padding-block: 1px; }")).toEqual([]);
+    });
     it("does not read a custom property or another declaration as padding", () => {
         expect(unguardedButtonSelectors("button.hoard-a { --hoard-padding: 0; scroll-padding: 0; }")).toEqual([]);
     });
