@@ -2,10 +2,12 @@
 
 import { type App, Modal } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
 import { detailChromeTexts } from "../../../shared/i18n/detailChrome";
+import { labelFor } from "../../../shared/i18n/labels";
 import { SerialQueue } from "../../../shared/util/serialQueue";
 import type { SettingsRead } from "../../settings/exports";
 import type { ComicEntry } from "../domain/model";
@@ -61,6 +63,7 @@ interface Parts {
     stats: HTMLElement;
     rating: HTMLElement;
     progress: HTMLElement;
+    history: HTMLElement;
 }
 
 const today = (): string => toIsoDate(new Date());
@@ -157,8 +160,9 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });
+        const history = root.createDiv({ cls: "hoard-detail__history" });
         const rating = phoneRating ?? this.ratingSection(root);
-        this.parts = { cover, title, badges, stats, rating, progress };
+        this.parts = { cover, title, badges, stats, rating, progress, history };
         const sources = this.actions.sources;
         if (sources) this.sourcesView = sources.render(root.createDiv({ cls: "hoard-detail__sources" }), () => this.current());
         const chrome = detailChromeTexts();
@@ -192,6 +196,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         paintRating(parts.rating, this, { half: settings.halfStarRatings, tiers: settings.ratingTiers });
         if (this.heart) paintFavorite(this.heart, entry.favorite, detailChromeTexts().favorite);
         this.paintProgress(parts.progress, entry);
+        renderHistory(parts.history, entry.history, detailChromeTexts().history, (s) => labelFor("comicStatus", s));
     }
 
     /** The counter or the grid of the entry's mode; a switch of mode (volumes added or all removed) swaps them. */

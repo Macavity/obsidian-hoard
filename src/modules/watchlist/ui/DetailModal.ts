@@ -2,9 +2,11 @@
 
 import { type App, Modal, Notice } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
 import { t } from "../../../shared/i18n";
+import { labelFor } from "../../../shared/i18n/labels";
 import { detailChromeTexts } from "../../../shared/i18n/detailChrome";
 import { withFavorite } from "../../../shared/domain/entry";
 import { SerialQueue } from "../../../shared/util/serialQueue";
@@ -69,6 +71,7 @@ interface Parts {
     community: HTMLElement;
     credits: HTMLElement;
     progress: HTMLElement;
+    history: HTMLElement;
 }
 
 /** The stars and, beside them, the community rating with the trailer button. */
@@ -166,8 +169,9 @@ export class DetailModal extends Modal implements DetailEditor {
         const stats = body.createDiv({ cls: "hoard-detail__stats" });
         const credits = body.createDiv({ cls: "hoard-detail__credits" });
         const progress = root.createDiv({ cls: "hoard-detail__progress" });
+        const history = root.createDiv({ cls: "hoard-detail__history" });
         const { rating, community } = phoneRating ?? this.ratingSection(root);
-        this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress };
+        this.parts = { cover, title, studio, badges, stats, rating, community, credits, progress, history };
         const chrome = detailChromeTexts();
         this.notes = renderNotes(root.createDiv({ cls: "hoard-detail__notes" }), chrome.notes, () => this.writer.readNotes(this.id), (text) => this.saveNotes(text));
         const labels = { ...chrome.dates, finished: t("detail.dateFinished") };
@@ -210,6 +214,11 @@ export class DetailModal extends Modal implements DetailEditor {
         paintRating(parts.rating, this, { half: settings.halfStarRatings, tiers: settings.ratingTiers });
         if (this.heart) paintFavorite(this.heart, this.current().favorite, detailChromeTexts().favorite);
         this.paintSources();
+        this.paintHistory(parts.history);
+    }
+
+    private paintHistory(host: HTMLElement): void {
+        renderHistory(host, this.current().history, detailChromeTexts().history, (s) => labelFor("status", s));
     }
 
     private paintCover(host: HTMLElement): void {
@@ -292,6 +301,7 @@ export class DetailModal extends Modal implements DetailEditor {
         if (!this.parts) return;
         if (this.current().cover !== this.shownCover) this.paintCover(this.parts.cover);
         this.paintSources();
+        this.paintHistory(this.parts.history);
         paintStats(this.parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
         this.progress?.refresh();
         this.collection?.recount();

@@ -481,3 +481,25 @@ describe("ComicDetailModal source data", () => {
         expect(off).toHaveBeenCalled();
     });
 });
+
+describe("ComicDetailModal history", () => {
+    const LINE = { at: "2026-05-03 09:30", action: "status", detail: "Reading → Completed" } as const;
+
+    it("shows the history lines", () => {
+        const { el } = openDetail(fakeComic({ history: [LINE] }));
+        expect(q(el, ".hoard-detail__history").classList.contains("is-empty")).toBe(false);
+        expect(q(el, ".hoard-detail__history-row").textContent).toContain("Reading → Completed");
+    });
+
+    it("shows no section without history", () => {
+        const { el } = openDetail(fakeComic());
+        expect(q(el, ".hoard-detail__history").classList.contains("is-empty")).toBe(true);
+        expect(all(el, ".hoard-detail__history-row")).toHaveLength(0);
+    });
+
+    it("shows a line that appears when the note changes underneath", () => {
+        const { el, store } = openDetail(fakeComic({ id: "Comics/A" }));
+        store.replace(fakeComic({ id: "Comics/A", history: [{ at: "2026-05-04 08:00", action: "read", detail: "Ch: 12-15" }] }));
+        expect(q(el, ".hoard-detail__history-row").textContent).toContain("Ch: 12-15");
+    });
+});
