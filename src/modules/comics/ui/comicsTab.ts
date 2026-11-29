@@ -19,7 +19,7 @@ import { COMIC_SORT_KEYS, comicComparator } from "../domain/listSort";
 import { type ComicEntry, isComicStatus, PICKABLE_COMIC_STATUSES } from "../domain/model";
 import { changeStatus } from "../domain/progress";
 import { shownAuthor } from "../domain/shown";
-import { type ComicCardColors, toComicCard } from "./cardModel";
+import { comicColorsOf, toComicCard } from "./cardModel";
 import { comicFilterSections } from "./filterModel";
 import { type ComicRow, comicColumns, renderComicCell, toComicRow } from "./rowModel";
 import { coverRefresh } from "./refreshAction";
@@ -78,7 +78,6 @@ function cardMenu(model: CardModel, openers: ComicsOpeners, sources: ComicTabSou
     ];
 }
 
-const colorsOf = (s: ComicsTabSettings): ComicCardColors => ({ status: s.comicStatusColors, type: s.typeColors.Comics });
 
 /**
  * The selection's delete (after `confirmDelete`, notes to the trash) and status, which goes through the same rule as
@@ -110,7 +109,7 @@ export function comicsTabSpec(
     sources: ComicTabSources = NO_SOURCES,
 ): ListTabSpec<ComicEntry, ComicRow> {
     const authorOf = (e: ComicEntry): readonly string[] => sources.authorOf(e);
-    const card = (e: ComicEntry, today: string): CardModel => toComicCard(e, authorOf, colorsOf(settings.get()), today);
+    const card = (e: ComicEntry, today: string): CardModel => toComicCard(e, authorOf, comicColorsOf(settings.get()), today);
     const { openAdd } = openers;
     return {
         entries,

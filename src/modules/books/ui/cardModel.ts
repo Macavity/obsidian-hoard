@@ -3,6 +3,7 @@
 import type { CardModel } from "../../../design-system/PosterCard";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
+import type { ReadonlySettings } from "../../settings/exports";
 import { type BookEntry, type BookStatus, isBookStatus } from "../domain/model";
 import { progressPercent } from "../domain/progress";
 
@@ -10,6 +11,11 @@ import { progressPercent } from "../domain/progress";
 export interface BookCardColors {
     status: Readonly<Record<string, string>>;
     type: string;
+}
+
+/** The books' card colours from the settings; the books share the comics' status colours (same status names). */
+export function bookColorsOf(s: Pick<ReadonlySettings, "comicStatusColors" | "typeColors">): BookCardColors {
+    return { status: s.comicStatusColors, type: s.typeColors.Books };
 }
 
 const COMPLETED: BookStatus = "Completed";

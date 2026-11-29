@@ -20,7 +20,7 @@ import { type BookEntry, isBookStatus, PICKABLE_BOOK_STATUSES } from "../domain/
 import { changeStatus } from "../domain/progress";
 import { shownAuthor } from "../domain/shown";
 import type { BookRefreshOutcome } from "../services/BookRefreshService";
-import { type BookCardColors, toBookCard } from "./cardModel";
+import { bookColorsOf, toBookCard } from "./cardModel";
 import { bookFilterSections } from "./filterModel";
 import { coverRefresh } from "./refreshAction";
 import { type BookRow, bookColumns, renderBookCell, toBookRow } from "./rowModel";
@@ -78,7 +78,6 @@ function cardMenu(model: CardModel, openers: BooksOpeners, sources: BookTabSourc
     ];
 }
 
-const colorsOf = (s: BooksTabSettings): BookCardColors => ({ status: s.comicStatusColors, type: s.typeColors.Books });
 
 /**
  * The selection's delete (after `confirmDelete`, notes to the trash) and status, which goes through the same rule as
@@ -110,7 +109,7 @@ export function booksTabSpec(
     sources: BookTabSources = NO_SOURCES,
 ): ListTabSpec<BookEntry, BookRow> {
     const authorOf = (e: BookEntry): readonly string[] => sources.authorOf(e);
-    const card = (e: BookEntry): CardModel => toBookCard(e, authorOf, colorsOf(settings.get()));
+    const card = (e: BookEntry): CardModel => toBookCard(e, authorOf, bookColorsOf(settings.get()));
     const { openAdd } = openers;
     return {
         entries,
