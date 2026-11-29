@@ -4,6 +4,7 @@ export default {
     tabs: {
         watchlist: "Watchlist",
         comics: "Comics",
+        books: "Bücher",
     },
     commands: {
         openPanel: "Panel öffnen",
