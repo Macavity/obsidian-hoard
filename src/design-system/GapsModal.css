@@ -29,13 +29,16 @@ button.hoard-gaps__row {
     gap: var(--size-4-1) var(--size-4-3);
     width: 100%;
     height: auto;
-    padding: var(--size-4-2) 0;
     border-radius: 0;
     border-bottom: 1px solid var(--background-modifier-border);
     background: transparent;
     box-shadow: none;
     text-align: left;
     white-space: normal;
+}
+
+button.hoard-gaps__row:not(.clickable-icon) {
+    padding: var(--size-4-2) 0;
 }
 
 .hoard-gaps__title {

@@ -15,8 +15,11 @@ button.hoard-missing-icons__btn[hidden] {
 button.hoard-missing-icons__btn {
     width: auto;
     gap: var(--size-2-1);
-    padding: 0 var(--size-2-2);
     font-size: var(--font-ui-smaller);
+}
+
+button.hoard-missing-icons__btn:not(.clickable-icon) {
+    padding: 0 var(--size-2-2);
 }
 
 button.hoard-missing-icons__btn--fillable {
