@@ -1,3 +1,4 @@
+import { blankEntry } from "./blankEntry";
 import type { Season, WatchEntry } from "./model";
 
 /** Test builders for watch entries; every field has a plain default. */
@@ -7,40 +8,7 @@ export function season(fields: Partial<Season> = {}): Season {
 }
 
 export function movie(fields: Partial<WatchEntry> = {}): WatchEntry {
-    return {
-        id: "Movie/Heat",
-        name: "Heat",
-        type: "Movie",
-        status: "Plan to watch",
-        priority: "",
-        rating: 0,
-        runtime: 0,
-        dateStarted: "",
-        dateFinished: "",
-        dateAdded: "",
-        dateModified: "",
-        lastWatched: "",
-        favorite: false,
-        dateFavorited: "",
-        history: [],
-        releaseDate: "",
-        url: "",
-        cover: "",
-        category: [],
-        platform: [],
-        imdbId: "",
-        tmdbId: 0,
-        malId: 0,
-        director: [],
-        cast: [],
-        studio: [],
-        trailer: "",
-        communityRating: 0,
-        addedDirector: [],
-        addedCast: [],
-        seasons: [],
-        ...fields,
-    };
+    return blankEntry({ id: "Movie/Heat", name: "Heat", ...fields });
 }
 
 /** A series whose seasons are numbered "Season 1", "Season 2", … unless a name is given. */
