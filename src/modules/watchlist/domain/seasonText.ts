@@ -51,13 +51,27 @@ export function formatSeasonLines(seasons: readonly Season[]): string {
 
 const episodeSum = (seasons: readonly { episodes: number }[]): number => seasons.reduce((n, s) => n + s.episodes, 0);
 
+const nameKey = (name: string): string => name.trim().toLowerCase();
+
+/**
+ * The MAL ID a line keeps, which the text does not show: that of the season with its name, else that of the season
+ * at its position when that one was only renamed (its name is gone from the text); else none, and a refresh fills it.
+ */
+function malIdOf(prev: readonly Season[], next: readonly SeasonLine[], i: number): number {
+    const named = prev.find((s) => nameKey(s.name) === nameKey(next[i]!.name));
+    if (named) return named.malId;
+    const inPlace = prev[i];
+    return inPlace && !next.some((line) => nameKey(line.name) === nameKey(inPlace.name)) ? inPlace.malId : 0;
+}
+
 /**
  * The seasons after saving an edited seasons text. Each season keeps the progress of the season at the same
- * position; name, count, skip list and date come from the text. A completed entry whose episode count
- * changed (and stays above 0) ends with every episode of its released seasons ticked.
+ * position; name, count, skip list and date come from the text; the MAL ID follows the name (`malIdOf`). A
+ * completed entry whose episode count changed (and stays above 0) ends with every episode of its released seasons
+ * ticked.
  */
 export function applySeasonEdit(prev: readonly Season[], next: readonly SeasonLine[], completed: boolean, today: string): Season[] {
-    const seasons = next.map((line, i): Season => ({ ...line, watched: prev[i]?.watched ?? [], malId: prev[i]?.malId ?? 0 }));
+    const seasons = next.map((line, i): Season => ({ ...line, watched: prev[i]?.watched ?? [], malId: malIdOf(prev, next, i) }));
     const total = episodeSum(next);
     if (!completed || total === 0 || total === episodeSum(prev)) return seasons;
     return seasons.map((s) => (isReleased(s, today) ? fillWatched(s) : s));

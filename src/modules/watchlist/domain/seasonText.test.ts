@@ -74,6 +74,18 @@ describe("applySeasonEdit", () => {
         expect(formatSeasonLines(applySeasonEdit([], parseSeasonLines(text), false, TODAY))).toBe(text);
     });
 
+    it("keeps a season's MAL ID with its name, and in place when the season was only renamed", () => {
+        const prev = [season({ name: "Season 1", episodes: 13, malId: 40496 }), season({ name: "Season 2", episodes: 12, malId: 48417 })];
+        const removed = applySeasonEdit(prev, parseSeasonLines("Season 2: 12"), false, TODAY);
+        expect(removed.map((s) => s.malId)).toEqual([48417]);
+        const swapped = applySeasonEdit(prev, parseSeasonLines("Season 2: 12\nSeason 1: 13"), false, TODAY);
+        expect(swapped.map((s) => s.malId)).toEqual([48417, 40496]);
+        const renamed = applySeasonEdit(prev, parseSeasonLines("Season 1: 13\nSword Arc: 12"), false, TODAY);
+        expect(renamed.map((s) => s.malId)).toEqual([40496, 48417]);
+        const added = applySeasonEdit(prev, parseSeasonLines("Season 1: 13\nSeason 2: 12\nSeason 3: 12"), false, TODAY);
+        expect(added.map((s) => s.malId)).toEqual([40496, 48417, 0]);
+    });
+
     it("keeps the progress of the season at the same position", () => {
         const prev = [season({ name: "Season 1", episodes: 9, watched: [1, 2, 3, 4, 5, 6, 7, 8, 9] }), season({ name: "Season 2", episodes: 9, watched: [1, 2] })];
         const renamed = applySeasonEdit(prev, parseSeasonLines("Season 1: 9\nPart 2: 9"), false, TODAY);
