@@ -89,7 +89,8 @@ Sequence and retry states: [flows/source-refresh.md](flows/source-refresh.md); s
 - **History is kept per entry** in its `History` property (watched episodes, status, rating; one line per day and
   action), shown newest first in the detail view; format and merge in [note-format.md](note-format.md). It lives in
   the note so one entry's event is one write to one file, with no new sync-conflict case; a deleted entry loses its
-  history. There is no timeline across entries yet. "Recently watched" still comes from `Last Watched`, falling back
+  history. A series that becomes a film logs no episodes, since its seasons stay in the note. There is no timeline
+  across entries yet. "Recently watched" still comes from `Last Watched`, falling back
   to `Date Finished`; an entry with neither is not on it.
 - **The "Recently …" strips take the ten newest of the whole library first**, and search and filter narrow them
   afterwards. A search therefore never pulls older titles into a strip. (Favorites is not capped.)

@@ -67,7 +67,7 @@ Lives in: `src/modules/comics/domain/model.ts` (`Volume`).
 ### History
 
 Per-entry log of the user's own changes: one line per local day and action (watched, read, status, rating), stored in the entry's note as the `History` property. Hand edits and source refreshes are not logged. Chosen over a shared file because one entry's event is always a write to its own note: no new sync-conflict case, and it is in the metadata cache for a later dashboard. A deleted entry loses its history. "Recently watched" does not read it.
-Lives in: `src/shared/domain/history.ts`; stamped by the owners' `entryProps.ts` / `spec.stamp`.
+Lives in: `src/shared/domain/history.ts`; added by the owners' `spec.stamp` (`WatchlistWriter.ts`, `comicsWriter.ts`) and replayed onto the note through `spec.patchProp`.
 
 ### Shelf
 
