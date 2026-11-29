@@ -204,12 +204,12 @@ export default {
     maintenance: {
         missingTotals: {
             name: "Fehlende Quelldaten abrufen",
-            desc: "Holt die Staffeln von Serien und Anime sowie die Kapitelsumme von Comics für Titel mit Quell-ID, denen sie fehlen. Titel, die sie haben, werden nicht abgefragt.",
+            desc: "Fragt die Quellen erneut zu Titeln mit Quell-ID, denen Cover, Staffeln, Staffeldaten oder die Kapitelsumme fehlen. Daten, die einen anderen Schlüssel, eine ID oder deine Hand brauchen, werden nicht abgefragt.",
             button: "Abrufen",
             confirmTitle: "Fehlende Quelldaten abrufen",
             confirm: {
-                one: "Die Quellen zu {count} Titel, dem Staffeln oder die Kapitelsumme fehlen, nacheinander abfragen? Das kann dauern.",
-                other: "Die Quellen zu {count} Titeln, denen Staffeln oder die Kapitelsumme fehlen, nacheinander abfragen? Das kann dauern.",
+                one: "Die Quellen zu {count} Titel mit fehlenden Daten nacheinander abfragen? Das kann dauern.",
+                other: "Die Quellen zu {count} Titeln mit fehlenden Daten nacheinander abfragen? Das kann dauern.",
             },
         },
     },

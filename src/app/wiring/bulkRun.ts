@@ -1,6 +1,6 @@
-/** A bulk action of the settings over every owner: "Refresh all titles", "Fetch missing source data". */
-export interface BulkAction {
-    start(): void;
+/** A bulk action over owners: "Refresh all titles", "Fetch missing source data", one owner's "fill gaps". `A`: what a start hands the run. */
+export interface BulkAction<A extends unknown[] = []> {
+    start(...args: A): void;
     /** The plugin unloads: a run stops after the entry in flight and closes its notice; no run starts any more. */
     stop(): void;
 }
@@ -9,14 +9,14 @@ export interface BulkAction {
  * Runs `run` on `start`, one run at a time: a click while a run is on (its question included) does nothing, so there
  * is never a second run. `run` is told whether the plugin has unloaded since.
  */
-export function oneRunAtATime(run: (unloaded: () => boolean) => Promise<void>, failure: string): BulkAction {
+export function oneRunAtATime<A extends unknown[] = []>(run: (unloaded: () => boolean, ...args: A) => Promise<void>, failure: string): BulkAction<A> {
     let active = false;
     let unloaded = false;
     return {
-        start: () => {
+        start: (...args) => {
             if (active || unloaded) return;
             active = true;
-            run(() => unloaded)
+            run(() => unloaded, ...args)
                 .catch((error: unknown) => console.error(failure, error))
                 .finally(() => {
                     active = false;

@@ -38,10 +38,15 @@ const notices = {
         failed: "The move stopped; Hoard stays where it was.",
         partly: "Already moved: {moved}.",
     },
-    missingTotals: {
-        nothing: "No title lacks seasons or a chapter total, so there is nothing to fetch.",
-        done: "Done: {refreshed} fetched, {failed} failed",
-        cancelled: "Cancelled: {refreshed} fetched, {failed} failed",
+    gaps: {
+        nothing: "No title lacks data the sources could still fill, so there is nothing to fetch.",
+        done: "Done: {parts}",
+        cancelled: "Cancelled: {parts}",
+        filled: "{count} filled",
+        elsewhere: { one: "{count} needs another source", other: "{count} need another source" },
+        open: "{count} still open",
+        failed: "{count} failed",
+        details: "Details under ⓘ in the tab.",
     },
     skills: {
         title: "Hoard agent skills",

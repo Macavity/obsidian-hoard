@@ -3,6 +3,7 @@ import { Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import type { AddProvider } from "../../modules/add/exports";
 import type { SettingsRead } from "../../modules/settings/exports";
+import { type WatchGapField, watchGaps } from "../../modules/watchlist/domain/gaps";
 import { sourceKeyOf } from "../../modules/watchlist/domain/sourceKey";
 import type { SourceCache } from "../../modules/watchlist/services/SourceCache";
 import type { SourceGateway } from "../../modules/watchlist/services/SourceGateway";
@@ -51,16 +52,21 @@ export function wireWatchlist(plugin: OwnerHost, settings: Pick<SettingsWiring, 
 
 const isPhone = (): boolean => Platform.isPhone;
 
-/** The watchlist as "Refresh all titles" and "Fetch missing source data" see it. */
+/** The watchlist as "Refresh all titles" and the missing data runs see it; gaps from the cache's last checks and the TMDB key. */
 export function watchlistBulkOwner(
     entries: Pick<WatchlistRead, "list">,
     refresh: Pick<SourceRefreshService, "refreshEntry">,
-    cache: Pick<SourceCache, "prune">,
+    cache: Pick<SourceCache, "prune" | "lastResult">,
+    gateway: Pick<SourceGateway, "hasKey">,
 ): RefreshOwner {
+    const checks = { lastResult: (key: string, field: WatchGapField) => cache.lastResult(key, field) };
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (sourceKeyOf(e) ? [e.id] : [])),
-        idsMissingTotals: () => entries.list().flatMap((e) => (e.type !== "Movie" && e.seasons.length === 0 && sourceKeyOf(e) ? [e.id] : [])),
+        gaps: () => {
+            const keys = { tmdb: gateway.hasKey("tmdb") };
+            return entries.list().flatMap((e) => watchGaps(e, checks, keys));
+        },
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => sourceKeyOf(e) ?? []))),
     };

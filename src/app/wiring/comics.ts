@@ -13,7 +13,9 @@ import { ComicEditModal } from "../../modules/comics/ui/ComicEditModal";
 import type { ComicFormSettings } from "../../modules/comics/ui/ComicForm";
 import type { ComicEntry } from "../../modules/comics/domain/model";
 import { shownAuthor } from "../../modules/comics/domain/shown";
+import { type ComicGapField, comicGaps } from "../../modules/comics/domain/gaps";
 import { comicIdsOf, comicSourceKeys, leadSourceKey } from "../../modules/comics/domain/sourceKey";
+import type { ComicGateway } from "../../modules/comics/services/ComicGateway";
 import type { ComicRefreshService } from "../../modules/comics/services/ComicRefreshService";
 import type { ComicSourceCache } from "../../modules/comics/services/ComicSourceCache";
 import { type ComicAddSettings, type ComicAddSources, createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
@@ -64,17 +66,21 @@ export function comicTabSources(sources: ComicViewSources): ComicTabSources {
     };
 }
 
-/** The comics as "Refresh all titles" and "Fetch missing source data" see them. */
+/** The comics as "Refresh all titles" and the missing data runs see them; gaps from the cache's last checks and the Comic Vine key. */
 export function comicsBulkOwner(
     entries: Pick<ComicsRead, "list">,
     refresh: Pick<ComicRefreshService, "refreshEntry">,
-    cache: Pick<ComicSourceCache, "prune">,
+    cache: Pick<ComicSourceCache, "prune" | "lastResult">,
+    gateway: Pick<ComicGateway, "hasKey">,
 ): RefreshOwner {
+    const checks = { lastResult: (key: string, field: ComicGapField) => cache.lastResult(key, field) };
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (leadSourceKey(e) ? [e.id] : [])),
-        // Adoption can only raise the chapter total of a comic without volumes.
-        idsMissingTotals: () => entries.list().flatMap((e) => (leadSourceKey(e) && e.volumes.length === 0 && e.totalChapters === 0 ? [e.id] : [])),
+        gaps: () => {
+            const keys = { comicvine: gateway.hasKey() };
+            return entries.list().flatMap((e) => comicGaps(e, checks, keys));
+        },
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap((e) => comicSourceKeys(comicIdsOf(e))))),
     };

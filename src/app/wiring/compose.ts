@@ -8,7 +8,7 @@ import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { missingTotalsAction, refreshAllAction } from "./refreshAllAction";
+import { fillGapsAction, refreshAllAction } from "./refreshAllAction";
 import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { RootMover, rootActions } from "./rootMove";
@@ -131,8 +131,8 @@ function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalSto
 
 /** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
 function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: ComicsParts | null) {
-    const owners = [watchlistBulkOwner(watchlist.reader, sources.refresh, sources.cache)];
-    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.sources.refresh, comics.sources.cache));
+    const owners = [watchlistBulkOwner(watchlist.reader, sources.refresh, sources.cache, sources.gateway)];
+    if (comics) owners.push(comicsBulkOwner(comics.owner.reader, comics.sources.refresh, comics.sources.cache, comics.sources.gateway));
     return owners;
 }
 
@@ -163,8 +163,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const owners = bulkOwners(watchlist, sources, comics);
         const refreshAll = refreshAllAction(plugin.app, owners);
         wiredSources = { ...sources.actions, refreshAll: () => refreshAll.start() };
-        const missingTotals = missingTotalsAction(plugin.app, owners);
-        wiredMaintenance = { fetchMissingTotals: () => missingTotals.start() };
+        const fillGaps = fillGapsAction(plugin.app, owners);
+        wiredMaintenance = { fetchMissingTotals: () => fillGaps.start() };
         const skills = createSkillInstall({ app: plugin.app, store: local, version: plugin.manifest.version, onInstalled: showSkillsInstalled });
         wiredAgents = agentActions(skills);
         const mover = new RootMover(plugin.app.vault, plugin.app.fileManager, settings.layout,
@@ -192,7 +192,7 @@ async function start(plugin: Plugin): Promise<Started | null> {
             sources.stop();
             comics?.sources.stop();
             refreshAll.stop();
-            missingTotals.stop();
+            fillGaps.stop();
             skills.stop();
         };
         return { settings, watchlist, comics: comics?.owner ?? null, stopSources };
