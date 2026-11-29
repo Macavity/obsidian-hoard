@@ -96,6 +96,15 @@ describe("renderStarRating", () => {
         expect(label(host)).toBe("Poor");
     });
 
+    it("reserves the widest label's room, so a hover preview does not move the stars", () => {
+        const { host } = setup({ value: 1 });
+        const slot = host.querySelector(".hoard-star-rating__label-slot");
+        const ghosts = Array.from(slot?.querySelectorAll(".hoard-star-rating__label-ghost") ?? []);
+        expect(ghosts.map((g) => g.textContent)).toEqual(["Not rated", ...TIERS.map((tier) => tier.label)]);
+        expect(ghosts.every((g) => g.getAttribute("aria-hidden") === "true")).toBe(true);
+        expect(slot?.querySelector(".hoard-star-rating__label")?.textContent).toBe("Poor");
+    });
+
     it("draws no label when asked and redraws into the same host", () => {
         const host = document.body.createDiv();
         renderStarRating(host, { value: 2, half: false, tiers: TIERS, showLabel: false, onChange: vi.fn() });
