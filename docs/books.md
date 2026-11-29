@@ -60,6 +60,7 @@ The `books` module owns `Book`, stored in `Books/`. This page holds the decision
 ## What a source may change
 
 - **Only additive.** A refresh writes the work id and link when the note has none, the cover when it has none, and `Total Pages` only while it is 0 (`adoptSource`). It never lowers or overwrites a page count, never touches the read progress, never writes an author.
+- **Adopting a total does not complete.** When a refresh fills a previously unknown `Total Pages`, the completion rule does not run (500 pages read, source median 400: the card shows 100 %, the status stays Reading). Deliberate, the user decides; same as comics.
 - **A set cover is replaced only by the card's "Refresh cover"** (`refreshCover`). A background fetch for a missing cover writes only the cover and the work id.
 - **Adding from a hit writes the note as the form saved it.** The form starts from the answer (authors, cover, link, pages); a lower total or an emptied field is the user's choice, and the answer goes to the cache only (`adopt`). The ISBN is prefilled only when exactly one is known: a work has many editions, and picking one would be a guess.
 - **Totals update only on an explicit refresh or an opened detail view** that finds the check due; a found answer is final in the cache, a failed one is retried after an hour, a miss after seven days ([flows/source-refresh.md](flows/source-refresh.md)).
