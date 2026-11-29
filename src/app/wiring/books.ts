@@ -1,9 +1,5 @@
 import { type App, Platform } from "obsidian";
-import { confirmAction } from "../../design-system/ConfirmModal";
-import { toggleFavorite } from "../../design-system/favoriteToggle";
 import { ListTab } from "../../design-system/ListTab";
-import { openSearchHelp } from "../../design-system/SearchHelpModal";
-import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import type { AddProvider } from "../../modules/add/exports";
 import type { BookEntry } from "../../modules/books/domain/model";
@@ -23,6 +19,7 @@ import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
+import { cachedTabSources, entryDetailActions, entryOpeners } from "./ownerViews";
 import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
 import type { SettingsWiring } from "./settings";
@@ -52,16 +49,7 @@ export interface BookViewSources {
 
 /** The tab's view of the sources: authors from the cache by the book's work id, covers and the card's refresh. */
 export function bookTabSources(sources: BookViewSources): BookTabSources {
-    const dataOf = (e: BookEntry) => {
-        const key = bookSourceKey(e);
-        return key ? sources.cache.get(key) : undefined;
-    };
-    return {
-        authorOf: (e) => shownAuthor(e, dataOf(e)),
-        queueCover: (id) => sources.refresh.queueCover(id),
-        refreshCover: (id) => sources.refresh.refreshCover(id),
-        onChange: (cb) => sources.cache.onChange(() => cb()),
-    };
+    return cachedTabSources(sources, (e: BookEntry) => bookSourceKey(e), shownAuthor);
 }
 
 /** A book Open Library can be asked about: one with a work id or an ISBN. */
@@ -115,29 +103,16 @@ export function booksOpeners(
     openAdd?: () => void,
     sources?: BookViewSources,
 ): BooksOpeners {
-    const now = (): Date => new Date();
     const openEdit = (id: string): void => new BookEditModal(app, id, entries, writer, settings, isPhone).open();
     const actions: BookDetailActions = {
-        openEdit,
-        openNote,
-        toggleFavorite: (id) => toggleFavorite(id, entries, writer, now),
-        confirmRemove: (name) =>
-            confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
-        remove: (id) => writer.remove(id),
-        authorOf: (e) => shownAuthor(e),
+        ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
         ...(sources ? bookDetailSources(sources) : {}),
     };
-    return {
-        openDetail: (id) => {
-            sources?.refresh.refreshDue(id);
-            new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-        },
-        ...(openAdd ? { openAdd } : {}),
-        openEdit,
-        toggleFavorite: (id) => actions.toggleFavorite(id),
-        openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
-        openShelfCustomize: (opts) => openShelfCustomize(app, opts),
+    const openDetail = (id: string): void => {
+        sources?.refresh.refreshDue(id);
+        new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
     };
+    return entryOpeners(app, { openDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, openAdd);
 }
 
 /** The books' tab of the Hoard view; the selection's delete and status go through the writer after the question. */

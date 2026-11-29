@@ -1,9 +1,6 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
-import { toggleFavorite } from "../../design-system/favoriteToggle";
 import { ListTab } from "../../design-system/ListTab";
-import { openSearchHelp } from "../../design-system/SearchHelpModal";
-import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { type ComicsRead, ComicsReader } from "../../modules/comics/services/comicsReader";
 import { type ComicsWrite, ComicsWriter } from "../../modules/comics/services/comicsWriter";
@@ -23,6 +20,7 @@ import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
+import { cachedTabSources, entryDetailActions, entryOpeners } from "./ownerViews";
 import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
 import type { SettingsWiring } from "./settings";
@@ -52,16 +50,7 @@ export interface ComicViewSources {
 
 /** The tab's view of the sources: authors from the cache by the comic's first key, covers and the card's refresh. */
 export function comicTabSources(sources: ComicViewSources): ComicTabSources {
-    const dataOf = (e: ComicEntry) => {
-        const key = leadSourceKey(e);
-        return key ? sources.cache.get(key) : undefined;
-    };
-    return {
-        authorOf: (e) => shownAuthor(e, dataOf(e)),
-        queueCover: (id) => sources.refresh.queueCover(id),
-        refreshCover: (id) => sources.refresh.refreshCover(id),
-        onChange: (cb) => sources.cache.onChange(() => cb()),
-    };
+    return cachedTabSources(sources, (e: ComicEntry) => leadSourceKey(e), shownAuthor);
 }
 
 /** The comics as "Refresh all titles" and "Fetch missing source data" see them. */
@@ -109,31 +98,18 @@ export function comicsOpeners(
     openAdd?: () => void,
     sources?: ComicViewSources,
 ): ComicsOpeners {
-    const now = (): Date => new Date();
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
         confirmAction(app, { title: t("comics.form.loseVolumes.title"), body: t("comics.form.loseVolumes.body", { name }), confirmLabel: t("comics.form.loseVolumes.button") });
     const openEdit = (id: string): void => new ComicEditModal(app, id, entries, writer, settings, isPhone, confirmLoseVolumes).open();
     const actions: ComicDetailActions = {
-        openEdit,
-        openNote,
-        toggleFavorite: (id) => toggleFavorite(id, entries, writer, now),
-        confirmRemove: (name) =>
-            confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
-        remove: (id) => writer.remove(id),
-        authorOf: (e) => shownAuthor(e),
+        ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
         ...(sources ? detailSources(sources) : {}),
     };
-    return {
-        openDetail: (id) => {
-            sources?.refresh.refreshDue(id);
-            new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-        },
-        ...(openAdd ? { openAdd } : {}),
-        openEdit,
-        toggleFavorite: (id) => actions.toggleFavorite(id),
-        openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
-        openShelfCustomize: (opts) => openShelfCustomize(app, opts),
+    const openDetail = (id: string): void => {
+        sources?.refresh.refreshDue(id);
+        new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
     };
+    return entryOpeners(app, { openDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, openAdd);
 }
 
 /** The comics' tab of the Hoard view; the selection's delete and status go through the writer after the question. */
