@@ -9,4 +9,9 @@ describe("bookSourceKey", () => {
         expect(bookSourceKey({ openLibraryId: "", url: "https://evil.example/works/OL2W" })).toBeNull();
         expect(bookSourceKey({ openLibraryId: "", url: "" })).toBeNull();
     });
+
+    it("ignores a malformed id property and falls back to the link", () => {
+        expect(bookSourceKey({ openLibraryId: "OL1W/../x", url: "" })).toBeNull();
+        expect(bookSourceKey({ openLibraryId: "foo", url: "https://openlibrary.org/works/OL2W" })).toBe("openlibrary:OL2W");
+    });
 });

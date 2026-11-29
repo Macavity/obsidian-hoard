@@ -1,8 +1,5 @@
 export default {
-    add: {
-        label: "Buch hinzufügen",
-        editionLink: "Füge den Link des Werks (…/works/…) ein, nicht den einer Ausgabe.",
-    },
+    add: "Buch hinzufügen",
     empty: "Keine Bücher passen zu deinen Filtern",
     emptyList: "Keine Bücher passen zu deinen Filtern.",
     search: {
@@ -80,6 +77,9 @@ export default {
     },
     addSources: {
         skipped: "Keine Treffer von {sources}; diese hier kommen von den anderen Quellen.",
+        link: {
+            edition: "Füge den Link des Werks (…/works/…) ein, nicht den einer Ausgabe.",
+        },
     },
     source: {
         openLibrary: "Open Library",

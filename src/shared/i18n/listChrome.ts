@@ -65,8 +65,7 @@ export function listTabTexts(group: "list" | "comics" | "books", buckets: Readon
     const text = (key: string): string => t(`${group}.${key}` as TranslationKey);
     return {
         ...listChromeTexts(),
-        // The books group keeps its add texts together (`add.label`, `add.editionLink`); the others have one string.
-        add: group === "books" ? text("add.label") : text("add"),
+        add: text("add"),
         empty: text("empty"),
         emptyList: text("emptyList"),
         searchPlaceholder: text("search.placeholder"),

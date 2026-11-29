@@ -1,8 +1,5 @@
 const books = {
-    add: {
-        label: "Add book",
-        editionLink: "Paste the link of the work (…/works/…), not of an edition.",
-    },
+    add: "Add book",
     empty: "No books match your filters",
     emptyList: "No books match your filters.",
     search: {
@@ -80,6 +77,9 @@ const books = {
     },
     addSources: {
         skipped: "No results from {sources}; these come from the other sources.",
+        link: {
+            edition: "Paste the link of the work (…/works/…), not of an edition.",
+        },
     },
     source: {
         openLibrary: "Open Library",
