@@ -147,7 +147,7 @@ describe("EditModal: seasons text (R2)", () => {
         const { type, submit, lastSave } = openEdit(series([{ episodes: 12 }]));
         type("Seasons", "Re:Zero Part 2: 13\nnur ein Kommentar");
         await submit();
-        expect(lastSave().after.seasons).toEqual([{ name: "Re:Zero Part 2", episodes: 13, watched: [], skipped: [], releaseDate: "" }]);
+        expect(lastSave().after.seasons).toEqual([{ name: "Re:Zero Part 2", episodes: 13, watched: [], skipped: [], releaseDate: "", malId: 0 }]);
     });
 
     it("an empty text leaves the entry without seasons", async () => {

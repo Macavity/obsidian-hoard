@@ -77,7 +77,7 @@ describe("applySeasonEdit", () => {
     it("keeps the progress of the season at the same position", () => {
         const prev = [season({ name: "Season 1", episodes: 9, watched: [1, 2, 3, 4, 5, 6, 7, 8, 9] }), season({ name: "Season 2", episodes: 9, watched: [1, 2] })];
         const renamed = applySeasonEdit(prev, parseSeasonLines("Season 1: 9\nPart 2: 9"), false, TODAY);
-        expect(renamed[1]).toEqual({ name: "Part 2", episodes: 9, watched: [1, 2], skipped: [], releaseDate: "" });
+        expect(renamed[1]).toEqual({ name: "Part 2", episodes: 9, watched: [1, 2], skipped: [], releaseDate: "", malId: 0 });
         const removed = applySeasonEdit(prev, parseSeasonLines("Season 1: 9"), false, TODAY);
         expect(removed).toEqual([prev[0]]);
     });

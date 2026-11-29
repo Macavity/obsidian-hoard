@@ -69,6 +69,7 @@ Series and anime keep their episodes in the `Seasons` list; each element is an o
 | `Watched` | Range text of watched episode numbers (grammar below). Leave out when none. |
 | `Skipped` | Range text of episodes the user skips (fillers, not wanted). They are not counted for progress. Leave out when none. Must not name an episode above `Episodes`. |
 | `Release Date` | Date. Leave out when released or unknown. A future date keeps the season out of every count (shows as upcoming). |
+| `MAL ID` | Whole number above 0, anime only: the MyAnimeList id of the part this season is. Leave out when unknown. |
 
 Rules:
 

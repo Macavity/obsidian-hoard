@@ -3,6 +3,14 @@ import { season } from "./entryFakes";
 import { patchSeasons } from "./seasonsPatch";
 
 describe("patchSeasons", () => {
+    it("writes a new MAL ID and keeps unknown fields", () => {
+        const raw = [{ Name: "Season 1", Episodes: 13, Note: "mine" }];
+        const before = [season({ episodes: 13 })];
+        expect(patchSeasons(raw, before, [{ ...before[0]!, malId: 40496 }])).toEqual([
+            { Name: "Season 1", Episodes: 13, Note: "mine", "MAL ID": 40496 },
+        ]);
+    });
+
     it("changes only the edited field of the edited season and keeps unreadable texts and unknown fields", () => {
         const raw = [
             { Name: "Season 1", Episodes: 10, Skipped: "5, x", Note: "mine" },

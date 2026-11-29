@@ -241,7 +241,7 @@ describe("progress section: grid per season (R1, R10, R11)", () => {
         const entry = series([]);
         const { section, host, store } = mount(entry);
         expect(host.querySelectorAll(".hoard-episodes__cell")).toHaveLength(0);
-        store.map.set(entry.id, { ...entry, seasons: [{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "" }] });
+        store.map.set(entry.id, { ...entry, seasons: [{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "", malId: 0 }] });
         section.refresh();
         expect(host.querySelectorAll(".hoard-episodes__cell")).toHaveLength(10);
     });

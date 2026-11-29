@@ -39,6 +39,6 @@ export function mergeSourceSeasons(current: readonly Season[], source: readonly 
     const added = pair(unnamed, (s) => (s.number > 0 ? free((season) => numberOf(season.name) === s.number) : -1));
     return [
         ...current.map((season, index) => raise(season, matched.get(index))),
-        ...added.map((s) => ({ name: s.name.trim(), episodes: s.episodes, watched: [], skipped: [], releaseDate: s.releaseDate })),
+        ...added.map((s) => ({ name: s.name.trim(), episodes: s.episodes, watched: [], skipped: [], releaseDate: s.releaseDate, malId: s.malId ?? 0 })),
     ];
 }

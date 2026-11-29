@@ -297,7 +297,7 @@ describe("refreshDue and seasons", () => {
         service.refreshDue(dark.id);
         await settled();
         expect(gateway.details).toHaveBeenCalledTimes(1);
-        expect(note(dark.id)?.seasons).toEqual([{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "2017-12-01" }]);
+        expect(note(dark.id)?.seasons).toEqual([{ name: "Season 1", episodes: 10, watched: [], skipped: [], releaseDate: "2017-12-01", malId: 0 }]);
     });
 
     it("does not ask again once the seasons were asked for", async () => {

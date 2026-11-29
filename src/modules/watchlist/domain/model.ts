@@ -24,6 +24,8 @@ export interface Season {
     skipped: number[];
     /** `YYYY-MM-DD`, or '' for none; a future date keeps the season out of every count. */
     releaseDate: string;
+    /** MyAnimeList id of this part of an anime; 0 for none. */
+    malId: number;
 }
 
 export interface WatchEntry extends EntryBase {

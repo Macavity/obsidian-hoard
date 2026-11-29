@@ -5,7 +5,14 @@ export type MediaKind = 'movie' | 'series' | 'anime';
 export type RatingKind = 'imdb' | 'rt' | 'mal';
 export interface SourceRating { kind: RatingKind; value: number; votes: number }
 /** `number` is the season's number at the source (1 = first), which holds when sources name a season differently. */
-export interface SourceSeason { number: number; name: string; episodes: number; releaseDate: string }
+export interface SourceSeason {
+    number: number;
+    name: string;
+    episodes: number;
+    releaseDate: string;
+    /** MyAnimeList id of the anime entry this season is. */
+    malId?: number;
+}
 export interface MediaHit {
     source: ApiSource;
     kind: MediaKind;

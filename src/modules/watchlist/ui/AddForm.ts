@@ -62,7 +62,14 @@ export function defaultPriority(priorities: AddFormSettings["priorities"]): stri
     return priorities.some((p) => p.name === DEFAULT_PRIORITY) ? DEFAULT_PRIORITY : (priorities[0]?.name ?? "");
 }
 
-const newSeason = (name: string, episodes: number, releaseDate: string): Season => ({ name, episodes, watched: [], skipped: [], releaseDate });
+const newSeason = (name: string, episodes: number, releaseDate: string, malId = 0): Season => ({
+    name,
+    episodes,
+    watched: [],
+    skipped: [],
+    releaseDate,
+    malId,
+});
 
 const episodeTotal = (details: MediaDetails | undefined): number => (details?.seasons ?? []).reduce((sum, s) => sum + s.episodes, 0);
 
@@ -73,7 +80,7 @@ const episodeTotal = (details: MediaDetails | undefined): number => (details?.se
 function seasonsOf(type: WatchType, episodes: number, details: MediaDetails | undefined): Season[] {
     if (type === "Movie") return [];
     if (details && details.seasons.length > 0 && episodes === episodeTotal(details)) {
-        return details.seasons.map((s) => newSeason(s.name, s.episodes, s.releaseDate));
+        return details.seasons.map((s) => newSeason(s.name, s.episodes, s.releaseDate, s.malId ?? 0));
     }
     return episodes > 0 ? [newSeason("Season 1", episodes, "")] : [];
 }

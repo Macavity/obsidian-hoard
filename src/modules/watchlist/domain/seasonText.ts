@@ -57,7 +57,7 @@ const episodeSum = (seasons: readonly { episodes: number }[]): number => seasons
  * changed (and stays above 0) ends with every episode of its released seasons ticked.
  */
 export function applySeasonEdit(prev: readonly Season[], next: readonly SeasonLine[], completed: boolean, today: string): Season[] {
-    const seasons = next.map((line, i): Season => ({ ...line, watched: prev[i]?.watched ?? [] }));
+    const seasons = next.map((line, i): Season => ({ ...line, watched: prev[i]?.watched ?? [], malId: prev[i]?.malId ?? 0 }));
     const total = episodeSum(next);
     if (!completed || total === 0 || total === episodeSum(prev)) return seasons;
     return seasons.map((s) => (isReleased(s, today) ? fillWatched(s) : s));
