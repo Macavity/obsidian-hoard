@@ -3,6 +3,7 @@ import { resolveTenraiEndpoint, searchTenrai, searchTenraiManga, TENRAI_BASE, te
 import { fakeHttp } from './fixtures/fakeHttp';
 import search from './fixtures/tenrai-search.json';
 import anime from './fixtures/tenrai-anime.json';
+import animeFull from './fixtures/tenrai-anime-full.json';
 import mangaSearch from './fixtures/tenrai-manga-search.json';
 import mangaDetails from './fixtures/tenrai-manga-details.json';
 import mangaOngoing from './fixtures/tenrai-manga-ongoing.json';
@@ -88,6 +89,24 @@ describe('tenraiDetails', () => {
             trailer: { youtube_id: null, url: null, embed_url: 'https://www.youtube-nocookie.com/embed/abcdefg?x=1' } };
         const d = await tenraiDetails(fakeHttp([['/anime/1', { body: { data } }]]), DEFAULT, 1);
         expect(d).toMatchObject({ title: 'Cowboy Bebop', runtime: 115, seasons: [], ratings: [], trailerUrl: 'https://www.youtube.com/watch?v=abcdefg' });
+    });
+
+    it('asks the full record and reads type, relations and the MAL ID of its season', async () => {
+        const http = fakeHttp([['/anime/48417/full', { body: animeFull }]]);
+        const d = await tenraiDetails(http, DEFAULT, 48417);
+        expect(http.calls[0]?.url).toBe(`${TENRAI_BASE}/anime/48417/full`);
+        expect(d?.seasons).toEqual([{ number: 1, name: 'Season 1', episodes: 12, releaseDate: '2023-01-08', malId: 48417 }]);
+        expect(d?.anime).toEqual({ mediaType: 'TV', prequels: [{ malId: 40496, mediaType: 'TV' }], sequels: [{ malId: 48418, mediaType: 'TV' }] });
+    });
+
+    it('reads relations tolerantly: manga, bad ids and a missing type', async () => {
+        const relations = [
+            { relation: 'Sequel', entry: [{ mal_id: 'x', type: 'anime' }, { mal_id: 5, type: 'manga', media_type: 'Manga' }, { mal_id: 7, type: 'anime' }] },
+            { relation: 'Adaptation', entry: [{ mal_id: 9, type: 'manga' }] },
+            'junk',
+        ];
+        const d = await tenraiDetails(fakeHttp([['/anime/1', { body: { data: { ...anime.data, type: null, relations } } }]]), DEFAULT, 1);
+        expect(d?.anime).toEqual({ mediaType: '', prequels: [], sequels: [{ malId: 7, mediaType: '' }] });
     });
 
     it('is null for an unknown or invalid id', async () => {

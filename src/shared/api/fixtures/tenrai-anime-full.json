@@ -1,0 +1,72 @@
+{
+  "data": {
+    "mal_id": 48417,
+    "url": "https://myanimelist.net/anime/48417/Maou_Gakuin_no_Futekigousha_II__Shijou_Saikyou_no_Maou_no_Shiso_Tensei_shite_Shison-tachi_no_Gakkou_e_Kayou",
+    "images": {
+      "jpg": {
+        "large_image_url": "https://cdn.myanimelist.net/images/anime/1369/139553l.jpg"
+      }
+    },
+    "trailer": {
+      "youtube_id": "9u32S8C8L3g",
+      "url": null,
+      "embed_url": null
+    },
+    "title": "Maou Gakuin no Futekigousha II: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou",
+    "title_english": "The Misfit of Demon King Academy Ⅱ",
+    "type": "TV",
+    "episodes": 12,
+    "duration": "23 min per ep",
+    "aired": {
+      "from": "2023-01-08T00:00:00+00:00"
+    },
+    "score": 6.82,
+    "scored_by": 139023,
+    "studios": [
+      {
+        "name": "SILVER LINK."
+      }
+    ],
+    "relations": [
+      {
+        "relation": "Prequel",
+        "entry": [
+          {
+            "mal_id": 40496,
+            "type": "anime",
+            "name": "Maou Gakuin no Futekigousha: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou",
+            "media_type": "TV"
+          }
+        ]
+      },
+      {
+        "relation": "Sequel",
+        "entry": [
+          {
+            "mal_id": 48418,
+            "type": "anime",
+            "name": "Maou Gakuin no Futekigousha II: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou Part 2",
+            "media_type": "TV"
+          }
+        ]
+      },
+      {
+        "relation": "Adaptation",
+        "entry": [
+          {
+            "mal_id": 115438,
+            "type": "manga",
+            "name": "Maou Gakuin no Futekigousha: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou",
+            "media_type": "Manga"
+          },
+          {
+            "mal_id": 115437,
+            "type": "manga",
+            "name": "Maou Gakuin no Futekigousha: Shijou Saikyou no Maou no Shiso, Tensei shite Shison-tachi no Gakkou e Kayou",
+            "media_type": "Light Novel"
+          }
+        ]
+      }
+    ]
+  }
+}

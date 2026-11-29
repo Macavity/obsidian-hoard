@@ -35,7 +35,7 @@ export function mergeRatings(held: readonly SourceRating[], fresh: readonly Sour
     return RATING_KINDS.flatMap((kind) => fresh.find((r) => r.kind === kind) ?? held.find((r) => r.kind === kind) ?? []);
 }
 
-type ComposedField = Exclude<keyof MediaDetails, "failed">;
+type ComposedField = Exclude<keyof MediaDetails, "failed" | "anime">;
 type Empty = string | number | readonly unknown[];
 const filled = (value: Empty): boolean => (Array.isArray(value) ? value.length > 0 : Boolean(value));
 

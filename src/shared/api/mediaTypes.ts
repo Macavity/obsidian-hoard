@@ -23,6 +23,10 @@ export interface MediaHit {
     releaseDate: string;
     posterUrl: string;
 }
+/** A related MyAnimeList anime; `mediaType` is MAL's (`TV`, `ONA`, `Movie`, `OVA` …), '' when not given. */
+export interface AnimeLink { malId: number; mediaType: string }
+/** Where an anime entry stands among its parts on MyAnimeList. */
+export interface AnimeRelations { mediaType: string; prequels: AnimeLink[]; sequels: AnimeLink[] }
 export interface MediaDetails extends MediaHit {
     url: string;
     runtime: number;
@@ -32,6 +36,8 @@ export interface MediaDetails extends MediaHit {
     studio: string[];
     trailerUrl: string;
     ratings: SourceRating[];
+    /** Anime only (Tenrai): the entry's MAL type and its prequels and sequels. */
+    anime?: AnimeRelations;
     /** Sources that failed while this record was composed: a field they deliver may be empty though the title has it. */
     failed?: readonly ApiSource[];
 }
