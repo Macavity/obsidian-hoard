@@ -50,11 +50,13 @@ jobs:
     name: Smoke
     runs-on: ubuntu-latest
     env:
-      SMOKE_OUT: ${{ runner.temp }}/smoke
-      SMOKE_CACHE_DIR: ${{ runner.temp }}/obsidian-cache
       # The hosted runner has 2 vCPUs for private repositories; 4 Obsidians at once make specs flaky.
       WDIO_MAX_INSTANCES: 2
     steps:
+      # The runner context is not available in a job's env, so the paths under RUNNER_TEMP are set here.
+      - run: |
+          echo "SMOKE_OUT=$RUNNER_TEMP/smoke" >> "$GITHUB_ENV"
+          echo "SMOKE_CACHE_DIR=$RUNNER_TEMP/obsidian-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
