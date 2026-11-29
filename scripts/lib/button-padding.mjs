@@ -1,4 +1,5 @@
-// Pure check: a `button.hoard-*` rule that sets padding must carry `:not(.clickable-icon)` on its button compound.
+// Pure check: a hoard button rule (`button` with a `.hoard-*` class) that sets padding must carry
+// `:not(.clickable-icon)` on its button compound.
 // Obsidian's `.is-tablet button:not(.clickable-icon)` (specificity 0,2,1) sets padding on every other button;
 // `button.hoard-x` (0,1,1) loses to it, `button.hoard-x:not(.clickable-icon)` ties and wins by load order.
 // A guarded rule sets padding only: its raised specificity would also beat the component rules that size the button.
@@ -33,16 +34,17 @@ function properties(body) {
         .filter(Boolean);
 }
 
-/** The `button.hoard-*` compounds of a selector. */
+/** The compounds of a selector that are a `button` with a hoard class anywhere in them. */
 function buttonCompounds(selector) {
-    return splitOutsideParens(selector, /[\s>+~]/).filter((c) => c.startsWith("button.hoard-"));
+    return splitOutsideParens(selector, /[\s>+~]/).filter((c) => /^button(?![\w-])/.test(c) && c.includes(".hoard-"));
 }
 
 /**
- * Every selector (trimmed, one per list item) that breaks the rule: an unguarded `button.hoard-*` in a block that
- * sets padding, or a guarded one in a block that sets anything besides padding.
+ * Every selector (trimmed, one per list item) that breaks the rule, with its reason: `unguarded` is a hoard button
+ * without the guard in a block that sets padding, `guarded-extra` a guarded one in a block that sets anything besides
+ * padding. Innermost blocks only: nested CSS is not read (stylelint forbids it).
  */
-export function unguardedButtonSelectors(css) {
+export function buttonPaddingViolations(css) {
     const noComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
     const out = [];
     // innermost blocks only: the text before `{` is the selector, also inside @media
@@ -54,7 +56,8 @@ export function unguardedButtonSelectors(css) {
             const compounds = buttonCompounds(selector);
             const unguarded = compounds.some((c) => !c.includes(GUARD));
             const guarded = compounds.some((c) => c.includes(GUARD));
-            if ((unguarded && setsPadding) || (guarded && setsOther)) out.push(selector);
+            if (unguarded && setsPadding) out.push({ selector, reason: "unguarded" });
+            else if (guarded && setsOther) out.push({ selector, reason: "guarded-extra" });
         }
     }
     return out;
