@@ -6,6 +6,10 @@
 .hoard-card-grid-host {
     position: relative;
     overflow-y: auto;
+
+    /* the grids place their rows themselves: Chromium's scroll anchoring would answer a trimmed first row with a scroll
+       of its own, the window would take the row back, and the two would scroll each other back and forth every frame */
+    overflow-anchor: none;
 }
 
 .hoard-card-grid {
