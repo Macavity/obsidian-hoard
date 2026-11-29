@@ -122,7 +122,7 @@ export function detailOpeners<E extends EntryBase>(
     },
     links: { openEdit(id: string): void; openNote(id: string): boolean },
     showDetail: (id: string, actions: ReadingDetailActions<E>) => void,
-    detailSources: Pick<ReadingDetailActions<E>, "authorOf" | "sources" | "onSourcesChange"> | undefined,
+    detailSources: Pick<ReadingDetailActions<E>, "authorOf" | "publisherOf" | "sources" | "onSourcesChange"> | undefined,
     sources?: { refresh: { refreshDue(id: string): void } },
     openAdd?: () => void,
 ): ReturnType<typeof entryOpeners> {
