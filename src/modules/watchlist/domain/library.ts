@@ -12,6 +12,13 @@ function idKeys(ids: SourceIds, tmdbMedia: "movie" | "tv"): string[] {
     return keys;
 }
 
+/** The id keys of an entry; an anime note also holds the MAL ids of its seasons (the parts of its series). */
+function entryKeys(e: WatchEntry): string[] {
+    const own = idKeys(idsOf(e), e.type === "Movie" ? "movie" : "tv");
+    if (e.type !== "Anime") return own;
+    return [...own, ...e.seasons.flatMap((s) => (s.malId > 0 ? [`mal:${s.malId}`] : []))];
+}
+
 /**
  * Whether the watchlist already holds the hit: by source id first, then by exact normalised title (for entries added
  * by hand). Never fuzzy, so a sequel is not taken for its predecessor.
@@ -21,7 +28,7 @@ export function isInLibrary(entries: readonly WatchEntry[], hit: MediaHit): bool
     const hitTitle = titleKey(hit.title);
     return entries.some(
         (e) =>
-            idKeys(idsOf(e), e.type === "Movie" ? "movie" : "tv").some((k) => hitKeys.has(k)) ||
+            entryKeys(e).some((k) => hitKeys.has(k)) ||
             (hitTitle !== "" && titleKey(e.name) === hitTitle),
     );
 }

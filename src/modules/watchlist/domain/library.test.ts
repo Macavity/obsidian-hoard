@@ -19,6 +19,13 @@ describe("isInLibrary", () => {
         expect(isInLibrary([series([], { name: "A", tmdbId: 5 })], hit({ kind: "series", tmdbId: 5, title: "B" }))).toBe(true);
     });
 
+    it("counts the MAL id of a season of an anime note, not of another type", () => {
+        const root = series([{ malId: 40496 }, { malId: 48417 }], { name: "Misfit", type: "Anime", malId: 40496 });
+        expect(isInLibrary([root], hit({ kind: "anime", malId: 48417, title: "Misfit II" }))).toBe(true);
+        const notAnime = series([{ malId: 48417 }], { name: "Other" });
+        expect(isInLibrary([notAnime], hit({ kind: "anime", malId: 48417, title: "Misfit II" }))).toBe(false);
+    });
+
     it("matches a MAL id", () => {
         const entries = [movie({ type: "Anime", name: "X", malId: 5114 })];
         expect(isInLibrary(entries, hit({ source: "tenrai", kind: "anime", malId: 5114, title: "Y" }))).toBe(true);
