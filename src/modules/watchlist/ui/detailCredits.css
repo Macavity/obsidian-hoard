@@ -66,13 +66,16 @@
 /* a name is a button that searches the list for it; it reads as text */
 button.hoard-credits__name-text {
     height: auto;
-    padding: 0;
     border: none;
     background: none;
     box-shadow: none;
     color: inherit;
     font-size: inherit;
     cursor: pointer;
+}
+
+button.hoard-credits__name-text:not(.clickable-icon) {
+    padding: 0;
 }
 
 button.hoard-credits__name-text:hover {
@@ -82,13 +85,16 @@ button.hoard-credits__name-text:hover {
 
 button.hoard-credits__more {
     height: auto;
-    padding: 0 var(--size-4-1);
     border: none;
     background: none;
     box-shadow: none;
     color: var(--text-accent);
     font-size: inherit;
     cursor: pointer;
+}
+
+button.hoard-credits__more:not(.clickable-icon) {
+    padding: 0 var(--size-4-1);
 }
 
 button.hoard-credits__more:hover {

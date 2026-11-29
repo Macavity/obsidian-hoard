@@ -16,5 +16,7 @@ export default {
         ],
         // -moz-appearance and -webkit-appearance are deliberate: the unprefixed form would restyle number inputs
         "property-no-vendor-prefix": null,
+        // no nesting: scripts/check-button-padding.mjs reads flat rules only
+        "max-nesting-depth": 0,
     },
 };

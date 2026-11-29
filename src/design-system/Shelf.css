@@ -32,7 +32,6 @@ button.hoard-shelf__select {
     flex: 0 0 auto;
     width: 18px;
     height: 18px;
-    padding: 0;
     border: 1px solid var(--background-modifier-border-hover);
     border-radius: var(--radius-s);
     background-color: var(--background-primary);
@@ -40,6 +39,10 @@ button.hoard-shelf__select {
     color: var(--text-on-accent);
     font-size: var(--font-ui-smaller);
     line-height: 1;
+}
+
+button.hoard-shelf__select:not(.clickable-icon) {
+    padding: 0;
 }
 
 button.hoard-shelf__select.is-all,

@@ -61,6 +61,9 @@ button.hoard-toolbar__toggle {
     justify-content: center;
     width: 30px;
     height: 30px;
+}
+
+button.hoard-toolbar__toggle:not(.clickable-icon) {
     padding: 0;
 }
 
