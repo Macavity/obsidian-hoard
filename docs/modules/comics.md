@@ -76,7 +76,7 @@ Progress in short: volume mode counts only volumes whose `releaseDate` is not in
 
 ## Wiring (`src/app/wiring/`)
 
-`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddProvider`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`), `comicsBulkOwner` (ids for "Refresh all titles" / "Fetch missing source data" and cache `prune`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
+`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddProvider`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`), `comicsBulkOwner` (ids for "Refresh all titles", `gaps()` for "Fetch missing source data" and the tab's dialog, and cache `prune`; `comicGaps` / `hasTotals` in `modules/comics/domain/gaps.ts`, checks `details` and `totals` with a 30-day `okHolds`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
 
 ## Where do I change X
 

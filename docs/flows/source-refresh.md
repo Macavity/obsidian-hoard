@@ -13,6 +13,9 @@ source:
   - src/shared/services/refreshAll.ts
   - src/app/wiring/sources.ts
   - src/app/wiring/refreshAllAction.ts
+  - src/app/wiring/gapsSpec.ts
+  - src/shared/domain/gaps.ts
+  - src/shared/services/gapsDiff.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---
 
@@ -35,7 +38,7 @@ flowchart TD
     B["Detail view opens<br/>refreshDue(id)"] --> Q
     Q["cache.due(key, field)?<br/>BackgroundRuns + ApiCheckQueue"] --> F
     C["Card menu / detail button<br/>refresh, refreshCover, refreshEntry"] --> F
-    D["Settings: Refresh all titles /<br/>Fetch missing source data"] --> R["refreshAllTitles<br/>one entry after the other"] --> F
+    D["Settings: Refresh all titles /<br/>Fetch missing source data;<br/>tab: Fetch again"] --> R["refreshAllTitles<br/>one entry after the other"] --> F
     F["fetch: gateway.details(ids)"] --> G{found?}
     G -- no --> X["recordLookupFailure:<br/>check per field = notfound / transient / nokey"]
     G -- yes --> W["writer.flush(), then saveQuiet<br/>note: ids, cover, seasons / totals"]
@@ -48,12 +51,14 @@ flowchart TD
 | Trigger | Call | Fields |
 |---|---|---|
 | Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
-| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, seasons when a series/anime has none; comics: `details`, plus `cover` when empty; each only if due |
+| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` and `seasonDates` of every series/anime (`seasonsWanted`: every non-movie, `due` decides, so a held answer is asked again after 30 days); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total, plus `cover` when empty; each only if due |
 | Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
 | Comic card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)` | cover, replaces a set one |
 | Comic detail sources section | `ComicRefreshService.refreshEntry(id)` | everything |
 | Settings "Refresh all titles" | `refreshAllAction` → `refreshEntry(id)` per entry | everything |
-| Settings maintenance "Fetch missing source data" | `missingTotalsAction` → `refreshEntry(id)` | only entries from `idsMissingTotals()` |
+| Settings maintenance "Fetch missing source data" | `fillGapsAction` → `refreshEntry(id)` | every owner's entries with a fillable gap (`RefreshOwner.gaps()`) |
+| "Fetch again" in a tab's missing-data dialog | `ownerFillAction(...).startFor(ids)` → `refreshEntry(id)` | that owner's fillable entries, all or the ones passed |
+| "Fetch again" in a detail view's dialog | `detailGaps` → `refreshEntry(id)` | that entry, at once, no question or bulk run |
 | A title was just added | `adopt(id, details)` | cache only, no request ([add-title](add-title.md)) |
 
 The first two are background work: `BackgroundRuns.run(tag, task)` runs each tag (`cover:<id>`, `due:<id>`) once
@@ -74,8 +79,18 @@ title failed or why.
 
 - "Refresh all titles" walks every id, counts entries without a source id as skipped, and after a complete run
   calls `prune()`: cache keys of titles no longer in the vault are dropped.
-- "Fetch missing source data" walks only `idsMissingTotals()` (watchlist: series/anime with a source id and no
-  seasons; comics: source id, no volumes, `totalChapters === 0`) and never prunes.
+- "Fetch missing source data" (`fillGapsAction`) walks the entries with a fillable gap of every owner and never
+  prunes. A tab's dialog starts the same run for one owner (`ownerFillAction`: `start`, or `startFor(ids)` for
+  the entries picked). The question counts the entries; one run at a time per action.
+- What counts as a gap: `RefreshOwner.gaps()` returns `EntryGap[]` (`shared/domain/gaps.ts`: kind `cover`,
+  `totals` or `seasonDates`, a reason, a category). The owner classifies from the entry and the cache's last
+  check of the field (`watchGaps`, `comicGaps`; see [watchlist](../watchlist.md), [comics](../comics.md)). The
+  category is `fillable` for the reasons `never` and `retry` (asking again may help) and `elsewhere` for `key`,
+  `id` and `manual` (a key, an id or the user's hand is needed). Only fillable entries are walked.
+- The result counts gaps, not answers: `diffGaps(before, after, ids)` (`shared/services/gapsDiff.ts`) compares the
+  gaps of the asked ids before and after the run (`filled`, `elsewhere`, `open`), and `showGapsResult` reports
+  "N filled, M need another source, K still open", the failure count, and points to the dialog for the reasons;
+  failures are listed as above.
 - `oneRunAtATime` (`bulkRun.ts`) ignores a second click while a run or its question is open; `stop()` on unload.
   `byId` maps each id to its owner.
 
@@ -115,12 +130,21 @@ keeps them untouched, and a held rating is only filled with kinds it lacks. A co
 
 | Result | Due again | Set when |
 |---|---|---|
-| `ok` | never (rating: 30 days after `ratingsAt`, `expiring` in the watchlist's `SourceCache`) | value kept |
+| `ok` | never; rating: 30 days after `ratingsAt` (`expiring` in the watchlist's `SourceCache`); watchlist `seasons` / `seasonDates` and comics `details` / `totals` (`okHolds`): 30 days after the check | value kept |
 | `transient` | 1 hour | lookup `failed`, or the value is missing while a source that could deliver it failed (`couldDeliver`) |
 | `notfound` | 7 days | all sources answered, none had it |
 | `nokey` | after `resetNoKey()` | no usable key; also a film's missing studio without a TMDB key |
 
-A cached value for credits, studio or trailer is final regardless of its check (`has` in the spec). `syncKeys`
+A cached value for credits, studio or trailer is final regardless of its check (`has` in the spec). A field with an
+`okHolds` entry ignores `has`: it is due by its check alone, 30 days after a found answer, so a series that got
+new seasons or a comic with a new total is asked again on open. `lastResult(key, field)` returns the last check's
+result (undefined = never asked) and feeds the gap classification: `transient` becomes `retry`, `nokey` becomes `key`,
+`notfound` becomes `id` / `manual`, never asked becomes `never`.
+
+Two checks exist so that "asked and answered" can be told from "never asked": the watchlist's `seasonDates` (the
+release dates of the seasons; the newest season alone without a date, once the sources answered `ok` or `notfound`,
+is not a gap, it is probably not announced yet) and the comics' `totals` (whether chapter or volume totals arrived).
+The refresh service records both with the answer, and a bulk run asks the same fields as opening the detail view. `syncKeys`
 (`sources.ts`) compares the device's keys with the last seen ones at start, after a secret is picked and when the
 settings close; on a change it calls `resetNoKey()` on the watchlist cache and, through `onKeysChanged`, on the
 comics cache.
@@ -133,7 +157,9 @@ bulk actions stop after the entry in flight; then the writers flush. See [startu
 ## Where to change what
 
 - Field ranking: `watchlist/domain/ranking.ts`, `comics/domain/ranking.ts`. Retry times: `RETRY_AFTER` in
-  `shared/services/SourceCache.ts`, rating age in `watchlist/services/SourceCache.ts`.
+  `shared/services/SourceCache.ts`, rating age and `okHolds` in each owner's `SourceCache.ts`.
+- What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
+  the UI in [design-system](../modules/design-system.md), wired by `app/wiring/gapsSpec.ts`.
 - What a refresh may write to the note: `noteAfter` in each refresh service, `seasonMerge.ts`, `sourceMerge.ts`.
 - A new cached field: the owner's `sourceData.ts`, its cache spec (`fields`, `read`, `has`), and the refresh service.
 - Cache internals and note writing: [shared-entries](../modules/shared-entries.md), [storage](../architecture/storage.md),

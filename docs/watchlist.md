@@ -71,12 +71,18 @@ it reports through the notice channel, or through the result of its bulk run. Me
   season `MAL ID`s of anime notes. Non-goals: grouping like TMDB, merging separate part notes, syncing progress
   between a root and a part note (it may exist twice, deliberately), parts without a known episode count (added on
   a later refresh), branches (first TV/ONA sequel wins), the order of a part added later (it goes to the end). Rules: [data-sources.md](data-sources.md).
-- **Missing data is fetched on open, not at start.** A series or anime with a source id and no seasons gets them
-  when its detail view opens, together with the cached fields that are due and an empty cover. A card without a
-  cover asks for it when it is shown. Many titles at once are filled by "Fetch missing source data" (settings,
-  Maintenance), which takes series and anime with a source id and no seasons, and comics with a source id and
-  neither volumes nor a chapter total, or by "Refresh all titles" (settings, Sources). Both ignore when a title was
-  last asked, so a title whose source knows no seasons or no chapter total is asked again on every run.
+- **Missing data is fetched on open, not at start, and shown instead of hidden.** Opening a detail view asks, for
+  a series or anime, its seasons and their release dates again once the last found answer is 30 days old (new
+  seasons appear without a manual refresh), together with the cached fields that are due and an empty cover. A card
+  without a cover asks for it when it is shown. An entry with a source id that lacks a cover, seasons, or the release
+  date of a season other than the newest shows a gap: ⚠ when asking again may help (never asked, or the last
+  attempt failed), ⓘ when it needs another source (a TMDB key or id, or the user's hand). The icons with the
+  number of entries sit in the tab's count line and in the detail view's title; a click lists the entries and their
+  reasons. The newest season alone without a date is no gap once the sources answered: it is probably not announced.
+  Many titles at once are filled by "Fetch missing source data" (settings, Maintenance, every owner) or by "Fetch
+  again" in the dialog (one tab); both walk only fillable entries and report per gap how many were filled and how
+  many need another source. "Refresh all titles" (settings, Sources) asks everything. Why and how:
+  [flows/source-refresh.md](flows/source-refresh.md).
 - **A cover is filled when empty.** The bulk runs and the background fetches never replace a set cover; only a
   poster refresh the user asks for (card menu) does.
 

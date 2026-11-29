@@ -119,7 +119,7 @@ flowchart LR
 `wireWatchlist` (reader + writer via `wireOwner`), `watchlistOpeners` (detail, edit, favourite, add, help, shelf
 dialogs), `tabBulk` (delete and status of a selection), `listCredits` (shown names for the search), `createTabSearch`
 (lets the detail view set the open tab's search), `watchlistAddProvider`, `watchlistViewTab` (the `ViewTab` mounted in
-the Hoard view) and `watchlistBulkOwner` (the watchlist as "Refresh all titles" / "Fetch missing source data" see it).
+the Hoard view) and `watchlistBulkOwner` (the watchlist as "Refresh all titles" / "Fetch missing source data" see it; its `gaps()` is `watchGaps` over the entries with the cache's last checks and the TMDB key). The classifier lives in `modules/watchlist/domain/gaps.ts` (`watchGaps`, `undatedSeasons`); the cache holds the checks `seasons`, `seasonDates` (30-day `okHolds`).
 Gateway, cache and refresh service are built in `src/app/wiring/sources.ts` (`wireSources`).
 
 ## Where do I change X

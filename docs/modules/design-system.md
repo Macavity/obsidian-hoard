@@ -12,6 +12,8 @@ source:
   - src/design-system/FormShell.ts
   - src/design-system/EntryEditModal.ts
   - src/design-system/PlatformField.ts
+  - src/design-system/GapIcons.ts
+  - src/design-system/GapsModal.ts
   - src/modules/watchlist/ui/WatchlistTab.ts
   - src/modules/comics/ui/comicsTab.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
@@ -58,7 +60,9 @@ flowchart TD
 | `PosterCard` `renderPosterCard(CardModel, opts)` | cover/letter placeholder, status badge, corner icon, title, type badge, year, progress, ⋮ menu (`CardMenuItem`) |
 | `ListView` | list view: count line over a `RowTable`; row click opens the entry; shared cell helpers `renderTitleCell`, `renderRatingCell`, `renderTextCell`, `renderBadgeCell` |
 | `RowTable` (+`rowWindow`) | windowed fixed-height table; `RowColumn {id,label,width,hideWhenNarrow}`, owner's `renderCell` |
-| `CountLine`, `TypeBadge`, `IconButton` | count line over a view; coloured or plain badge; `createIconButton` (`framed`/`sm`) |
+| `CountLine`, `TypeBadge`, `IconButton` | count line over a view; coloured or plain badge; `createIconButton` (`framed`/`sm`). The count line has a slot after its text; `ListTab` fills it with `GapIcons` when the spec has `gaps` (cards and list view alike) |
+| `GapIcons` `renderGapIcons(parent, texts, onOpen)` | the ⚠ (fillable) and ⓘ (needs another source) buttons with a count each, CSS block `hoard-missing-icons`; `set({fillable, elsewhere})` hides an empty one and the whole block at 0/0. On a tab the counts are distinct entries per category, not gaps. `mountDetailGaps(slot, DetailGaps, id)` draws the same icons for one entry and follows `onChange` |
+| `GapsModal` `openGapsModal(app, GapsModalSpec)` | the "Missing data" dialog: rows (`GapRow`: title, kind, reason) in two groups, "Fetching again may help" with a "Fetch again (N)" button and "Needs another source"; a row click opens the entry, "Open settings" shows when a reason is a missing key. Redraws from `rows()` on every `onChange` and unsubscribes on close |
 | `ShelfCustomizeModal`, `SearchHelpModal` | rows dialog (toggle/move shelves, applies at once); search help from owner's field list (`SearchHelpField {name,text,number}`) |
 
 ## Composing a tab
@@ -70,6 +74,7 @@ A module builds a `ListTabSpec<E, R>` (`ListTab.ts`) and wraps it in a `ViewTab`
 - logic: `shelves` (`ShelfSpec`), `search`, `comparator`, `filters(entries)`, `sortKeys`, `statuses`
 - views: `cards` (`model`, `menu`, `shown`, `size`, `emptyIcon`), `rows` (`model`, `columns(phone)`, `renderCell`)
 - actions: `bulk` (`ListBulk`), `open` (`detail`, optional `add`, `searchHelp`, `shelfCustomize`), `texts` (`ListTabTexts`)
+- optional `gaps` (`ListGaps`: `counts()`, `onChange`, `open()`, icon texts): the missing-data icons in the count line; built by `app/wiring/gapsSpec.ts` (`listGaps`), not by the module
 
 Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTabSpec`) and `modules/comics/ui/comicsTab.ts`
 (`comicsTabSpec`); comics has no add/edit when `openAdd`/`openEdit` are undefined (no "+", no Edit in the card menu).
@@ -78,7 +83,7 @@ Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTab
 
 | Block | Use |
 |---|---|
-| `DetailFrame` | `markDetailRoot` (root class, phone layout), `buildDetailHeader(root, phone)` → `{cover, heading, title, body}`, `openNoteOrWarn`, `confirmRemoval` |
+| `DetailFrame` | `markDetailRoot` (root class, phone layout), `buildDetailHeader(root, phone)` → `{cover, heading, title, titleSlot, body}` (`titleSlot` sits beside the title; the detail view mounts `mountDetailGaps` there), `openNoteOrWarn`, `confirmRemoval` |
 | `DetailHeader` | `paintDetailCover`, `renderBadgeTail` (`BadgeTail.platforms`: coloured `.hoard-detail__platform` pills before the categories) |
 | `DetailBar` | `renderDetailBar(host, percent)` thin progress bar |
 | `DetailFields` | over a `FieldEditor {current, edit(change)}`: `paintRating`, `renderNotes`, `standardDates`/`renderDates`, footer |
