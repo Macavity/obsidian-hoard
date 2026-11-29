@@ -45,7 +45,7 @@ Fixtures are hand-written notes. Every feature adds notes for its cases, edge ca
 
 ## Smoke
 
-`pnpm smoke [--spec test/e2e/specs/<step>.e2e.mjs]` builds, then runs the WebdriverIO specs (`test/e2e/specs/`) in a Linux Docker container on a virtual display, through `wdio-obsidian-service`, which downloads its own Obsidian. Docker must be running. The image is built once per lockfile state. Nothing touches your own Obsidian or the registered vault, no window opens, and runs in several worktrees can overlap. CI runs it too (job `smoke`, screenshots as artifact `smoke-screenshots`); run it locally before you open a PR anyway. A full run takes about 2 min (4 specs in parallel; `WDIO_MAX_INSTANCES` overrides).
+`pnpm smoke [--spec test/e2e/specs/<step>.e2e.mjs]` builds, then runs the WebdriverIO specs (`test/e2e/specs/`) in a Linux Docker container on a virtual display, through `wdio-obsidian-service`, which downloads its own Obsidian. Docker must be running. The image is built once per lockfile state. Nothing touches your own Obsidian or the registered vault, no window opens, and runs in several worktrees can overlap. Run it locally before you open a PR. CI runs it (workflow `smoke.yml`, screenshots as artifact `smoke-screenshots`) on every push to `main`, on demand (`workflow_dispatch`), and on a pull request only with the label `smoke` or from a fork; set the label when the local run is not enough, e.g. you could not run it. A full run takes about 2 min (4 specs in parallel; `WDIO_MAX_INSTANCES` overrides).
 
 The image and the Obsidian cache need about 3–4 GB. If Docker Desktop keeps its data on a disk that is not always there, give the smoke a runtime of its own on the internal disk: `brew install colima docker`, then `colima start --cpu 4 --memory 6 --disk 20` (VM disk under `~/.colima`, grows as needed). When the current Docker context does not answer, `pnpm smoke` falls back to the context `colima`; `SMOKE_DOCKER_CONTEXT=<name>` picks one explicitly. `SMOKE_CACHE_DIR=<dir>` keeps the Obsidian download in a host directory instead of the volume `hoard-smoke-obsidian-cache`.
 
@@ -77,7 +77,7 @@ Obsidian's plugin directory lints every submitted plugin with `eslint-plugin-obs
 
 - Branch names: `feat/<ticket>-<short-description>`, `fix/<ticket>-<short-description>` or `release/<version>`.
 - Keep changes focused; one topic per PR.
-- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job (with `fallow audit` on pull requests), `smoke` and `rules-changed`.
+- Before opening: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm quality:audit`, `pnpm build` and `pnpm smoke`. CI runs the check job (with `fallow audit` on pull requests) and `rules-changed`; `smoke` only as described under Smoke.
 - The PR body starts with why, then what changed, with screenshots of the visible change.
 - A PR that changes user-visible behaviour adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 
