@@ -66,9 +66,25 @@
     visibility: hidden;
 }
 
-/* title: click to edit */
-.hoard-detail__title-wrap {
+/* title: click to edit; the slot sits beside it and takes no space while empty */
+.hoard-detail__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
     min-width: 0;
+}
+
+.hoard-detail__title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.hoard-detail__title-slot {
+    flex-shrink: 0;
+}
+
+.hoard-detail__title-slot:empty {
+    display: none;
 }
 
 .hoard-detail__title {
