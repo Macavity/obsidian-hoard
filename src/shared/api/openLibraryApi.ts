@@ -18,7 +18,7 @@ import type { Http } from './http';
 import { getJson } from './http';
 import { readList, readOptionalNumber, readRecord, readString, readStringList } from '../domain/read';
 
-export const OPEN_LIBRARY_BASE = 'https://openlibrary.org';
+const OPEN_LIBRARY_BASE = 'https://openlibrary.org';
 const COVERS_BASE = 'https://covers.openlibrary.org';
 const SEARCH_LIMIT = 10;
 const DOC_FIELDS = 'key,title,author_name,first_publish_year,number_of_pages_median,cover_i,isbn';
