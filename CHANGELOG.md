@@ -6,6 +6,11 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+### Added
+
+- Anime: the note of the first part (a TV or ONA entry without a TV/ONA prequel on MyAnimeList) now shows all seasons of the series, found through the sequel chain (films and specials are passed over, at most 15 links). Seasons are named `Season N` and carry the new field `MAL ID`; "Refresh all titles" fills them in. Notes of later parts stay as they are, and progress is not synced between a first-part note and a separate part note.
+- The add dialog marks a title as already in the library when it is a season of an anime note.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

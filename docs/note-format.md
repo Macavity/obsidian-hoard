@@ -30,7 +30,7 @@ Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProp
 
 - **Always written:** `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Started`, `Date Finished` (empty as null), `Date Added`, `Date Modified`. `Type` is written but never read back: the folder decides.
 - **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, and `Seasons`.
-- **`Seasons`** (series and anime only): a list of objects `{Name, Episodes, Watched, Skipped, Release Date}`; `Watched` and `Skipped` are episode ranges as text, written only when non-empty. A film's `Seasons` are neither read nor touched.
+- **`Seasons`** (series and anime only): a list of objects `{Name, Episodes, Watched, Skipped, Release Date, MAL ID}`; `Watched` and `Skipped` are episode ranges as text, written only when non-empty. `MAL ID` (anime only, whole number > 0) is written only with a value and read tolerantly; it joins a season to its MyAnimeList entry in the merge. A film's `Seasons` are neither read nor touched.
 - `Category` is a list and has no effect on the path.
 - `Platform` is a list of platform names (where the entry is watched), only written when non-empty. See "Platform" below.
 

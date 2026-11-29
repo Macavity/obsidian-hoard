@@ -79,7 +79,7 @@ status); it does not touch the sources.
 
 ## Ranking and fallback
 
-**Watchlist** (`SourceGateway.details`): anime asks Tenrai by `malId` only. Film/series: TMDB first (by `tmdbId`,
+**Watchlist** (`SourceGateway.details`): anime asks Tenrai by `malId` only, via `/anime/{id}/full`. For a root note (TV/ONA, no TV/ONA prequel) the gateway then walks the `Sequel` chain: one `/full` request per link, each through the 400 ms pacing, at most 15 links, any media type passes; every TV/ONA link with an episode count becomes a season. A link that fails (network) stops the walk: the links before it are merged and the seasons check is recorded `transient` (due after 1 hour). A link "not found" ends the walk and the result counts as found. Film/series: TMDB first (by `tmdbId`,
 else found through the IMDb id), then Cinemeta and OMDb by the IMDb id (the entry's, else the one TMDB returned).
 OMDb fetches seasons only when neither TMDB nor Cinemeta has any. A source without the id it needs is not asked; one
 without its key answers `nokey`. `compose` (`domain/ranking.ts`) takes per field the first non-empty value in the
