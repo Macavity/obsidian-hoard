@@ -45,4 +45,27 @@ describe("mergeSourceSeasons", () => {
         ]);
         expect(merged.map((s) => [s.name, s.episodes])).toEqual([["Specials", 3], ["Staffel 1", 6]]);
     });
+
+    it("matches by MAL ID first, so a gap in the note does not move the ticks", () => {
+        const current = [
+            season({ name: "Season 1", episodes: 13, malId: 40496 }),
+            season({ name: "Season 2", episodes: 12, malId: 48418, watched: [1, 2, 3] }),
+        ];
+        const merged = mergeSourceSeasons(current, [
+            { number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 },
+            { number: 2, name: "Season 2", episodes: 12, releaseDate: "2023-01-08", malId: 48417 },
+            { number: 3, name: "Season 3", episodes: 12, releaseDate: "", malId: 48418 },
+        ]);
+        expect(merged.map((s) => [s.name, s.malId, s.watched])).toEqual([
+            ["Season 1", 40496, []],
+            ["Season 2", 48418, [1, 2, 3]],
+            ["Season 2", 48417, []],
+        ]);
+    });
+
+    it("fills a missing MAL ID of a matched season and keeps its progress", () => {
+        const current = [season({ name: "Season 1", episodes: 13, watched: [1] })];
+        const merged = mergeSourceSeasons(current, [{ number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 }]);
+        expect(merged).toEqual([season({ name: "Season 1", episodes: 13, watched: [1], malId: 40496 })]);
+    });
 });
