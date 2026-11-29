@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mountPageCounter } from "./pageCounter";
+import { mountCounter } from "./Counter";
 
 afterEach(() => document.body.empty());
 
-function mount(read: number, total: number) {
+const texts = { read: "Pages read", minus: "One page less", plus: "One page more", total: "Total pages", totalHint: "0 or empty means unknown" };
+const names = { minus: "page-minus", plus: "page-plus", read: "pages-read", total: "total-pages" };
+
+function mount(read: number, total: number, bounded = true) {
     const state = { read, total };
     const onRead = vi.fn((n: number) => { state.read = n; });
     const onTotal = vi.fn((n: number) => { state.total = n; });
     const host = document.body.createDiv();
-    const counter = mountPageCounter(host, { read: () => state.read, total: () => state.total, onRead, onTotal });
+    const counter = mountCounter(host, { read: () => state.read, total: () => state.total, onRead, onTotal, texts, names, bounded });
     const q = <T extends HTMLElement>(sel: string): T => {
         const el = host.querySelector<T>(sel);
         if (!el) throw new Error(`missing ${sel}`);
@@ -22,7 +25,7 @@ function mount(read: number, total: number) {
     return { state, onRead, onTotal, counter, q, type };
 }
 
-describe("mountPageCounter", () => {
+describe("mountCounter", () => {
     it("+1 reports one page more and −1 one less", () => {
         const { q, onRead } = mount(10, 0);
         q<HTMLButtonElement>("[data-action='page-plus']").click();
@@ -42,6 +45,20 @@ describe("mountPageCounter", () => {
         expect(plus.disabled).toBe(true);
         expect(minus.disabled).toBe(false);
         expect(q<HTMLInputElement>("[data-field='pages-read']").value).toBe("5");
+    });
+
+    it("leaves both buttons on when it is not bounded", () => {
+        const { q } = mount(0, 5, false);
+        expect(q<HTMLButtonElement>("[data-action='page-minus']").disabled).toBe(false);
+        mount(5, 5, false);
+        expect(Array.from(document.querySelectorAll<HTMLButtonElement>("[data-action='page-plus']")).map((b) => b.disabled)).toEqual([false, false]);
+    });
+
+    it("labels the controls with the texts it is given", () => {
+        const { q } = mount(1, 2);
+        expect(q("[data-action='page-plus']").getAttribute("aria-label")).toBe("One page more");
+        expect(q("[data-field='pages-read']").getAttribute("aria-label")).toBe("Pages read");
+        expect(q(".hoard-counter__total .hoard-detail__label").textContent).toBe("Total pages");
     });
 
     it("keeps +1 on while the total is unknown", () => {

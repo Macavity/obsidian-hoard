@@ -2,6 +2,7 @@
 
 import { type App, Modal } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { mountCounter } from "../../../design-system/Counter";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -16,7 +17,6 @@ import { withReleaseDate } from "../domain/release";
 import { addVolume, editVolume, removeVolume } from "../domain/volumes";
 import type { ComicsRead } from "../services/comicsReader";
 import type { ComicsWrite } from "../services/comicsWriter";
-import { type ChapterCounter, renderChapterCounter } from "./chapterCounter";
 import type { ComicDetailSettings, ComicEditor } from "./detailContext";
 import { paintBadges, paintCover, paintTitle } from "./detailHeader";
 import { paintStats } from "./detailStats";
@@ -211,11 +211,13 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     }
 
     private mountChapters(host: HTMLElement): Progress {
-        const counter: ChapterCounter = renderChapterCounter(host, {
+        const counter = mountCounter(host, {
             read: () => this.current().chaptersRead,
             total: () => this.current().totalChapters,
             onRead: (n) => this.queueChange((e) => setChaptersRead(e, n, this.settings(), today())),
             onTotal: (n) => this.queueChange((e) => setTotalChapters(e, n, this.settings(), today())),
+            texts: { read: t("comics.detail.chapters.label"), minus: t("comics.detail.chapters.minus"), plus: t("comics.detail.chapters.plus"), total: t("comics.detail.chapters.total"), totalHint: t("comics.detail.chapters.totalHint") },
+            names: { minus: "chapter-minus", plus: "chapter-plus", read: "chapters-read", total: "total-chapters" },
         });
         return { mode: "chapters", refresh: () => counter.refresh(), destroy: () => undefined };
     }

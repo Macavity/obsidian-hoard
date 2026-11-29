@@ -83,6 +83,13 @@
     font-size: var(--h3-size);
 }
 
+/* a line under the title: the authors, the publisher */
+.hoard-detail__author {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    overflow-wrap: anywhere;
+}
+
 input.hoard-detail__title-input {
     width: 100%;
     font-size: var(--font-ui-large);

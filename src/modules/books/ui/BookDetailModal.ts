@@ -2,6 +2,7 @@
 
 import { type App, Modal } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { type Counter, mountCounter } from "../../../design-system/Counter";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -18,7 +19,6 @@ import type { BooksWrite } from "../services/booksWriter";
 import type { BookDetailSettings, BookEditor } from "./detailContext";
 import { paintBadges, paintCover, paintTitle } from "./detailHeader";
 import { paintStats } from "./detailStats";
-import { type PageCounter, mountPageCounter } from "./pageCounter";
 
 export type { BookDetailSettings };
 
@@ -68,7 +68,7 @@ export class BookDetailModal extends Modal implements BookEditor {
     private parts: Parts | null = null;
     private notes: NotesField | null = null;
     private dates: DatesField<BookEntry> | null = null;
-    private counter: PageCounter | null = null;
+    private counter: Counter | null = null;
     private sourcesView: { refresh(): void; destroy(): void } | null = null;
     private heart: HTMLElement | null = null;
     private offChange: (() => void) | null = null;
@@ -188,12 +188,15 @@ export class BookDetailModal extends Modal implements BookEditor {
         renderHistory(parts.history, entry.history, detailChromeTexts().history, (s) => labelFor("comicStatus", s));
     }
 
-    private mountPages(host: HTMLElement): PageCounter {
-        return mountPageCounter(host, {
+    private mountPages(host: HTMLElement): Counter {
+        return mountCounter(host, {
             read: () => this.current().pagesRead,
             total: () => this.current().totalPages,
             onRead: (n) => this.queueChange((e) => setPagesRead(e, n, this.settings(), today())),
             onTotal: (n) => this.queueChange((e) => setTotalPages(e, n, this.settings(), today())),
+            texts: { read: t("books.detail.pages.label"), minus: t("books.detail.pages.minus"), plus: t("books.detail.pages.plus"), total: t("books.detail.pages.total"), totalHint: t("books.detail.pages.totalHint") },
+            names: { minus: "page-minus", plus: "page-plus", read: "pages-read", total: "total-pages" },
+            bounded: true,
         });
     }
 
