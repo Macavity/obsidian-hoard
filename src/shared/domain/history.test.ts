@@ -99,6 +99,17 @@ describe("applyHistory", () => {
             "2026-11-29 19:04 · rating · 7",
         ]);
     });
+    it("merges today's lines in time order, not in note order", () => {
+        const status = ["2026-11-29 18:00 · status · Watching → Completed", "2026-11-29 10:00 · status · Plan to watch → Watching"];
+        expect(applyHistory(status, [{ action: "status", from: "Completed", to: "Dropped" }], at(29)))
+            .toEqual(["2026-11-29 19:04 · status · Plan to watch → Dropped"]);
+    });
+    it("removes a volume whose name reads like a count group", () => {
+        const added = applyHistory([], [{ action: "read", added: P({}, ["Part: 2"]), removed: P() }], at(29));
+        expect(added).toEqual(["2026-11-29 19:04 · read · Part: 2"]);
+        expect(applyHistory(added, [{ action: "read", added: P(), removed: P({}, ["Part: 2"]) }], at(29))).toEqual([]);
+        expect(applyHistory(added, [{ action: "read", added: P({}, ["Part: 2"]), removed: P() }], at(29))).toEqual(added);
+    });
     it("removes a name and an empty count group", () => {
         const lines = ["2026-11-29 18:00 · read · Ch: 1; Vol. 2"];
         const read = { action: "read", added: P(), removed: P({ Ch: [1] }, ["Vol. 2"]) } as const;
@@ -119,13 +130,13 @@ describe("rebaseHistory", () => {
         const current = [...base, "2026-11-29 18:30 · watched · S2: 5"];
         expect(rebaseHistory(current, base, next)).toEqual(["2026-11-29 19:04 · watched · S1: 1-2; S2: 5"]);
     });
-    it("starts from an empty list when the note holds no list", () => {
-        expect(rebaseHistory("junk", [], ["2026-11-29 19:04 · rating · 8"])).toEqual(["2026-11-29 19:04 · rating · 8"]);
+    it("starts from an empty list when the note holds none", () => {
+        expect(rebaseHistory(null, [], ["2026-11-29 19:04 · rating · 8"])).toEqual(["2026-11-29 19:04 · rating · 8"]);
     });
     it("returns undefined when nothing is left", () => {
         const base = ["2026-11-29 18:00 · watched · S1: 1"];
         expect(rebaseHistory(base, base, [])).toBeUndefined();
-        expect(rebaseHistory("junk", [], [])).toBeUndefined();
+        expect(rebaseHistory(undefined, [], [])).toBeUndefined();
     });
     it("keeps a synced line when the edit removes its own", () => {
         const base = ["2026-11-29 18:00 · watched · S1: 1"];
@@ -133,8 +144,23 @@ describe("rebaseHistory", () => {
         expect(rebaseHistory([...base, synced], base, [])).toEqual([synced]);
     });
     it("takes the latest time of the merged lines", () => {
-        const next = ["2026-11-29 07:00 · status · Watching → Completed"];
-        const current = ["2026-11-29 09:00 · status · Plan to watch → Watching"];
+        const next = ["2026-11-29 09:00 · status · Watching → Completed"];
+        const current = ["2026-11-29 07:00 · status · Plan to watch → Watching"];
         expect(rebaseHistory(current, [], next)).toEqual(["2026-11-29 09:00 · status · Plan to watch → Completed"]);
+    });
+    it("merges a day's lines in time order, not in note order", () => {
+        const status = ["2026-11-29 19:00 · status · Watching → Completed", "2026-11-29 10:00 · status · Plan to watch → Watching"];
+        expect(rebaseHistory(status, [], ["2026-11-29 19:05 · rating · 8"])).toEqual([
+            "2026-11-29 19:00 · status · Plan to watch → Completed",
+            "2026-11-29 19:05 · rating · 8",
+        ]);
+        const rating = ["2026-11-29 19:00 · rating · 9", "2026-11-29 10:00 · rating · 5"];
+        expect(rebaseHistory(rating, [], ["2026-11-29 19:05 · status · Watching → Completed"])).toEqual([
+            "2026-11-29 19:00 · rating · 9",
+            "2026-11-29 19:05 · status · Watching → Completed",
+        ]);
+    });
+    it("keeps a value that is no list as the first element", () => {
+        expect(rebaseHistory("my note", [], ["2026-11-29 19:04 · rating · 8"])).toEqual(["my note", "2026-11-29 19:04 · rating · 8"]);
     });
 });

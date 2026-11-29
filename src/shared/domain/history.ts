@@ -28,7 +28,7 @@ export type HistoryChange =
 const SEPARATOR = " · ";
 const GROUP_SEPARATOR = "; ";
 const STATUS_ARROW = " → ";
-const ACTIONS: readonly string[] = ["watched", "read", "status", "rating"];
+const ACTIONS: readonly HistoryAction[] = ["watched", "read", "status", "rating"];
 const LINE = /^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · ([a-z]+) · (.*)$/;
 const GROUP = /^([^:]+): (.+)$/;
 const NAME_SEPARATORS = /\s*;\s*|\s+·\s+/g;
@@ -49,7 +49,7 @@ function isValidStamp(at: string): boolean {
 }
 
 function isAction(action: string): action is HistoryAction {
-    return ACTIONS.includes(action);
+    return ACTIONS.includes(action as HistoryAction);
 }
 
 /** One note line as an event, or undefined when it is foreign (unknown action, invalid time, empty detail). */
@@ -150,12 +150,15 @@ function combine(earlier: State | undefined, later: State): State {
     return later;
 }
 
+/** `p` as a line would read it back, so a name such as `Part: 2` meets the count group it becomes in the note. */
+const asWritten = (p: ProgressDetail): ProgressDetail => parseProgress(formatProgress(p)) ?? p;
+
 function applyChange(state: State | undefined, change: HistoryChange): State {
     if (change.action === "status") return combine(state, { kind: "status", from: change.from, to: change.to });
     if (change.action === "rating") return { kind: "rating", value: change.value };
-    const added = combine(state, { kind: "progress", progress: change.added });
-    const progress = added.kind === "progress" ? added.progress : change.added;
-    return { kind: "progress", progress: subtractProgress(progress, change.removed) };
+    const added = combine(state, { kind: "progress", progress: asWritten(change.added) });
+    const progress = added.kind === "progress" ? added.progress : asWritten(change.added);
+    return { kind: "progress", progress: subtractProgress(progress, asWritten(change.removed)) };
 }
 
 /** The detail text of a state, or undefined when nothing is left to record. */
@@ -184,6 +187,12 @@ function membersOf(lines: readonly unknown[], day: string, action: HistoryAction
     return out;
 }
 
+/** The members' states merged in time order (a synced line may stand after a later one in the note). */
+function mergedState(members: readonly Member[]): State | undefined {
+    const byTime = [...members].sort((a, b) => a.event.at.localeCompare(b.event.at));
+    return byTime.reduce<State | undefined>((acc, m) => combine(acc, m.state), undefined);
+}
+
 /** Replaces `members` by one line at the first member's position (or appends it), dropped when `state` is empty. */
 function collapse(lines: unknown[], members: readonly Member[], action: HistoryAction, state: State, at: string): void {
     const detail = detailOf(state);
@@ -205,8 +214,7 @@ export function applyHistory(lines: readonly unknown[], changes: readonly Histor
     const day = at.slice(0, 10);
     for (const change of changes) {
         const members = membersOf(out, day, change.action);
-        const existing = members.reduce<State | undefined>((acc, m) => combine(acc, m.state), undefined);
-        collapse(out, members, change.action, applyChange(existing, change), at);
+        collapse(out, members, change.action, applyChange(mergedState(members), change), at);
     }
     return out;
 }
@@ -228,22 +236,28 @@ function without(a: readonly unknown[], b: readonly unknown[]): unknown[] {
     });
 }
 
+/** The note's value as a list: a single value that is no list stays as its first element, an empty one is none. */
+function asList(value: unknown): unknown[] {
+    if (Array.isArray(value)) return [...(value as unknown[])];
+    return value === undefined || value === null || value === "" ? [] : [value];
+}
+
 /**
  * The edit `base` → `next` replayed onto the note's `current` value, so lines another device synced in stay.
  * Removed lines are taken out, added lines appended, then each day that got a line has its lines merged per action
  * (at the first line's position, stamped with the latest time). Undefined when no line is left, so the property goes.
  */
 export function rebaseHistory(current: unknown, base: readonly unknown[], next: readonly unknown[]): unknown[] | undefined {
-    const out = Array.isArray(current) ? [...(current as unknown[])] : [];
+    const out = asList(current);
     for (const line of without(base, next)) removeFirst(out, line);
     const added = without(next, base);
     out.push(...added);
     const days = new Set(readHistory(added).map((e) => e.at.slice(0, 10)));
     for (const day of days) {
-        for (const action of ACTIONS as readonly HistoryAction[]) {
+        for (const action of ACTIONS) {
             const members = membersOf(out, day, action);
             if (members.length < 2) continue;
-            const state = members.reduce<State | undefined>((acc, m) => combine(acc, m.state), undefined);
+            const state = mergedState(members);
             const at = members.map((m) => m.event.at).sort().at(-1) ?? day;
             if (state) collapse(out, members, action, state, at);
         }
