@@ -2,23 +2,21 @@
 // the live sources (Tenrai and Wikidata need no key): a search for "Berserk" answers with a MyAnimeList hit; picking it
 // opens step 2 prefilled, and adding it opens the detail view. The note in Comics/ has the MAL id, the category the
 // source kind maps to and the text below the properties, and none of the data that stays in the device cache (publisher,
-// source kind, author), which the detail view shows all the same. Like addLink, a pasted MyAnimeList manga link skips the
-// search and opens step 2 with a hint that the comic is in the library already (nothing is added); a pasted Comic Vine
-// link says the key is missing where the device holds none and is skipped where it does.
+// source kind, author), which the detail view shows all the same. Pasted comic links (MyAnimeList, Comic Vine, the
+// missing key) are unit-tested (comicsAddProvider).
 import { existsSync } from "node:fs";
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
-import { DETAIL, count, fileOf, gone, hasKey, listOf, readNote } from "../entries.mjs";
+import { DETAIL, fileOf, gone, listOf, readNote } from "../entries.mjs";
 import { openComics } from "../library.mjs";
-import { shot, skipped, sleep, until } from "../support.mjs";
-import { click, closeModals, press, type, waitForSelector } from "../ui.mjs";
+import { shot, sleep, until } from "../support.mjs";
+import { click, press, type, waitForSelector } from "../ui.mjs";
 
 const STEP = "comicsAddSearch";
 const WIZARD = ".modal .hoard-add-wizard";
 const QUERY = `${WIZARD} .hoard-add-wizard__query`;
 const SECTION = `${WIZARD} .hoard-result-sections__section[data-section='comic']`;
 const FORM = `${WIZARD} .hoard-add-wizard__form .hoard-form`;
-const STATUS = `${WIZARD} .hoard-add-wizard__status`;
 const PICK = "[data-hoard-smoke='comic-hit']";
 const NAME = "Berserk";
 const ID = `Comics/${NAME}`;
@@ -27,9 +25,6 @@ const MAL_ID = "2";
 const AUTHOR = /Miura/;
 /** The source's name on a Tenrai hit. */
 const MAL = "MyAnimeList";
-const IN_LIBRARY_LINK = "https://myanimelist.net/manga/121496";
-const COMIC_VINE_LINK = "https://comicvine.gamespot.com/volume/4050-18166/";
-const NO_KEY = ["Comic Vine", "Comic-Vine"];
 const TITLE = ["Title", "Titel"].map((l) => `${FORM} [aria-label='${l}']`).join(", ");
 /** What only the device cache holds: adding never writes it into the note. The author is one of them unless the user changed it in step 2. */
 const CACHE_ONLY = ["Publisher", "Source kind", "Kind", "Author"];
@@ -65,12 +60,8 @@ const markHit = () =>
 const titleOf = () => browser.execute((sel) => window.document.querySelector(sel)?.value ?? "", TITLE);
 
 describe(STEP, () => {
-    let hasVineKey;
-
     it("searches Berserk: the comics' section comes first; picking the MyAnimeList hit opens step 2, adding opens the detail", async () => {
         expect(existsSync(fileOf(ID))).toBe(false);
-        // asked first: the settings cannot close while a dialog of the step is open
-        hasVineKey = await hasKey("Comic Vine");
         await openComics();
         await click(".hoard-list__add");
         await waitForSelector(QUERY);
@@ -106,37 +97,5 @@ describe(STEP, () => {
         // the detail view shows the source's author, which the note does not hold
         const text = await browser.execute((sel) => window.document.querySelector(sel)?.textContent ?? "", DETAIL);
         expect(text).toMatch(AUTHOR);
-    });
-
-    it("a pasted MyAnimeList link skips the search and says the comic is in the library already", async () => {
-        await closeModals();
-        await click(".hoard-list__add");
-        await waitForSelector(QUERY);
-        await search(IN_LIBRARY_LINK);
-        await waitForSelector(FORM, 30000);
-        await until("a title in step 2", async () => (await titleOf()) !== "", 5000);
-        expect(await count(`${WIZARD} .hoard-result-card`)).toBe(0);
-        expect(await count(`${WIZARD} .hoard-add-hint`)).toBe(1);
-        await shot(STEP, "link");
-        await click(`${WIZARD} .hoard-add-wizard__back`);
-        await waitForSelector(QUERY);
-    });
-
-    it("a pasted Comic Vine link names the missing key", async () => {
-        if (hasVineKey) {
-            skipped(STEP, "the Comic Vine link without a key is only checked on a device without one");
-            return;
-        }
-        await search(COMIC_VINE_LINK);
-        await until(
-            "status names the missing Comic Vine key",
-            async () => {
-                const text = await browser.execute((sel) => window.document.querySelector(sel)?.textContent ?? "", STATUS);
-                return NO_KEY.some((w) => text.includes(w));
-            },
-            15000,
-        );
-        expect(await count(FORM)).toBe(0);
-        await shot(STEP, "no-key");
     });
 });

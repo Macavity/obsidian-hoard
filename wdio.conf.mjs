@@ -56,6 +56,13 @@ if (!env.WDIO_WORKER_ID) {
 }
 const oneInstance = env.HOARD_ONE_INSTANCE === "1";
 const SPECS = "./test/e2e/specs/**/*.e2e.mjs";
+/**
+ * The specs that ask the live sources (Tenrai, Cinemeta, Wikidata…). Those rate-limit, so the container runs them in a
+ * phase of their own, one Obsidian at a time: WDIO_PHASE=rest runs every other spec, WDIO_PHASE=api only these.
+ * Without WDIO_PHASE every spec runs. A new spec that asks a source belongs on this list.
+ */
+const API_SPECS = ["addSearch", "addLink", "comicsAddSearch", "sourcesDetail", "sourcesSettings"].map((name) => `./test/e2e/specs/${name}.e2e.mjs`);
+const phase = env.WDIO_PHASE;
 
 const obsidianOptions = { appVersion: "latest", installerVersion: "latest", plugins: [pluginDir], vault };
 /** A covered window must keep painting: animations and scroll events depend on frames. */
@@ -67,8 +74,10 @@ export const config = {
     runner: "local",
     framework: "mocha",
     // a nested list is one session: root.mjs first, so its hooks are in place for every spec
-    specs: oneInstance ? [["./test/e2e/root.mjs", SPECS]] : [SPECS],
-    maxInstances: Number(env.WDIO_MAX_INSTANCES || 1),
+    specs: oneInstance ? [["./test/e2e/root.mjs", SPECS]] : phase === "api" ? API_SPECS : [SPECS],
+    exclude: phase === "rest" ? API_SPECS : [],
+    // the api phase asks the sources from one Obsidian at a time, desktop and phone included
+    maxInstances: phase === "api" ? 1 : Number(env.WDIO_MAX_INSTANCES || 1),
     capabilities: [
         { browserName: "obsidian", "wdio:obsidianOptions": obsidianOptions, "goog:chromeOptions": { args: KEEP_PAINTING } },
         {

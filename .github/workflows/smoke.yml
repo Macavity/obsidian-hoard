@@ -1,0 +1,61 @@
+name: Smoke
+
+# Separate from ci.yml so that adding a label starts only this workflow, not Verify.
+# On pull requests the smoke runs only with the label `smoke` or from a fork;
+# contributors run `pnpm smoke` locally before every PR (CONTRIBUTING.md).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Concurrency applies before the job's `if`: a run for any other label goes to a group of its own,
+# so it cannot cancel a smoke in progress. On main every commit keeps its smoke result.
+concurrency:
+  group: smoke-${{ github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'smoke') && 'noop' || 'run' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'smoke') ||
+      (github.event.action != 'labeled' && (
+        contains(github.event.pull_request.labels.*.name, 'smoke') ||
+        github.event.pull_request.head.repo.full_name != github.repository))
+    runs-on: ubuntu-latest
+    env:
+      # The hosted runner has 2 vCPUs for private repositories; 4 Obsidians at once make specs flaky.
+      WDIO_MAX_INSTANCES: 2
+    steps:
+      # The runner context is not available in a job's env, so the paths under RUNNER_TEMP are set here.
+      - run: |
+          echo "SMOKE_OUT=$RUNNER_TEMP/smoke" >> "$GITHUB_ENV"
+          echo "SMOKE_CACHE_DIR=$RUNNER_TEMP/obsidian-cache" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      # wdio.conf.mjs takes the latest Obsidian; a weekly key picks up new releases without downloading on every run.
+      - id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.SMOKE_CACHE_DIR }}
+          key: obsidian-${{ steps.week.outputs.week }}
+          restore-keys: obsidian-
+      - run: pnpm smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: ${{ env.SMOKE_OUT }}
+          if-no-files-found: ignore
