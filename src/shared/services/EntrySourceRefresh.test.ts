@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fakeEntry, type FakeEntry } from "../../../test/helpers/fakeEntry";
 import type { ApiCheckQueue } from "../api/apiCheckQueue";
+import { found, NOT_FOUND, type LookupResult } from "../api/lookup";
 import type { EntryWrite } from "../storage/EntryWriter";
 import { LocalStore } from "../storage/LocalStore";
 import type { EntryRead } from "./EntryReader";
@@ -15,23 +16,26 @@ interface Data {
 }
 const empty = (): Data => ({ authors: [], pages: 0, url: "" });
 
-/** An owner asked by the entry's URL; its fetch is a spy. */
-class TestRefresh extends EntrySourceRefresh<FakeEntry, Data, RefreshTarget<FakeEntry>> {
-    readonly fetched = vi.fn((_id: string, _fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> => Promise.resolve("done"));
+/** An owner asked by the entry's URL; what it asks and keeps are spies. */
+class TestRefresh extends EntrySourceRefresh<FakeEntry, Data, Data> {
+    readonly asked = vi.fn((_e: FakeEntry): Promise<LookupResult<Data>> => Promise.resolve(found(empty())));
+    readonly settled = vi.fn((_id: string, _target: RefreshTarget<FakeEntry>, _answer: Data, _fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> => Promise.resolve("done"));
 
     constructor(entries: Pick<EntryRead<FakeEntry>, "get">, writer: Pick<EntryWrite<FakeEntry>, "saveQuiet" | "flush">, cache: RefreshCache<Data>, queue: Pick<ApiCheckQueue, "enqueue" | "stop">) {
         super(entries, writer, cache, queue, ["authors", "pages", "url"]);
     }
 
-    protected target(id: string): RefreshTarget<FakeEntry> | null {
-        const entry = this.entries.get(id);
-        return entry?.url ? { entry, key: `k:${entry.url}` } : null;
+    protected keyOf(entry: FakeEntry): string | null {
+        return entry.url ? `k:${entry.url}` : null;
     }
     protected adoptKey(entry: FakeEntry): string | null {
         return entry.url ? `k:${entry.url}` : null;
     }
-    protected fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
-        return this.fetched(id, fields);
+    protected ask(entry: FakeEntry): Promise<LookupResult<Data>> {
+        return this.asked(entry);
+    }
+    protected settle(id: string, target: RefreshTarget<FakeEntry>, answer: Data, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
+        return this.settled(id, target, answer, fields);
     }
     keep(key: string, fields: readonly RefreshField[], data: Data, coverSet: boolean, partial?: boolean): Promise<void> {
         return this.keepAnswer(key, fields, data, coverSet, partial);
@@ -90,33 +94,45 @@ describe("EntrySourceRefresh", () => {
     });
 
     it("queueCover fetches the cover of an entry without one, once due", async () => {
-        const { refresh, cache } = setup(fakeEntry({ id: "a", url: "x" }));
+        const entry = fakeEntry({ id: "a", url: "x" });
+        const { refresh, cache } = setup(entry);
         refresh.queueCover("a");
-        await Promise.resolve();
-        expect(refresh.fetched).toHaveBeenCalledWith("a", ["cover"]);
+        await vi.waitFor(() => expect(refresh.settled).toHaveBeenCalledWith("a", { entry, key: "k:x" }, empty(), ["cover"]));
         await cache.recordCheck("k:x", "cover", "notfound");
-        refresh.fetched.mockClear();
+        refresh.settled.mockClear();
         refresh.queueCover("a");
-        expect(refresh.fetched).not.toHaveBeenCalled();
+        expect(refresh.settled).not.toHaveBeenCalled();
     });
 
     it("refreshDue asks for what is due, the cover only while the note has none", async () => {
         const { refresh, cache } = setup(fakeEntry({ id: "a", url: "x", cover: "c" }));
         refresh.refreshDue("a");
-        expect(refresh.fetched).toHaveBeenCalledWith("a", ["details"]);
-        refresh.fetched.mockClear();
+        await vi.waitFor(() => expect(refresh.settled).toHaveBeenCalledWith("a", expect.anything(), empty(), ["details"]));
+        refresh.settled.mockClear();
         await cache.recordCheck("k:x", "details", "ok");
         refresh.refreshDue("a");
         refresh.refreshDue("nope");
-        expect(refresh.fetched).not.toHaveBeenCalled();
+        expect(refresh.settled).not.toHaveBeenCalled();
     });
 
     it("refreshEntry asks for everything; stop stops the queue", async () => {
         const { refresh, queue } = setup(fakeEntry({ id: "a", url: "x" }));
         expect(await refresh.refreshEntry("a")).toBe("done");
-        expect(refresh.fetched).toHaveBeenCalledWith("a", ["details", "cover"]);
+        expect(refresh.settled).toHaveBeenCalledWith("a", expect.anything(), empty(), ["details", "cover"]);
         refresh.stop();
         expect(queue.stop).toHaveBeenCalled();
+    });
+
+    it("a fetch asks only an entry with a key and records an answer without a hit as the check of the fields", async () => {
+        const { refresh, cache } = setup(fakeEntry({ id: "a", url: "x" }));
+        refresh.asked.mockResolvedValueOnce(NOT_FOUND);
+        expect(await refresh.refreshEntry("a")).toBe("notfound");
+        expect(refresh.settled).not.toHaveBeenCalled();
+        expect([cache.lastResult("k:x", "details"), cache.lastResult("k:x", "cover")]).toEqual(["notfound", "notfound"]);
+        const none = setup(fakeEntry({ id: "b" }));
+        expect(await none.refresh.refreshEntry("b")).toBe("noid");
+        expect(await none.refresh.refreshEntry("gone")).toBe("noid");
+        expect(none.refresh.asked).not.toHaveBeenCalled();
     });
 
     it("keepAnswer records a missing cover as a miss, or as transient for a partial answer", async () => {

@@ -1,8 +1,8 @@
 import type { ApiCheckQueue } from "../api/apiCheckQueue";
-import type { ApiCheckResult } from "../api/lookup";
+import type { ApiCheckResult, LookupResult } from "../api/lookup";
 import type { EntryBase } from "../domain/entry";
 import type { EntryWrite } from "../storage/EntryWriter";
-import { BackgroundRuns } from "./backgroundRuns";
+import { BackgroundRuns, recordLookupFailure } from "./backgroundRuns";
 import type { EntryRead } from "./EntryReader";
 import type { EntryRefreshOutcome } from "./refreshAll";
 import type { DeviceSourceCache } from "./SourceCache";
@@ -32,13 +32,14 @@ export function filledValues<D extends object>(data: D, keys: readonly (keyof D)
 /**
  * The part of an owner's source refresh that is the same for every owner with details and a cover: taking the answer
  * an entry was added from, background fetches for a card in view or an opened detail view, the bookkeeping of an
- * answer in the cache, and the quiet note write. The owner says what an entry's target is and how it asks.
+ * answer in the cache, and the quiet note write. The owner says what an entry is kept under, how it asks (an answer of
+ * type `A`) and what an answer changes.
  */
-export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, T extends RefreshTarget<E>> {
+export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, A> {
     private readonly runs: BackgroundRuns;
 
     protected constructor(
-        protected readonly entries: Pick<EntryRead<E>, "get">,
+        private readonly entries: Pick<EntryRead<E>, "get">,
         private readonly writer: Pick<EntryWrite<E>, "saveQuiet" | "flush">,
         protected readonly cache: RefreshCache<D>,
         private readonly queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
@@ -48,14 +49,17 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
         this.runs = new BackgroundRuns(queue);
     }
 
-    /** The entry of `id` with what it is asked by, or null when it has nothing to ask by. */
-    protected abstract target(id: string): T | null;
+    /** The cache key of an entry's retry state; null when it has nothing to ask by, so it gets no request. */
+    protected abstract keyOf(entry: E): string | null;
 
     /** The cache key the answer an entry was added from is kept under; null: none. */
     protected abstract adoptKey(entry: E): string | null;
 
-    /** Asks once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
-    protected abstract fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome>;
+    /** Asks the sources about the entry. */
+    protected abstract ask(entry: E): Promise<LookupResult<A>>;
+
+    /** Keeps a found answer for `fields`: in the note, then in the cache. `done` when the note holds it, else `unsaved`. */
+    protected abstract settle(id: string, target: RefreshTarget<E>, answer: A, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome>;
 
     /**
      * An entry was just added from `data`: the cache takes the answer. The note stays as the form saved it, which
@@ -91,6 +95,29 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
     /** The plugin unloads: background fetches that have not started are dropped. */
     stop(): void {
         this.queue.stop();
+    }
+
+    /** The entry of `id` with its cache key, or null when it is gone or has nothing to ask by. */
+    protected target(id: string): RefreshTarget<E> | null {
+        const entry = this.entries.get(id);
+        const key = entry ? this.keyOf(entry) : null;
+        return entry && key ? { entry, key } : null;
+    }
+
+    /** Asks about the target; an answer without a hit is recorded as the check of `fields`. */
+    protected async lookup(target: RefreshTarget<E>, fields: readonly RefreshField[]): Promise<LookupResult<A>> {
+        const result = await this.ask(target.entry);
+        if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
+        return result;
+    }
+
+    /** Asks once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
+    protected async fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
+        const target = this.target(id);
+        if (!target) return "noid";
+        const result = await this.lookup(target, fields);
+        if (result.status !== "found") return result.status;
+        return this.settle(id, target, result.value, fields);
     }
 
     /**

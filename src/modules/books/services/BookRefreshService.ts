@@ -1,8 +1,7 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
 import type { BookDetails } from "../../../shared/api/bookTypes";
 import type { LookupResult } from "../../../shared/api/lookup";
-import { recordLookupFailure } from "../../../shared/services/backgroundRuns";
-import { EntrySourceRefresh, type RefreshCache, type RefreshField } from "../../../shared/services/EntrySourceRefresh";
+import { EntrySourceRefresh, type RefreshCache, type RefreshField, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { BookEntry } from "../domain/model";
 import type { BookSourceData } from "../domain/sourceData";
@@ -16,14 +15,6 @@ export type BookRefreshOutcome = "found" | "notfound" | "failed" | "noid";
 
 /** The books' source cache as the refresh uses it. */
 export type BookCache = RefreshCache<BookSourceData>;
-
-interface Target {
-    entry: BookEntry;
-    /** '' = asked by the note's ISBN. */
-    workId: string;
-    /** The cache key: `openlibrary:<work id>`, or `isbn:<isbn>` for the retry state of a book known only by its ISBN. */
-    key: string;
-}
 
 const DATA_FIELDS: readonly (keyof BookSourceData)[] = ["authors", "year", "coverUrl", "pages", "isbns", "url"];
 
@@ -45,7 +36,7 @@ function noteAfter(e: BookEntry, d: BookDetails, replaceCover: boolean, coverOnl
  * under `openlibrary:<work id>`. A book known only by its ISBN is resolved through it and gets the work id written. A
  * book with neither gets no request ("No guessing"). A failed or empty answer changes nothing but the retry state.
  */
-export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSourceData, Target> {
+export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSourceData, BookDetails> {
     constructor(
         entries: Pick<BooksRead, "get">,
         writer: Pick<BooksWrite, "saveQuiet" | "flush">,
@@ -74,39 +65,32 @@ export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSource
         return "found";
     }
 
-    protected target(id: string): Target | null {
-        const entry = this.entries.get(id);
-        if (!entry) return null;
+    /** `openlibrary:<work id>`, or `isbn:<isbn>` for the retry state of a book known only by its ISBN. */
+    protected keyOf(entry: BookEntry): string | null {
         const workId = workIdOf(entry);
-        if (workId) return { entry, workId, key: `openlibrary:${workId}` };
-        return entry.isbn ? { entry, workId: "", key: `isbn:${entry.isbn}` } : null;
+        if (workId) return `openlibrary:${workId}`;
+        return entry.isbn ? `isbn:${entry.isbn}` : null;
     }
 
     protected adoptKey(entry: BookEntry): string | null {
         return bookSourceKey(entry);
     }
 
-    /** The key the answer is kept under: the note's work id, else the one the answer named. */
-    private keyAfter(note: BookEntry, d: BookDetails): string {
-        return bookSourceKey(note) ?? `openlibrary:${d.openLibraryId}`;
+    /** Asks Open Library by work id, else by ISBN. */
+    protected ask(entry: BookEntry): Promise<LookupResult<BookDetails>> {
+        const workId = workIdOf(entry);
+        return workId ? this.gateway.details(workId) : this.gateway.resolveIsbn(entry.isbn);
     }
 
-    /** Asks Open Library by work id, else by ISBN; an answer without a hit is recorded as the check of `fields`. */
-    private async lookup(target: Target, fields: readonly RefreshField[]): Promise<LookupResult<BookDetails>> {
-        const result = await (target.workId ? this.gateway.details(target.workId) : this.gateway.resolveIsbn(target.entry.isbn));
-        if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
-        return result;
-    }
-
-    protected async fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
-        const target = this.target(id);
-        if (!target) return "noid";
-        const result = await this.lookup(target, fields);
-        if (result.status !== "found") return result.status;
-        const d = result.value;
+    protected async settle(id: string, _target: RefreshTarget<BookEntry>, d: BookDetails, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
         const note = await this.writeNote(id, (e) => noteAfter(e, d, false, !fields.includes("details")));
         if (!note) return "unsaved";
         await this.keepAnswer(this.keyAfter(note, d), fields, sourceDataOf(d), note.cover !== "");
         return "done";
+    }
+
+    /** The key the answer is kept under: the note's work id, else the one the answer named. */
+    private keyAfter(note: BookEntry, d: BookDetails): string {
+        return bookSourceKey(note) ?? `openlibrary:${d.openLibraryId}`;
     }
 }

@@ -1,7 +1,6 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
 import type { LookupResult } from "../../../shared/api/lookup";
-import { recordLookupFailure } from "../../../shared/services/backgroundRuns";
-import { EntrySourceRefresh, type RefreshCache, type RefreshField } from "../../../shared/services/EntrySourceRefresh";
+import { EntrySourceRefresh, type RefreshCache, type RefreshField, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { ComicEntry } from "../domain/model";
 import type { ComicSourceData } from "../domain/sourceData";
@@ -15,12 +14,6 @@ export type ComicRefreshOutcome = "found" | "notfound" | "failed" | "nokey" | "n
 
 /** The comics' source cache as the refresh uses it. */
 export type ComicCache = RefreshCache<ComicSourceData>;
-
-interface Target {
-    entry: ComicEntry;
-    ids: ComicIds;
-    key: string;
-}
 
 const DATA_FIELDS: readonly (keyof ComicSourceData)[] = ["author", "publisher", "kind", "totalChapters", "totalVolumes", "coverUrl", "releaseDate", "url"];
 
@@ -41,7 +34,7 @@ function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceC
  * the comic's first key. A comic without a source id gets no request ("No guessing"). A failed or empty answer changes
  * nothing but the retry state.
  */
-export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSourceData, Target> {
+export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSourceData, ComicAnswer> {
     constructor(
         entries: Pick<ComicsRead, "get">,
         writer: Pick<ComicsWrite, "saveQuiet" | "flush">,
@@ -63,36 +56,28 @@ export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSou
             await this.cache.recordCheck(target.key, "cover", data.failed.length > 0 ? "transient" : "notfound");
             return "notfound";
         }
-        const note = await this.writeNote(id, (e) => noteAfter(e, data, target.ids, true, true));
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), true, true));
         if (!note) return "failed";
         await this.cache.recordCheck(leadSourceKey(note) ?? target.key, "cover", "ok");
         return "found";
     }
 
-    protected target(id: string): Target | null {
-        const entry = this.entries.get(id);
-        const key = entry ? leadSourceKey(entry) : null;
-        return entry && key ? { entry, ids: comicIdsOf(entry), key } : null;
+    protected keyOf(entry: ComicEntry): string | null {
+        return leadSourceKey(entry);
     }
 
     protected adoptKey(entry: ComicEntry): string | null {
         return leadSourceKey(entry);
     }
 
-    /** Asks the sources; an answer without a hit is recorded as the check of `fields`. */
-    private async lookup(target: Target, fields: readonly RefreshField[]): Promise<LookupResult<ComicAnswer>> {
-        const result = await this.gateway.details(target.ids);
-        if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
-        return result;
+    /** Asks the sources by the ids the note carries or its link derives. */
+    protected ask(entry: ComicEntry): Promise<LookupResult<ComicAnswer>> {
+        return this.gateway.details(comicIdsOf(entry));
     }
 
-    protected async fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
-        const target = this.target(id);
-        if (!target) return "noid";
-        const result = await this.lookup(target, fields);
-        if (result.status !== "found") return result.status;
-        const { failed, ...data } = result.value;
-        const note = await this.writeNote(id, (e) => noteAfter(e, data, target.ids, false, !fields.includes("details")));
+    protected async settle(id: string, target: RefreshTarget<ComicEntry>, answer: ComicAnswer, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
+        const { failed, ...data } = answer;
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), false, !fields.includes("details")));
         if (!note) return "unsaved";
         // a source that failed may hold what is missing: retried soon, never counted as a miss
         await this.keepAnswer(leadSourceKey(note) ?? target.key, fields, data, note.cover !== "", failed.length > 0);
