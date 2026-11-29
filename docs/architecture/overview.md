@@ -12,7 +12,7 @@ source:
   - src/modules/add/exports.ts
   - src/shared/i18n/index.ts
   - src/styles/index.css
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Architecture overview
@@ -30,7 +30,8 @@ How the code is cut. The reasons are in [module-cut.md](../module-cut.md) and
 | `settings` | `src/modules/settings/**` | [settings](../modules/settings.md) |
 | `watchlist` | `src/modules/watchlist/**` | Owner of `Movie`, `Series`, `Anime`. [watchlist](../modules/watchlist.md) |
 | `comics` | `src/modules/comics/**` | Owner of `Comics`. [comics](../modules/comics.md) |
-| `add` | `src/modules/add/**` | The add dialog of both owners. [add-title](../flows/add-title.md) |
+| `books` | `src/modules/books/**` | Owner of `Books`. [books](../modules/books.md) |
+| `add` | `src/modules/add/**` | The add dialog of all owners. [add-title](../flows/add-title.md) |
 | `agent-skills` | `src/modules/agent-skills/**` | Installer of the bundled agent skills. [agent-skills.md](../agent-skills.md) |
 | `styles` | `src/styles/**` | `index.css`: one `@import` per component stylesheet, in cascade order. |
 
@@ -44,22 +45,24 @@ Source of truth: `boundaries.rules` in `.fallowrc.json`. Everything not listed i
 
 ```mermaid
 flowchart TD
-    app --> settings & watchlist & comics & add & agentSkills[agent-skills]
+    app --> settings & watchlist & comics & books & add & agentSkills[agent-skills]
     app --> ds[design-system]
     app --> shared
     watchlist -. type only .-> settings
     watchlist -. type only .-> add
     comics -. type only .-> settings
     comics -. type only .-> add
-    settings & watchlist & comics & add --> ds
-    settings & watchlist & comics & add & agentSkills --> shared
+    books -. type only .-> settings
+    books -. type only .-> add
+    settings & watchlist & comics & books & add --> ds
+    settings & watchlist & comics & books & add & agentSkills --> shared
     ds --> shared
-    styles -. "@import css" .-> app & ds & watchlist & comics & add
+    styles -. "@import css" .-> app & ds & watchlist & comics & books & add
 ```
 
 - `shared` imports no other source zone; `design-system` imports only `shared`.
 - `settings`, `add` and `agent-skills` import no module. `agent-skills` has no edge to `design-system`.
-- `watchlist` and `comics` do not import each other. Their edges to `settings` and `add` are `allowTypeOnly`.
+- `watchlist`, `comics` and `books` do not import each other. Their edges to `settings` and `add` are `allowTypeOnly`.
 - Nothing imports `app`.
 - Every source zone may also import `test-helpers` (`test/**`) and `obsidian-mock`; ESLint narrows that to
   `*.test.ts` files, and `test/` itself must not import `src`.
@@ -77,7 +80,7 @@ and imports module internals directly.
 - An `exports.ts` may only re-export by name from its own module (no `export *`, no definitions, no `../`).
 - Today two exist. `settings/exports.ts`: types `ReadonlySettings`, `SettingsRead`. `add/exports.ts`: types
   `AddProvider`, `AddKind`, `AddHit`, `AddSearch`, `AddDone`, `AddFormContext`, `AddFormHandle`.
-- `watchlist`, `comics` and `agent-skills` have none: only `app` imports them.
+- `watchlist`, `comics`, `books` and `agent-skills` have none: only `app` imports them.
 - A change to an `exports.ts` or a new edge goes through the `exports-reviewer` agent (see `CLAUDE.md`).
 
 ## Layers inside a module

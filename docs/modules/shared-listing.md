@@ -13,14 +13,18 @@ source:
   - src/shared/listing/shelfLayout.ts
   - src/modules/watchlist/domain/shelves.ts
   - src/modules/comics/domain/listConfig.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/shared/listing/readingOrder.ts
+  - src/modules/books/domain/listConfig.ts
+  - src/modules/books/domain/listSort.ts
+  - src/modules/books/domain/listSearch.ts
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Shared listing (`src/shared/listing/`)
 
 Pure TypeScript, no DOM. Owner-neutral logic behind every list tab: one query language, one common filter, comparator
 helpers, the card-view shelves and the stored list state. The UI that calls it is [design-system](design-system.md)
-(`ListTab.render`); the owners that configure it are [watchlist](watchlist.md) and [comics](comics.md).
+(`ListTab.render`); the owners that configure it are [watchlist](watchlist.md), [comics](comics.md) and [books](books.md).
 
 ## Pipeline (one `ListTab.render`)
 
@@ -86,13 +90,15 @@ writes under `spec.storeKey`. Storage context: [storage](../architecture/storage
 
 ## How an owner plugs in
 
-| Piece | Watchlist | Comics |
-|---|---|---|
-| Search fields | `watchlist/domain/listSearch.ts` `searchFields(credits)`: title, director (`dir`), studio, cast (`actor`), year, rating; `creditQuery` | `comics/domain/listSearch.ts` `comicSearchFields(authorOf)`: title, author, category, year, rating, chapters (number) |
-| Sort | `listSort.ts` `SORT_KEYS` + `entryComparator` | `listSort.ts` `COMIC_SORT_KEYS` + `comicComparator` |
-| Shelves | `shelves.ts` `WATCH_SHELVES`: strips + `byType`, `byStatus`, `byCategory` (exclusive; last two off by default) | `listConfig.ts` `COMIC_SHELVES`: strips (`recentlyRead`) + `byStatus`, `byCategory`; no By type |
-| State spec | `listState.ts` `WATCH_LIST_STATE`, key `list` | `listConfig.ts` `COMIC_LIST_STATE`, key `comicsList` |
-| Default sort | `dateAdded` desc | `dateAdded` desc |
+| Piece | Watchlist | Comics | Books |
+|---|---|---|---|
+| Search fields | `watchlist/domain/listSearch.ts` `searchFields(credits)`: title, director (`dir`), studio, cast (`actor`), year, rating; `creditQuery` | `comics/domain/listSearch.ts` `comicSearchFields(authorOf)`: title, author, category, year, rating, chapters (number) | `books/domain/listSearch.ts` `bookSearchFields(authorOf)`: the fields of `authoredEntryFields` (`search.ts`) plus pages (`pages`, number; unknown matches no range) |
+| Sort | `listSort.ts` `SORT_KEYS` + `entryComparator` | `listSort.ts` `COMIC_SORT_KEYS` + `comicComparator` | `listSort.ts` `BOOK_SORT_KEYS` + `bookComparator`, both over `readingOrder.ts` |
+| Shelves | `shelves.ts` `WATCH_SHELVES`: strips + `byType`, `byStatus`, `byCategory` (exclusive; last two off by default) | `listConfig.ts` `COMIC_SHELVES`: strips (`recentlyRead`) + `byStatus`, `byCategory`; no By type | `listConfig.ts` `BOOK_SHELVES`: the same strips and groupings as the comics |
+| State spec | `listState.ts` `WATCH_LIST_STATE`, key `list` | `listConfig.ts` `COMIC_LIST_STATE`, key `comicsList` | `BOOK_LIST_STATE`, key `booksList` |
+| Default sort | `dateAdded` desc | `dateAdded` desc | `dateAdded` desc |
+
+`shared/listing/readingOrder.ts` holds what comics and books share of sorting: `READING_SORT_KEYS` (dateAdded, title, author, rating, progress, status, started, finished) and `readingComparator(statuses, progress, choice, today, authorOf)`. The owner gives its status order and a `ReadingProgress` (`unknown`, `percent`); an entry with an unknown total sorts after all others by progress, in either direction, and one without an author after all others by author.
 
 The owner's UI feeds these into a `ListTabSpec` (see [design-system](design-system.md#composing-a-tab)); `app/wiring/compose.ts`
 creates the `ListStateStore` (device-local store; in-memory when startup failed).

@@ -6,6 +6,15 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+### Added
+
+- Books tab: books from notes in `Books/`, tracked by pages, with a detail view, an edit form, adding by hand and the same list, search, filters, shelves and history as the comics (history action `read`, counter `p`). The Hoard view now has the tabs Watchlist, Comics and Books. A total of 0 pages means unknown: no percentage, no bar, no auto-complete.
+- Books from Open Library, no key needed: one search, or paste a work link or an ISBN; author, cover, link and page count are filled in. The page count is the median over the editions, is only set while the total is 0 and is never lowered. A pasted edition link is refused with a hint. A book with an ISBN but no work id gets its work id on the next refresh. The format of a book is its `Platform`.
+
+### Changed
+
+- CSS class names for theme snippets: `hoard-chapters*` is now `hoard-counter*` and `hoard-comic-sources*` is now `hoard-detail-sources*`; the progress counter and the sources section are shared by comics and books.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

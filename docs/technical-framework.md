@@ -15,7 +15,7 @@ source:
   - .github/workflows/smoke.yml
   - scripts/smoke-docker.mjs
   - package.json
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Technical framework
@@ -24,7 +24,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 
 ## Rules that hold, and where they are enforced
 
-**Zones and edges** (`.fallowrc.json` `boundaries`, `requireAllFiles: true`): `app`, `design-system`, `shared`, `styles`, `tooling`, `test-helpers`, `obsidian-mock` and one zone per module (`settings`, `watchlist`, `add`, `agent-skills`, `comics`). Today `shared` and `design-system` import no module; `watchlist` and `comics` reach `settings` and `add` for types only (`allowTypeOnly`); `app` reaches everything. A new edge is a config change that goes through the `exports-reviewer` agent. CI flags edits to rule files (`rules-changed` job, informational).
+**Zones and edges** (`.fallowrc.json` `boundaries`, `requireAllFiles: true`): `app`, `design-system`, `shared`, `styles`, `tooling`, `test-helpers`, `obsidian-mock` and one zone per module (`settings`, `watchlist`, `add`, `agent-skills`, `comics`, `books`). Today `shared` and `design-system` import no module; `watchlist`, `comics` and `books` reach `settings` and `add` for types only (`allowTypeOnly`); `app` reaches everything. A new edge is a config change that goes through the `exports-reviewer` agent. CI flags edits to rule files (`rules-changed` job, informational).
 
 **Module barrel** (ESLint `import-x/no-restricted-paths`): another module, `shared` and `design-system` reach a module only through its `src/modules/<m>/exports.ts`. `exports.ts` only re-exports by name from its own module (`export { a } from './x'`; no definitions, no `*`, no `../`). Fallow decides which edges exist, ESLint that they go through the barrel.
 

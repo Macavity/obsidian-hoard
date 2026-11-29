@@ -1,6 +1,6 @@
 # Hoard
 
-Track what you watch and read, on every device. Films, series, anime, manga and comics, by episode, chapter or volume, kept as plain notes in your vault.
+Track what you watch and read, on every device. Films, series, anime, manga, comics and books, by episode, chapter, volume or page, kept as plain notes in your vault.
 
 ![The same Watchlist on a desktop and on a phone](docs/images/hero.png)
 
@@ -10,8 +10,8 @@ Track what you watch and read, on every device. Films, series, anime, manga and 
 
 **What you can do**
 
-- **Add by search or by link.** Search, or paste an IMDb, TMDB, MyAnimeList, AniList, Comic Vine or Wikidata link; titles you already have are marked.
-- **Track progress.** Episodes per season for series and anime, chapters or volumes for comics.
+- **Add by search or by link.** Search, or paste an IMDb, TMDB, MyAnimeList, AniList, Comic Vine, Wikidata or Open Library link, or an ISBN; titles you already have are marked.
+- **Track progress.** Episodes per season for series and anime, chapters or volumes for comics, pages for books.
 - **Get the details filled in.** Cover, seasons, ratings, cast, studio and trailer; refresh one title or all.
 - **Make it yours.** Your own types, statuses, priorities and colours.
 
@@ -21,7 +21,7 @@ Track what you watch and read, on every device. Films, series, anime, manga and 
 2. Open it with the ribbon icon or the command "Open panel".
 3. Press "+" and search for a title, or paste a link.
 
-All of this works without a key: anime, manga and many comics, and films and series through Cinemeta. Free keys add more, see [Sources and keys](#sources-and-keys).
+All of this works without a key: anime, manga, many comics and books, and films and series through Cinemeta. Free keys add more, see [Sources and keys](#sources-and-keys).
 
 ## Sources and keys
 
@@ -41,6 +41,7 @@ Nothing is requested when Obsidian starts.
 | [AniList](https://anilist.co/) | turns a pasted AniList link into a MyAnimeList id | none |
 | [Comic Vine](https://comicvine.gamespot.com/) | western comics: cover, issue count, publisher | your own, free |
 | [Wikidata](https://www.wikidata.org/), [Wikipedia](https://www.wikipedia.org/) | comics: series, authors, start year, cover | none |
+| [Open Library](https://openlibrary.org/) | books: search, author, year, cover, page count, ISBN | none |
 
 Without a TMDB key, films and series have no studios, no collections, generic season names, and a pasted TMDB link is not resolved. Without an OMDb key there is no Rotten Tomatoes score and the IMDb rating shows without votes.
 
@@ -50,6 +51,7 @@ A key is stored in Obsidian's secret storage on this device and is sent only to 
 
 - This product uses the TMDB API but is not endorsed or certified by TMDB. TMDB limits caching: Hoard keeps fetched data only as long as your notes and device cache hold it and has no expiry of its own.
 - Comic data from Comic Vine; the detail view of a comic links back to its Comic Vine page.
+- Book data and covers from Open Library; the detail view of a book links back to its Open Library page.
 - Wikidata data is CC0. A cover from Wikipedia is the lead image of the series' English article and stays under the licence on its Wikipedia file page.
 
 ## Migrating from another plugin

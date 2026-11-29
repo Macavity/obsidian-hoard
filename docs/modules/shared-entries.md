@@ -1,7 +1,7 @@
 ---
 type: Module
 title: Shared entry reader, writer and source cache
-description: What the generic EntryReader, EntryWriter and DeviceSourceCache do, and how an owner (watchlist, comics) parametrises them.
+description: What the generic EntryReader, EntryWriter and DeviceSourceCache do, and how an owner (watchlist, comics, books) parametrises them.
 source:
   - src/shared/services/EntryReader.ts
   - src/shared/storage/EntryWriter.ts
@@ -13,12 +13,16 @@ source:
   - src/modules/watchlist/services/WatchlistWriter.ts
   - src/modules/watchlist/services/WatchlistReader.ts
   - src/app/wiring/owners.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/shared/services/EntrySourceRefresh.ts
+  - src/modules/books/services/booksWriter.ts
+  - src/modules/books/services/BookSourceCache.ts
+  - src/app/wiring/books.ts
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Shared entry reader, writer and source cache
 
-Three generic classes in `src/shared/` carry every owner's data: `EntryReader` holds the entries of an owner's type folders in memory, `EntryWriter` writes their notes, `DeviceSourceCache` keeps what the sources said on the device. They know no Type and no property name; an **owner** ([watchlist](watchlist.md), [comics](comics.md)) supplies those. The reasons behind careful writing are in [../watchlist.md](../watchlist.md) and [../note-format.md](../note-format.md); one edit end to end is [../flows/edit-and-write.md](../flows/edit-and-write.md).
+Three generic classes in `src/shared/` carry every owner's data: `EntryReader` holds the entries of an owner's type folders in memory, `EntryWriter` writes their notes, `DeviceSourceCache` keeps what the sources said on the device. They know no Type and no property name; an **owner** ([watchlist](watchlist.md), [comics](comics.md), [books](books.md)) supplies those. The reasons behind careful writing are in [../watchlist.md](../watchlist.md) and [../note-format.md](../note-format.md); one edit end to end is [../flows/edit-and-write.md](../flows/edit-and-write.md).
 
 ## Building blocks
 
@@ -67,30 +71,30 @@ Common rules: all writes run on one promise chain, each after the one before; pr
 
 ```mermaid
 flowchart TD
-  wireOwner["wireOwner (app/wiring/owners.ts)"] --> R["WatchlistReader / ComicsReader"]
-  wireOwner --> W["WatchlistWriter / ComicsWriter"]
+  wireOwner["wireOwner (app/wiring/owners.ts)"] --> R["WatchlistReader / ComicsReader / BooksReader"]
+  wireOwner --> W["WatchlistWriter / ComicsWriter / BooksWriter"]
   R -- "extends, passes folders + fromProps" --> ER[EntryReader]
   W -- "extends, passes EntryWriterSpec" --> EW[EntryWriter]
   EW -- "noteOwnWrite / list / get" --> ER
 ```
 
-**Reader**: a subclass passes its folders and `fromProps`. `WatchlistReader` → `WATCH_TYPES` + `entryFromProps`; `ComicsReader` → `[COMIC_FOLDER]` + `comicFromProps`.
+**Reader**: a subclass passes its folders and `fromProps`. `WatchlistReader` → `WATCH_TYPES` + `entryFromProps`; `ComicsReader` → `[COMIC_FOLDER]` + `comicFromProps`; `BooksReader` → `[BOOK_FOLDER]` + `bookFromProps`.
 
 **Writer**: a subclass passes an `EntryWriterSpec<E>`:
 
-| Spec member | Meaning | Watchlist | Comics |
-| --- | --- | --- | --- |
-| `folders` | the owner's type folders | `WATCH_TYPES` | `[COMIC_FOLDER]` |
-| `folderOf(entry)` | folder of an entry's note | `entry.type` | `COMIC_FOLDER` |
-| `toProps(entry)` | note properties in the order of a new note | `entryToProps` | `comicToProps` |
-| `dateModifiedProp` | property `setNotes` stamps | `Date Modified` | `Date Modified` |
-| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified`; `history` via `applyHistory(…, watchHistoryOf)` | `stampRead` (sets `lastRead` on progress) + `dateModified`; `history` via `applyHistory(…, comicHistoryOf)` |
-| `patchProp?` | value a changed property gets (`next` undefined for a removed key; undefined result deletes it) | `Seasons` → `patchSeasons`; `History` → `rebaseHistory` | `Volumes` → `patchVolumes`; `History` → `rebaseHistory` |
-| `keptProps?(after)` | properties a save never touches | `Seasons` when `after.type === "Movie"` | – |
+| Spec member | Meaning | Watchlist | Comics | Books |
+| --- | --- | --- | --- | --- |
+| `folders` | the owner's type folders | `WATCH_TYPES` | `[COMIC_FOLDER]` | `[BOOK_FOLDER]` |
+| `folderOf(entry)` | folder of an entry's note | `entry.type` | `COMIC_FOLDER` | `BOOK_FOLDER` |
+| `toProps(entry)` | note properties in the order of a new note | `entryToProps` | `comicToProps` | `bookToProps` |
+| `dateModifiedProp` | property `setNotes` stamps | `Date Modified` | `Date Modified` | `Date Modified` |
+| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified`; `history` via `applyHistory(…, watchHistoryOf)` | `stampRead` (sets `lastRead` on progress) + `dateModified`; `history` via `applyHistory(…, comicHistoryOf)` | `stampRead` (pages) + `dateModified`; `history` via `applyHistory(…, bookHistoryOf)` |
+| `patchProp?` | value a changed property gets (`next` undefined for a removed key; undefined result deletes it) | `Seasons` → `patchSeasons`; `History` → `rebaseHistory` | `Volumes` → `patchVolumes`; `History` → `rebaseHistory` | `History` → `rebaseHistory` |
+| `keptProps?(after)` | properties a save never touches | `Seasons` when `after.type === "Movie"` | – | – |
 
 `patchSeasons` / `patchVolumes` call `patchList(raw, before, after, codec)`: only the fields this edit changed are written onto the note's own objects, so unknown fields and elements the reader skipped stay; removed items drop their element from the end, added ones are appended. When the note's list does not line up with `before` (not a list, or a different number of readable elements) the whole list of `after` is written.
 
-**Wiring**: `wireOwner(plugin, settings, notify, { Reader, Writer })` builds both on `settings.layout`, passes the reader as the writer's `entries`, `stringifyYaml`, and `() => settings.store.ensureBase()`; registers `reader.rescan()` on `onRootChanged` and both `stop()`s as plugin cleanups; calls `writer.start()`. The caller starts the reader later ([../flows/startup.md](../flows/startup.md)). `wireWatchlist` and `wireComics` are one-line calls of it.
+**Wiring**: `wireOwner(plugin, settings, notify, { Reader, Writer })` builds both on `settings.layout`, passes the reader as the writer's `entries`, `stringifyYaml`, and `() => settings.store.ensureBase()`; registers `reader.rescan()` on `onRootChanged` and both `stop()`s as plugin cleanups; calls `writer.start()`. The caller starts the reader later ([../flows/startup.md](../flows/startup.md)). `wireWatchlist`, `wireComics` and `wireBooks` are one-line calls of it.
 
 ## DeviceSourceCache
 
@@ -102,7 +106,7 @@ Device-local cache of source answers, keyed by source id, stored under `spec.sto
 - `batch(run)` suspends saving and saves once at the end. `onChange(cb)` is called per changed key after a save.
 - Stored data is read tolerantly through `spec.read`; a broken check is dropped.
 
-The watchlist's `SourceCache` (`modules/watchlist/services/SourceCache.ts`) uses `storeKey: "sources"`, fields `poster`, `seasons`, `credits`, `studio`, `trailer`, `rating`; `credits`, `studio` and `trailer` are final once found, `rating` expires after 30 days, `poster` and `seasons` count their check only because their values live in the note. Use in a refresh: [../flows/source-refresh.md](../flows/source-refresh.md).
+The watchlist's `SourceCache` (`modules/watchlist/services/SourceCache.ts`) uses `storeKey: "sources"`, fields `poster`, `seasons`, `credits`, `studio`, `trailer`, `rating`; `credits`, `studio` and `trailer` are final once found, `rating` expires after 30 days, `poster` and `seasons` count their check only because their values live in the note. The comics' `ComicSourceCache` (`comicSources`) and the books' `BookSourceCache` (`bookSources`, keyed `openlibrary:<work id>`, fields `details` and `cover`) are built the same way. Use in a refresh: [../flows/source-refresh.md](../flows/source-refresh.md); comics and books share the common part of it, `EntrySourceRefresh` (`src/shared/services/EntrySourceRefresh.ts`), in which an owner supplies its key, its question, and what an answer changes.
 
 ## Where to change what
 
