@@ -74,12 +74,15 @@ button.hoard-trailer-btn {
     gap: var(--size-4-1);
     min-width: 28px;
     height: 22px;
-    padding: 0 var(--size-4-1);
     border: 1px solid transparent;
     border-radius: var(--radius-s);
     box-shadow: none;
     font-size: var(--font-ui-smaller);
     cursor: pointer;
+}
+
+button.hoard-trailer-btn:not(.clickable-icon) {
+    padding: 0 var(--size-4-1);
 }
 
 button.hoard-trailer-btn--play {
@@ -114,6 +117,9 @@ button.hoard-trailer-btn.is-loading {
 
 button.hoard-trailer-btn--labeled {
     height: 30px;
-    padding: 0 var(--size-4-3);
     font-weight: var(--font-semibold);
+}
+
+button.hoard-trailer-btn--labeled:not(.clickable-icon) {
+    padding: 0 var(--size-4-3);
 }

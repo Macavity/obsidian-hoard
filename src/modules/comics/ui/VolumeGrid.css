@@ -71,5 +71,8 @@ input.hoard-volume-grid__name {
 button.hoard-volume-grid__remove {
     width: 24px;
     height: 24px;
+}
+
+button.hoard-volume-grid__remove:not(.clickable-icon) {
     padding: 0;
 }

@@ -18,8 +18,11 @@
 button.hoard-counter__step {
     width: 30px;
     height: 30px;
-    padding: 0;
     font-size: var(--font-ui-medium);
+}
+
+button.hoard-counter__step:not(.clickable-icon) {
+    padding: 0;
 }
 
 input.hoard-counter__field {

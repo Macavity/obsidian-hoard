@@ -7,7 +7,6 @@ button.hoard-tick-cell {
     justify-content: center;
     width: 30px;
     height: 30px;
-    padding: 0;
     border: var(--border-width) solid var(--background-modifier-border);
     border-radius: var(--radius-s);
     background: transparent;
@@ -15,4 +14,8 @@ button.hoard-tick-cell {
     color: var(--text-muted);
     font-size: var(--font-ui-smaller);
     cursor: pointer;
+}
+
+button.hoard-tick-cell:not(.clickable-icon) {
+    padding: 0;
 }
