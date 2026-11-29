@@ -1,4 +1,4 @@
-import { formatRange, parseRange, sortedUnique } from "./episodeRange";
+import { formatRange, MAX_EPISODE, numbersBetween, parseRange, sortedUnique } from "./episodeRange";
 
 /** The frontmatter property holding an entry's history lines. */
 export const HISTORY_PROP = "History";
@@ -90,6 +90,23 @@ export function formatProgress(p: ProgressDetail): string {
         .map((label) => `${label}: ${formatRange(p.counts[label] ?? [])}`);
     const names = p.names.map(cleanName).filter(Boolean);
     return [...numbered, ...names].join(GROUP_SEPARATOR);
+}
+
+/** The numbers between two read counters as `read` under `group`, cut at the maximum: `added` on a rise, `removed` on a fall. */
+export function counterChange(group: string, before: number, after: number): HistoryChange | undefined {
+    const counted = (nums: number[]): ProgressDetail => ({ counts: nums.length > 0 ? { [group]: nums } : {}, names: [] });
+    const rose = numbersBetween(before + 1, Math.min(after, MAX_EPISODE));
+    const fell = numbersBetween(after + 1, Math.min(before, MAX_EPISODE));
+    if (rose.length === 0 && fell.length === 0) return undefined;
+    return { action: "read", added: counted(rose), removed: counted(fell) };
+}
+
+/** What an edit changed that the history records: the owner's `read` change, then status and rating. */
+export function entryChanges(before: { status: string; rating: number }, after: { status: string; rating: number }, read: HistoryChange | undefined): HistoryChange[] {
+    const changes: HistoryChange[] = read ? [read] : [];
+    if (before.status !== after.status) changes.push({ action: "status", from: before.status, to: after.status });
+    if (before.rating !== after.rating) changes.push({ action: "rating", value: after.rating });
+    return changes;
 }
 
 /** The parsed lines of a raw property value: tolerant, foreign lines and exact duplicates dropped, note order kept. */
