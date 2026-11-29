@@ -84,6 +84,12 @@ Range text grammar:
 - The plugin writes it canonical: sorted, no duplicates, runs of consecutive numbers as `a-b`, entries joined with `, `. Write it the same way and always as a quoted YAML string (`Watched: "1-6"`).
 - Strict reading: one unreadable entry (`1-x`), a backwards range (`5-3`) or a number above 10000 makes the whole text unreadable, and it then reads as no episodes. An empty text is no episodes.
 
+Anime parts:
+
+- One anime work is one note. Its parts (MyAnimeList entries of type TV or ONA, linked by sequel) are the seasons of that note, in chain order, named `Season 1` to `Season N`. The note's `MAL ID` is the first part's id; each season carries its own `MAL ID`.
+- Films, OVAs and specials are not seasons; they stay their own notes.
+- Hoard itself completes this: for a note whose MyAnimeList entry is the first TV or ONA part (it has no TV or ONA prequel), a refresh adds the later parts as seasons, matching existing seasons by their `MAL ID` first. Existing seasons and their `Watched` are never removed or lowered.
+
 Fallback without a list: when the source has only an episode total and no season structure, write one season `Season 1` with `Episodes` set to that total, nothing watched. The user can split it into seasons later in the plugin. A series without a `Seasons` list has no seasons.
 
 If the source only says "watched N episodes" without seasons and the episode total is known, write one season with `Episodes` from the total and `Watched: "1-N"`. If the total is unknown, write no season: a season of N episodes with all N watched reads as finished, and Hoard would then mark the entry `Completed`. Put the watched count before the user as an open point instead.
