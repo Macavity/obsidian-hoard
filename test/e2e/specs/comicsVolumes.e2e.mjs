@@ -66,7 +66,7 @@ describe(STEP, () => {
     it("ticking the third volume completes the comic", async () => {
         await click(CELL(3));
         await until("Status: Completed on disk", () => readNote(ID).props.get("Status") === "Completed", 15000);
-        completed = expectNote(before, ["Date Finished", "Date Modified", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
+        completed = expectNote(before, ["Date Finished", "Date Modified", "History", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
         expect(flags(completed.props.get("Volumes"))).toEqual(["true", "true", "true", "false"]);
         expect(completed.props.get("Date Finished")).toBe(daysAgo(0));
         expect(completed.props.get("Last Read")).not.toBe(before.props.get("Last Read"));
@@ -76,7 +76,7 @@ describe(STEP, () => {
     it("None reopens it and keeps Last Read", async () => {
         await click(NONE);
         await until("Status: Reading on disk", () => readNote(ID).props.get("Status") === "Reading", 15000);
-        cleared = expectNote(completed, ["Date Finished", "Date Modified", "Status", "Volumes"], ["false", "false", "false", "false"]);
+        cleared = expectNote(completed, ["Date Finished", "Date Modified", "History", "Status", "Volumes"], ["false", "false", "false", "false"]);
         expect(flags(cleared.props.get("Volumes"))).toEqual(["false", "false", "false", "false"]);
         expect(cleared.props.get("Date Finished")).toBe("");
         // taking volumes back keeps Last Read
@@ -87,7 +87,7 @@ describe(STEP, () => {
     it("All completes it again without ticking the future volume", async () => {
         await click(ALL);
         await until("Status: Completed on disk", () => readNote(ID).props.get("Status") === "Completed", 15000);
-        const now = expectNote(cleared, ["Date Finished", "Date Modified", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
+        const now = expectNote(cleared, ["Date Finished", "Date Modified", "History", "Last Read", "Status", "Volumes"], ["true", "true", "true", "false"]);
         expect(now.props.get("Date Finished")).toBe(daysAgo(0));
         const future = await cell(4);
         expect(future?.read).toBe(false);

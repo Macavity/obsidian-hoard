@@ -73,7 +73,7 @@ describe(STEP, () => {
             expect(touched).toEqual([]);
         }
         const was = parseNote(before.get(OPEN));
-        expect(changedKeys(was.props, readNote(OPEN).props)).toEqual(["Date Modified", "Last Watched", "Status"]);
+        expect(changedKeys(was.props, readNote(OPEN).props)).toEqual(["Date Modified", "History", "Last Watched", "Status"]);
         expect(readNote(OPEN).body).toBe(was.body);
         expect(await count(SELECTED)).toBeGreaterThan(0);
         await shot(STEP, "status-set");
