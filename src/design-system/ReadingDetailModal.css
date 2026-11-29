@@ -1,0 +1,8 @@
+/* Reading detail view (src/design-system/ReadingDetailModal.ts): the lines under the title, the authors and the
+   publisher, muted. */
+
+.hoard-detail__author {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    overflow-wrap: anywhere;
+}
