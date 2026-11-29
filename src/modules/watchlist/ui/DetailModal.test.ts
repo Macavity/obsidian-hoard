@@ -16,7 +16,7 @@ import { type DetailActions, DetailModal, type ProgressSection, type ProgressVie
 const cssVar = (el: Element | null | undefined, name: string): string => new RegExp(`${name}:\\s*([^;]+)`).exec(el?.getAttribute("style") ?? "")?.[1]?.trim() ?? "";
 
 const SETTINGS: DetailSettings = {
-    typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
+    typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD", Books: "#b" },
     statusColors: { "Watching": "#s1", "Plan to watch": "#s2", "Completed": "#s3", "To be released": "#s4", "Dropped": "#s5" },
     coloredTypeBadges: true,
     watchPlatforms: [{ name: "Netflix", color: "#e50914" }],

@@ -22,7 +22,7 @@ export function defaultSettings(): HoardSettings {
             "To be released": "#E8873A",
             "Dropped": "#E24B4A",
         },
-        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
+        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD", Books: "#8A8A7A" },
         priorities: [
             { name: "Low", color: "#888780" },
             { name: "Medium", color: "#3b82f6" },

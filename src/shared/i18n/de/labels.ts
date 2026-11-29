@@ -21,6 +21,7 @@ export default {
         Series: "Serie",
         Anime: "Anime",
         Comics: "Comics",
+        Books: "Bücher",
     },
     priority: {
         Low: "Niedrig",

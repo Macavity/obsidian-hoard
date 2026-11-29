@@ -19,6 +19,7 @@ const labels = {
         Series: "Series",
         Anime: "Anime",
         Comics: "Comics",
+        Books: "Books",
     },
     priority: {
         Low: "Low",

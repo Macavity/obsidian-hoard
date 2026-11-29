@@ -12,7 +12,7 @@ import type { PartsAdded } from "./collectionAdd";
 import { CollectionModal } from "./CollectionModal";
 
 const SETTINGS: CardSettings = {
-    typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
+    typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD", Books: "#b" },
     statusColors: { "Watching": "#1", "Plan to watch": "#2", "Completed": "#3", "To be released": "#4", "Dropped": "#5" },
     coloredTypeBadges: true,
 };

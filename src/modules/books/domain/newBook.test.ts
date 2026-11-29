@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { blankDraft, type BookDraft, newBook } from "./newBook";
+
+const NOW = new Date(2026, 10, 26, 10, 0);
+
+const DRAFT: BookDraft = { ...blankDraft("Dune"), author: ["Frank Herbert"], category: ["Sci-Fi"], rating: 4, cover: "https://c", url: "https://u", dateStarted: "2026-11-01" };
+
+describe("newBook", () => {
+    it("starts as Plan to read with the id in Books/ and the stamps of now", () => {
+        expect(newBook(blankDraft("Dune"), NOW)).toMatchObject({
+            id: "Books/Dune",
+            name: "Dune",
+            status: "Plan to read",
+            pagesRead: 0,
+            totalPages: 0,
+            favorite: false,
+            history: [],
+            dateAdded: NOW.toISOString(),
+            dateModified: NOW.toISOString(),
+        });
+    });
+
+    it("takes the fields of the draft", () => {
+        expect(newBook({ ...DRAFT, isbn: "9783453317179", openLibraryId: "OL1W" }, NOW)).toMatchObject({
+            author: ["Frank Herbert"], category: ["Sci-Fi"], rating: 4, cover: "https://c", url: "https://u", dateStarted: "2026-11-01", isbn: "9783453317179", openLibraryId: "OL1W",
+        });
+    });
+
+    it("makes the id safe for a file name", () => {
+        expect(newBook(blankDraft("Who: Me?"), NOW).id).toBe("Books/Who- Me-");
+    });
+
+    it("keeps pages read within a known total", () => {
+        expect(newBook({ ...DRAFT, pagesRead: 900, totalPages: 600 }, NOW)).toMatchObject({ pagesRead: 600, totalPages: 600 });
+        expect(newBook({ ...DRAFT, pagesRead: 30, totalPages: 0 }, NOW).pagesRead).toBe(30);
+    });
+});

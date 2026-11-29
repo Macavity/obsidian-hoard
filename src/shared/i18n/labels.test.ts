@@ -49,7 +49,7 @@ describe("labelFor", () => {
     it("covers the stored status, type and priority values", () => {
         expect(Object.keys(en.labels.status)).toEqual(["Watching", "Plan to watch", "Completed", "To be released", "Dropped"]);
         expect(Object.keys(en.labels.comicStatus)).toEqual(["Reading", "Plan to read", "Completed", "To be released", "Dropped"]);
-        expect(Object.keys(en.labels.type)).toEqual(["Movie", "Series", "Anime", "Comics"]);
+        expect(Object.keys(en.labels.type)).toEqual(["Movie", "Series", "Anime", "Comics", "Books"]);
         expect(Object.keys(en.labels.priority)).toEqual(["Low", "Medium", "High"]);
         expect(Object.keys(en.labels.platform)).toEqual(["Physical media", "Print"]);
     });
