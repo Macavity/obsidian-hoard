@@ -46,6 +46,36 @@ jobs:
           comment: true
           score: true
 
+  smoke:
+    name: Smoke
+    runs-on: ubuntu-latest
+    env:
+      SMOKE_OUT: ${{ runner.temp }}/smoke
+      SMOKE_CACHE_DIR: ${{ runner.temp }}/obsidian-cache
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      # wdio.conf.mjs takes the latest Obsidian; a weekly key picks up new releases without downloading on every run.
+      - id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.SMOKE_CACHE_DIR }}
+          key: obsidian-${{ steps.week.outputs.week }}
+          restore-keys: obsidian-
+      - run: pnpm smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: ${{ env.SMOKE_OUT }}
+          if-no-files-found: ignore
+
   rules-changed:
     name: Architecture rules changed
     # Informational only: never fails, just makes rule edits visible in review.
