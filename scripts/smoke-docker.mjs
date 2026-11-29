@@ -6,8 +6,8 @@
 // context is active, so the smoke never lands in a Docker Desktop kept for other work. Without either (e.g. on the CI
 // runner), the active context is used.
 // SMOKE_CACHE_DIR mounts that host directory as the Obsidian download cache instead of a named volume (CI caches it).
-// SMOKE_OUT is where the screenshots land; by default inside the checkout, since Colima shares only the home directory
-// with its VM and a path under the OS tmpdir would end up inside the VM instead.
+// SMOKE_OUT is where the screenshots land; by default test/e2e/screenshots in the checkout, since Colima shares only
+// the home directory with its VM and a path under the OS tmpdir would end up inside the VM instead.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -72,7 +72,7 @@ if (!existsSync(join(REPO, "dist", "main.js"))) {
 const tag = imageTag();
 if (docker(["image", "inspect", tag], "ignore").status !== 0) buildImage(tag);
 // absolute: Docker reads a relative path as the name of a volume, and the screenshots would end up there
-const out = resolve(process.env.SMOKE_OUT ?? join(REPO, "node_modules", ".cache", "hoard-wdio", "screenshots"));
+const out = resolve(process.env.SMOKE_OUT ?? join(REPO, "test", "e2e", "screenshots"));
 mkdirSync(out, { recursive: true });
 const cache = process.env.SMOKE_CACHE_DIR ? resolve(process.env.SMOKE_CACHE_DIR) : CACHE_VOLUME;
 if (process.env.SMOKE_CACHE_DIR) mkdirSync(cache, { recursive: true });

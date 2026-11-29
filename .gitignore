@@ -15,6 +15,9 @@ dist/
 # Exclude sourcemaps
 *.map
 
+# smoke screenshots (SMOKE_OUT default)
+test/e2e/screenshots/
+
 # obsidian
 data.json
 # e2e scenarios ship their own plugin data

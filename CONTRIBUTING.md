@@ -53,7 +53,7 @@ The image and the Obsidian cache need about 3–4 GB. If Docker Desktop keeps it
 
 - Every spec runs twice, in the container each in a fresh Obsidian with its own temporary copy of `hoard-test-vault/` and the seed `scripts/fixtures/hoard-data.json` as `data.json` (the vault as it is in the working tree, without the local Obsidian state git ignores: a linked plugin, themes, the workspace): desktop and phone (360x800, DPR 2, `body.is-phone`). A feature works in both or it is unfinished.
 - Specs reach only the main window: the test vault's `app.json` sets `settingsPopoutWindow: false`, since desktop Obsidian otherwise opens the settings in a window of their own.
-- `shot(step, name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `node_modules/.cache/hoard-wdio/screenshots` for `pnpm smoke`, inside the checkout because Colima shares only the home directory with its VM, and `<os tmpdir>/hoard-wdio` for `pnpm smoke:native`; `pnpm smoke` prints the path at the end). A failed test leaves `failed--<variant>.png` there.
+- `shot(step, name)` writes screenshots to `$SMOKE_OUT/<step>/<name>--<variant>.png` (variant `desktop` or `phone`; default `$SMOKE_OUT` is `test/e2e/screenshots/` in the checkout, git-ignored, for `pnpm smoke` and `pnpm smoke:native`; it lies inside the checkout because Colima shares only the home directory with its VM). A failed test leaves `failed--<variant>.png` there.
 - Checks that need a TMDB or OMDb API key are skipped and logged in the sandbox, which has no keys.
 - The specs check what the feature does, starting with: the plugin loads and its manifest matches `package.json`.
 - Screenshots of the key states go into the pull request together with the smoke result.

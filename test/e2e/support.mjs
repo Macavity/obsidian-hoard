@@ -1,11 +1,12 @@
 // Basics of the wdio specs: which variant runs, where its vault copy lies, screenshots, waiting and failing.
 import { mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { browser } from "@wdio/globals";
 import { obsidianPage } from "wdio-obsidian-service";
 
-const OUT = resolve(process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-wdio"));
+/** Screenshots: test/e2e/screenshots in the checkout unless SMOKE_OUT says otherwise (the container sets /out). */
+const OUT = resolve(process.env.SMOKE_OUT ?? fileURLToPath(new URL("screenshots", import.meta.url)));
 
 /** "phone" under emulateMobile, else "desktop". */
 export const variant = () => (browser.requestedCapabilities["wdio:obsidianOptions"]?.emulateMobile ? "phone" : "desktop");
