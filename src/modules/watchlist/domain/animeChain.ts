@@ -18,9 +18,12 @@ export function isRoot(a: AnimeRelations | undefined): boolean {
     return a !== undefined && SEASON_MEDIA.has(a.mediaType) && !a.prequels.some((p) => isSeasonMedia(p.mediaType));
 }
 
-/** The link the chain goes on with: the first sequel, of any type. */
+/**
+ * The link the chain goes on with: the first TV or ONA sequel, else the first of any type (a film between two
+ * seasons leads on to the next one).
+ */
 export function nextLink(a: AnimeRelations | undefined): AnimeLink | undefined {
-    return a?.sequels[0];
+    return a?.sequels.find((s) => SEASON_MEDIA.has(s.mediaType)) ?? a?.sequels[0];
 }
 
 /**

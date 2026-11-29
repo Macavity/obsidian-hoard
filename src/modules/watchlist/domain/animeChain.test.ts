@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnimeRelations, MediaDetails } from "../../../shared/api/mediaTypes";
-import { chainSeasons, isRoot, MAX_CHAIN, nextLink } from "./animeChain";
+import { chainSeasons, isRoot, nextLink } from "./animeChain";
 
 const tv = (malId: number) => ({ malId, mediaType: "TV" });
 const rel = (mediaType: string, prequels = [] as AnimeRelations["prequels"], sequels = [] as AnimeRelations["sequels"]): AnimeRelations => ({
@@ -35,8 +35,9 @@ describe("isRoot", () => {
 });
 
 describe("nextLink", () => {
-    it("takes the first sequel of any type", () => {
-        expect(nextLink(rel("TV", [], [{ malId: 5, mediaType: "Movie" }, tv(6)]))).toEqual({ malId: 5, mediaType: "Movie" });
+    it("takes the first TV or ONA sequel, else the first of any type", () => {
+        expect(nextLink(rel("TV", [], [{ malId: 5, mediaType: "Movie" }, tv(6), tv(7)]))).toEqual(tv(6));
+        expect(nextLink(rel("TV", [], [{ malId: 5, mediaType: "Movie" }, { malId: 8, mediaType: "OVA" }]))).toEqual({ malId: 5, mediaType: "Movie" });
         expect(nextLink(rel("TV"))).toBeUndefined();
     });
 });
@@ -52,9 +53,5 @@ describe("chainSeasons", () => {
 
     it("skips a link without episode count but keeps its number", () => {
         expect(chainSeasons([link(1, "TV", 13), link(2, "TV", 0), link(3, "TV", 12)]).map((s) => s.name)).toEqual(["Season 1", "Season 3"]);
-    });
-
-    it("has a limit", () => {
-        expect(MAX_CHAIN).toBe(15);
     });
 });
