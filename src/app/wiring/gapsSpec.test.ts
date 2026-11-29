@@ -8,6 +8,7 @@ vi.mock("../notices", () => ({ showGapsResult: vi.fn() }));
 
 const texts: GapsTexts = {
     icons: { fillable: (n) => `fillable ${n}`, elsewhere: (n) => `elsewhere ${n}` },
+    tabIcons: { fillable: (n) => `tab fillable ${n}`, elsewhere: (n) => `tab elsewhere ${n}` },
     modal: { title: "Missing", fillableHeading: "F", elsewhereHeading: "E", fill: (n) => `Fill ${n}`, openSettings: "Settings", empty: "None" },
     kind: (gap) => `kind:${gap}`,
     reason: (reason) => `reason:${reason.kind}`,
@@ -71,7 +72,7 @@ describe("listGaps", () => {
         const off = vi.fn();
         const g = listGaps({} as App, owner({ onChange: (c) => (cb.mockImplementation(c), off) }), texts);
         expect(g.counts()).toEqual({ fillable: 1, elsewhere: 1 });
-        expect(g.texts).toBe(texts.icons);
+        expect(g.texts).toBe(texts.tabIcons);
         expect(g.onChange(() => undefined)).toBe(off);
     });
 
@@ -125,6 +126,14 @@ describe("detailGaps", () => {
         expect(refreshEntry).toHaveBeenCalledWith("a");
         expect(calls.fill).not.toHaveBeenCalled();
         expect(showGapsResult).toHaveBeenCalledWith({ filled: 2, elsewhere: 0, open: 0 }, { refreshed: 1, failures: [], skipped: 0, cancelled: false });
+    });
+
+    it("does not open the entry again from a row; the click only closes the dialog", () => {
+        const d = detailGaps({} as App, owner({ gaps: () => many }), texts, { refreshEntry: vi.fn() });
+        d.open("a");
+        (document.body.querySelector(".hoard-gaps__row") as HTMLButtonElement).click();
+        expect(calls.openEntry).not.toHaveBeenCalled();
+        expect(document.body.querySelector(".modal")).toBeNull();
     });
 
     it("reports a failed refresh with its reason", async () => {

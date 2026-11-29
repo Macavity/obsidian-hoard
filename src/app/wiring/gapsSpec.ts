@@ -14,7 +14,10 @@ import type { RefreshOwner } from "./refreshAllAction";
 
 /** Every text of the gaps UI, resolved from i18n by the wiring. */
 export interface GapsTexts {
+    /** The detail view's icons count one entry's gaps. */
     icons: GapIconsTexts;
+    /** The tab's icons count titles. */
+    tabIcons: GapIconsTexts;
     modal: GapsModalTexts;
     kind(gap: GapKind): string;
     reason(reason: GapReason): string;
@@ -51,6 +54,10 @@ export function gapsTexts(totals: "seasons" | "chapters"): GapsTexts {
             openSettings: t("list.gaps.openSettings"),
             empty: t("list.gaps.empty"),
         },
+        tabIcons: {
+            fillable: (count) => t("list.gaps.tabFillableIcon", { count }),
+            elsewhere: (count) => t("list.gaps.tabElsewhereIcon", { count }),
+        },
         kind: (gap) => kinds[gap],
         reason: (reason) => (reason.kind === "key" || reason.kind === "id" ? t(`list.gaps.reason.${reason.kind}`, { source: t(`list.gaps.source.${reason.source}`) }) : t(`list.gaps.reason.${reason.kind}`)),
     };
@@ -86,7 +93,7 @@ export function listGaps(app: App, owner: OwnerGaps, texts: GapsTexts): ListGaps
         },
         onChange: (cb) => owner.onChange(cb),
         open: () => void openGapsModal(app, gapsModalSpec(owner, texts)),
-        texts: texts.icons,
+        texts: texts.tabIcons,
     };
 }
 
@@ -97,7 +104,7 @@ function resultOf(id: string, outcome: EntryRefreshOutcome): RefreshAllResult {
 }
 
 /**
- * The detail view's icons on an owner: the gaps of one entry, and a dialog on it whose fill button refreshes that
+ * The detail view's icons on an owner: the gaps of one entry, and a dialog on it (a row click only closes it: the entry is open already) whose fill button refreshes that
  * entry at once (no question, no bulk run) and reports what it filled; a second click while it runs does nothing.
  */
 export function detailGaps(app: App, owner: OwnerGaps, texts: GapsTexts, refresh: { refreshEntry(id: string): Promise<EntryRefreshOutcome> }): DetailGaps {
@@ -122,7 +129,7 @@ export function detailGaps(app: App, owner: OwnerGaps, texts: GapsTexts, refresh
             return { fillable: gapsIn(own, "fillable").length, elsewhere: gapsIn(own, "elsewhere").length };
         },
         onChange: (cb) => owner.onChange(cb),
-        open: (id) => void openGapsModal(app, gapsModalSpec({ ...owner, fill: (ids) => void fill(ids) }, texts, id)),
+        open: (id) => void openGapsModal(app, gapsModalSpec({ ...owner, fill: (ids) => void fill(ids), openEntry: () => undefined }, texts, id)),
         texts: texts.icons,
     };
 }

@@ -147,12 +147,14 @@ export default {
         openSettings: "Einstellungen öffnen",
         empty: "Es fehlt nichts.",
         fillableIcon: { one: "{count} Lücke, die die Quellen noch füllen können", other: "{count} Lücken, die die Quellen noch füllen können" },
-        elsewhereIcon: { one: "{count} Lücke, die eine andere Quelle braucht", other: "{count} Lücken, die eine andere Quelle braucht" },
+        elsewhereIcon: { one: "{count} Lücke, die eine andere Quelle braucht", other: "{count} Lücken, die eine andere Quelle brauchen" },
+        tabFillableIcon: { one: "{count} Titel mit fehlenden Daten, die die Quellen noch füllen können", other: "{count} Titel mit fehlenden Daten, die die Quellen noch füllen können" },
+        tabElsewhereIcon: { one: "{count} Titel mit fehlenden Daten, für die eine andere Quelle nötig ist", other: "{count} Titel mit fehlenden Daten, für die eine andere Quelle nötig ist" },
         kind: {
             cover: "Cover",
             seasons: "Staffeln",
             chapters: "Kapitel und Bände",
-            seasonDates: "Staffeldaten",
+            seasonDates: "Erscheinungsdaten",
         },
         source: { tmdb: "TMDB", comicvine: "Comic Vine" },
         reason: {

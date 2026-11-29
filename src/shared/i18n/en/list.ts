@@ -148,6 +148,8 @@ const list = {
         empty: "Nothing is missing.",
         fillableIcon: { one: "{count} gap the sources may still fill", other: "{count} gaps the sources may still fill" },
         elsewhereIcon: { one: "{count} gap that needs another source", other: "{count} gaps that need another source" },
+        tabFillableIcon: { one: "{count} title missing data the sources may still fill", other: "{count} titles missing data the sources may still fill" },
+        tabElsewhereIcon: { one: "{count} title missing data that needs another source", other: "{count} titles missing data that needs another source" },
         kind: {
             cover: "Cover",
             seasons: "Seasons",
