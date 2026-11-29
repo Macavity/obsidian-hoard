@@ -22,7 +22,7 @@ import { shownAuthor } from "../domain/shown";
 import type { BookRefreshOutcome } from "../services/BookRefreshService";
 import { type BookCardColors, toBookCard } from "./cardModel";
 import { bookFilterSections } from "./filterModel";
-import { refreshCoverWithNotice } from "./refreshAction";
+import { coverRefresh } from "./refreshAction";
 import { type BookRow, bookColumns, renderBookCell, toBookRow } from "./rowModel";
 import { booksTabTexts } from "./tabTexts";
 
@@ -74,7 +74,7 @@ function cardMenu(model: CardModel, openers: BooksOpeners, sources: BookTabSourc
         ...edit,
         // the corner heart marks a favourite, so the card model says which toggle to offer
         { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id) => openers.toggleFavorite(id) },
-        { label: t("books.card.refreshCover"), run: (id) => void refreshCoverWithNotice(id, () => sources.refreshCover(id)) },
+        { label: t("books.card.refreshCover"), run: (id) => void coverRefresh.run(id, () => sources.refreshCover(id)) },
     ];
 }
 

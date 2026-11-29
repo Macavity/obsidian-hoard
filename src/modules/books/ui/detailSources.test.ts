@@ -4,7 +4,7 @@ import { fakeBook } from "../domain/entryFakes";
 import type { BookEntry } from "../domain/model";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import { renderBookSources } from "./detailSources";
-import { refreshCoverWithNotice } from "./refreshAction";
+import { coverRefresh } from "./refreshAction";
 
 afterEach(() => {
     Notice.shown.length = 0;
@@ -25,7 +25,7 @@ describe("renderBookSources", () => {
     it("says when a book has no source id, and offers no refresh", () => {
         const host = document.body.createDiv();
         renderBookSources(host, () => fakeBook(), vi.fn());
-        expect(host.querySelector("[data-field='no-source']")?.textContent).toMatch(/by hand/);
+        expect(host.querySelector(".hoard-detail-sources__none")?.textContent).toMatch(/by hand/);
         expect(host.querySelector("button")).toBeNull();
     });
 
@@ -49,12 +49,12 @@ describe("renderBookSources", () => {
     });
 });
 
-describe("refreshCoverWithNotice", () => {
+describe("coverRefresh", () => {
     it("says how the cover refresh went, and counts a throw as failed", async () => {
-        expect(await refreshCoverWithNotice("Books/B", () => Promise.resolve("found"))).toBe("found");
-        expect(await refreshCoverWithNotice("Books/B", () => Promise.reject(new Error("x")))).toBe("failed");
-        expect(await refreshCoverWithNotice("Books/B", () => Promise.resolve("noid"))).toBe("noid");
-        expect(await refreshCoverWithNotice("Books/B", () => Promise.resolve("notfound"))).toBe("notfound");
+        expect(await coverRefresh.run("Books/B", () => Promise.resolve("found"))).toBe("found");
+        expect(await coverRefresh.run("Books/B", () => Promise.reject(new Error("x")))).toBe("failed");
+        expect(await coverRefresh.run("Books/B", () => Promise.resolve("noid"))).toBe("noid");
+        expect(await coverRefresh.run("Books/B", () => Promise.resolve("notfound"))).toBe("notfound");
         expect(Notice.shown).toEqual(["Cover updated.", "The request failed. Check your connection and try again.", "This book has no ISBN or Open Library id to look it up with.", "No cover found for this book."]);
     });
 });

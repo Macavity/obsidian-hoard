@@ -4,14 +4,14 @@ import { fakeComic } from "../domain/entryFakes";
 import type { ComicEntry } from "../domain/model";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import { renderComicSources } from "./detailSources";
-import { refreshCoverWithNotice } from "./refreshAction";
+import { coverRefresh } from "./refreshAction";
 
 afterEach(() => {
     Notice.shown.length = 0;
     document.body.empty();
 });
 
-const links = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLAnchorElement>("a.hoard-comic-sources__link")).map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("rel")]);
+const links = (host: HTMLElement) => Array.from(host.querySelectorAll<HTMLAnchorElement>("a.hoard-detail-sources__link")).map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("rel")]);
 
 describe("renderComicSources", () => {
     it("links every source id over https and opens it outside Obsidian", () => {
@@ -28,7 +28,7 @@ describe("renderComicSources", () => {
     it("says when a comic has no source id, and offers no refresh", () => {
         const host = document.body.createDiv();
         renderComicSources(host, () => fakeComic(), vi.fn());
-        expect(host.querySelector(".hoard-comic-sources__none")?.textContent).toMatch(/by hand/);
+        expect(host.querySelector(".hoard-detail-sources__none")?.textContent).toMatch(/by hand/);
         expect(host.querySelector("button")).toBeNull();
     });
 
@@ -52,11 +52,11 @@ describe("renderComicSources", () => {
     });
 });
 
-describe("refreshCoverWithNotice", () => {
+describe("coverRefresh", () => {
     it("says how the cover refresh went, and counts a throw as failed", async () => {
-        expect(await refreshCoverWithNotice("Comics/B", () => Promise.resolve("found"))).toBe("found");
-        expect(await refreshCoverWithNotice("Comics/B", () => Promise.reject(new Error("x")))).toBe("failed");
-        expect(await refreshCoverWithNotice("Comics/B", () => Promise.resolve("noid"))).toBe("noid");
+        expect(await coverRefresh.run("Comics/B", () => Promise.resolve("found"))).toBe("found");
+        expect(await coverRefresh.run("Comics/B", () => Promise.reject(new Error("x")))).toBe("failed");
+        expect(await coverRefresh.run("Comics/B", () => Promise.resolve("noid"))).toBe("noid");
         expect(Notice.shown).toEqual(["Cover updated.", "The request failed. Check your connection and try again.", "This comic has no MAL, Comic Vine or Wikidata id to look it up with."]);
     });
 });

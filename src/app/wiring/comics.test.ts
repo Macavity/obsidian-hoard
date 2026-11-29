@@ -72,7 +72,7 @@ describe("comicsViewTab", () => {
         host.querySelector<HTMLElement>(".hoard-card")?.click();
         expect(document.body.querySelector(".modal .hoard-detail__title")?.textContent).toBe("Solo");
         expect(document.body.querySelector(".modal .hoard-detail__footer .mod-cta")).not.toBeNull();
-        expect(document.body.querySelector(".modal .hoard-comic-sources__none")?.textContent).toBe("No source id: this comic is tracked by hand.");
+        expect(document.body.querySelector(".modal .hoard-detail-sources__none")?.textContent).toBe("No source id: this comic is tracked by hand.");
         view.destroy();
         expect(host.childElementCount).toBe(0);
     });

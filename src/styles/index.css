@@ -9,6 +9,7 @@
 @import "../design-system/TickCell.css";
 @import "../design-system/DetailFrame.css";
 @import "../design-system/Counter.css";
+@import "../design-system/DetailSources.css";
 @import "../design-system/HistoryList.css";
 @import "../design-system/PillSelect.css";
 @import "../design-system/StarRating.css";
@@ -39,7 +40,6 @@
 @import "../modules/watchlist/ui/CollectionModal.css";
 @import "../modules/watchlist/ui/EpisodeGrid.css";
 @import "../modules/comics/ui/VolumeGrid.css";
-@import "../modules/comics/ui/detailSources.css";
 @import "../app/HoardView.css";
 @import "../design-system/ViewTabs.css";
 @import "../design-system/ListTab.css";
