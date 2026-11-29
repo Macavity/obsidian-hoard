@@ -70,7 +70,7 @@ it reports through the notice channel, or through the result of its bulk run. Me
   parts' notes keep their one season (and get its `MAL ID`). The add dialog's "already in library" also counts the
   season `MAL ID`s of anime notes. Non-goals: grouping like TMDB, merging separate part notes, syncing progress
   between a root and a part note (it may exist twice, deliberately), parts without a known episode count (added on
-  a later refresh), branches (first TV/ONA sequel wins). Rules: [data-sources.md](data-sources.md).
+  a later refresh), branches (first TV/ONA sequel wins), the order of a part added later (it goes to the end). Rules: [data-sources.md](data-sources.md).
 - **Missing data is fetched on open, not at start.** A series or anime with a source id and no seasons gets them
   when its detail view opens, together with the cached fields that are due and an empty cover. A card without a
   cover asks for it when it is shown. Many titles at once are filled by "Fetch missing source data" (settings,

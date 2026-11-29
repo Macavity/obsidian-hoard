@@ -71,7 +71,8 @@ TV/ONA `Prequel`) follows the `Sequel` chain through any media type, at most 15 
 links; a skipped link without count still counts), with the link's start date. Cover, score, studio, trailer,
 runtime and link come from the root entry only. A non-root note keeps one season. Not done: TMDB/Cinemeta-style
 grouping, merging separate part notes, syncing progress between a root and a part note (progress may exist twice),
-parts without a known episode count (added on a later refresh), branches (the first TV/ONA sequel wins).
+parts without a known episode count (added on a later refresh), branches (the first TV/ONA sequel wins, else the first of any type), the order of a part added later (it goes to
+the end, like any added season).
 
 The community rating is the IMDb rating, the Rotten Tomatoes score and the MAL score. No TMDB rating is read.
 Cinemeta gives no vote count, so a rating from it has no votes.
@@ -139,7 +140,8 @@ Fallback is the same rule as the ranking: a source that fails is skipped for tha
 - Seasons match by `MAL ID` (anime), else by name, else a generically named season of the note ("Season 2") matches
   the source's season number, so a source with its own season names adds no second copy.
 - A failed link of the anime chain (network): the links before it are merged anyway and the seasons check is
-  `transient` (due after 1 hour). A link "not found" ends the chain; the result counts as found.
+  `transient`: opening the note asks the seasons again after 1 hour, although it has some. A link "not found" ends
+  the chain; the result counts as found.
 - **Pacing**, as constants in the code: Tenrai requests 400 ms apart (one pace for watchlist and comics). Comic
   Vine one at a time, 1000 ms apart, because of its hourly limit per resource and burst blocking. Wikidata one at
   a time, 500 ms apart: Wikimedia answered 429 after about five requests in a burst, and one search costs up to
