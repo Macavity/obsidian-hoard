@@ -97,11 +97,6 @@ export class DeviceSourceCache<D, F extends string> {
         return !check || checkDue(check, this.now(), hold ?? RETRY_AFTER.ok);
     }
 
-    /** When a field was last checked (epoch ms); undefined when never. */
-    checkedAt(key: string, field: F): number | undefined {
-        return this.all().get(key)?.checks[field]?.at;
-    }
-
     /** A key was set or changed: every field that waited for one is due again. */
     async resetNoKey(): Promise<void> {
         const changed: string[] = [];

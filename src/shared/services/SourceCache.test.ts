@@ -123,14 +123,6 @@ describe("okHolds", () => {
         expect(cache.due("k", "cover")).toBe(false);
     });
 
-    it("tells when a field was checked", async () => {
-        const { cache, clock } = makeHeld();
-        clock.now = 5;
-        await cache.recordCheck("k", "cover", "notfound");
-        expect(cache.checkedAt("k", "cover")).toBe(5);
-        expect(cache.checkedAt("k", "name")).toBeUndefined();
-    });
-
     it("leaves transient and notfound on their own retry times", async () => {
         const { cache, clock } = makeHeld();
         await cache.recordCheck("k", "name", "transient");
