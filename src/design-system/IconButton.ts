@@ -25,7 +25,7 @@ export interface IconButtonOptions {
 /**
  * The one way to build an icon-only button: `button.hoard-icon-btn` (IconButton.css)
  * with a Lucide icon. Element-qualified CSS keeps core's `button:not(.clickable-icon)` from
- * restyling it.
+ * restyling it; the padding also carries `:not(.clickable-icon)` against core's tablet rule.
  */
 export function createIconButton(parent: HTMLElement, opts: IconButtonOptions): HTMLButtonElement {
     const classes = ["hoard-icon-btn"];

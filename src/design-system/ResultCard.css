@@ -11,7 +11,6 @@ button.hoard-result-card {
     gap: 6px;
     height: auto;
     min-width: 0;
-    padding: 4px;
     border: 1px solid transparent;
     border-radius: var(--radius-m);
     background: none;
@@ -19,6 +18,10 @@ button.hoard-result-card {
     color: var(--text-normal);
     text-align: left;
     cursor: pointer;
+}
+
+button.hoard-result-card:not(.clickable-icon) {
+    padding: 4px;
 }
 
 button.hoard-result-card:hover,

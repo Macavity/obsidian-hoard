@@ -111,3 +111,8 @@ halves, a click on the set value reports 0), `SearchBox`.
 
 New list column/card field: the owner's `rowModel`/`cardModel`, not here. New shared chrome (toolbar button, popover): `TabToolbar`/`ListTab` plus
 `ListTabTexts` in `listTexts.ts`. Dead-CSS check requires class names as literals (see comment in `ListView.ts`).
+
+Button CSS: rules are element-qualified (`button.hoard-*`) to outrank core's `button:not(.clickable-icon)`. Padding goes in a
+rule of its own, `button.hoard-x:not(.clickable-icon) { padding: … }`: core's `.is-tablet button:not(.clickable-icon)` (0,2,1)
+would otherwise replace it on tablets (oval icon buttons, spread stars, #40). Only padding: the raised specificity would let any
+other property beat the component rules that size the button. `scripts/check-button-padding.mjs` enforces both in `pnpm lint`.

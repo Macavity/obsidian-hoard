@@ -14,7 +14,6 @@
 button.hoard-star-rating__star {
     position: relative;
     height: auto;
-    padding: 0 1px;
     border: none;
     background: none;
     box-shadow: none;
@@ -22,6 +21,10 @@ button.hoard-star-rating__star {
     font-size: var(--font-ui-large);
     line-height: var(--line-height-tight);
     cursor: pointer;
+}
+
+button.hoard-star-rating__star:not(.clickable-icon) {
+    padding: 0 1px;
 }
 
 button.hoard-star-rating__star:hover {

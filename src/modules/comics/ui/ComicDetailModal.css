@@ -25,8 +25,11 @@
 button.hoard-chapters__step {
     width: 30px;
     height: 30px;
-    padding: 0;
     font-size: var(--font-ui-medium);
+}
+
+button.hoard-chapters__step:not(.clickable-icon) {
+    padding: 0;
 }
 
 input.hoard-chapters__field {
@@ -107,5 +110,8 @@ input.hoard-volume-grid__name {
 button.hoard-volume-grid__remove {
     width: 24px;
     height: 24px;
+}
+
+button.hoard-volume-grid__remove:not(.clickable-icon) {
     padding: 0;
 }

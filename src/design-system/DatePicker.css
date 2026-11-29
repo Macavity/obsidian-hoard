@@ -60,7 +60,6 @@ button.hoard-date-picker__nav {
 
 button.hoard-date-picker__day {
     height: 28px;
-    padding: 0;
     border: none;
     border-radius: var(--radius-s);
     background: none;
@@ -68,6 +67,10 @@ button.hoard-date-picker__day {
     color: var(--text-normal);
     font-size: var(--font-ui-small);
     cursor: pointer;
+}
+
+button.hoard-date-picker__day:not(.clickable-icon) {
+    padding: 0;
 }
 
 button.hoard-date-picker__day:hover {

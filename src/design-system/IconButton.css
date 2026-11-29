@@ -1,5 +1,7 @@
 /* Icon-only button (src/design-system/IconButton.ts). Element-qualified so it outranks core's
-   `button:not(.clickable-icon)`; a component's own button rule comes later and wins by order. */
+   `button:not(.clickable-icon)`; a component's own button rule comes later and wins by order.
+   The padding sits in a rule of its own with `:not(.clickable-icon)`: core's `.is-tablet button:not(.clickable-icon)`
+   would override it otherwise (scripts/check-button-padding.mjs). */
 
 button.hoard-icon-btn {
     display: inline-flex;
@@ -8,7 +10,6 @@ button.hoard-icon-btn {
     justify-content: center;
     width: 22px;
     height: 22px;
-    padding: 0;
     border: none;
     border-radius: var(--radius-s);
     background: none;
@@ -16,6 +17,10 @@ button.hoard-icon-btn {
     color: var(--text-muted);
     line-height: 1;
     cursor: pointer;
+}
+
+button.hoard-icon-btn:not(.clickable-icon) {
+    padding: 0;
 }
 
 button.hoard-icon-btn svg {

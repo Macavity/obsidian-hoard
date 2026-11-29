@@ -5,7 +5,6 @@ button.hoard-pill {
     display: inline-flex;
     align-items: center;
     height: auto;
-    padding: 2px 10px;
     border: none;
     border-radius: var(--radius-l);
     background-color: var(--hoard-pill-color, var(--background-modifier-hover));
@@ -16,6 +15,10 @@ button.hoard-pill {
     line-height: var(--line-height-normal);
     white-space: nowrap;
     cursor: pointer;
+}
+
+button.hoard-pill:not(.clickable-icon) {
+    padding: 2px 10px;
 }
 
 button.hoard-pill:hover {
