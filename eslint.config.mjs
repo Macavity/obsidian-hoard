@@ -317,6 +317,8 @@ export default defineConfig([
       "src/modules/comics/domain/entryProps.ts",
       "src/modules/comics/domain/volumesPatch.ts",
       "src/modules/comics/services/ComicSourceCache.ts",
+      "src/modules/books/domain/entryProps.ts",
+      "src/modules/books/services/BookSourceCache.ts",
       "src/modules/settings/domain/validate.ts",
       "src/app/wiring/seasonFolds.ts",
     ],
