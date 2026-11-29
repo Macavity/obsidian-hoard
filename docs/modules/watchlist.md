@@ -44,7 +44,7 @@ flowchart LR
 - **Note mapping** – `entryProps.ts`: `PROPS` (property names), `entryFromProps(id, type, props)` (never throws; an
   unreadable value costs only its own field; the type comes from the folder, not from `Type`) and `entryToProps`
   (property order of a new note; optional properties only with a value). `readSeason`/`seasonToProps` map one season;
-  watched and skipped episodes are range texts (`episodeRange.ts`: `parseRange`, `formatRange`, `MAX_EPISODE`).
+  watched and skipped episodes are range texts (`shared/domain/episodeRange.ts`: `parseRange`, `formatRange`, `MAX_EPISODE`).
   A season count above the limit or a skip beyond its season makes the whole `Seasons` list read as empty.
   `seasonsPatch.ts` writes `Seasons` field by field onto the note's own objects. Format: [note-format.md](../note-format.md).
 - **Progress and status** – `progress.ts`. Counts (`totalEpisodes`, `countingEpisodes`, `watchedEpisodes`,

@@ -1,5 +1,5 @@
+import { MAX_EPISODE, formatRange, parseRange } from "../../../shared/domain/episodeRange";
 import { isRecord } from "../../../shared/util/isRecord";
-import { MAX_EPISODE, formatRange, parseRange } from "./episodeRange";
 import type { Season, WatchEntry, WatchType } from "./model";
 
 /** Property names of an entry note. Constants only; the order of `entryToProps` is the order of a new note. */

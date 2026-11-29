@@ -1,5 +1,5 @@
 import { isFuture } from "../../../shared/domain/date";
-import { numbersBetween, sortedUnique } from "./episodeRange";
+import { numbersBetween, sortedUnique } from "../../../shared/domain/episodeRange";
 import type { Season, WatchEntry, WatchStatus } from "./model";
 
 /** The two settings that drive the episode automation. */
