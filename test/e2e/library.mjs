@@ -20,6 +20,9 @@ export const ALL_TITLES = 19;
 /** Comics in the test vault. */
 export const ALL_COMICS = 11;
 
+/** Books in the test vault. */
+export const ALL_BOOKS = 2;
+
 /** The number on the count line ("19 titles"), NaN without one. */
 export const countLine = async () =>
     Number(/\d+/.exec(await browser.execute(() => window.document.querySelector(".hoard-list__count-text")?.textContent ?? ""))?.[0] ?? NaN);
@@ -93,9 +96,9 @@ export async function openLibrary() {
     await waitForSelector(".hoard-list__count-text");
 }
 
-const TAB_LABELS = { watchlist: ["Watchlist"], comics: ["Comics"] };
+const TAB_LABELS = { watchlist: ["Watchlist"], comics: ["Comics"], books: ["Books", "Bücher"] };
 
-/** Switches the Hoard view to the tab `id` ("watchlist" or "comics") and waits until it is the active one. */
+/** Switches the Hoard view to the tab `id` ("watchlist", "comics" or "books") and waits until it is the active one. */
 export async function selectTab(id) {
     await until(`tab ${id}`, () => mark(".hoard-view-tabs__tab", TAB_LABELS[id], "view-tab"));
     await click("[data-hoard-smoke='view-tab']");
@@ -110,6 +113,13 @@ export async function openComics() {
     await openLibrary();
     await selectTab("comics");
     await untilCount(ALL_COMICS, "comics on the count line");
+}
+
+/** Opens the Hoard view on the books tab and waits until the count line shows every book. */
+export async function openBooks() {
+    await openLibrary();
+    await selectTab("books");
+    await untilCount(ALL_BOOKS, "books on the count line");
 }
 
 const FINISH_DATE = ["Set finish date automatically", "Enddatum automatisch setzen"];

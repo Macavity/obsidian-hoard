@@ -1,4 +1,4 @@
-// Step "comicsTab": the Hoard view has the tabs Watchlist and Comics. Switching to Comics shows the eleven comics of the
+// Step "comicsTab": the Hoard view has the tabs Watchlist, Comics and Books. Switching to Comics shows the eleven comics of the
 // test vault (cards, the favourite's heart, progress texts of both modes); the tab open last is kept: after the plugin
 // reloads, the view opens on Comics, and after a switch back it opens on the Watchlist. Looking at the tabs changes no note.
 import { browser, expect } from "@wdio/globals";
@@ -18,10 +18,10 @@ describe(STEP, () => {
     /** Every note before the spec: none may change. */
     let before;
 
-    it("starts on the Watchlist with two tabs", async () => {
+    it("starts on the Watchlist with three tabs", async () => {
         before = snapshot();
         await openLibrary();
-        expect(await count(".hoard-view-tabs__tab")).toBe(2);
+        expect(await count(".hoard-view-tabs__tab")).toBe(3);
         expect(await activeTab()).toBe("Watchlist");
         expect(await countLine()).toBe(ALL_TITLES);
         await shot(STEP, "watchlist");
