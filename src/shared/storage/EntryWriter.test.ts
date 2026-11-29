@@ -42,6 +42,7 @@ function testFromProps(id: string, type: Folder, props: unknown): TestEntry {
         platform: [],
         favorite: false,
         dateFavorited: "",
+        history: [],
     };
 }
 
@@ -146,6 +147,40 @@ describe("EntryWriter.save: changed keys only (R1, R7)", () => {
         const before = f.get("Movie/Heat");
         await f.writer.save(before, { ...before, rating: 5 });
         expect(f.reader.get("Movie/Heat")?.rating).toBe(5);
+    });
+});
+
+describe("EntryWriter.save: patchProp for a removed key", () => {
+    const withPatch = (patchProp: NonNullable<EntryWriterSpec<TestEntry>["patchProp"]>) => {
+        const layout = new VaultLayout("Hoard");
+        return writerFixture<TestEntry, EntryReader<TestEntry, Folder>, EntryWriter<TestEntry>>({ [HEAT]: stringifyNote({ Name: "Heat", URL: "https://example.com" }) }, ({ fake, notify, ensureBase }) => {
+            const reader = new EntryReader(fake.app.vault, fake.app.metadataCache, () => layout, FOLDERS, testFromProps);
+            const spec = { ...SPEC, patchProp };
+            return { reader, writer: new EntryWriter(fake.app.vault, fake.app.fileManager, () => layout, reader, spec, { stringify }, notify, ensureBase, () => NOW) };
+        });
+    };
+
+    it("is called with next undefined; a returned value is kept", async () => {
+        const patch = vi.fn((key: string, _current: unknown, next: unknown) => (key === "URL" ? "kept" : next));
+        const f = withPatch(patch);
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, url: "" });
+        expect(patch).toHaveBeenCalledWith("URL", "https://example.com", undefined, before, expect.anything());
+        expect(f.props(HEAT).URL).toBe("kept");
+    });
+
+    it("deletes the key when it returns undefined", async () => {
+        const f = withPatch((_key, _current, next) => next);
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, url: "" });
+        expect(f.props(HEAT)).not.toHaveProperty("URL");
+    });
+
+    it("a spec without patchProp still deletes", async () => {
+        const f = make({ [HEAT]: stringifyNote({ Name: "Heat", URL: "https://example.com" }) });
+        const before = f.get("Movie/Heat");
+        await f.writer.save(before, { ...before, url: "" });
+        expect(f.props(HEAT)).not.toHaveProperty("URL");
     });
 });
 

@@ -918,3 +918,28 @@ describe("DetailModal credit click", () => {
         expect(actions.searchCredit).toHaveBeenCalledWith("director", "Michael Mann");
     });
 });
+
+describe("DetailModal history", () => {
+    const LINE = { at: "2026-05-03 09:30", action: "status", detail: "Watching → Completed" } as const;
+
+    it("shows the history lines with translated statuses", () => {
+        const { el } = openDetail({ ...series([{ episodes: 3, watched: [] }]), history: [LINE] });
+        expect(el.querySelector(".hoard-detail__history")?.classList.contains("is-empty")).toBe(false);
+        expect(el.querySelectorAll(".hoard-detail__history-row")).toHaveLength(1);
+        expect(text(el, ".hoard-detail__history-row")).toContain("Watching → Completed");
+    });
+
+    it("shows no section without history", () => {
+        const { el } = openDetail(series([{ episodes: 3, watched: [] }]));
+        expect(q(el, ".hoard-detail__history").classList.contains("is-empty")).toBe(true);
+        expect(el.querySelectorAll(".hoard-detail__history-row")).toHaveLength(0);
+    });
+
+    it("shows a line that appears when the entry changes elsewhere", () => {
+        const base = series([{ episodes: 3, watched: [] }]);
+        const { el, store } = openDetail(base);
+        store.map.set(base.id, { ...base, history: [{ at: "2026-05-04 08:00", action: "watched", detail: "S1: 1" }] });
+        store.emit();
+        expect(text(el, ".hoard-detail__history-row")).toContain("S1: 1");
+    });
+});

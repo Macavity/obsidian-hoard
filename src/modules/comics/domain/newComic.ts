@@ -72,6 +72,7 @@ export function newComic(draft: ComicDraft, now: Date): ComicEntry {
         platform: draft.platform,
         favorite: false,
         dateFavorited: "",
+        history: [],
         author: draft.author,
         malId: draft.malId,
         comicVineId: draft.comicVineId,

@@ -18,7 +18,7 @@ const PICK = "[data-hoard-smoke='menu-pick']";
 /** The status label in English and German. */
 const DROPPED = ["Dropped", "Abgebrochen"];
 const MARKER = " Smoke detail edit.";
-const EXPECTED_CHANGES = ["Date Modified", "Rating", "Status"];
+const EXPECTED_CHANGES = ["Date Modified", "History", "Rating", "Status"];
 
 /** The body with the text of `## Notes` cut out. */
 const withoutNotes = (body) => body.replace(/## Notes\n[\s\S]*?(?=\n## |$)/, "## Notes\n");

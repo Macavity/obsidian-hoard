@@ -1,3 +1,5 @@
+import type { HistoryEvent } from "./history";
+
 /** The base contract of an entry: the fields every owner's entry has, one note each. */
 export interface EntryBase {
     /** Note path below the root folder without extension, e.g. `Series/Dark`. */
@@ -24,6 +26,8 @@ export interface EntryBase {
     favorite: boolean;
     /** ISO timestamp the favourite was set; '' without one. */
     dateFavorited: string;
+    /** The entry's history lines, parsed; foreign lines are not included. Written by stamped saves. */
+    history: HistoryEvent[];
 }
 
 /** The entry as a favourite or not; a new favourite takes `now` as its date, an existing one keeps its date. */

@@ -64,6 +64,11 @@ Lives in: `src/modules/watchlist/domain/model.ts` (`Season`).
 A section of a comic that the user ticks as read, with its own release date; the counterpart of a season, but without chapters of its own. A volume that is not released yet does not count towards the entry's total or progress.
 Lives in: `src/modules/comics/domain/model.ts` (`Volume`).
 
+### History
+
+Per-entry log of the user's own changes: one line per local day and action (watched, read, status, rating), stored in the entry's note as the `History` property. Hand edits and source refreshes are not logged. Chosen over a shared file because one entry's event is always a write to its own note: no new sync-conflict case, and it is in the metadata cache for a later dashboard. A deleted entry loses its history. "Recently watched" does not read it.
+Lives in: `src/shared/domain/history.ts`; added by the owners' `spec.stamp` (`WatchlistWriter.ts`, `comicsWriter.ts`) and replayed onto the note through `spec.patchProp`.
+
 ### Shelf
 
 A row of the card view: a strip such as "Recently added", "Favorites", "Recently released" or the owner's "recently used" strip (Recently watched, Recently read), or a grouping of the library by status, Category and, for the watchlist only, Type. The user switches shelves on and off and orders them; only one grouping can be on at a time.

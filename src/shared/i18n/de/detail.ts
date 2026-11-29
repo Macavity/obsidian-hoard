@@ -8,6 +8,13 @@ export default {
     openNote: "Notiz öffnen",
     noteNotFound: "Die Notiz dieses Eintrags existiert nicht mehr.",
     rating: "Bewertung",
+    history: {
+        title: "Verlauf",
+        watched: "Gesehen",
+        read: "Gelesen",
+        status: "Status",
+        rating: "Bewertung",
+    },
     notes: "Notizen",
     addNotes: "Notizen hinzufügen …",
     dateStarted: "Begonnen",

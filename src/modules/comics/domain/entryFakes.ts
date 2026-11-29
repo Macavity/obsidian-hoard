@@ -18,6 +18,7 @@ export function fakeComic(part: Partial<ComicEntry> = {}): ComicEntry {
         platform: [],
         favorite: false,
         dateFavorited: "",
+        history: [],
         author: [],
         malId: 0,
         comicVineId: 0,

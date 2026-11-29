@@ -8,6 +8,13 @@ const detail = {
     openNote: "Open note",
     noteNotFound: "The note of this entry no longer exists.",
     rating: "Rating",
+    history: {
+        title: "History",
+        watched: "Watched",
+        read: "Read",
+        status: "Status",
+        rating: "Rating",
+    },
     notes: "Notes",
     addNotes: "Add notes…",
     dateStarted: "Started",
