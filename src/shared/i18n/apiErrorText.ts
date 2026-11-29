@@ -9,6 +9,7 @@ const API_LABELS: Record<ApiSource, string> = {
     cinemeta: 'Cinemeta',
     comicvine: 'Comic Vine',
     wikidata: 'Wikidata',
+    openlibrary: 'Open Library',
     unknown: 'The API', // developer messages only; user text names the unknown service through i18n
 };
 
