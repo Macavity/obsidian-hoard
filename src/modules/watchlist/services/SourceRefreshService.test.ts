@@ -297,15 +297,31 @@ describe("refreshDue and seasons", () => {
             { number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 },
             { number: 2, name: "Season 2", episodes: 12, releaseDate: "", malId: 48417 },
         ];
-        const { service, cache, clock, note } = await setup({
+        const { service, cache, clock, note, gateway, settled } = await setup({
             entries: [misfit],
             details: found({ ...noDetails, kind: "anime", malId: 40496, seasons: parts, partialSeasons: true }),
         });
         expect(await service.refreshEntry(misfit.id)).toBe("done");
         expect(note(misfit.id)?.seasons.map((s) => [s.malId, s.watched])).toEqual([[40496, [1]], [48417, []]]);
-        expect(cache.due("mal:40496", "seasons")).toBe(false);
+        service.refreshDue(misfit.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
         clock.now += 61 * 60_000;
         expect(cache.due("mal:40496", "seasons")).toBe(true);
+        service.refreshDue(misfit.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not ask again on open for the seasons of a note whose chain came complete", async () => {
+        const misfit = series([{ episodes: 13, malId: 40496 }], { id: "Anime/Misfit", type: "Anime", malId: 40496, cover: "c.jpg" });
+        const parts = [{ number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 }];
+        const { service, clock, gateway, settled } = await setup({ entries: [misfit], details: found({ ...noDetails, kind: "anime", malId: 40496, seasons: parts }) });
+        expect(await service.refreshEntry(misfit.id)).toBe("done");
+        clock.now += 61 * 60_000;
+        service.refreshDue(misfit.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
     });
 
     it("fetches the seasons of a series that has none, additively, in one lookup", async () => {
