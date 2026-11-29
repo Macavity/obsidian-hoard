@@ -1,0 +1,5 @@
+/* Lock of an entry's source data (src/design-system/lockToggle.ts): muted while open, accented while locked. */
+
+button.hoard-lock-toggle.is-locked {
+    color: var(--text-accent);
+}

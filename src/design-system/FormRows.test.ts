@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { choiceField, formButtons, formRow, numberField, runWhileBusy, textAreaField, textField } from "./FormRows";
+import { choiceField, formButtons, formRow, numberField, runWhileBusy, textAreaField, textField, toggleField } from "./FormRows";
 
 const host = (): HTMLElement => document.createElement("div");
 const input = (el: HTMLElement, value: string): void => {
@@ -132,5 +132,23 @@ describe("runWhileBusy", () => {
         expect(button.disabled).toBe(false);
         await expect(runWhileBusy(button, () => Promise.reject(new Error("x")))).rejects.toThrow("x");
         expect(button.disabled).toBe(false);
+    });
+});
+
+describe("toggleField", () => {
+    it("shows the value, reports a click and sets without reporting", () => {
+        const el = host();
+        const onChange = vi.fn();
+        const field = toggleField(el, { label: "Keep seasons", value: false, onChange });
+        const box = el.querySelector<HTMLInputElement>("input[type=checkbox]");
+        if (!box) throw new Error("no toggle");
+        expect(field.get()).toBe(false);
+        box.checked = true;
+        box.dispatchEvent(new Event("change"));
+        expect(onChange).toHaveBeenCalledWith(true);
+        field.set(false);
+        expect(field.get()).toBe(false);
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(field.row.classList.contains("hoard-form__row")).toBe(true);
     });
 });

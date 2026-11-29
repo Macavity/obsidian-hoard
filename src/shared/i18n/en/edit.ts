@@ -5,6 +5,12 @@ const edit = {
     trailerUrl: "Trailer URL",
     trailerHelp: "Leave blank to use the fetched trailer.",
     seasons: "Seasons",
+    seasonsLocked: "Keep seasons as they are",
+    seasonsLockedHelp: "Sources no longer change the seasons or their episode counts. Set by itself when you merge, drop or shorten seasons.",
+    seasonsLock: {
+        locked: "Seasons kept as they are: sources do not change them. Click to let sources update them.",
+        unlocked: "Sources may update the seasons. Click to keep them as they are.",
+    },
     totalPreview: "Total episodes: {total}",
     totalPreviewSkip: "Total episodes: {total} · {skipped} to skip",
     formatHelp: 'Format: "Season name: N" (e.g. "Season 1: 12")',
