@@ -148,4 +148,4 @@ Gateway, cache and refresh service are built in `src/app/wiring/sources.ts` (`wi
 - When the reader has no entry (note gone, invalid YAML), `DetailModal.save` and `EpisodeProgress.change` still hand
   the change to the writer, which reports the reason; the view keeps its last state.
 - A details answer whose failed sources rank at or above `seasonsSource` merges seasons only into a note that has none
-  (`takesSeasons`, `seasonsInDoubt`). On open, later seasons are appended only by `timedAppend`'s rule.
+  (`takesSeasons`, `seasonsInDoubt`). With `seasonsLocked` only empty dates and MAL IDs are filled (`fillSeasonDates`), and the seasons are not asked while the note has none.

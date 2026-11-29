@@ -6,6 +6,14 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+### Added
+
+- Keep seasons or volumes as they are: the new note properties `Seasons Locked` (series, anime) and `Totals Locked` (comics) stop source refreshes from changing the season list, episode counts, volumes or chapter total; empty release dates are still filled. Hoard sets the lock itself when you merge, drop or shorten seasons, add a title below the source's counts, lower a chapter total or remove a volume, and shows it: the form's toggle switches on before you save, and the detail view has a lock button.
+
+### Changed
+
+- Without the lock, opening the detail view updates seasons and volumes like an explicit refresh: a deleted season or volume comes back unless the entry is locked.
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
