@@ -4,6 +4,7 @@ import type { ComicSource } from "../../../shared/api/comicTypes";
 import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
 import { LocalStore } from "../../../shared/storage/LocalStore";
 import { fakeComic } from "../domain/entryFakes";
+import { comicGaps } from "../domain/gaps";
 import type { ComicEntry } from "../domain/model";
 import { emptyComicSourceData, type ComicSourceData } from "../domain/sourceData";
 import type { ComicAnswer } from "./ComicGateway";
@@ -95,6 +96,55 @@ describe("ComicRefreshService.refreshEntry", () => {
         expect(cache.due("mal-manga:7", "details")).toBe(false);
         clock.now += HOUR;
         expect(cache.due("mal-manga:7", "details")).toBe(true);
+    });
+});
+
+describe("ComicRefreshService totals", () => {
+    const gapOf = (cache: ComicSourceCache, entry: ComicEntry) =>
+        comicGaps(entry, { lastResult: (k, f) => cache.lastResult(k, f) }, { comicvine: true }).find((g) => g.gap === "totals");
+
+    it("an answer without totals is a done refresh that records totals as notfound", async () => {
+        const entry = fakeComic({ id: "Comics/T1", malId: 31, cover: "https://c.jpg" });
+        const { service, cache, note } = refreshFor(entry, { author: ["A"] });
+        expect(await service.refreshEntry("Comics/T1")).toBe("done");
+        expect(cache.lastResult("mal-manga:31", "totals")).toBe("notfound");
+        expect(gapOf(cache, note() ?? entry)?.category).toBe("elsewhere");
+    });
+
+    it("an answer with a chapter total records totals as ok; a failed source records transient", async () => {
+        const ok = refreshFor(fakeComic({ id: "Comics/T2", malId: 32 }), { totalChapters: 40 });
+        await ok.service.refreshEntry("Comics/T2");
+        expect(ok.cache.lastResult("mal-manga:32", "totals")).toBe("ok");
+        const failed = refreshFor(fakeComic({ id: "Comics/T3", malId: 33 }), answer({}, ["comicvine"]));
+        await failed.service.refreshEntry("Comics/T3");
+        expect(failed.cache.lastResult("mal-manga:33", "totals")).toBe("transient");
+    });
+
+    it("refreshEntry records the cover check too", async () => {
+        const { service, cache } = refreshFor(fakeComic({ id: "Comics/T4", malId: 34 }), { coverUrl: "https://c/4.jpg" });
+        await service.refreshEntry("Comics/T4");
+        expect(cache.lastResult("mal-manga:34", "cover")).toBe("ok");
+    });
+
+    it("a cover-only fetch leaves the totals check alone", async () => {
+        const { service, cache, note } = refreshFor(fakeComic({ id: "Comics/T5", malId: 35 }), { coverUrl: "https://c/5.jpg" });
+        service.queueCover("Comics/T5");
+        await vi.waitFor(() => expect(note()?.cover).toBe("https://c/5.jpg"));
+        expect(cache.lastResult("mal-manga:35", "totals")).toBeUndefined();
+    });
+
+    it("found details are due again after 30 days, not after 10", async () => {
+        const entry = fakeComic({ id: "Comics/T6", malId: 36, cover: "https://c.jpg", totalChapters: 5 });
+        const { service, gateway, cache, clock } = refreshFor(entry, { author: ["A"] });
+        await service.refreshEntry("Comics/T6");
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        clock.now += 10 * DAY;
+        service.refreshDue("Comics/T6");
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        clock.now += 21 * DAY;
+        expect(cache.due("mal-manga:36", "details")).toBe(true);
+        service.refreshDue("Comics/T6");
+        await vi.waitFor(() => expect(gateway.details).toHaveBeenCalledTimes(2));
     });
 });
 

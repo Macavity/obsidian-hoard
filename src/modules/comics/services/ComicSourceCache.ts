@@ -23,16 +23,19 @@ function readData(v: unknown): ComicSourceData {
     };
 }
 
-/** The comics' slice of the device store. The cover lives in the note, so only its check counts. */
+const DAY = 24 * 60 * 60_000;
+
+/** The comics' slice of the device store. The cover and totals live in the note, so only their checks count. */
 const COMIC_SOURCES: SourceCacheSpec<ComicSourceData, ComicSourceField> = {
     storeKey: "comicSources",
-    fields: ["details", "cover"],
+    fields: ["details", "cover", "totals"],
     empty: emptyComicSourceData,
     read: readData,
     has: {},
+    okHolds: { details: 30 * DAY, totals: 30 * DAY },
 };
 
-/** The comics' source cache, keyed by `mal-manga:`, `comicvine:` or `wikidata:`; a found answer is final. */
+/** The comics' source cache, keyed by `mal-manga:`, `comicvine:` or `wikidata:`; a found answer holds 30 days. */
 export class ComicSourceCache extends DeviceSourceCache<ComicSourceData, ComicSourceField> {
     constructor(store: Pick<LocalStore, "get" | "set">, now: () => number) {
         super(store, now, COMIC_SOURCES);

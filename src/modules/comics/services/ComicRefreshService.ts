@@ -3,6 +3,7 @@ import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
 import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { DeviceSourceCache } from "../../../shared/services/SourceCache";
+import { hasTotals } from "../domain/gaps";
 import type { ComicEntry } from "../domain/model";
 import type { ComicSourceData, ComicSourceField } from "../domain/sourceData";
 import { comicIdsOf, type ComicIds, leadSourceKey } from "../domain/sourceKey";
@@ -89,7 +90,9 @@ export class ComicRefreshService {
     refreshDue(id: string): void {
         const target = this.target(id);
         if (!target) return;
-        const wanted: ComicSourceField[] = target.entry.cover ? ["details"] : ["details", "cover"];
+        const wanted: ComicSourceField[] = ["details"];
+        if (!target.entry.cover) wanted.push("cover");
+        if (!hasTotals(target.entry)) wanted.push("totals");
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
         if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields));
     }
@@ -112,7 +115,7 @@ export class ComicRefreshService {
 
     /** "Refresh all titles" and the detail's refresh: everything for one comic; fills an empty cover only, never lowers. */
     async refreshEntry(id: string): Promise<EntryRefreshOutcome> {
-        return this.fetch(id, ["details", "cover"]);
+        return this.fetch(id, ["details", "cover", "totals"]);
     }
 
     /** The plugin unloads: background fetches that have not started are dropped. */
@@ -140,7 +143,8 @@ export class ComicRefreshService {
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
         const { failed, ...data } = result.value;
-        const note = await this.writeNote(id, data, target.ids, false, !fields.includes("details"));
+        const coverOnly = !fields.includes("details") && !fields.includes("totals");
+        const note = await this.writeNote(id, data, target.ids, false, coverOnly);
         if (!note) return "unsaved";
         const key = leadSourceKey(note) ?? target.key;
         // a source that failed may hold what is missing: retried soon, never counted as a miss
@@ -151,6 +155,7 @@ export class ComicRefreshService {
                 await this.cache.recordCheck(key, "details", failed.length > 0 ? "transient" : "ok");
             }
             if (fields.includes("cover")) await this.cache.recordCheck(key, "cover", note.cover ? "ok" : miss);
+            if (fields.includes("totals")) await this.cache.recordCheck(key, "totals", hasTotals(note) ? "ok" : miss);
         });
         return "done";
     }
