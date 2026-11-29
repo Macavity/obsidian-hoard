@@ -190,3 +190,55 @@ describe("mountComicForm: editing", () => {
         expect(onCancel).toHaveBeenCalled();
     });
 });
+
+describe("mountComicForm: totals lock", () => {
+    const LABEL = "Keep volumes and chapters as they are";
+    const flip = (el: HTMLInputElement, on: boolean): void => {
+        el.checked = on;
+        el.dispatchEvent(new Event("change"));
+    };
+    const rule = (d: ComicDraft): boolean => d.totalChapters < 100;
+
+    it("shows no toggle when adding without a rule, and always when editing", () => {
+        expect(mount().labels()).not.toContain(LABEL);
+        expect(mount({ purpose: "edit", initial: draftOf(fakeComic()) }).labels()).toContain(LABEL);
+        expect(mount({ lockRule: rule }).labels()).toContain(LABEL);
+    });
+
+    it("starts at the entry's value when editing", () => {
+        const { field } = mount({ purpose: "edit", initial: draftOf(fakeComic({ totalsLocked: true })) });
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+    });
+
+    it("switches on live when the draft starts to deviate, and saves it", async () => {
+        const { field, type, save, submitted } = mount({ lockRule: rule, initial: { ...blankDraft(""), name: "X", totalChapters: 120 } });
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(false);
+        type("Total chapters", "80");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+        await save("Add to hoard");
+        expect(submitted().totalsLocked).toBe(true);
+    });
+
+    it("does not switch on again after a manual off until the deviation went away and came back", () => {
+        const { field, type } = mount({ lockRule: rule, initial: { ...blankDraft(""), totalChapters: 120 } });
+        const toggle = field<HTMLInputElement>(LABEL);
+        type("Total chapters", "80");
+        flip(toggle, false);
+        type("Total chapters", "70");
+        expect(toggle.checked).toBe(false);
+        type("Total chapters", "120");
+        type("Total chapters", "60");
+        expect(toggle.checked).toBe(true);
+    });
+
+    it("reacts to mode and volume count too", () => {
+        const volRule = (d: ComicDraft): boolean => d.mode === "volumes" && d.volumeCount < 5;
+        const { field, type, pick } = mount({ lockRule: volRule, initial: { ...blankDraft(""), volumeCount: 3 } });
+        pick("Track by", "volumes");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+        flip(field<HTMLInputElement>(LABEL), false);
+        type("Number of volumes", "9");
+        type("Number of volumes", "2");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+    });
+});

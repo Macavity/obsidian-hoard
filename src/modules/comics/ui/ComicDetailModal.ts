@@ -1,8 +1,9 @@
 // The comics' detail view: every change is saved at once, there is no save button.
 
-import { type App, Modal } from "obsidian";
+import { type App, Modal, Notice } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
 import { type DetailGaps, mountDetailGaps } from "../../../design-system/GapIcons";
+import { lockToggle } from "../../../design-system/lockToggle";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -14,6 +15,7 @@ import type { SettingsRead } from "../../settings/exports";
 import type { ComicEntry } from "../domain/model";
 import { clearVolumes, fillVolumes, setChaptersRead, setTotalChapters, toggleVolume, trackingMode } from "../domain/progress";
 import { withReleaseDate } from "../domain/release";
+import { removalLocks } from "../domain/totalsLock";
 import { addVolume, editVolume, removeVolume } from "../domain/volumes";
 import type { ComicsRead } from "../services/comicsReader";
 import type { ComicsWrite } from "../services/comicsWriter";
@@ -118,7 +120,9 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     }
 
     edit(change: (e: ComicEntry) => ComicEntry): Promise<void> {
-        return this.enqueue(() => this.save(change));
+        return this.enqueue(async () => {
+            await this.save(change);
+        });
     }
 
     override onOpen(): void {
@@ -217,17 +221,30 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         this.progress.refresh();
     }
 
+    /** The lock of the sources' totals, at the head of the progress area; follows the entry on every repaint. */
+    private mountLock(host: HTMLElement): (entry: ComicEntry) => void {
+        const head = host.createDiv({ cls: "hoard-detail__lock" });
+        const toggle = lockToggle(head, {
+            locked: this.current().totalsLocked,
+            labels: { locked: t("comics.form.totalsLock.locked"), unlocked: t("comics.form.totalsLock.unlocked") },
+            onToggle: (next) => this.queueChange((e) => ({ ...e, totalsLocked: next })),
+        });
+        return (entry) => toggle.update(entry.totalsLocked);
+    }
+
     private mountChapters(host: HTMLElement): Progress {
+        const paintLock = this.mountLock(host);
         const counter: ChapterCounter = renderChapterCounter(host, {
             read: () => this.current().chaptersRead,
             total: () => this.current().totalChapters,
             onRead: (n) => this.queueChange((e) => setChaptersRead(e, n, this.settings(), today())),
             onTotal: (n) => this.queueChange((e) => setTotalChapters(e, n, this.settings(), today())),
         });
-        return { mode: "chapters", refresh: () => counter.refresh(), destroy: () => undefined };
+        return { mode: "chapters", refresh: () => { counter.refresh(); paintLock(this.current()); }, destroy: () => undefined };
     }
 
     private mountVolumes(host: HTMLElement): Progress {
+        const paintLock = this.mountLock(host);
         const grid: VolumeGrid = renderVolumeGrid(host, {
             volumes: () => this.current().volumes,
             today,
@@ -236,11 +253,22 @@ export class ComicDetailModal extends Modal implements ComicEditor {
             onFill: () => this.queueChange((e) => fillVolumes(e, this.settings(), today())),
             onClear: () => this.queueChange((e) => clearVolumes(e, this.settings(), today())),
             onAdd: () => this.queueChange(addVolume),
-            onRemove: (i) => this.queueChange((e) => removeVolume(e, i)),
+            onRemove: (i) => this.removeVolumeAt(i),
             onName: (i, name) => this.queueChange((e) => editVolume(e, i, { name })),
             onReleaseDate: (i, releaseDate) => this.queueChange((e) => editVolume(e, i, { releaseDate })),
         });
-        return { mode: "volumes", refresh: () => grid.refresh(), destroy: () => grid.destroy() };
+        return { mode: "volumes", refresh: () => { grid.refresh(); paintLock(this.current()); }, destroy: () => grid.destroy() };
+    }
+
+    /** Removing a volume that locks the totals saves at once, so the notice follows a save that went through. */
+    private removeVolumeAt(index: number): void {
+        if (!removalLocks(this.current())) {
+            this.queueChange((e) => removeVolume(e, index));
+            return;
+        }
+        void this.enqueue(async () => {
+            if (await this.save((e) => ({ ...removeVolume(e, index), totalsLocked: true }))) new Notice(t("comics.form.totalsLockedNotice"));
+        });
     }
 
     /**
@@ -263,13 +291,14 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     }
 
     /** Queued progress goes out first; the change then applies to the reader's entry, so nothing it wrote is undone. */
-    private async save(change: (e: ComicEntry) => ComicEntry): Promise<void> {
+    private async save(change: (e: ComicEntry) => ComicEntry): Promise<boolean> {
         await this.writer.flush();
         const before = this.current();
         const after = change(before);
         const { ok } = await this.writer.save(before, after);
         if (ok) this.entry = after;
         this.repaint();
+        return ok;
     }
 
     private repaint(): void {

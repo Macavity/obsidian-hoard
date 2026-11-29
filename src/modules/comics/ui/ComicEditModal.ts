@@ -7,6 +7,7 @@ import type { SettingsRead } from "../../settings/exports";
 import { applyEdit, changedOnly, draftOf, losesVolumes } from "../domain/comicEdit";
 import type { ComicEntry } from "../domain/model";
 import type { ComicDraft } from "../domain/newComic";
+import { editLowersTotal } from "../domain/totalsLock";
 import type { ComicsRead } from "../services/comicsReader";
 import type { ComicsWrite } from "../services/comicsWriter";
 import { type ComicFormSettings, mountComicForm } from "./ComicForm";
@@ -45,6 +46,7 @@ export class ComicEditModal extends EntryEditModal<ComicEntry, ComicDraft> {
             nameTaken: (name) => this.writer.nameTaken(name, entry.id),
             categories: () => usedCategories(this.entries.list()),
             authors: () => usedNames(this.entries.list().map((e) => e.author)),
+            lockRule: (draft) => editLowersTotal(entry, draft),
             onSubmit: submit,
             onCancel: cancel,
         });

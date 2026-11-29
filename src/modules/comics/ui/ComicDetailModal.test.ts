@@ -275,10 +275,11 @@ describe("ComicDetailModal volumes", () => {
         expect(all(el, "[data-field='volume-name']")).toHaveLength(2);
     });
 
-    it("removes a volume and shows the chapter counter once the last one is gone", () => {
+    it("removes a volume and shows the chapter counter once the last one is gone", async () => {
         const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
         all(el, "[data-action='volume-remove']")[0]?.click();
-        expect(lastQueued(writer).after.volumes.map((v) => v.name)).toEqual(["Volume 2"]);
+        await settle();
+        expect(writer.save.mock.calls[0]?.[1].volumes.map((v) => v.name)).toEqual(["Volume 2"]);
         expect(all(el, ".hoard-volume-grid__cell")).toHaveLength(1);
         click(el, "[data-action='volume-remove']");
         expect(lastQueued(writer).after.volumes).toEqual([]);
@@ -568,5 +569,51 @@ describe("ComicDetailModal missing data", () => {
         expect(g.listeners.size).toBe(1);
         modal.close();
         expect(g.listeners.size).toBe(0);
+    });
+});
+
+describe("ComicDetailModal totals lock", () => {
+    const NOTICE = "Volumes kept as they are – sources no longer change them.";
+    const lockBtn = (el: HTMLElement): HTMLElement => q(el, ".hoard-lock-toggle");
+
+    it("removing a volume locks the totals in the same save and says so afterwards", async () => {
+        Notice.shown.length = 0;
+        const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
+        all(el, "[data-action='volume-remove']")[0]?.click();
+        expect(Notice.shown).not.toContain(NOTICE);
+        await settle();
+        expect(writer.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ totalsLocked: true }));
+        expect(Notice.shown).toContain(NOTICE);
+        expect(lockBtn(el).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("says nothing when the save failed", async () => {
+        Notice.shown.length = 0;
+        const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
+        writer.save.mockImplementationOnce((before: ComicEntry) => Promise.resolve({ id: before.id, ok: false }));
+        all(el, "[data-action='volume-remove']")[0]?.click();
+        await settle();
+        expect(Notice.shown).not.toContain(NOTICE);
+    });
+
+    it("removing the last volume does not lock, and neither does removing from a locked comic", async () => {
+        Notice.shown.length = 0;
+        const one = openDetail(fakeComic({ volumes: volumes({}) }));
+        click(one.el, "[data-action='volume-remove']");
+        expect(lastQueued(one.writer).after.totalsLocked).toBe(false);
+        const locked = openDetail(fakeComic({ totalsLocked: true, volumes: volumes({}, {}) }));
+        all(locked.el, "[data-action='volume-remove']")[0]?.click();
+        await settle();
+        expect(Notice.shown).not.toContain(NOTICE);
+    });
+
+    it("shows the lock in volume and chapter mode and a click saves the flipped value", () => {
+        for (const entry of [fakeComic({ volumes: volumes({}) }), fakeComic({ totalsLocked: true })]) {
+            const { el, writer } = openDetail(entry);
+            expect(lockBtn(el).getAttribute("aria-pressed")).toBe(String(entry.totalsLocked));
+            lockBtn(el).click();
+            expect(lastQueued(writer).after.totalsLocked).toBe(!entry.totalsLocked);
+            expect(lockBtn(el).getAttribute("aria-pressed")).toBe(String(!entry.totalsLocked));
+        }
     });
 });

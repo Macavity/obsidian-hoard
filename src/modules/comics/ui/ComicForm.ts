@@ -6,7 +6,7 @@ import { Notice } from "obsidian";
 import { chipsField } from "../../../design-system/ChipsInput";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { dateField, ratingField } from "../../../design-system/FormFields";
-import { type ChoiceOption, choiceField, numberField, textField } from "../../../design-system/FormRows";
+import { type ChoiceOption, choiceField, numberField, textField, toggleField } from "../../../design-system/FormRows";
 import { platformField } from "../../../design-system/PlatformField";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import { t } from "../../../shared/i18n";
@@ -34,6 +34,11 @@ export interface ComicFormOptions {
     /** Saves the draft; the form stays usable when it throws. */
     onSubmit: (draft: ComicDraft) => Promise<void>;
     onCancel?: () => void;
+    /**
+     * True when the draft deviates from what the source says, so the totals lock switches on by itself. Adding without
+     * it shows no lock toggle; editing always shows it.
+     */
+    lockRule?: (draft: ComicDraft) => boolean;
 }
 
 const HIDDEN = "hoard-form__row--hidden";
@@ -78,7 +83,7 @@ function renderIdentity(form: HTMLElement, v: ComicDraft, opts: ComicFormOptions
  * The mode choice and the counters it swaps: chapters read and total in chapter mode, the number of volumes in volume
  * mode. A comic that already has volumes shows no count (its volumes are edited in the detail view).
  */
-function renderProgress(form: HTMLElement, v: ComicDraft): void {
+function renderProgress(form: HTMLElement, v: ComicDraft, onChange: () => void): void {
     const hadVolumes = v.mode === "volumes";
     choiceField(form, {
         label: t("comics.form.mode"),
@@ -87,17 +92,40 @@ function renderProgress(form: HTMLElement, v: ComicDraft): void {
         onChange: (value) => {
             v.mode = modeOf(value);
             show();
+            onChange();
         },
     });
     const read = numberField(form, { label: t("comics.detail.chapters.label"), value: v.chaptersRead, placeholder: "0", onInput: (n) => { v.chaptersRead = n; } });
-    const total = numberField(form, { label: t("comics.detail.chapters.total"), desc: t("comics.detail.chapters.totalHint"), value: v.totalChapters, placeholder: "0", onInput: (n) => { v.totalChapters = n; } });
-    const count = numberField(form, { label: t("comics.form.volumeCount"), value: v.volumeCount, placeholder: "0", onInput: (n) => { v.volumeCount = n; } });
+    const total = numberField(form, { label: t("comics.detail.chapters.total"), desc: t("comics.detail.chapters.totalHint"), value: v.totalChapters, placeholder: "0", onInput: (n) => { v.totalChapters = n; onChange(); } });
+    const count = numberField(form, { label: t("comics.form.volumeCount"), value: v.volumeCount, placeholder: "0", onInput: (n) => { v.volumeCount = n; onChange(); } });
     const show = (): void => {
         rowOf(read).toggleClass(HIDDEN, v.mode === "volumes");
         rowOf(total).toggleClass(HIDDEN, v.mode === "volumes");
         rowOf(count).toggleClass(HIDDEN, v.mode !== "volumes" || hadVolumes);
     };
     show();
+}
+
+/**
+ * The "keep as they are" row. The rule switches it on when the draft starts to deviate; after a manual off it waits
+ * until the deviation went away and came back. Returns the hook to call after a counter changed.
+ */
+function renderTotalsLock(form: HTMLElement, v: ComicDraft, rule: (draft: ComicDraft) => boolean): () => void {
+    const toggle = toggleField(form, {
+        label: t("comics.form.totalsLocked"),
+        desc: t("comics.form.totalsLockedHelp"),
+        value: v.totalsLocked,
+        onChange: (on) => { v.totalsLocked = on; },
+    });
+    let deviating = false;
+    return () => {
+        const now = rule(v);
+        if (now && !deviating) {
+            v.totalsLocked = true;
+            toggle.set(true);
+        }
+        deviating = now;
+    };
 }
 
 /** Cover, link, start and release date; returns the date pickers. */
@@ -131,7 +159,9 @@ export function mountComicForm(host: HTMLElement, opts: ComicFormOptions): FormH
     const texts = textsFor(opts.purpose);
     const form = formRoot(host, opts.phone);
     renderIdentity(form, v, opts, () => guard.reset());
-    renderProgress(form, v);
+    let onProgress = (): void => undefined;
+    renderProgress(form, v, () => onProgress());
+    if (opts.lockRule || opts.purpose === "edit") onProgress = renderTotalsLock(form, v, opts.lockRule ?? (() => false));
     const dates = renderDetails(form, v, opts.settings);
     if (opts.purpose === "edit") renderSourceIds(form, v);
     const guard = submitSection(form, {
