@@ -10,7 +10,7 @@ import { WORK_ID } from "./sourceKey";
 export function adoptSource(e: BookEntry, data: BookSourceData, openLibraryId = ""): BookEntry {
     return {
         ...e,
-        openLibraryId: WORK_ID.test(e.openLibraryId) ? e.openLibraryId : openLibraryId,
+        openLibraryId: WORK_ID.test(e.openLibraryId) || !openLibraryId ? e.openLibraryId : openLibraryId,
         url: e.url || data.url,
         cover: e.cover || data.coverUrl,
         totalPages: e.totalPages > 0 ? e.totalPages : data.pages,

@@ -24,6 +24,10 @@ describe("adoptSource", () => {
         expect(adoptSource(fakeBook({ openLibraryId: "ol123w" }), emptyBookSourceData(), "OL1W").openLibraryId).toBe("OL1W");
     });
 
+    it("keeps a malformed id when no work id was resolved", () => {
+        expect(adoptSource(fakeBook({ openLibraryId: "junk" }), emptyBookSourceData()).openLibraryId).toBe("junk");
+    });
+
     it("never empties or lowers anything, keeps progress", () => {
         const e = fakeBook({ totalPages: 300, pagesRead: 120, cover: "c.jpg", author: ["Me"] });
         expect(adoptSource(e, emptyBookSourceData())).toEqual(e);
