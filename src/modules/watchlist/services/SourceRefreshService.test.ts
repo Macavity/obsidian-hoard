@@ -351,6 +351,30 @@ describe("refreshDue and seasons", () => {
         expect(gateway.details).toHaveBeenCalledTimes(1);
     });
 
+    describe("a season the user deleted", () => {
+        const at = (n: number, releaseDate = `201${n}-01-01`) => ({ number: n, name: `Season ${n}`, episodes: 10, releaseDate });
+        const answer = found({ ...noDetails, seasons: [at(1), at(2), at(3), at(4)] });
+        // Season 2 was deleted from the note; Season 3 has no date yet
+        const trimmed = () => series([{ name: "Season 1", releaseDate: "2011-01-01" }, { name: "Season 3", releaseDate: "" }], { imdbId: "tt1", cover: "c.jpg" });
+
+        it("stays deleted on open: only later seasons are appended and empty dates filled", async () => {
+            const { service, note, settled } = await setup({ entries: [trimmed()], details: answer });
+            service.refreshDue("Series/Dark");
+            await settled();
+            expect(note("Series/Dark")?.seasons.map((s) => [s.name, s.releaseDate])).toEqual([
+                ["Season 1", "2011-01-01"],
+                ["Season 3", "2013-01-01"],
+                ["Season 4", "2014-01-01"],
+            ]);
+        });
+
+        it("comes back on an explicit reload", async () => {
+            const { service, note } = await setup({ entries: [trimmed()], details: answer });
+            await service.refreshEntry("Series/Dark");
+            expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 3", "Season 2", "Season 4"]);
+        });
+    });
+
     it("only grows the seasons of a series that has some, keeping what was watched", async () => {
         const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
         const { service, note, settled } = await setup({ entries: [kept], details: found({ ...noDetails, seasons: [{ ...season, episodes: 12 }] }) });
@@ -373,6 +397,29 @@ describe("honest season checks", () => {
         expect(cache.lastResult("imdb:tt5753856", "seasonDates")).toBeUndefined();
         const totals = gapsOf(note("Series/Dark") as WatchEntry, cache).find((g) => g.gap === "totals");
         expect(totals?.category).toBe("elsewhere");
+    });
+
+    it("does not ask again on open for a series whose sources have no seasons", async () => {
+        const { service, gateway, settled } = await setup({ entries: [dark()], details: found(noDetails) });
+        service.refreshDue("Series/Dark");
+        await settled();
+        service.refreshDue("Series/Dark");
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+    });
+
+    it("records the seasons as transient, not ok, when a failed source kept them out of the note", async () => {
+        const answer = found({ ...noDetails, seasons: [dated], failed: ["tmdb" as const] });
+        const { service, cache, note, writer, gateway } = await setup({ entries: [dark()] });
+        // the user adds a season while the sources are asked: the answer no longer merges into the note
+        gateway.details.mockImplementation(async () => {
+            const before = note("Series/Dark") as WatchEntry;
+            await writer.saveQuiet(before, { ...before, seasons: series([{ name: "Mine", episodes: 3 }]).seasons });
+            return answer;
+        });
+        expect(await service.refreshEntry("Series/Dark")).toBe("done");
+        expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Mine"]);
+        expect(cache.lastResult("imdb:tt5753856", "seasons")).toBe("transient");
     });
 
     it("records dates as notfound when an earlier season has none, transient when a source failed", async () => {

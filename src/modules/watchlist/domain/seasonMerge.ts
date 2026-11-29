@@ -30,9 +30,10 @@ const sameOrUnknownPart = (season: Season, source: SourceSeason): boolean =>
  * name and number never pair two seasons whose MAL IDs differ, so a source with
  * its own season names ("Stranger Things 2") adds no second copy. The source adds missing seasons at the end, raises
  * counts and fills empty release dates and MAL IDs. It never lowers a count, removes or renames a season or touches watched and
- * skipped episodes.
+ * skipped episodes. `onlyLater` appends only seasons numbered after the note's last one (the highest number matched,
+ * at least the note's count), so a season the user deleted from the middle or front is not added back.
  */
-export function mergeSourceSeasons(current: readonly Season[], source: readonly SourceSeason[]): Season[] {
+export function mergeSourceSeasons(current: readonly Season[], source: readonly SourceSeason[], onlyLater = false): Season[] {
     const matched = new Map<number, SourceSeason>();
     const free = (test: (season: Season) => boolean): number => current.findIndex((season, index) => !matched.has(index) && test(season));
     const pair = (rest: readonly SourceSeason[], indexOf: (s: SourceSeason) => number): SourceSeason[] =>
@@ -46,8 +47,10 @@ export function mergeSourceSeasons(current: readonly Season[], source: readonly 
     const added = pair(unnamed, (s) =>
         s.number > 0 ? free((season) => sameOrUnknownPart(season, s) && numberOf(season.name) === s.number) : -1,
     );
+    const last = Math.max(current.length, ...[...matched.values()].map((s) => s.number));
+    const appended = onlyLater ? added.filter((s) => s.number > last) : added;
     return [
         ...current.map((season, index) => raise(season, matched.get(index))),
-        ...added.map((s) => ({ name: s.name.trim(), episodes: s.episodes, watched: [], skipped: [], releaseDate: s.releaseDate, malId: s.malId ?? 0 })),
+        ...appended.map((s) => ({ name: s.name.trim(), episodes: s.episodes, watched: [], skipped: [], releaseDate: s.releaseDate, malId: s.malId ?? 0 })),
     ];
 }
