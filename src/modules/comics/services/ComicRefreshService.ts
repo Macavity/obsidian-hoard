@@ -1,10 +1,10 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
-import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
-import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
+import type { LookupResult } from "../../../shared/api/lookup";
+import { recordLookupFailure } from "../../../shared/services/backgroundRuns";
+import { EntrySourceRefresh, type RefreshCache, type RefreshField } from "../../../shared/services/EntrySourceRefresh";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
-import type { DeviceSourceCache } from "../../../shared/services/SourceCache";
 import type { ComicEntry } from "../domain/model";
-import type { ComicSourceData, ComicSourceField } from "../domain/sourceData";
+import type { ComicSourceData } from "../domain/sourceData";
 import { comicIdsOf, type ComicIds, leadSourceKey } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
 import type { ComicAnswer, ComicGateway } from "./ComicGateway";
@@ -14,7 +14,7 @@ import type { ComicsWrite } from "./comicsWriter";
 export type ComicRefreshOutcome = "found" | "notfound" | "failed" | "nokey" | "noid";
 
 /** The comics' source cache as the refresh uses it. */
-export type ComicCache = Pick<DeviceSourceCache<ComicSourceData, ComicSourceField>, "get" | "patch" | "recordCheck" | "due" | "batch">;
+export type ComicCache = RefreshCache<ComicSourceData>;
 
 interface Target {
     entry: ComicEntry;
@@ -22,17 +22,7 @@ interface Target {
     key: string;
 }
 
-type Empty = string | number | readonly unknown[];
-const filled = (value: Empty): boolean => (Array.isArray(value) ? value.length > 0 : Boolean(value));
-
 const DATA_FIELDS: readonly (keyof ComicSourceData)[] = ["author", "publisher", "kind", "totalChapters", "totalVolumes", "coverUrl", "releaseDate", "url"];
-
-/** The fields of an answer that hold a value: a refresh never empties what the cache holds. */
-function valuesOf(data: ComicSourceData): Partial<ComicSourceData> {
-    const part: Partial<ComicSourceData> = {};
-    for (const key of DATA_FIELDS) if (filled(data[key])) Object.assign(part, { [key]: data[key] });
-    return part;
-}
 
 /**
  * The note after an answer: the ids it derived written as properties, then `adoptSource` (cover when empty, total
@@ -51,47 +41,15 @@ function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceC
  * the comic's first key. A comic without a source id gets no request ("No guessing"). A failed or empty answer changes
  * nothing but the retry state.
  */
-export class ComicRefreshService {
-    private readonly runs: BackgroundRuns;
-
+export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSourceData, Target> {
     constructor(
-        private readonly entries: Pick<ComicsRead, "get">,
-        private readonly writer: Pick<ComicsWrite, "saveQuiet" | "flush">,
-        private readonly cache: ComicCache,
+        entries: Pick<ComicsRead, "get">,
+        writer: Pick<ComicsWrite, "saveQuiet" | "flush">,
+        cache: ComicCache,
         private readonly gateway: Pick<ComicGateway, "details">,
-        private readonly queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
+        queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
     ) {
-        this.runs = new BackgroundRuns(queue);
-    }
-
-    /**
-     * A comic was just added from `data`: the cache takes the answer. The note stays as the form saved it, which
-     * started from this answer; what the user lowered, emptied or left out there is their choice.
-     */
-    async adopt(id: string, data: ComicSourceData): Promise<void> {
-        const target = this.target(id);
-        if (!target) return;
-        const { key, entry } = target;
-        await this.cache.batch(async () => {
-            await this.cache.patch(key, valuesOf(data));
-            await this.cache.recordCheck(key, "details", "ok");
-            if (entry.cover) await this.cache.recordCheck(key, "cover", "ok");
-        });
-    }
-
-    /** A card without a cover became visible. */
-    queueCover(id: string): void {
-        const target = this.target(id);
-        if (target && !target.entry.cover && this.cache.due(target.key, "cover")) this.runs.run(`cover:${id}`, () => this.fetch(id, ["cover"]));
-    }
-
-    /** The detail view opened: fetches what is due in the background. */
-    refreshDue(id: string): void {
-        const target = this.target(id);
-        if (!target) return;
-        const wanted: ComicSourceField[] = target.entry.cover ? ["details"] : ["details", "cover"];
-        const fields = wanted.filter((f) => this.cache.due(target.key, f));
-        if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields));
+        super(entries, writer, cache, queue, DATA_FIELDS);
     }
 
     /** "Refresh cover" of a card: the one call that replaces a cover the note already has. */
@@ -100,71 +58,44 @@ export class ComicRefreshService {
         if (!target) return "noid";
         const result = await this.lookup(target, ["cover"]);
         if (result.status !== "found") return result.status;
-        if (!result.value.coverUrl) {
-            await this.cache.recordCheck(target.key, "cover", result.value.failed.length > 0 ? "transient" : "notfound");
+        const data = result.value;
+        if (!data.coverUrl) {
+            await this.cache.recordCheck(target.key, "cover", data.failed.length > 0 ? "transient" : "notfound");
             return "notfound";
         }
-        const note = await this.writeNote(id, result.value, target.ids, true, true);
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, target.ids, true, true));
         if (!note) return "failed";
         await this.cache.recordCheck(leadSourceKey(note) ?? target.key, "cover", "ok");
         return "found";
     }
 
-    /** "Refresh all titles" and the detail's refresh: everything for one comic; fills an empty cover only, never lowers. */
-    async refreshEntry(id: string): Promise<EntryRefreshOutcome> {
-        return this.fetch(id, ["details", "cover"]);
-    }
-
-    /** The plugin unloads: background fetches that have not started are dropped. */
-    stop(): void {
-        this.queue.stop();
-    }
-
-    private target(id: string): Target | null {
+    protected target(id: string): Target | null {
         const entry = this.entries.get(id);
         const key = entry ? leadSourceKey(entry) : null;
         return entry && key ? { entry, ids: comicIdsOf(entry), key } : null;
     }
 
+    protected adoptKey(entry: ComicEntry): string | null {
+        return leadSourceKey(entry);
+    }
+
     /** Asks the sources; an answer without a hit is recorded as the check of `fields`. */
-    private async lookup(target: Target, fields: readonly ComicSourceField[]): Promise<LookupResult<ComicAnswer>> {
+    private async lookup(target: Target, fields: readonly RefreshField[]): Promise<LookupResult<ComicAnswer>> {
         const result = await this.gateway.details(target.ids);
         if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
         return result;
     }
 
-    /** Asks the sources once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
-    private async fetch(id: string, fields: readonly ComicSourceField[]): Promise<EntryRefreshOutcome> {
+    protected async fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
         const target = this.target(id);
         if (!target) return "noid";
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
         const { failed, ...data } = result.value;
-        const note = await this.writeNote(id, data, target.ids, false, !fields.includes("details"));
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, target.ids, false, !fields.includes("details")));
         if (!note) return "unsaved";
-        const key = leadSourceKey(note) ?? target.key;
         // a source that failed may hold what is missing: retried soon, never counted as a miss
-        const miss: ApiCheckResult = failed.length > 0 ? "transient" : "notfound";
-        await this.cache.batch(async () => {
-            if (fields.includes("details")) {
-                await this.cache.patch(key, valuesOf(data));
-                await this.cache.recordCheck(key, "details", failed.length > 0 ? "transient" : "ok");
-            }
-            if (fields.includes("cover")) await this.cache.recordCheck(key, "cover", note.cover ? "ok" : miss);
-        });
+        await this.keepAnswer(leadSourceKey(note) ?? target.key, fields, data, note.cover !== "", failed.length > 0);
         return "done";
-    }
-
-    /**
-     * Writes from the note's current state; the entry as the note now holds it, or null. Queued clicks are written
-     * first: a save drops the queued edit of its entry, so it must already be in the state this write starts from.
-     */
-    private async writeNote(id: string, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean): Promise<ComicEntry | null> {
-        await this.writer.flush();
-        const before = this.entries.get(id);
-        if (!before) return null;
-        const after = noteAfter(before, data, ids, replaceCover, coverOnly);
-        if (JSON.stringify(after) === JSON.stringify(before)) return before;
-        return (await this.writer.saveQuiet(before, after)).ok ? after : null;
     }
 }
