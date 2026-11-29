@@ -59,7 +59,7 @@ The plugin is not desktop-only; `src` uses no desktop-only API. Every feature wo
 
 - `pnpm typecheck`, `pnpm lint` (style plus dead-CSS check: every class in `src/**/*.css` must appear literally in `src/`, so no template-string class names), `pnpm test`, `pnpm build`.
 - `pnpm quality` / `pnpm quality:audit` — fallow. No exceptions: inline `fallow-ignore` is forbidden; an exception is a reasoned entry in `.fallowrc.json` with the owner's approval.
-- `pnpm smoke` — runs the e2e specs in Docker against a copy of `hoard-test-vault/` (needs Docker running; `pnpm smoke:native` for the host desktop); not in CI.
+- `pnpm smoke` — runs the e2e specs in Docker against a copy of `hoard-test-vault/` (needs Colima running, never Docker Desktop; `pnpm smoke:native` for the host desktop); in CI only on `main` pushes and on PRs with the label `smoke` or from a fork.
 
 ## Key files
 

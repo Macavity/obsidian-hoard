@@ -81,7 +81,7 @@ pnpm quality                  # full fallow analysis; findings are a gate failur
 pnpm smoke                    # integration run in Docker against a copy of hoard-test-vault, desktop and phone
 ```
 
-`pnpm smoke` needs Docker running; it opens no window and needs no Obsidian or registered vault. If Docker is not running, start it (or tell the user if that fails). See CONTRIBUTING.md, "Smoke".
+`pnpm smoke` needs Colima running (`colima start --cpu 4 --memory 8`, then `docker context use desktop-linux`); it opens no window and needs no Obsidian or registered vault. If Colima is not running, start it (or tell the user if that fails); never start Docker Desktop for it. See CONTRIBUTING.md, "Smoke".
 
 Then the automated section of `.claude/skills/obsidian-ops/references/release-readiness.md`: files at root, manifest consistent, no stray console output, README disclosures (network use: the sources in the README section "Data sources"). Report each item as pass or fail with a concrete fix.
 

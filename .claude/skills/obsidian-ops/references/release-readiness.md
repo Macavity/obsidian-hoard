@@ -54,7 +54,7 @@ Use this when preparing a release or when asked "is the plugin ready for release
 Before every release, beta or stable, on the development machine only (the agent runs these, no question needed; both are mandatory):
 
 - [ ] Mobile layout covered by the phone variant of `pnpm smoke`, or `isDesktopOnly: true`
-- [ ] `pnpm smoke` (Docker must be running; it uses its own copy of `hoard-test-vault`, no Obsidian needed)
+- [ ] `pnpm smoke` (Colima must be running, never Docker Desktop; it uses its own copy of `hoard-test-vault`, no Obsidian needed)
 
 After the release (other desktops and mobile devices install plugins only from a published release, through BRAT or the directory, so none of this can be a precondition). After a beta these tests decide whether it is promoted to stable; after a direct stable release they follow it:
 

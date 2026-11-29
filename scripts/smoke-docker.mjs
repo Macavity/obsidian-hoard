@@ -2,8 +2,9 @@
 // user's own Obsidian, and as many runs side by side as wanted. The image holds the dependencies and is rebuilt when the
 // lockfile or the Dockerfile changes; the checkout is mounted read-only, so dist/ must be built first.
 // Arguments go to `wdio run`, e.g. `--spec test/e2e/specs/load.e2e.mjs`.
-// SMOKE_DOCKER_CONTEXT picks the Docker context; without it, a stopped daemon falls back to the context `colima` if
-// there is one (a small runtime of its own, e.g. on the internal disk when Docker Desktop keeps its data elsewhere).
+// SMOKE_DOCKER_CONTEXT picks the Docker context; without it, the context `colima` is used whenever it exists, whatever
+// context is active, so the smoke never lands in a Docker Desktop kept for other work. Without either (e.g. on the CI
+// runner), the active context is used.
 // SMOKE_CACHE_DIR mounts that host directory as the Obsidian download cache instead of a named volume (CI caches it).
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -21,22 +22,15 @@ const CONTEXT_FILES = [
 /** Downloaded Obsidian versions, kept between runs. */
 const CACHE_VOLUME = "hoard-smoke-obsidian-cache";
 
-/** Context fallback when the current one does not answer and SMOKE_DOCKER_CONTEXT is not set. */
-const FALLBACK_CONTEXT = "colima";
+/** Preferred context when SMOKE_DOCKER_CONTEXT is not set and it exists. */
+const PREFERRED_CONTEXT = "colima";
 
-let contextArgs = process.env.SMOKE_DOCKER_CONTEXT ? ["--context", process.env.SMOKE_DOCKER_CONTEXT] : [];
+const contextExists = (name) => spawnSync("docker", ["context", "inspect", name], { stdio: "ignore" }).status === 0;
+const context =
+    process.env.SMOKE_DOCKER_CONTEXT || (contextExists(PREFERRED_CONTEXT) ? PREFERRED_CONTEXT : undefined);
+const contextArgs = context ? ["--context", context] : [];
 const docker = (args, stdio = "inherit") => spawnSync("docker", [...contextArgs, ...args], { stdio, encoding: "utf8" });
 const daemonAnswers = () => docker(["info"], "ignore").status === 0;
-
-function connect() {
-    if (daemonAnswers()) return true;
-    if (contextArgs.length > 0) return false;
-    if (spawnSync("docker", ["context", "inspect", FALLBACK_CONTEXT], { stdio: "ignore" }).status !== 0) return false;
-    contextArgs = ["--context", FALLBACK_CONTEXT];
-    if (!daemonAnswers()) return false;
-    console.log(`Docker is not running; using the context "${FALLBACK_CONTEXT}".`);
-    return true;
-}
 
 function imageTag() {
     const hash = createHash("sha256");
@@ -61,12 +55,15 @@ function removeOlderImages(tag) {
     if (older.length > 0) docker(["rmi", ...older], "ignore");
 }
 
-if (!connect()) {
+if (!daemonAnswers()) {
     console.error(
-        "Docker is not running. Start it (or `colima start`), or run `pnpm smoke:native` (opens Obsidian windows on this desktop).",
+        context === PREFERRED_CONTEXT
+            ? "Colima is not running. Start it with `colima start --cpu 4 --memory 8`, then switch the active context back (`docker context use desktop-linux`), or run `pnpm smoke:native`."
+            : `Docker${context ? ` (context "${context}")` : ""} is not running. Start Colima (\`colima start --cpu 4 --memory 8\`), or run \`pnpm smoke:native\` (opens Obsidian windows on this desktop).`,
     );
     process.exit(1);
 }
+if (context) console.log(`Using the Docker context "${context}".`);
 if (!existsSync(join(REPO, "dist", "main.js"))) {
     console.error("dist/main.js is missing: run `pnpm build` first.");
     process.exit(1);

@@ -12,6 +12,8 @@ source:
   - scripts/check-eslint-disables.mjs
   - wdio.conf.mjs
   - .github/workflows/ci.yml
+  - .github/workflows/smoke.yml
+  - scripts/smoke-docker.mjs
   - package.json
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---
@@ -44,7 +46,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 
 ## Gate and smoke
 
-No git hooks and no agent hook. CI (`ci.yml`): job `check` runs typecheck, lint, test, build, plus `fallow audit` on pull requests. Workflow `smoke.yml` runs on every push to `main`, on `workflow_dispatch`, and on a pull request only with the label `smoke` or from a fork (a workflow of its own, so adding the label does not restart `check`); the local run before every PR is the gate. Its job `smoke` runs `pnpm smoke` in the same container as locally, caches the Obsidian download (`SMOKE_CACHE_DIR`, weekly key, since `wdio.conf.mjs` takes the latest Obsidian) and uploads the screenshots as artifact `smoke-screenshots`. Locally the smoke still runs before a PR, on Docker or a context of its own such as Colima ([CONTRIBUTING.md](../CONTRIBUTING.md)). `wdio.conf.mjs` runs every spec twice: desktop and phone emulation (360x800, DPR 2). Specs check the note on disk, not only the UI (changed properties only, the rest byte-identical) and take screenshots of the key states for the PR. The test vault is `hoard-test-vault/`; smoke runs on a temporary copy. Visual regression testing does not exist; the UI still changes on purpose.
+No git hooks and no agent hook. CI (`ci.yml`): job `check` runs typecheck, lint, test, build, plus `fallow audit` on pull requests. Workflow `smoke.yml` runs on every push to `main`, on `workflow_dispatch`, and on a pull request only with the label `smoke` or from a fork (a workflow of its own, so adding the label does not restart `check`); the local run before every PR is the gate. Its job `smoke` runs `pnpm smoke` in the same container as locally, caches the Obsidian download (`SMOKE_CACHE_DIR`, weekly key, since `wdio.conf.mjs` takes the latest Obsidian) and uploads the screenshots as artifact `smoke-screenshots`. Locally the smoke still runs before a PR, on Colima: the script uses the Docker context `colima` whenever it exists, whatever context is active, so it never lands in a Docker Desktop kept for other work ([CONTRIBUTING.md](../CONTRIBUTING.md)). `wdio.conf.mjs` runs every spec twice: desktop and phone emulation (360x800, DPR 2). Specs check the note on disk, not only the UI (changed properties only, the rest byte-identical) and take screenshots of the key states for the PR. The test vault is `hoard-test-vault/`; smoke runs on a temporary copy. Visual regression testing does not exist; the UI still changes on purpose.
 
 ## Questioned and kept
 
