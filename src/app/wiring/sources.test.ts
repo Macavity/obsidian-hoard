@@ -70,7 +70,7 @@ describe("wireSources", () => {
 
     it("refreshes entries of the watchlist through the wired gateway", async () => {
         const { sources } = await wire();
-        expect(await sources.refresh.refreshEntry("Movie/Heat")).toBe("failed");
+        expect(await sources.refresh.refreshEntry("Movie/Heat")).toBe("notfound");
         expect(await sources.refresh.refreshEntry("Movie/Missing")).toBe("noid");
     });
 });

@@ -1,5 +1,5 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
-import type { ApiCheckResult } from "../../../shared/api/lookup";
+import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
 import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { DeviceSourceCache } from "../../../shared/services/SourceCache";
@@ -7,7 +7,7 @@ import type { ComicEntry } from "../domain/model";
 import type { ComicSourceData, ComicSourceField } from "../domain/sourceData";
 import { comicIdsOf, type ComicIds, leadSourceKey } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
-import type { ComicGateway } from "./ComicGateway";
+import type { ComicAnswer, ComicGateway } from "./ComicGateway";
 import type { ComicsRead } from "./comicsReader";
 import type { ComicsWrite } from "./comicsWriter";
 
@@ -98,11 +98,8 @@ export class ComicRefreshService {
     async refreshCover(id: string): Promise<ComicRefreshOutcome> {
         const target = this.target(id);
         if (!target) return "noid";
-        const result = await this.gateway.details(target.ids);
-        if (result.status !== "found") {
-            await recordLookupFailure(this.cache, target.key, ["cover"], result);
-            return result.status;
-        }
+        const result = await this.lookup(target, ["cover"]);
+        if (result.status !== "found") return result.status;
         if (!result.value.coverUrl) {
             await this.cache.recordCheck(target.key, "cover", result.value.failed.length > 0 ? "transient" : "notfound");
             return "notfound";
@@ -115,8 +112,7 @@ export class ComicRefreshService {
 
     /** "Refresh all titles" and the detail's refresh: everything for one comic; fills an empty cover only, never lowers. */
     async refreshEntry(id: string): Promise<EntryRefreshOutcome> {
-        if (!this.target(id)) return "noid";
-        return (await this.fetch(id, ["details", "cover"])) ? "done" : "failed";
+        return this.fetch(id, ["details", "cover"]);
     }
 
     /** The plugin unloads: background fetches that have not started are dropped. */
@@ -130,18 +126,22 @@ export class ComicRefreshService {
         return entry && key ? { entry, ids: comicIdsOf(entry), key } : null;
     }
 
-    /** Asks the sources once and keeps the answer for `fields`. True when the answer came and the note holds it. */
-    private async fetch(id: string, fields: readonly ComicSourceField[]): Promise<boolean> {
-        const target = this.target(id);
-        if (!target) return false;
+    /** Asks the sources; an answer without a hit is recorded as the check of `fields`. */
+    private async lookup(target: Target, fields: readonly ComicSourceField[]): Promise<LookupResult<ComicAnswer>> {
         const result = await this.gateway.details(target.ids);
-        if (result.status !== "found") {
-            await recordLookupFailure(this.cache, target.key, fields, result);
-            return false;
-        }
+        if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
+        return result;
+    }
+
+    /** Asks the sources once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
+    private async fetch(id: string, fields: readonly ComicSourceField[]): Promise<EntryRefreshOutcome> {
+        const target = this.target(id);
+        if (!target) return "noid";
+        const result = await this.lookup(target, fields);
+        if (result.status !== "found") return result.status;
         const { failed, ...data } = result.value;
         const note = await this.writeNote(id, data, target.ids, false, !fields.includes("details"));
-        if (!note) return false;
+        if (!note) return "unsaved";
         const key = leadSourceKey(note) ?? target.key;
         // a source that failed may hold what is missing: retried soon, never counted as a miss
         const miss: ApiCheckResult = failed.length > 0 ? "transient" : "notfound";
@@ -152,7 +152,7 @@ export class ComicRefreshService {
             }
             if (fields.includes("cover")) await this.cache.recordCheck(key, "cover", note.cover ? "ok" : miss);
         });
-        return true;
+        return "done";
     }
 
     /**

@@ -1,9 +1,16 @@
+/**
+ * Why the refresh of one entry failed: the sources know nothing (`notfound`), a source lacks its key (`nokey`), no
+ * source answered (`failed`), the note could not be saved (`unsaved`), or the refresh threw (`error`).
+ */
+export type EntryFailure = "notfound" | "nokey" | "failed" | "unsaved" | "error";
+
 /** What the refresh of one entry came to; `noid`: it has no source id and was not asked about. */
-export type EntryRefreshOutcome = "done" | "failed" | "noid";
+export type EntryRefreshOutcome = "done" | "noid" | EntryFailure;
 
 export interface RefreshAllResult {
     refreshed: number;
-    failed: number;
+    /** Each failed entry with its reason, in run order. */
+    failures: { id: string; reason: EntryFailure }[];
     /** Entries without a source id. */
     skipped: number;
     cancelled: boolean;
@@ -15,7 +22,7 @@ async function refreshOne(refreshEntry: (id: string) => Promise<EntryRefreshOutc
         return await refreshEntry(id);
     } catch (error) {
         console.error("[Hoard] could not refresh a title", error);
-        return "failed";
+        return "error";
     }
 }
 
@@ -32,7 +39,7 @@ export async function refreshAllTitles(
     cancelled: () => boolean,
 ): Promise<RefreshAllResult> {
     const all = ids();
-    const result: RefreshAllResult = { refreshed: 0, failed: 0, skipped: 0, cancelled: false };
+    const result: RefreshAllResult = { refreshed: 0, failures: [], skipped: 0, cancelled: false };
     onProgress(0, all.length);
     for (const [index, id] of all.entries()) {
         if (cancelled()) {
@@ -42,7 +49,7 @@ export async function refreshAllTitles(
         const outcome = await refreshOne(refreshEntry, id);
         if (outcome === "done") result.refreshed++;
         else if (outcome === "noid") result.skipped++;
-        else result.failed++;
+        else result.failures.push({ id, reason: outcome });
         onProgress(index + 1, all.length);
     }
     try {

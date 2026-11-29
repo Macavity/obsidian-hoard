@@ -17,6 +17,14 @@ export default {
         progress: "Titel werden aufgefrischt… {done} / {total}",
         done: "Fertig: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
         cancelled: "Abgebrochen: {refreshed} aufgefrischt, {failed} fehlgeschlagen, {skipped} übersprungen (keine Quell-ID)",
+        failure: "{name}: {reason}",
+        reason: {
+            notfound: "den Quellen nicht bekannt",
+            nokey: "eine Quelle braucht einen API-Key",
+            failed: "keine Quelle hat geantwortet",
+            unsaved: "die Notiz konnte nicht gespeichert werden",
+            error: "unerwarteter Fehler, siehe Entwicklerkonsole",
+        },
     },
     root: {
         moved: "Hoard liegt jetzt in {root}.",

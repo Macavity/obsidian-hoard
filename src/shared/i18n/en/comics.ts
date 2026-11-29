@@ -115,6 +115,8 @@ const comics = {
         coverFound: "Cover updated.",
         coverNotFound: "No cover found for this comic.",
         noid: "This comic has no MAL, Comic Vine or Wikidata id to look it up with.",
+        notFound: "The sources know nothing about this comic.",
+        unsaved: "The note could not be saved.",
     },
 } as const;
 

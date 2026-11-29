@@ -78,24 +78,46 @@ describe("refresh notices", () => {
     });
 
     it("shows the result of the missing-totals run without a skipped part, in the UI language", () => {
-        showMissingTotalsResult({ refreshed: 3, failed: 1, cancelled: false });
-        showMissingTotalsResult({ refreshed: 1, failed: 0, cancelled: true });
+        showMissingTotalsResult({ refreshed: 3, failures: [{ id: "Series/Dark", reason: "notfound" }], cancelled: false });
+        showMissingTotalsResult({ refreshed: 1, failures: [], cancelled: true });
         setLanguage("de");
-        showMissingTotalsResult({ refreshed: 3, failed: 1, cancelled: false });
-        expect(Notice.shown).toEqual(["Done: 3 fetched, 1 failed", "Cancelled: 1 fetched, 0 failed", "Fertig: 3 abgerufen, 1 fehlgeschlagen"]);
+        showMissingTotalsResult({ refreshed: 3, failures: [{ id: "Series/Dark", reason: "notfound" }], cancelled: false });
+        expect(Notice.shown).toEqual([
+            "Done: 3 fetched, 1 failed\nSeries/Dark: the sources know nothing about it",
+            "Cancelled: 1 fetched, 0 failed",
+            "Fertig: 3 abgerufen, 1 fehlgeschlagen\nSeries/Dark: den Quellen nicht bekannt",
+        ]);
+    });
+
+    it("names each failed title with its reason, the first five, and counts the rest", () => {
+        const reasons = ["notfound", "nokey", "failed", "unsaved", "error", "failed"] as const;
+        const failures = reasons.map((reason, i) => ({ id: `Movie/T${i}`, reason }));
+        showRefreshResult({ refreshed: 0, failures, skipped: 0, cancelled: false });
+        expect(Notice.shown).toEqual([
+            [
+                "Done: 0 refreshed, 6 failed, 0 skipped (no source id)",
+                "Movie/T0: the sources know nothing about it",
+                "Movie/T1: a source needs an API key",
+                "Movie/T2: no source answered",
+                "Movie/T3: the note could not be saved",
+                "Movie/T4: unexpected error, see the developer console",
+                "… and 1 more",
+            ].join("\n"),
+        ]);
+        expect(Notice.durations.at(-1)).toBe(0);
     });
 
     it("shows the result and the empty case in the UI language", () => {
-        showRefreshResult({ refreshed: 3, failed: 1, skipped: 2, cancelled: false });
-        showRefreshResult({ refreshed: 1, failed: 0, skipped: 0, cancelled: true });
+        showRefreshResult({ refreshed: 3, failures: [{ id: "Heat", reason: "failed" }], skipped: 2, cancelled: false });
+        showRefreshResult({ refreshed: 1, failures: [], skipped: 0, cancelled: true });
         showNothingToRefresh();
         setLanguage("de");
-        showRefreshResult({ refreshed: 3, failed: 1, skipped: 2, cancelled: true });
+        showRefreshResult({ refreshed: 3, failures: [{ id: "Heat", reason: "failed" }], skipped: 2, cancelled: true });
         expect(Notice.shown).toEqual([
-            "Done: 3 refreshed, 1 failed, 2 skipped (no source id)",
+            "Done: 3 refreshed, 1 failed, 2 skipped (no source id)\nHeat: no source answered",
             "Cancelled: 1 refreshed, 0 failed, 0 skipped (no source id)",
             "No title has a source id, so there is nothing to refresh.",
-            "Abgebrochen: 3 aufgefrischt, 1 fehlgeschlagen, 2 übersprungen (keine Quell-ID)",
+            "Abgebrochen: 3 aufgefrischt, 1 fehlgeschlagen, 2 übersprungen (keine Quell-ID)\nHeat: keine Quelle hat geantwortet",
         ]);
     });
 });

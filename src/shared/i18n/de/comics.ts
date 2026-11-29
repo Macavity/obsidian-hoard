@@ -115,5 +115,7 @@ export default {
         coverFound: "Cover aktualisiert.",
         coverNotFound: "Für diesen Comic gibt es kein Cover.",
         noid: "Dieser Comic hat keine MAL-, Comic-Vine- oder Wikidata-ID zum Nachschlagen.",
+        notFound: "Die Quellen kennen diesen Comic nicht.",
+        unsaved: "Die Notiz konnte nicht gespeichert werden.",
     },
 } as const;
