@@ -1,5 +1,5 @@
 import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
-import { readCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
+import { readWholeCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { BookEntry } from "./model";
 
@@ -62,8 +62,8 @@ export function bookFromProps(id: string, props: unknown): BookEntry {
         author: readTexts(p[BOOK_PROPS.author]),
         isbn: readIsbn(p[BOOK_PROPS.isbn]),
         openLibraryId: t(BOOK_PROPS.openLibraryId),
-        pagesRead: readCount(p[BOOK_PROPS.pagesRead]),
-        totalPages: readCount(p[BOOK_PROPS.totalPages]),
+        pagesRead: readWholeCount(p[BOOK_PROPS.pagesRead]),
+        totalPages: readWholeCount(p[BOOK_PROPS.totalPages]),
         lastRead: t(BOOK_PROPS.lastRead),
         history: readHistory(p[BOOK_PROPS.history]),
     };

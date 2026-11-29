@@ -55,7 +55,7 @@ export function readText(v: unknown): string {
 export const readFinite = (v: unknown): number => readOptionalNumber(v) ?? 0;
 
 /** A whole number from 0, else 0. */
-export function readCount(v: unknown): number {
+export function readWholeCount(v: unknown): number {
     const n = readFinite(v);
     return Number.isInteger(n) && n >= 0 ? n : 0;
 }

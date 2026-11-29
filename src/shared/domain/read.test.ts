@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { at, readCount, readFinite, readList, readOptionalNumber, readRecord, readString, readStringList, readText, readTexts } from './read';
+import { at, readWholeCount, readFinite, readList, readOptionalNumber, readRecord, readString, readStringList, readText, readTexts } from './read';
 
 describe('read', () => {
     it('reads strings and numbers tolerantly', () => {
@@ -37,18 +37,18 @@ describe('readText', () => {
     });
 });
 
-describe('readFinite and readCount', () => {
+describe('readFinite and readWholeCount', () => {
     it('reads a finite number, else 0', () => {
         expect(readFinite(2.5)).toBe(2.5);
         expect(readFinite('3')).toBe(0);
         expect(readFinite(Number.POSITIVE_INFINITY)).toBe(0);
     });
     it('reads a whole number from 0, else 0', () => {
-        expect(readCount(7)).toBe(7);
-        expect(readCount(0)).toBe(0);
-        expect(readCount(-1)).toBe(0);
-        expect(readCount(1.5)).toBe(0);
-        expect(readCount('7')).toBe(0);
+        expect(readWholeCount(7)).toBe(7);
+        expect(readWholeCount(0)).toBe(0);
+        expect(readWholeCount(-1)).toBe(0);
+        expect(readWholeCount(1.5)).toBe(0);
+        expect(readWholeCount('7')).toBe(0);
     });
 });
 

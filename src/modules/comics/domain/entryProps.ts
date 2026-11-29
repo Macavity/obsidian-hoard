@@ -1,5 +1,5 @@
 import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
-import { readCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
+import { readWholeCount, readFinite, readText, readTexts } from "../../../shared/domain/read";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { ComicEntry, Volume } from "./model";
 import { trackingMode } from "./progress";
@@ -89,8 +89,8 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         malId: sourceId(p[COMIC_PROPS.malId]),
         comicVineId: sourceId(p[COMIC_PROPS.comicVineId]),
         wikidataId: t(COMIC_PROPS.wikidataId),
-        chaptersRead: readCount(p[COMIC_PROPS.chaptersRead]),
-        totalChapters: readCount(p[COMIC_PROPS.totalChapters]),
+        chaptersRead: readWholeCount(p[COMIC_PROPS.chaptersRead]),
+        totalChapters: readWholeCount(p[COMIC_PROPS.totalChapters]),
         volumes: readVolumes(p[COMIC_PROPS.volumes]),
         lastRead: t(COMIC_PROPS.lastRead),
         history: readHistory(p[COMIC_PROPS.history]),

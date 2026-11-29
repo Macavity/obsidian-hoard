@@ -1,4 +1,4 @@
-import { readCount, readRecord, readString, readStringList } from "../../../shared/domain/read";
+import { readWholeCount, readRecord, readString, readStringList } from "../../../shared/domain/read";
 import { DeviceSourceCache, type SourceCacheSpec } from "../../../shared/services/SourceCache";
 import type { LocalStore } from "../../../shared/storage/LocalStore";
 import { emptyBookSourceData, type BookSourceData, type BookSourceField } from "../domain/sourceData";
@@ -9,7 +9,7 @@ function readData(v: unknown): BookSourceData {
         authors: readStringList(r.authors),
         year: readString(r.year),
         coverUrl: readString(r.coverUrl),
-        pages: readCount(r.pages),
+        pages: readWholeCount(r.pages),
         isbns: readStringList(r.isbns),
         url: readString(r.url),
     };
