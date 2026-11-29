@@ -15,6 +15,10 @@ describe("orderKinds", () => {
         expect(orderKinds(["comic", "movie", "anime"])).toEqual(["anime", "movie", "comic"]);
     });
 
+    it("puts books last", () => {
+        expect(orderKinds(["book", "comic", "anime"])).toEqual(["anime", "comic", "book"]);
+    });
+
     it("puts the kind asked for first and keeps the order of the rest", () => {
         expect(orderKinds(["movie", "comic", "anime", "series"], "comic")).toEqual(["comic", "anime", "series", "movie"]);
         expect(orderKinds(["anime", "series"], "series")).toEqual(["series", "anime"]);

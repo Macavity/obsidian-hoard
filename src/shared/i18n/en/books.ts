@@ -69,6 +69,7 @@ const books = {
         pagesRead: "Pages read",
         isbn: "ISBN",
         isbnInvalid: "Not a valid ISBN",
+        openLibraryId: "Open Library ID",
     },
     card: {
         pages: "p. {read}/{total}",

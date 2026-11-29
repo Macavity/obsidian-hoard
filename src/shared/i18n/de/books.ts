@@ -69,6 +69,7 @@ export default {
         pagesRead: "Gelesene Seiten",
         isbn: "ISBN",
         isbnInvalid: "Keine gültige ISBN",
+        openLibraryId: "Open-Library-ID",
     },
     card: {
         pages: "S. {read}/{total}",
