@@ -372,6 +372,34 @@ describe("WatchlistWriter: History", () => {
         expect(f.props(DARK).History).toEqual([FOREIGN]);
     });
 
+    it("a take-back clicked while the tick's write runs removes its line", async () => {
+        const f = make({ [DARK]: stringifyNote(ONE("1")) });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, tick(start, [1, 2]));
+        const first = f.writer.flush();
+        await f.settle();
+        f.writer.queueSave(start, tick(start, [1]));
+        release();
+        await first;
+        await f.writer.flush();
+        expect(f.props(DARK)).not.toHaveProperty("History");
+    });
+
+    it("a take-back clicked while a merging tick's write runs restores the earlier line", async () => {
+        const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
+        const start = f.get("Series/Dark");
+        const release = holdNextFrontmatterWrite(f);
+        f.writer.queueSave(start, tick(start, [1, 2, 3]));
+        const first = f.writer.flush();
+        await f.settle();
+        f.writer.queueSave(start, tick(start, [1, 2]));
+        release();
+        await first;
+        await f.writer.flush();
+        expect(f.props(DARK).History).toEqual([LINE]);
+    });
+
     it("a take-back of today's only tick removes the line", async () => {
         const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
         const before = f.get("Series/Dark");
