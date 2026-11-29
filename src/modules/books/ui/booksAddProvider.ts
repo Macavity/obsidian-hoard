@@ -1,13 +1,13 @@
 // The books' side of the add dialog: searches Open Library, resolves pasted work links and ISBNs, and saves the
 // picked book, or one by hand, as a note in Books/; the source's answer goes to the cache.
 
-import { Notice } from "obsidian";
 import { ApiError } from "../../../shared/api/apiError";
 import type { BookDetails, BookHit } from "../../../shared/api/bookTypes";
 import { found, type LookupResult } from "../../../shared/api/lookup";
 import { t } from "../../../shared/i18n";
-import { usedCategories, usedNames } from "../../../shared/listing/category";
-import type { AddDone, AddFormContext, AddFormHandle, AddHit, AddProvider, AddSearch } from "../../add/exports";
+import { saveFetched } from "../../../design-system/FetchedForm";
+import { formBase } from "../../../design-system/ReadingForm";
+import type { AddFormContext, AddFormHandle, AddHit, AddProvider, AddSearch } from "../../add/exports";
 import type { SettingsRead } from "../../settings/exports";
 import { parseBookLink } from "../domain/bookLink";
 import { bookInLibrary } from "../domain/library";
@@ -64,25 +64,13 @@ export function createBooksAddProvider(parts: BooksAddParts): AddProvider {
         return { kind: "book", id: h.openLibraryId, title: h.title, meta: metaOf(h), ...(h.coverUrl ? { thumbUrl: h.coverUrl } : {}), inLibrary: bookInLibrary(parts.entries.list(), h) };
     };
 
-    const formBase = () => ({
-        settings: parts.settings.get(),
-        phone: parts.isPhone(),
-        nameTaken: (name: string) => parts.writer.nameTaken(name),
-        categories: () => usedCategories(parts.entries.list()),
-        authors: () => usedNames(parts.entries.list().map((e) => e.author)),
-    });
+    const formStart = () => formBase(parts.settings, parts.isPhone, parts.entries, (name) => parts.writer.nameTaken(name));
 
-    const saver = (ctx: AddFormContext) => async (draft: BookDraft, fetched: BookSourceData | null): Promise<void> => {
-        const id = await parts.writer.create(newBook(draft, now()));
-        if (id === null) return;
-        new Notice(t("add.added", { name: draft.name }));
-        if (fetched) await refresh.adopt(id, fetched).catch((e: unknown) => console.error("[Hoard] could not keep the source data", e));
-        const done: AddDone = { kind: "book", id };
-        ctx.done(done);
-    };
+    const saver = (ctx: AddFormContext) => (draft: BookDraft, fetched: BookSourceData | null): Promise<void> =>
+        saveFetched(() => parts.writer.create(newBook(draft, now())), draft.name, fetched, (id, data) => refresh.adopt(id, data), (id) => ctx.done({ kind: "book", id }));
 
     const handForm = (host: HTMLElement, ctx: AddFormContext): AddFormHandle =>
-        mountBookForm(host, { ...formBase(), purpose: "add", initial: blankDraft(ctx.query), onSubmit: (draft) => saver(ctx)(draft, null) });
+        mountBookForm(host, { ...formStart(), purpose: "add", initial: blankDraft(ctx.query), onSubmit: (draft) => saver(ctx)(draft, null) });
 
     const detailsOf = async (p: Picked): Promise<LookupResult<BookSourceData>> => {
         if (p.data) return found(p.data);
@@ -104,7 +92,7 @@ export function createBooksAddProvider(parts: BooksAddParts): AddProvider {
         renderForm(host, ctx) {
             const p = ctx.hit ? picked.get(ctx.hit.id) : undefined;
             if (!ctx.hit || !p) return handForm(host, ctx);
-            return mountBookHitForm(host, { book: p.hit, inLibrary: ctx.hit.inLibrary }, detailsOf(p), formBase(), saver(ctx));
+            return mountBookHitForm(host, { book: p.hit, inLibrary: ctx.hit.inLibrary }, detailsOf(p), formStart(), saver(ctx));
         },
 
         async resolveUrl(text) {

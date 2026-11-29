@@ -1,6 +1,7 @@
 // Step 2 of the add dialog for every owner: the one request for the picked hit, a loading line until it answers, then
 // the owner's form with what the sources know. Knows no Type: the owner mounts its form from the answer.
 
+import { Notice } from "obsidian";
 import type { LookupResult } from "../shared/api/lookup";
 import { t } from "../shared/i18n";
 import type { FormHandle } from "./FormShell";
@@ -47,4 +48,16 @@ export function mountFetchedForm<D>(
             host.empty();
         },
     };
+}
+
+/**
+ * Saves the entry of step 2: `create` writes the note (null when it could not), a notice names it, the sources'
+ * answer is kept when there is one (a failure there only logs), and `done` gets the new id.
+ */
+export async function saveFetched<F>(create: () => Promise<string | null>, name: string, fetched: F | null, keep: (id: string, fetched: F) => Promise<void>, done: (id: string) => void): Promise<void> {
+    const id = await create();
+    if (id === null) return;
+    new Notice(t("add.added", { name }));
+    if (fetched) await keep(id, fetched).catch((e: unknown) => console.error("[Hoard] could not keep the source data", e));
+    done(id);
 }

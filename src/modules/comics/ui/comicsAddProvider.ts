@@ -1,12 +1,12 @@
 // The comics' side of the add dialog: searches Tenrai, Comic Vine and Wikidata at once, resolves pasted comic links
 // and saves the picked comic, or one by hand, as a note in Comics/; the sources' answer goes to the cache.
 
-import { Notice } from "obsidian";
 import type { ComicHit } from "../../../shared/api/comicTypes";
 import { found, type LookupResult } from "../../../shared/api/lookup";
 import { t, type TranslationKey } from "../../../shared/i18n";
-import { usedCategories, usedNames } from "../../../shared/listing/category";
-import type { AddDone, AddFormContext, AddFormHandle, AddHit, AddProvider, AddSearch } from "../../add/exports";
+import { saveFetched } from "../../../design-system/FetchedForm";
+import { formBase } from "../../../design-system/ReadingForm";
+import type { AddFormContext, AddFormHandle, AddHit, AddProvider, AddSearch } from "../../add/exports";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import { parseComicLink } from "../domain/comicLink";
 import { comicInLibrary } from "../domain/library";
@@ -71,25 +71,13 @@ export function createComicsAddProvider(parts: ComicsAddParts): AddProvider {
         return { kind: "comic", id, title: h.title, meta: metaOf(h), ...(h.coverUrl ? { thumbUrl: h.coverUrl } : {}), inLibrary: comicInLibrary(parts.entries.list(), h) };
     };
 
-    const formBase = () => ({
-        settings: parts.settings.get(),
-        phone: parts.isPhone(),
-        nameTaken: (name: string) => parts.writer.nameTaken(name),
-        categories: () => usedCategories(parts.entries.list()),
-        authors: () => usedNames(parts.entries.list().map((e) => e.author)),
-    });
+    const formStart = () => formBase(parts.settings, parts.isPhone, parts.entries, (name) => parts.writer.nameTaken(name));
 
-    const saver = (ctx: AddFormContext) => async (draft: ComicDraft, fetched: ComicSourceData | null): Promise<void> => {
-        const id = await parts.writer.create(newComic(draft, now()));
-        if (id === null) return;
-        new Notice(t("add.added", { name: draft.name }));
-        if (fetched) await refresh.adopt(id, fetched).catch((e: unknown) => console.error("[Hoard] could not keep the source data", e));
-        const done: AddDone = { kind: "comic", id };
-        ctx.done(done);
-    };
+    const saver = (ctx: AddFormContext) => (draft: ComicDraft, fetched: ComicSourceData | null): Promise<void> =>
+        saveFetched(() => parts.writer.create(newComic(draft, now())), draft.name, fetched, (id, data) => refresh.adopt(id, data), (id) => ctx.done({ kind: "comic", id }));
 
     const handForm = (host: HTMLElement, ctx: AddFormContext): AddFormHandle =>
-        mountComicForm(host, { ...formBase(), purpose: "add", initial: blankDraft(ctx.query), onSubmit: (draft) => saver(ctx)(draft, null) });
+        mountComicForm(host, { ...formStart(), purpose: "add", initial: blankDraft(ctx.query), onSubmit: (draft) => saver(ctx)(draft, null) });
 
     const detailsOf = (p: Picked): Promise<LookupResult<ComicSourceData>> =>
         p.data ? Promise.resolve(found(p.data)) : gateway.details({ malId: p.hit.malId, comicVineId: p.hit.comicVineId, wikidataId: p.hit.wikidataId });
@@ -108,7 +96,7 @@ export function createComicsAddProvider(parts: ComicsAddParts): AddProvider {
         renderForm(host, ctx) {
             const p = ctx.hit ? picked.get(ctx.hit.id) : undefined;
             if (!ctx.hit || !p) return handForm(host, ctx);
-            const base = { ...formBase(), mapping: parts.settings.get().sourceKindCategories };
+            const base = { ...formStart(), mapping: parts.settings.get().sourceKindCategories };
             return mountComicHitForm(host, { comic: p.hit, inLibrary: ctx.hit.inLibrary }, detailsOf(p), base, saver(ctx));
         },
 
