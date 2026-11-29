@@ -1,0 +1,28 @@
+import { describe, it, expect } from "vitest";
+import { unguardedButtonSelectors } from "./button-padding.mjs";
+
+describe("button padding check", () => {
+    it("flags a button rule with padding and no guard", () => {
+        expect(unguardedButtonSelectors("button.hoard-a { padding: 0; }")).toEqual(["button.hoard-a"]);
+    });
+    it("accepts the guarded form", () => {
+        expect(unguardedButtonSelectors("button.hoard-a:not(.clickable-icon) { padding: 0; }")).toEqual([]);
+    });
+    it("ignores rules without padding", () => {
+        expect(unguardedButtonSelectors("button.hoard-a:hover { color: red; }")).toEqual([]);
+    });
+    it("checks each selector of a list and keeps prefixes", () => {
+        const css = ".has-x button.hoard-a, button.hoard-b:not(.clickable-icon), .hoard-c { padding-inline: 2px; }";
+        expect(unguardedButtonSelectors(css)).toEqual([".has-x button.hoard-a"]);
+    });
+    it("looks inside @media and ignores comments", () => {
+        const css = "/* button.hoard-z { padding: 0 } */ @media (hover: none) { button.hoard-a.is-on { padding: 1px; } }";
+        expect(unguardedButtonSelectors(css)).toEqual(["button.hoard-a.is-on"]);
+    });
+    it("requires the guard on the button compound, not elsewhere", () => {
+        expect(unguardedButtonSelectors(".x:not(.clickable-icon) button.hoard-a { padding: 0; }")).toEqual([".x:not(.clickable-icon) button.hoard-a"]);
+    });
+    it("does not read a custom property or another declaration as padding", () => {
+        expect(unguardedButtonSelectors("button.hoard-a { --hoard-padding: 0; scroll-padding: 0; }")).toEqual([]);
+    });
+});
