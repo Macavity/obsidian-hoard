@@ -70,8 +70,8 @@ export function booksBulkOwner(
     return {
         ids: () => entries.list().map((e) => e.id),
         idsWithSource: () => entries.list().flatMap((e) => (hasSource(e) ? [e.id] : [])),
-        // books do not classify missing source data yet
-        gaps: () => [],
+        // Adoption can only raise an unknown page total; books keep no found checks, so asking again may always help.
+        gaps: () => entries.list().flatMap((e) => (hasSource(e) && e.totalPages === 0 ? [{ id: e.id, gap: "totals" as const, category: "fillable" as const, reason: { kind: "retry" as const } }] : [])),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap(bookCacheKeys))),
     };

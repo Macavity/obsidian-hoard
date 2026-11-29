@@ -136,11 +136,11 @@ describe("booksBulkOwner", () => {
         fakeBook({ id: "Books/Bare", openLibraryId: "", url: "", isbn: "", totalPages: 0 }),
     ];
 
-    it("yields every book, those with a work id or an ISBN as asked, and no missing data yet", () => {
+    it("yields every book, those with a work id or an ISBN as asked, and an unknown page total as fillable", () => {
         const owner = booksBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
         expect(owner.ids()).toEqual(["Books/Work", "Books/Isbn", "Books/Bare"]);
         expect(owner.idsWithSource()).toEqual(["Books/Work", "Books/Isbn"]);
-        expect(owner.gaps()).toEqual([]);
+        expect(owner.gaps()).toEqual([{ id: "Books/Work", gap: "totals", category: "fillable", reason: { kind: "retry" } }]);
     });
 
     it("refreshes through the service and prunes all but the work and ISBN keys of the books there are", async () => {
