@@ -58,8 +58,15 @@ const footerMids = () =>
         `${DETAIL} .hoard-detail__footer button`,
     );
 
-/** A source id the sources report is written into the note (in the background, without a stamp); nothing else is. */
-const withoutTmdbId = (text) => text.replace(/^TMDB ID: \d+\n/m, "");
+/**
+ * A source id the sources report is written into the note (in the background, without a stamp); nothing else is. An
+ * anime's seasons are asked on open too, so its season gets the `MAL ID` (and the rewritten line loses its quotes).
+ */
+const withoutTmdbId = (text) =>
+    text
+        .replace(/^TMDB ID: \d+\n/m, "")
+        .replace(/^ {4}MAL ID: \d+\n/gm, "")
+        .replace(/^( {4}Watched: )"([^"]*)"$/gm, "$1$2");
 
 describe(STEP, () => {
     let omdbKey;
