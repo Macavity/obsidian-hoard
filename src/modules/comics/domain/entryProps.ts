@@ -27,6 +27,7 @@ export const COMIC_PROPS = {
     comicVineId: "Comic Vine ID",
     wikidataId: "Wikidata ID",
     volumes: "Volumes",
+    totalsLocked: "Totals Locked",
     history: HISTORY_PROP,
 } as const;
 
@@ -112,6 +113,7 @@ export function comicFromProps(id: string, props: unknown): ComicEntry {
         chaptersRead: count(p[COMIC_PROPS.chaptersRead]),
         totalChapters: count(p[COMIC_PROPS.totalChapters]),
         volumes: readVolumes(p[COMIC_PROPS.volumes]),
+        totalsLocked: p[COMIC_PROPS.totalsLocked] === true,
         lastRead: t(COMIC_PROPS.lastRead),
         history: readHistory(p[COMIC_PROPS.history]),
     };
@@ -146,7 +148,7 @@ function countProps(e: ComicEntry): Record<string, unknown> {
 /**
  * The properties of a comic note in the order of a new note. Always present: Name, Status, Rating, the
  * chapter counters of the mode, the four dates (empty as null). Present only with a value: Favorite with Date Favorited,
- * Last Read, Release Date, Cover, URL, Category, Platform, Author, source ids, Volumes. Progress and volume counts are derived, never written.
+ * Last Read, Release Date, Cover, URL, Category, Platform, Author, source ids, Volumes, Totals Locked. Progress and volume counts are derived, never written.
  */
 export function comicToProps(entry: ComicEntry): Record<string, unknown> {
     return {
@@ -170,6 +172,7 @@ export function comicToProps(entry: ComicEntry): Record<string, unknown> {
         ...optional(COMIC_PROPS.comicVineId, entry.comicVineId),
         ...optional(COMIC_PROPS.wikidataId, entry.wikidataId),
         ...optional(COMIC_PROPS.volumes, entry.volumes.map(volumeToProps)),
+        ...(entry.totalsLocked ? { [COMIC_PROPS.totalsLocked]: true } : {}),
         ...optional(COMIC_PROPS.history, entry.history.map(formatHistoryLine)),
     };
 }

@@ -26,6 +26,7 @@ export function fakeComic(part: Partial<ComicEntry> = {}): ComicEntry {
         chaptersRead: 0,
         totalChapters: 0,
         volumes: [],
+        totalsLocked: false,
         lastRead: "",
         ...part,
     };

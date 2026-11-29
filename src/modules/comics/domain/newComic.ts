@@ -25,6 +25,8 @@ export interface ComicDraft {
     malId: number;
     comicVineId: number;
     wikidataId: string;
+    /** The user keeps volumes and chapter total as they are. */
+    totalsLocked: boolean;
 }
 
 /** A blank draft: Plan to read, chapter mode, nothing else. */
@@ -47,6 +49,7 @@ export function blankDraft(name: string): ComicDraft {
         malId: 0,
         comicVineId: 0,
         wikidataId: "",
+        totalsLocked: false,
     };
 }
 
@@ -80,6 +83,7 @@ export function newComic(draft: ComicDraft, now: Date): ComicEntry {
         chaptersRead: boundedRead(draft.chaptersRead, draft.totalChapters),
         totalChapters: draft.totalChapters,
         volumes: [],
+        totalsLocked: draft.totalsLocked,
         lastRead: "",
     };
     const shaped = draft.mode === "volumes" ? toVolumeMode(base, draft.volumeCount) : base;

@@ -110,3 +110,16 @@ describe("comicToProps / comicFromProps", () => {
         expect("History" in comicToProps({ ...e, history: [] })).toBe(false);
     });
 });
+
+describe("totals locked", () => {
+    it("reads only true", () => {
+        expect(comicFromProps("Comics/Berserk", { "Totals Locked": true }).totalsLocked).toBe(true);
+        expect(comicFromProps("Comics/Berserk", { "Totals Locked": "yes" }).totalsLocked).toBe(false);
+        expect(comicFromProps("Comics/Berserk", {}).totalsLocked).toBe(false);
+    });
+
+    it("writes it only when set", () => {
+        expect(comicToProps(fakeComic({ totalsLocked: true }))[COMIC_PROPS.totalsLocked]).toBe(true);
+        expect(comicToProps(fakeComic())).not.toHaveProperty("Totals Locked");
+    });
+});

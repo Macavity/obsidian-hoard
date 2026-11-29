@@ -36,6 +36,8 @@ export interface ComicEntry extends EntryBase {
     totalChapters: number;
     /** Non-empty = volume mode. */
     volumes: Volume[];
+    /** The user keeps volumes and chapter total as they are: no source changes them. */
+    totalsLocked: boolean;
     /** ISO timestamp of the last chapter read, volume ticked or switch to Completed; '' = never. */
     lastRead: string;
 }
