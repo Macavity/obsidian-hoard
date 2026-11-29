@@ -170,6 +170,14 @@ describe("SourceGateway.details: the anime chain", () => {
         expect(result.status === "found" && result.value.partialSeasons).toBe(true);
     });
 
+    it("walks at most fifteen links", async () => {
+        const long = Array.from({ length: 20 }, (_, i) => part(i + 1, "TV", 12, i > 0 ? [i] : [], [i + 2]));
+        const { gateway, throttled } = make(long);
+        const result = await gateway.details("anime", anime(1));
+        expect(result.status === "found" && result.value.seasons.length).toBe(15);
+        expect(throttled()).toBe(15);
+    });
+
     it("ends at a link the source does not know, and on a loop", async () => {
         const unknown = make([misfit[0]!]);
         const ended = await unknown.gateway.details("anime", anime(40496));

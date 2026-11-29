@@ -29,7 +29,7 @@ const sameOrUnknownPart = (season: Season, source: SourceSeason): boolean =>
  * ignored), else a generically named season of the note ("Season 2") matches the source's season of that number;
  * name and number never pair two seasons whose MAL IDs differ, so a source with
  * its own season names ("Stranger Things 2") adds no second copy. The source adds missing seasons at the end, raises
- * counts and fills empty release dates. It never lowers a count, removes or renames a season or touches watched and
+ * counts and fills empty release dates and MAL IDs. It never lowers a count, removes or renames a season or touches watched and
  * skipped episodes.
  */
 export function mergeSourceSeasons(current: readonly Season[], source: readonly SourceSeason[]): Season[] {
