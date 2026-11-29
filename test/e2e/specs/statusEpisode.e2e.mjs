@@ -55,6 +55,10 @@ describe("statusEpisode", () => {
         await until("Status: Dropped on disk", () => readNote(ID).props.get("Status") === "Dropped");
         await until("menu gone after the pick", async () => (await count(".menu, .suggestion-bg")) === 0, 2000);
         await shot("statusEpisode", "status");
+        await click(`${HISTORY} summary`);
+        await until("history open", () => browser.execute((sel) => !!window.document.querySelector(sel)?.open, `${HISTORY} details`));
+        await browser.execute((sel) => window.document.querySelector(sel)?.scrollIntoView({ block: "center" }), HISTORY);
+        await shot("statusEpisode", "history");
 
         const after = readNote(ID);
         expect(changedKeys(before.props, after.props)).toEqual(EXPECTED_CHANGES);
