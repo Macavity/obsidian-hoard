@@ -231,9 +231,9 @@ function without(a: readonly unknown[], b: readonly unknown[]): unknown[] {
 /**
  * The edit `base` → `next` replayed onto the note's `current` value, so lines another device synced in stay.
  * Removed lines are taken out, added lines appended, then each day that got a line has its lines merged per action
- * (at the first line's position, stamped with the latest time).
+ * (at the first line's position, stamped with the latest time). Undefined when no line is left, so the property goes.
  */
-export function rebaseHistory(current: unknown, base: readonly unknown[], next: readonly unknown[]): unknown[] {
+export function rebaseHistory(current: unknown, base: readonly unknown[], next: readonly unknown[]): unknown[] | undefined {
     const out = Array.isArray(current) ? [...(current as unknown[])] : [];
     for (const line of without(base, next)) removeFirst(out, line);
     const added = without(next, base);
@@ -248,5 +248,5 @@ export function rebaseHistory(current: unknown, base: readonly unknown[], next: 
             if (state) collapse(out, members, action, state, at);
         }
     }
-    return out;
+    return out.length > 0 ? out : undefined;
 }

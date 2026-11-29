@@ -65,7 +65,10 @@ export interface EntryWriterSpec<E> {
     dateModifiedProp: string;
     /** Applied to `after` before a stamped save: `Date Modified` and the owner's use stamps. */
     stamp(before: E, after: E, now: Date): E;
-    /** The value a changed property gets in the note; by default the new value. Lets an owner patch a list field by field. */
+    /**
+     * The value a changed property gets in the note; by default the new value. Lets an owner patch a list field by field.
+     * Also called for a changed key the new properties lack, with `next` undefined; returning undefined deletes the key.
+     */
     patchProp?(key: string, current: unknown, next: unknown, before: E, after: E): unknown;
     /** Properties a save of `after` never touches, though they changed: they stay in the note, unread. */
     keptProps?(after: E): readonly string[];
@@ -264,8 +267,10 @@ export class EntryWriter<E extends EntryBase> implements EntryWrite<E> {
     /** Sets the changed keys the new properties have and removes the ones they lack, patched as the owner says. */
     private apply(raw: Fm, keys: readonly string[], to: Fm, before: E, after: E): void {
         for (const key of keys) {
-            if (!(key in to)) delete raw[key];
-            else raw[key] = this.spec.patchProp ? this.spec.patchProp(key, raw[key], to[key], before, after) : to[key];
+            const next = key in to ? to[key] : undefined;
+            const value = this.spec.patchProp ? this.spec.patchProp(key, raw[key], next, before, after) : next;
+            if (value === undefined) delete raw[key];
+            else raw[key] = value;
         }
     }
 

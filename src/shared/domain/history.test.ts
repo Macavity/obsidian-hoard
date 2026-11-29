@@ -122,6 +122,16 @@ describe("rebaseHistory", () => {
     it("starts from an empty list when the note holds no list", () => {
         expect(rebaseHistory("junk", [], ["2026-11-29 19:04 · rating · 8"])).toEqual(["2026-11-29 19:04 · rating · 8"]);
     });
+    it("returns undefined when nothing is left", () => {
+        const base = ["2026-11-29 18:00 · watched · S1: 1"];
+        expect(rebaseHistory(base, base, [])).toBeUndefined();
+        expect(rebaseHistory("junk", [], [])).toBeUndefined();
+    });
+    it("keeps a synced line when the edit removes its own", () => {
+        const base = ["2026-11-29 18:00 · watched · S1: 1"];
+        const synced = "2026-11-28 10:00 · rating · 7";
+        expect(rebaseHistory([...base, synced], base, [])).toEqual([synced]);
+    });
     it("takes the latest time of the merged lines", () => {
         const next = ["2026-11-29 07:00 · status · Watching → Completed"];
         const current = ["2026-11-29 09:00 · status · Plan to watch → Watching"];

@@ -364,6 +364,14 @@ describe("WatchlistWriter: History", () => {
         expect(f.props(DARK).History).toEqual([`${localStamp(NOW)} · watched · S1: 2-3`]);
     });
 
+    it("a take-back keeps a synced line the reader does not know", async () => {
+        const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
+        const before = f.get("Series/Dark");
+        f.fake.files.set(DARK, stringifyNote({ ...ONE("1-2"), History: [LINE, FOREIGN] }));
+        await f.writer.save(before, tick(before, [1]));
+        expect(f.props(DARK).History).toEqual([FOREIGN]);
+    });
+
     it("a take-back of today's only tick removes the line", async () => {
         const f = make({ [DARK]: stringifyNote({ ...ONE("1-2"), History: [LINE] }) });
         const before = f.get("Series/Dark");

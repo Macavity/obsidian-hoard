@@ -22,7 +22,7 @@ const WATCH_WRITER_SPEC: EntryWriterSpec<WatchEntry> = {
         history: readHistory(applyHistory(before.history.map(formatHistoryLine), watchHistoryOf(before, after), now)),
     }),
     patchProp: (key, current, next, before, after) => {
-        if (key === PROPS.seasons) return patchSeasons(current, before.seasons, after.seasons);
+        if (key === PROPS.seasons) return next === undefined ? undefined : patchSeasons(current, before.seasons, after.seasons);
         // the edit's own lines replayed onto the note, so lines synced in meanwhile stay
         if (key === PROPS.history) return rebaseHistory(current, before.history.map(formatHistoryLine), Array.isArray(next) ? next : []);
         return next;

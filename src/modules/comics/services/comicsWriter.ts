@@ -20,7 +20,7 @@ const COMICS_WRITER_SPEC: EntryWriterSpec<ComicEntry> = {
     }),
     // a hand-added field in a volume object survives a tick; history lines synced into the note survive an edit
     patchProp: (key, current, next, before, after) => {
-        if (key === COMIC_PROPS.volumes) return patchVolumes(current, before.volumes, after.volumes);
+        if (key === COMIC_PROPS.volumes) return next === undefined ? undefined : patchVolumes(current, before.volumes, after.volumes);
         if (key === COMIC_PROPS.history) return rebaseHistory(current, before.history.map(formatHistoryLine), Array.isArray(next) ? next : []);
         return next;
     },

@@ -73,9 +73,9 @@ Callers of `save` flush first so queued clicks are already in the note the save 
 3. `changed = changedKeys(toProps(before), unstamped)` minus `spec.keptProps(after)`. `changedKeys` compares each key's `JSON.stringify` value; a key present on one side only counts as changed.
 4. `changed` empty → return `{ ok: true }` without touching the file. An edit that changes nothing does not stamp `Date Modified`.
 5. Stamped: `to = toProps(spec.stamp(before, after, now))`, and the keys that differ between `unstamped` and `to` are appended after the edit's own keys (so a property a stamp adds comes last in the note). Quiet: `to = unstamped`.
-6. Inside `processFrontMatter`, `apply` walks only those keys of the note's own property object `raw`: a key missing in `to` is deleted, otherwise `raw[key] = spec.patchProp ? patchProp(key, raw[key], to[key], before, after) : to[key]`.
+6. Inside `processFrontMatter`, `apply` walks only those keys of the note's own property object `raw`: the value is `spec.patchProp ? patchProp(key, raw[key], to[key], before, after) : to[key]`, with `to[key]` undefined for a key missing in `to`; an undefined value deletes the key, anything else is written.
 
-Consequences: properties the plugin does not know, and known properties this edit did not change (even if they were hand-edited meanwhile), keep the note's value. `patchProp` extends the same rule into `Seasons` / `Volumes` via `patchList`. For `History` it rebases onto the note's raw current value, not the reader's state, so a line another device synced in meanwhile is kept; several lines of today with the same action (a sync merge) are joined.
+Consequences: properties the plugin does not know, and known properties this edit did not change (even if they were hand-edited meanwhile), keep the note's value. `patchProp` extends the same rule into `Seasons` / `Volumes` via `patchList`. For `History` it rebases onto the note's raw current value, not the reader's state, so a line another device synced in meanwhile is kept even when the edit empties the entry's own history (the key goes only when no line is left); several lines of today with the same action (a sync merge) are joined.
 
 ## 4. Stamps
 

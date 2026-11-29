@@ -85,7 +85,7 @@ flowchart TD
 | `toProps(entry)` | note properties in the order of a new note | `entryToProps` | `comicToProps` |
 | `dateModifiedProp` | property `setNotes` stamps | `Date Modified` | `Date Modified` |
 | `stamp(before, after, now)` | applied before a stamped save | sets `dateModified` | `stampRead` (sets `lastRead` on progress) + `dateModified` |
-| `patchProp?` | value a changed property gets | `Seasons` → `patchSeasons` | `Volumes` → `patchVolumes` |
+| `patchProp?` | value a changed property gets (`next` undefined for a removed key; undefined result deletes it) | `Seasons` → `patchSeasons` | `Volumes` → `patchVolumes` |
 | `keptProps?(after)` | properties a save never touches | `Seasons` when `after.type === "Movie"` | – |
 
 `patchSeasons` / `patchVolumes` call `patchList(raw, before, after, codec)`: only the fields this edit changed are written onto the note's own objects, so unknown fields and elements the reader skipped stay; removed items drop their element from the end, added ones are appended. When the note's list does not line up with `before` (not a list, or a different number of readable elements) the whole list of `after` is written.

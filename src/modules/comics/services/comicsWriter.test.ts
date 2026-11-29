@@ -78,6 +78,20 @@ describe("comics writer", () => {
             expect(f.props(SOLO).History).toEqual(["2026-11-20 10:00 · rating · 7", `${localStamp(NOW)} · read · Ch: 13`]);
         });
 
+        it("a take-back keeps a synced line and drops History when none is left", async () => {
+            const own = `${localStamp(NOW)} · read · Ch: 13`;
+            const synced = "2026-11-20 10:00 · rating · 7";
+            const f = wireComics({ [SOLO]: stringifyNote({ Name: "Solo", "Chapters Read": 13, History: [own] }) });
+            const before = f.get("Comics/Solo");
+            f.fake.files.set(SOLO, stringifyNote({ Name: "Solo", "Chapters Read": 13, History: [own, synced] }));
+            await f.writer.save(before, { ...before, chaptersRead: 12 });
+            expect(f.props(SOLO).History).toEqual([synced]);
+            const g = wireComics({ [SOLO]: stringifyNote({ Name: "Solo", "Chapters Read": 13, History: [own] }) });
+            const start = g.get("Comics/Solo");
+            await g.writer.save(start, { ...start, chaptersRead: 12 });
+            expect(g.props(SOLO)).not.toHaveProperty("History");
+        });
+
         it("logs a volume tick by name", async () => {
             const volumes = [{ Name: "Volume 1", Read: false }, { Name: "Volume 2", Read: false }];
             const f = wireComics({ [SOLO]: stringifyNote({ Name: "Solo", Volumes: volumes }) });
