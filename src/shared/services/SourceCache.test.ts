@@ -98,3 +98,41 @@ describe("DeviceSourceCache", () => {
         expect(seen.mock.calls.map(([key]: unknown[]) => key)).toEqual(["x:1", "x:2", "x:1"]);
     });
 });
+
+describe("okHolds", () => {
+    const HELD: SourceCacheSpec<Data, Field> = { ...SPEC, okHolds: { name: 30 * DAY } };
+    const makeHeld = () => {
+        const clock = { now: 0 };
+        return { cache: new DeviceSourceCache(memoryStore(), () => clock.now, HELD), clock };
+    };
+
+    it("makes a found field due again after its hold, even while the value is held", async () => {
+        const { cache, clock } = makeHeld();
+        await cache.patch("k", { name: "Held" });
+        await cache.recordCheck("k", "name", "ok");
+        clock.now = 29 * DAY;
+        expect(cache.due("k", "name")).toBe(false);
+        clock.now = 30 * DAY;
+        expect(cache.due("k", "name")).toBe(true);
+    });
+
+    it("keeps a found field final without a hold", async () => {
+        const { cache, clock } = make();
+        await cache.recordCheck("k", "cover", "ok");
+        clock.now = 400 * DAY;
+        expect(cache.due("k", "cover")).toBe(false);
+    });
+
+    it("leaves transient and notfound on their own retry times", async () => {
+        const { cache, clock } = makeHeld();
+        await cache.recordCheck("k", "name", "transient");
+        clock.now = HOUR;
+        expect(cache.due("k", "name")).toBe(true);
+        clock.now = 2 * HOUR;
+        await cache.recordCheck("k", "name", "notfound");
+        clock.now = 2 * HOUR + 6 * DAY;
+        expect(cache.due("k", "name")).toBe(false);
+        clock.now = 2 * HOUR + 7 * DAY;
+        expect(cache.due("k", "name")).toBe(true);
+    });
+});

@@ -10,8 +10,8 @@ import type { DeviceSourceCache } from "./SourceCache";
 /** What has a retry state of its own: the cached details, and the cover, which lives in the note. */
 export type RefreshField = "details" | "cover";
 
-/** An owner's source cache as the refresh uses it. */
-export type RefreshCache<D> = Pick<DeviceSourceCache<D, RefreshField>, "get" | "patch" | "recordCheck" | "due" | "batch">;
+/** An owner's source cache as the refresh uses it; `F` the owner's fields with a retry state of their own beyond details and cover. */
+export type RefreshCache<D, F extends string = never> = Pick<DeviceSourceCache<D, RefreshField | F>, "get" | "patch" | "recordCheck" | "due" | "batch">;
 
 /** An entry the sources can be asked about, and the cache key of its retry state. */
 export interface RefreshTarget<E> {
@@ -33,18 +33,21 @@ export function filledValues<D extends object>(data: D, keys: readonly (keyof D)
  * The part of an owner's source refresh that is the same for every owner with details and a cover: taking the answer
  * an entry was added from, background fetches for a card in view or an opened detail view, the bookkeeping of an
  * answer in the cache, and the quiet note write. The owner says what an entry is kept under, how it asks (an answer of
- * type `A`) and what an answer changes.
+ * type `A`) and what an answer changes; fields `F` beyond details and cover (the comics' totals) are asked for by
+ * `refreshEntry` always and by `refreshDue` when `missingExtras` names them.
  */
-export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, A> {
+export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, A, F extends string = never> {
     private readonly runs: BackgroundRuns;
 
     protected constructor(
         private readonly entries: Pick<EntryRead<E>, "get">,
         private readonly writer: Pick<EntryWrite<E>, "saveQuiet" | "flush">,
-        protected readonly cache: RefreshCache<D>,
+        protected readonly cache: RefreshCache<D, F>,
         private readonly queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
         /** The fields of the source data the cache keeps. */
         private readonly dataFields: readonly (keyof D)[],
+        /** The owner's fields beyond details and cover. */
+        private readonly extraFields: readonly F[] = [],
     ) {
         this.runs = new BackgroundRuns(queue);
     }
@@ -58,8 +61,16 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
     /** Asks the sources about the entry. */
     protected abstract ask(entry: E): Promise<LookupResult<A>>;
 
-    /** Keeps a found answer for `fields`: in the note, then in the cache. `done` when the note holds it, else `unsaved`. */
-    protected abstract settle(id: string, target: RefreshTarget<E>, answer: A, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome>;
+    /**
+     * Keeps a found answer for `fields`: in the note, then in the cache. `done` when the note holds it, else `unsaved`.
+     * `timed`: the fetch ran in the background when the detail view opened.
+     */
+    protected abstract settle(id: string, target: RefreshTarget<E>, answer: A, fields: readonly (RefreshField | F)[], timed: boolean): Promise<EntryRefreshOutcome>;
+
+    /** The extra fields `entry` lacks, asked for when its detail view opens; none by default. */
+    protected missingExtras(_entry: E): readonly F[] {
+        return [];
+    }
 
     /**
      * An entry was just added from `data`: the cache takes the answer. The note stays as the form saved it, which
@@ -82,14 +93,15 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
     refreshDue(id: string): void {
         const target = this.target(id);
         if (!target) return;
-        const wanted: RefreshField[] = target.entry.cover ? ["details"] : ["details", "cover"];
+        const wanted: (RefreshField | F)[] = target.entry.cover ? ["details"] : ["details", "cover"];
+        wanted.push(...this.missingExtras(target.entry));
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
-        if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields));
+        if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields, true));
     }
 
     /** "Refresh all titles" and the detail's refresh: everything for one entry; fills an empty cover only, never lowers. */
     async refreshEntry(id: string): Promise<EntryRefreshOutcome> {
-        return this.fetch(id, ["details", "cover"]);
+        return this.fetch(id, ["details", "cover", ...this.extraFields]);
     }
 
     /** The plugin unloads: background fetches that have not started are dropped. */
@@ -105,27 +117,28 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
     }
 
     /** Asks about the target; an answer without a hit is recorded as the check of `fields`. */
-    protected async lookup(target: RefreshTarget<E>, fields: readonly RefreshField[]): Promise<LookupResult<A>> {
+    protected async lookup(target: RefreshTarget<E>, fields: readonly (RefreshField | F)[]): Promise<LookupResult<A>> {
         const result = await this.ask(target.entry);
         if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
         return result;
     }
 
     /** Asks once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
-    protected async fetch(id: string, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
+    protected async fetch(id: string, fields: readonly (RefreshField | F)[], timed = false): Promise<EntryRefreshOutcome> {
         const target = this.target(id);
         if (!target) return "noid";
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
-        return this.settle(id, target, result.value, fields);
+        return this.settle(id, target, result.value, fields, timed);
     }
 
     /**
      * Keeps an answer under `key` for `fields`, in one save: the details' values that are set, and the checks. The cover
      * is found when the note has one (`coverSet`). With `partial` (a source failed and may hold what is missing) the
-     * details and a missing cover are retried soon, never counted as a miss.
+     * details and a missing cover are retried soon, never counted as a miss. An extra field of `fields` is found when
+     * `extraFound` says so.
      */
-    protected async keepAnswer(key: string, fields: readonly RefreshField[], data: D, coverSet: boolean, partial = false): Promise<void> {
+    protected async keepAnswer(key: string, fields: readonly (RefreshField | F)[], data: D, coverSet: boolean, partial = false, extraFound: (field: F) => boolean = () => false): Promise<void> {
         const miss: ApiCheckResult = partial ? "transient" : "notfound";
         await this.cache.batch(async () => {
             if (fields.includes("details")) {
@@ -133,6 +146,7 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
                 await this.cache.recordCheck(key, "details", partial ? "transient" : "ok");
             }
             if (fields.includes("cover")) await this.cache.recordCheck(key, "cover", coverSet ? "ok" : miss);
+            for (const field of this.extraFields) if (fields.includes(field)) await this.cache.recordCheck(key, field, extraFound(field) ? "ok" : miss);
         });
     }
 

@@ -42,4 +42,6 @@ export interface MediaDetails extends MediaHit {
     partialSeasons?: true;
     /** Sources that failed while this record was composed: a field they deliver may be empty though the title has it. */
     failed?: readonly ApiSource[];
+    /** The source the seasons came from (absent without seasons); a failure ranked above it puts them in doubt. */
+    seasonsSource?: ApiSource;
 }

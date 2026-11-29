@@ -15,6 +15,8 @@ source:
   - src/design-system/ReadingTab.ts
   - src/design-system/ReadingDetailModal.ts
   - src/design-system/ReadingForm.ts
+  - src/design-system/GapIcons.ts
+  - src/design-system/GapsModal.ts
   - src/modules/watchlist/ui/WatchlistTab.ts
   - src/modules/comics/ui/comicsTab.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
@@ -61,7 +63,9 @@ flowchart TD
 | `PosterCard` `renderPosterCard(CardModel, opts)` | cover/letter placeholder, status badge, corner icon, title, type badge, year, progress, ⋮ menu (`CardMenuItem`) |
 | `ListView` | list view: count line over a `RowTable`; row click opens the entry; shared cell helpers `renderTitleCell`, `renderRatingCell`, `renderTextCell`, `renderBadgeCell` |
 | `RowTable` (+`rowWindow`) | windowed fixed-height table; `RowColumn {id,label,width,hideWhenNarrow}`, owner's `renderCell` |
-| `CountLine`, `TypeBadge`, `IconButton` | count line over a view; coloured or plain badge; `createIconButton` (`framed`/`sm`) |
+| `CountLine`, `TypeBadge`, `IconButton` | count line over a view; coloured or plain badge; `createIconButton` (`framed`/`sm`). The count line has a slot after its text; `ListTab` fills it with `GapIcons` when the spec has `gaps` (cards and list view alike) |
+| `GapIcons` `renderGapIcons(parent, texts, onOpen)` | the ⚠ (fillable) and ⓘ (needs another source) buttons with a count each, CSS block `hoard-missing-icons`; `set({fillable, elsewhere})` hides an empty one and the whole block at 0/0. On a tab the counts are distinct entries per category, not gaps. `mountDetailGaps(slot, DetailGaps, id)` draws the same icons for one entry and follows `onChange` |
+| `GapsModal` `openGapsModal(app, GapsModalSpec)` | the "Missing data" dialog: rows (`GapRow`: title, kind, reason) in two groups, "Fetching again may help" with a "Fetch again (N)" button and "Needs another source"; a row click opens the entry, "Open settings" shows when a reason is a missing key. Redraws from `rows()` on every `onChange` and unsubscribes on close |
 | `ShelfCustomizeModal`, `SearchHelpModal` | rows dialog (toggle/move shelves, applies at once); search help from owner's field list (`SearchHelpField {name,text,number}`) |
 
 ## Composing a tab
@@ -73,6 +77,7 @@ A module builds a `ListTabSpec<E, R>` (`ListTab.ts`) and wraps it in a `ViewTab`
 - logic: `shelves` (`ShelfSpec`), `search`, `comparator`, `filters(entries)`, `sortKeys`, `statuses`
 - views: `cards` (`model`, `menu`, `shown`, `size`, `emptyIcon`), `rows` (`model`, `columns(phone)`, `renderCell`)
 - actions: `bulk` (`ListBulk`), `open` (`detail`, optional `add`, `searchHelp`, `shelfCustomize`), `texts` (`ListTabTexts`)
+- optional `gaps` (`ListGaps`: `counts()`, `onChange`, `open()`, icon texts): the missing-data icons in the count line; built by `app/wiring/gapsSpec.ts` (`listGaps`), not by the module
 
 Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTabSpec`) and `modules/comics/ui/comicsTab.ts`
 (`comicsTabSpec`); comics has no add/edit when `openAdd`/`openEdit` are undefined (no "+", no Edit in the card menu).
@@ -81,7 +86,7 @@ Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTab
 
 | Block | Use |
 |---|---|
-| `DetailFrame` | `markDetailRoot` (root class, phone layout), `buildDetailHeader(root, phone)` → `{cover, heading, title, body}`, `openNoteOrWarn`, `confirmRemoval` |
+| `DetailFrame` | `markDetailRoot` (root class, phone layout), `buildDetailHeader(root, phone)` → `{cover, heading, title, titleSlot, body}` (`titleSlot` sits beside the title; the detail view mounts `mountDetailGaps` there), `openNoteOrWarn`, `confirmRemoval` |
 | `DetailHeader` | `paintDetailCover`, `renderBadgeTail` (`BadgeTail.platforms`: coloured `.hoard-detail__platform` pills before the categories) |
 | `DetailBar` | `renderDetailBar(host, percent)` thin progress bar |
 | `DetailFields` | over a `FieldEditor {current, edit(change)}`: `paintRating`, `renderNotes`, `standardDates`/`renderDates`, footer |
@@ -99,7 +104,7 @@ What the owners whose entries are read (comics, books) share beyond the blocks a
 |---|---|
 | `ReadingTab` | `readingTabSpec(parts)` → `ListTabSpec`: authors shown from the owner's sources, covers asked for cards in view, card menu Edit / favourite / "Refresh cover"; `noSources`, `statusBulk` (delete and status through the vocabulary), `readingFilterSections` (Status, Rating, Category, Platform) |
 | `ReadingRows` | `readingRow`, `readingColumns(phone, labels)`, `renderReadingCell`: title with progress line, author, rating, status |
-| `ReadingDetailModal` | abstract detail view: queued progress (`queueChange` → `writer.queueSave`), other edits one after the other, header (cover, title, authors, publisher, status pill, badges), rating, notes, dates, footer, history; the owner implements `statuses`, `colors`, `texts`, `withReleaseDate`, `paintStats`, `progressMode`, `mountProgress` |
+| `ReadingDetailModal` | abstract detail view: queued progress (`queueChange` → `writer.queueSave`), other edits one after the other, header (cover, title, authors, publisher, status pill, badges), rating, notes, dates, footer, history, the entry's gap icons next to the title when the actions carry `gaps` (`mountDetailGaps`); the owner implements `statuses`, `colors`, `texts`, `withReleaseDate`, `paintStats`, `progressMode`, `mountProgress` |
 | `Counter` | `mountCounter`: −1, read field, +1 and the total field; texts and `data-*` names from the owner, `bounded` turns −1/+1 off at the limits (`hoard-counter*`) |
 | `DetailSources` | `renderDetailSources`: a link per source (https only), muted line without one, refresh button busy over a repaint (`hoard-detail-sources*`) |
 | `DetailBar` `paintDetailStats` | the progress line, with percent label and bar once the total is known |

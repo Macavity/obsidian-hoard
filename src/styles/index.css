@@ -16,6 +16,7 @@
 @import "../design-system/StarRating.css";
 @import "../design-system/DatePicker.css";
 @import "../design-system/ConfirmModal.css";
+@import "../design-system/GapsModal.css";
 @import "../design-system/FormRows.css";
 @import "../design-system/DuplicateGuard.css";
 @import "../design-system/ChipsInput.css";
@@ -46,6 +47,7 @@
 @import "../design-system/ListTab.css";
 @import "../design-system/TabToolbar.css";
 @import "../design-system/CountLine.css";
+@import "../design-system/GapIcons.css";
 @import "../design-system/CardsView.css";
 @import "../design-system/ShelfSection.css";
 @import "../design-system/ListView.css";

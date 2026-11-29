@@ -38,10 +38,15 @@ export default {
         failed: "Das Verschieben wurde abgebrochen; Hoard bleibt, wo es war.",
         partly: "Bereits verschoben: {moved}.",
     },
-    missingTotals: {
-        nothing: "Keinem Titel fehlen Staffeln oder die Kapitelsumme, es gibt nichts abzurufen.",
-        done: "Fertig: {refreshed} abgerufen, {failed} fehlgeschlagen",
-        cancelled: "Abgebrochen: {refreshed} abgerufen, {failed} fehlgeschlagen",
+    gaps: {
+        nothing: "Keinem Titel fehlen Daten, die die Quellen noch liefern könnten, es gibt nichts abzurufen.",
+        done: "Fertig: {parts}",
+        cancelled: "Abgebrochen: {parts}",
+        filled: "{count} gefüllt",
+        elsewhere: { one: "{count} braucht eine andere Quelle", other: "{count} brauchen eine andere Quelle" },
+        open: "{count} weiter offen",
+        failed: "{count} fehlgeschlagen",
+        details: "Details unter ⓘ im Tab.",
     },
     skills: {
         title: "Hoard-Agent-Skills",

@@ -11,6 +11,7 @@ import type { EntryWrite } from "../shared/storage/EntryWriter";
 import { SerialQueue } from "../shared/util/serialQueue";
 import { type DatesField, type FieldEditor, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "./DetailFields";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "./DetailFrame";
+import { type DetailGaps, mountDetailGaps } from "./GapIcons";
 import { paintDetailCover, renderBadgeTail } from "./DetailHeader";
 import { renderHistory } from "./HistoryList";
 import { type ConfiguredPlatform, platformPills } from "./PlatformField";
@@ -48,6 +49,8 @@ export interface ReadingDetailActions<E> {
     sources?: { render(host: HTMLElement, current: () => E): { refresh(): void; destroy(): void } };
     /** Changes of the source data (the cached authors and publisher): the view redraws. */
     onSourcesChange?(cb: () => void): () => void;
+    /** The missing data of the entry; without it the view shows no icons. */
+    gaps?: DetailGaps;
 }
 
 /** The owner's wording, already translated. */
@@ -92,6 +95,7 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
     private heart: HTMLElement | null = null;
     private offChange: (() => void) | null = null;
     private offSources: (() => void) | null = null;
+    private offGaps: (() => void) | null = null;
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
     private removed = false;
@@ -160,6 +164,8 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
         }
         this.offChange?.();
         this.offSources?.();
+        this.offGaps?.();
+        this.offGaps = null;
         this.contentEl.empty();
         this.parts = null;
         this.heart = null;
@@ -192,7 +198,8 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
     private build(phone: boolean): void {
         const root = this.contentEl;
         markDetailRoot(root, phone);
-        const { cover, heading, title, body } = buildDetailHeader(root, phone);
+        const { cover, heading, title, titleSlot, body } = buildDetailHeader(root, phone);
+        this.offGaps = mountDetailGaps(titleSlot, this.actions.gaps, () => this.id);
         const phoneRating = phone ? heading.createDiv({ cls: "hoard-detail__rating" }) : null;
         const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });
         const stats = body.createDiv({ cls: "hoard-detail__stats" });

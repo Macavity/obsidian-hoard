@@ -1,8 +1,9 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { toggleFavorite } from "../../design-system/favoriteToggle";
+import type { DetailGaps } from "../../design-system/GapIcons";
 import type { ListBulk } from "../../design-system/listBulk";
-import { type ListEntry, ListTab, type ListTabSpec } from "../../design-system/ListTab";
+import { type ListEntry, type ListGaps, ListTab, type ListTabSpec } from "../../design-system/ListTab";
 import type { ReadingDetailActions } from "../../design-system/ReadingDetailModal";
 import { openSearchHelp, type SearchHelpField, type SearchHelpTexts } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize, type ShelfCustomizeOptions } from "../../design-system/ShelfCustomizeModal";
@@ -97,21 +98,23 @@ export function entryOpeners(
 
 /**
  * An owner's list tab in the Hoard view: `bulkOf` gets the question before a delete and the clock, `specOf` the bulk
- * actions it made.
+ * actions it made; `gaps` adds the icons of the owner's missing data to the toolbar.
  */
 export function listViewTab<E extends ListEntry, R extends { id: string }>(
     app: App,
     tab: Omit<ViewTab, "mount">,
     bulkOf: (confirmDelete: ListBulk["confirmDelete"], now: () => Date) => ListBulk,
     specOf: (bulk: ListBulk) => ListTabSpec<E, R>,
+    gaps?: ListGaps,
 ): ViewTab {
     const bulk = bulkOf((count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
-    return { ...tab, mount: (host) => new ListTab(host, specOf(bulk), () => Platform.isPhone) };
+    return { ...tab, mount: (host) => new ListTab(host, { ...specOf(bulk), ...(gaps ? { gaps } : {}) }, () => Platform.isPhone) };
 }
 
 /**
  * The openers of an owner's tab around its detail view: `showDetail` opens it with the shared actions, the authors
- * shown and, with sources, `detailSources` (its sources section and the cached authors); see `entryOpeners`.
+ * shown and, with sources, `detailSources` (its sources section and the cached authors); see `entryOpeners`. `gaps`,
+ * asked each time a detail view opens, gives it the icons of the entry's missing data.
  */
 export function detailOpeners<E extends EntryBase>(
     app: App,
@@ -125,7 +128,12 @@ export function detailOpeners<E extends EntryBase>(
     detailSources: Pick<ReadingDetailActions<E>, "authorOf" | "publisherOf" | "sources" | "onSourcesChange"> | undefined,
     sources?: { refresh: { refreshDue(id: string): void } },
     openAdd?: () => void,
+    gaps?: () => DetailGaps | undefined,
 ): ReturnType<typeof entryOpeners> {
     const actions: ReadingDetailActions<E> = { ...entryDetailActions(app, owner.entries, owner.writer, links, (e) => owner.authorOf(e)), ...detailSources };
-    return entryOpeners(app, { showDetail: (id) => showDetail(id, actions), openEdit: (id) => links.openEdit(id), toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
+    const withGaps = (): ReadingDetailActions<E> => {
+        const shown = gaps?.();
+        return shown ? { ...actions, gaps: shown } : actions;
+    };
+    return entryOpeners(app, { showDetail: (id) => showDetail(id, withGaps()), openEdit: (id) => links.openEdit(id), toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
 }

@@ -11,6 +11,7 @@ import type { ListState, StoredListState } from "../shared/listing/listState";
 import { moveShelf, toggleShelf, type ShelfLayoutEntry } from "../shared/listing/shelfLayout";
 import { buildShelves, type ShelfSpec } from "../shared/listing/shelves";
 import { CardsView, type CardsSpec } from "./CardsView";
+import { type GapCounts, type GapIcons, type GapIconsTexts, renderGapIcons } from "./GapIcons";
 import type { FilterSectionSpec } from "./FilterPanel";
 import { deleteSelected, type ListBulk, setStatusSelected } from "./listBulk";
 import { openListFilters, openViewMenu } from "./ListPopovers";
@@ -36,6 +37,14 @@ export interface ListOpeners {
     shelfCustomize(opts: ShelfCustomizeOptions): void;
 }
 
+/** The owner's missing source data as the tab shows it: the counts under the count line and the list a click opens. */
+export interface ListGaps {
+    counts(): GapCounts;
+    onChange: Subscribe;
+    open(): void;
+    texts: GapIconsTexts;
+}
+
 /** Everything a list tab knows of its owner. */
 export interface ListTabSpec<E extends ListEntry, R extends { id: string }> {
     entries: { list(): readonly E[]; onChange: Subscribe };
@@ -58,7 +67,11 @@ export interface ListTabSpec<E extends ListEntry, R extends { id: string }> {
     redrawOn: readonly Subscribe[];
     /** Changes that matter only to a search, e.g. names from a cache; they redraw while a search is active. */
     searchOn: readonly Subscribe[];
+    /** Missing source data; undefined: no icons on the count line. */
+    gaps?: ListGaps;
 }
+
+const NO_GAPS: GapCounts = { fillable: 0, elsewhere: 0 };
 
 export class ListTab<E extends ListEntry, R extends { id: string }> {
     private readonly state: ListState;
@@ -67,6 +80,8 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
     private readonly hiddenLine: HTMLElement;
     private readonly body: HTMLElement;
     private readonly unsubscribe: Array<() => void>;
+    /** The gap icons of the shown view's count line. */
+    private gapIcons: GapIcons | null = null;
     private cards: CardsView<E> | null = null;
     private list: ListView<E, R> | null = null;
     /** The titles shown by the last render, for "All". */
@@ -97,6 +112,7 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
                     if (this.state.query.trim()) this.render();
                 }),
             ),
+            ...(spec.gaps ? [spec.gaps.onChange(() => this.gapIcons?.set(spec.gaps?.counts() ?? NO_GAPS))] : []),
         ];
         this.render();
     }
@@ -213,6 +229,7 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
         this.dropView();
         const { cards, texts, open } = this.spec;
         this.cards = new CardsView<E>(this.body, this.isPhone, { ...cards, texts, onOpen: (id) => open.detail(id) }, () => this.openShelfCustomize());
+        this.mountGaps(this.cards.countSlot);
         return this.cards;
     }
 
@@ -220,7 +237,18 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
         if (this.list) return this.list;
         this.dropView();
         this.list = new ListView<E, R>(this.body, this.isPhone, this.spec.rows, this.spec.texts, (id) => this.spec.open.detail(id));
+        this.mountGaps(this.list.countSlot);
         return this.list;
+    }
+
+    /** Puts the gap icons first in the count line's slot, before any other control. */
+    private mountGaps(slot: HTMLElement): void {
+        const { gaps } = this.spec;
+        if (!gaps) return;
+        const icons = renderGapIcons(slot, gaps.texts, () => gaps.open());
+        slot.prepend(icons.el);
+        icons.set(gaps.counts());
+        this.gapIcons = icons;
     }
 
     private dropView(): void {
@@ -228,6 +256,7 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
         this.list?.destroy();
         this.cards = null;
         this.list = null;
+        this.gapIcons = null;
     }
 
     /** Every change in the dialog applies and is kept at once; the view redraws behind it. */

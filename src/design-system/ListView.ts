@@ -95,6 +95,11 @@ export class ListView<E, R extends { id: string }> {
         this.table = new RowTable<R>(this.root.createDiv({ cls: "hoard-list__table" }), this.options(false));
     }
 
+    /** The right-hand slot of the count line, for controls the tab adds. */
+    get countSlot(): HTMLElement {
+        return this.count.slot;
+    }
+
     show(input: ListInput<R>): void {
         this.count.set(input.rows.length);
         const flipped = input.selection.selecting !== (this.selection?.selecting ?? false);

@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Menu, Notice } from "../../../../test/__mocks__/obsidian";
+import type { DetailGaps, GapCounts } from "../../../design-system/GapIcons";
 import { fakeComic } from "../domain/entryFakes";
 import type { ComicEntry } from "../domain/model";
 import type { ComicsRead } from "../services/comicsReader";
@@ -67,6 +68,31 @@ function fakeWriter(store: Store, notes: Map<string, string>) {
     } satisfies ComicDetailWrite;
 }
 
+/** Gaps per entry id that tests can change; `emit` notifies like a cache change. */
+function fakeGaps(initial: Record<string, GapCounts>) {
+    const counts = { ...initial };
+    const listeners = new Set<() => void>();
+    const open = vi.fn();
+    const gaps: DetailGaps = {
+        counts: (id) => counts[id] ?? { fillable: 0, elsewhere: 0 },
+        onChange: (cb) => {
+            listeners.add(cb);
+            return () => listeners.delete(cb);
+        },
+        open,
+        texts: { fillable: (n) => `fillable ${n}`, elsewhere: (n) => `elsewhere ${n}` },
+    };
+    return {
+        gaps,
+        open,
+        listeners,
+        set(id: string, next: GapCounts) {
+            counts[id] = next;
+            for (const cb of listeners) cb();
+        },
+    };
+}
+
 const modals: ComicDetailModal[] = [];
 
 interface Options {
@@ -76,6 +102,7 @@ interface Options {
     noteExists?: boolean;
     confirm?: boolean;
     settings?: Partial<ComicDetailSettings>;
+    gaps?: DetailGaps;
 }
 
 function openDetail(entry: ComicEntry, opts: Options = {}) {
@@ -94,6 +121,7 @@ function openDetail(entry: ComicEntry, opts: Options = {}) {
         confirmRemove: vi.fn(() => Promise.resolve(opts.confirm ?? true)),
         remove,
         authorOf: (e: ComicEntry) => e.author,
+        ...(opts.gaps ? { gaps: opts.gaps } : {}),
     } satisfies ComicDetailActions;
     const settings = { ...SETTINGS, ...opts.settings };
     const modal = new ComicDetailModal({} as App, entry.id, store, writer, { get: () => settings }, actions, () => opts.phone ?? false);
@@ -501,5 +529,44 @@ describe("ComicDetailModal history", () => {
         const { el, store } = openDetail(fakeComic({ id: "Comics/A" }));
         store.replace(fakeComic({ id: "Comics/A", history: [{ at: "2026-05-04 08:00", action: "read", detail: "Ch: 12-15" }] }));
         expect(q(el, ".hoard-detail__history-row").textContent).toContain("Ch: 12-15");
+    });
+});
+
+describe("ComicDetailModal missing data", () => {
+    const iconText = (el: HTMLElement): string => el.querySelector(".hoard-detail__title-slot")?.textContent ?? "";
+
+    it("shows the gaps of this entry only, in the title slot", () => {
+        const g = fakeGaps({ "Comics/Solo Leveling": { fillable: 2, elsewhere: 1 }, other: { fillable: 9, elsewhere: 9 } });
+        const { el } = openDetail(fakeComic(), { gaps: g.gaps });
+        const slot = q(el, ".hoard-detail__title-slot");
+        expect(slot.querySelector(".hoard-missing-icons__btn--fillable")?.textContent).toContain("2");
+        expect(slot.querySelector(".hoard-missing-icons__btn--elsewhere")?.textContent).toContain("1");
+        expect(iconText(el)).not.toContain("9");
+    });
+
+    it("hides the warning once a cache change fills the gap", () => {
+        const g = fakeGaps({ "Comics/Solo Leveling": { fillable: 1, elsewhere: 0 } });
+        const { el } = openDetail(fakeComic(), { gaps: g.gaps });
+        const warn = q<HTMLElement>(el, ".hoard-missing-icons__btn--fillable");
+        expect(warn.hidden).toBe(false);
+        g.set("Comics/Solo Leveling", { fillable: 0, elsewhere: 0 });
+        expect(warn.hidden).toBe(true);
+        expect(q(el, ".hoard-missing-icons").hidden).toBe(true);
+    });
+
+    it("opens the dialog of this entry on a click", () => {
+        const g = fakeGaps({ "Comics/Solo Leveling": { fillable: 1, elsewhere: 0 } });
+        const { el } = openDetail(fakeComic(), { gaps: g.gaps });
+        q(el, ".hoard-missing-icons__btn--fillable").click();
+        expect(g.open).toHaveBeenCalledWith("Comics/Solo Leveling");
+    });
+
+    it("shows no icons without gaps and stops listening when closed", () => {
+        expect(openDetail(fakeComic()).el.querySelector(".hoard-missing-icons")).toBeNull();
+        const g = fakeGaps({ "Comics/Solo Leveling": { fillable: 1, elsewhere: 0 } });
+        const { modal } = openDetail(fakeComic(), { gaps: g.gaps });
+        expect(g.listeners.size).toBe(1);
+        modal.close();
+        expect(g.listeners.size).toBe(0);
     });
 });

@@ -181,14 +181,22 @@ describe("comicTabSources", () => {
 });
 
 describe("comicsBulkOwner", () => {
-    it("counts comics with a source id, no volumes and no chapter total as lacking totals", () => {
+    it("lists the gaps of every comic with a source id, classified by the cache's last checks and the Comic Vine key", () => {
         const entries = [
-            fakeComic({ id: "Comics/Bare", malId: 1 }),
-            fakeComic({ id: "Comics/Total", malId: 2, totalChapters: 40 }),
+            fakeComic({ id: "Comics/Bare", malId: 1, cover: "c.jpg" }),
+            fakeComic({ id: "Comics/Total", malId: 2, totalChapters: 40, cover: "c.jpg" }),
             fakeComic({ id: "Comics/Vols", malId: 3, volumes: [{ name: "1", read: false, releaseDate: "" }] }),
+            fakeComic({ id: "Comics/Gone", malId: 4, comicVineId: 7, cover: "c.jpg" }),
             fakeComic({ id: "Comics/NoId" }),
         ];
-        const owner = comicsBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
-        expect(owner.idsMissingTotals()).toEqual(["Comics/Bare"]);
+        const lastResult = (key: string, field: string) => (key === "mal-manga:4" && field === "totals" ? "notfound" : undefined);
+        const owner = (key: boolean) => comicsBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn(), lastResult }, { hasKey: () => key });
+        expect(owner(false).gaps().map((g) => [g.id, g.gap, g.category])).toEqual([
+            ["Comics/Bare", "totals", "fillable"],
+            ["Comics/Vols", "cover", "fillable"],
+            ["Comics/Gone", "totals", "elsewhere"],
+        ]);
+        expect(owner(false).gaps().at(-1)?.reason).toEqual({ kind: "key", source: "comicvine" });
+        expect(owner(true).gaps().at(-1)?.reason).toEqual({ kind: "manual" });
     });
 });

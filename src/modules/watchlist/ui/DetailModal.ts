@@ -2,6 +2,7 @@
 
 import { type App, Modal, Notice } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
+import { type DetailGaps, mountDetailGaps } from "../../../design-system/GapIcons";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -57,6 +58,8 @@ export interface DetailActions {
     addCredit(id: string, field: CreditField, saved: () => void): void;
     /** Sets the tab's search to the name of a director, cast member or studio; the detail view is closed by then. */
     searchCredit(kind: CreditKind, name: string): void;
+    /** The missing data of the entry; without it the view shows no icons. */
+    gaps?: DetailGaps;
 }
 
 /** The parts that are redrawn after a change. */
@@ -91,6 +94,7 @@ export class DetailModal extends Modal implements DetailEditor {
     private progress: ProgressSection | null = null;
     private offChange: (() => void) | null = null;
     private offSources: (() => void) | null = null;
+    private offGaps: (() => void) | null = null;
     private collection: CollectionButton | null = null;
     /** The cover address on screen, so a changed note repaints the cover only when it changed. */
     private shownCover = "";
@@ -144,6 +148,8 @@ export class DetailModal extends Modal implements DetailEditor {
         if (!this.removed) this.notes?.commit();
         this.offChange?.();
         this.offSources?.();
+        this.offGaps?.();
+        this.offGaps = null;
         this.dates?.destroy();
         this.dates = null;
         this.progress?.destroy();
@@ -162,7 +168,8 @@ export class DetailModal extends Modal implements DetailEditor {
      */
     private build(phone: boolean): void {
         const root = this.contentEl;
-        const { cover, heading, title, body } = buildDetailHeader(root, phone);
+        const { cover, heading, title, titleSlot, body } = buildDetailHeader(root, phone);
+        this.offGaps = mountDetailGaps(titleSlot, this.actions.gaps, () => this.id);
         const studio = phone ? null : heading.createDiv({ cls: "hoard-detail__studio" });
         const phoneRating = phone ? this.ratingHosts(heading) : null;
         const badges = body.createDiv({ cls: "hoard-detail__badges hoard-flex-row" });

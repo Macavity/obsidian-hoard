@@ -150,7 +150,8 @@ Fallback is the same rule as the ranking: a source that fails is skipped for tha
 - A feature whose only source is unavailable is shown disabled, with the reason: without a TMDB key every film
   shows the collection button disabled, and a click says why.
 - **Retry.** A network failure is due again after 1 hour, a title or value not found after 7 days, a missing key
-  only once a key changes, a rating 30 days after it was fetched. Any other found value is final for background
+  only once a key changes, a rating, the seasons with their dates (watchlist) and a comic's details and totals 30 days after the found
+  answer, so opening the detail view picks up new seasons or totals. Any other found value is final for background
   fetches; a refresh the user asks for always fetches.
 - A network failure is never stored as "not found": when one source fails while another answers, a field the failed
   source could deliver is retried after 1 hour, a held rating (votes, Rotten Tomatoes) is not replaced by a lesser
@@ -170,7 +171,7 @@ Fallback is the same rule as the ranking: a source that fails is skipped for tha
 - OMDb needs one request per season (at most 40), so it is asked for seasons only when neither TMDB nor Cinemeta has them.
 - A write the sources make to a note first writes queued episode or chapter clicks, so no click is lost.
 - On unload, background fetches that have not started are dropped and a running "Refresh all titles" or "Fetch
-  missing source data" stops after the title in flight.
+  missing source data" (or a tab's "Fetch again") stops after the title in flight.
 - The OMDb key and the Comic Vine key are part of the request address by the providers' design; the TMDB key goes
   in a header. Hoard's own errors never carry the address or the transport's message.
 - Totals of running titles are often unknown at the source (read as 0). A total may stay unknown or be set by hand.

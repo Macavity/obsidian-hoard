@@ -1,0 +1,27 @@
+/* Gap icons (src/design-system/GapIcons.ts): warning and info icons with counts in the count line's slot. */
+
+.hoard-missing-icons {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+/* the display below would otherwise beat the `hidden` attribute */
+.hoard-missing-icons[hidden],
+button.hoard-missing-icons__btn[hidden] {
+    display: none;
+}
+
+button.hoard-missing-icons__btn {
+    width: auto;
+    gap: var(--size-2-1);
+    font-size: var(--font-ui-smaller);
+}
+
+button.hoard-missing-icons__btn:not(.clickable-icon) {
+    padding: 0 var(--size-2-2);
+}
+
+button.hoard-missing-icons__btn--fillable {
+    color: var(--text-warning);
+}

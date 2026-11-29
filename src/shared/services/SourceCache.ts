@@ -39,6 +39,8 @@ export interface SourceCacheSpec<D, F extends string> {
     has: Partial<Record<F, (d: D) => boolean>>;
     /** Fields whose value is fetched again after an age, instead of being final. */
     expiring?: Partial<Record<F, ExpiringField<D>>>;
+    /** Ms a found (`ok`) check holds per field; a field with one is due by its check alone, whatever `has` says. Without one, `ok` is final. */
+    okHolds?: Partial<Record<F, number>>;
 }
 
 const checkDue = (check: Check, now: number, okHolds: number): boolean =>
@@ -46,7 +48,8 @@ const checkDue = (check: Check, now: number, okHolds: number): boolean =>
 
 /**
  * Device-local cache of what the sources said, keyed by source id, with a retry state per field. A found value is
- * final, except on an expiring field, which is due again its max age after it was fetched. A network failure is
+ * final, except on an expiring field, which is due again its max age after it was fetched, and on a field with an
+ * `okHolds` entry, which is due again that long after its found check, held value or not. A network failure is
  * retried after an hour, a miss after seven days, a missing key only after `resetNoKey`.
  */
 export class DeviceSourceCache<D, F extends string> {
@@ -88,9 +91,10 @@ export class DeviceSourceCache<D, F extends string> {
         if (!entry) return true;
         const expiring = this.spec.expiring?.[field];
         if (expiring) return this.expiredDue(entry, field, expiring);
-        if (this.spec.has[field]?.(entry.data)) return false;
+        const hold = this.spec.okHolds?.[field];
+        if (hold === undefined && this.spec.has[field]?.(entry.data)) return false;
         const check = entry.checks[field];
-        return !check || checkDue(check, this.now(), RETRY_AFTER.ok);
+        return !check || checkDue(check, this.now(), hold ?? RETRY_AFTER.ok);
     }
 
     /** A key was set or changed: every field that waited for one is due again. */

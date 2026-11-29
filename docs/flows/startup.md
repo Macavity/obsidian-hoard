@@ -65,7 +65,7 @@ index is complete.
 6. `wireSources` → secrets, the watchlist's cache, gateway and refresh service.
 7. `tryWireComics` → the comics' reader, writer and sources, or `null`; `tryWireBooks` the same for the books.
 8. `sources.syncKeys()`, not awaited.
-9. `refreshAllAction` and `missingTotalsAction` over the owners; the lazy sources and maintenance actions are filled.
+9. `refreshAllAction` and `fillGapsAction` over the owners; the lazy sources and maintenance actions are filled. Per owner `gapsWiring` (in `compose.ts`) builds the missing-data UI: the tab's icons, the detail view's icons and one `ownerFillAction`.
 10. `createSkillInstall` (agent skills); the lazy agent actions are filled.
 11. Add providers per owner, `addDialog`, then the openers and tabs of both owners.
 12. `registerHoardView`: view, ribbon icon, commands `open-panel` and `add-title`.
@@ -80,11 +80,12 @@ index is complete.
 | `owners.ts` | `wireOwner`: constructs an owner's `Reader` and `Writer` on the layout, starts the writer, registers `reader.stop()`, `writer.stop()` and a rescan on `onRootChanged` as plugin cleanups; the writer's `ensureBase` is `settings.store.ensureBase()`. Also `confirmBulkDelete`, `openNote`. |
 | `watchlist.ts` | `wireWatchlist`; `watchlistBulkOwner`; `watchlistAddProvider`; `watchlistOpeners` (detail, edit, collection); `tabBulk`; `listCredits`; `createTabSearch`; `watchlistViewTab`. See [watchlist](../modules/watchlist.md). |
 | `comics.ts` | `wireComics`; `comicsBulkOwner`; `comicsAddProvider`; `comicsOpeners`; `comicsViewTab`. See [comics](../modules/comics.md). |
-| `books.ts`, `bookSources.ts`, `ownerViews.ts` | `wireBooks`, `booksBulkOwner`, `booksAddProvider`, `booksOpeners`, `booksViewTab`; `wireBookSources`: `BookSourceCache`, `BookGateway`, `BookRefreshService` with its own `ApiCheckQueue`. `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share. See [books](../modules/books.md). |
+| `books.ts`, `bookSources.ts`, `ownerViews.ts` | `wireBooks`, `booksBulkOwner`, `booksAddProvider`, `booksOpeners`, `booksViewTab`; `wireBookSources`: `BookSourceCache`, `BookGateway`, `BookRefreshService` with its own `ApiCheckQueue`. `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (with the optional gaps of the detail view and the tab; books pass none). See [books](../modules/books.md). |
 | `sources.ts` | `wireSources`: `SecretNames`, `SecretStore`, `SourceCache`, the Tenrai throttle (`tenraiPace`), `SourceGateway`, `ApiCheckQueue`, `SourceRefreshService`, `syncKeys`, the settings tab's key actions and tests. `obsidianHttp`: the `requestUrl` transport of every API client. See [source-refresh](source-refresh.md), [shared-api](../modules/shared-api.md). |
 | `comicSources.ts` | `wireComicSources`: `ComicSourceCache`, `ComicGateway`, `ComicRefreshService` with its own `ApiCheckQueue`; `testComicVine` for the settings tab. |
 | `addDialog.ts` | `addDialog`: returns the function that opens the one `AddWizardModal` with all providers; `kindOfTab` puts the open tab's kind on top. See [add-title](add-title.md). |
-| `refreshAllAction.ts` | "Refresh all titles" and "Fetch missing source data" over every `RefreshOwner`: confirm, progress notice with Cancel, result notice. |
+| `refreshAllAction.ts` | "Refresh all titles" (`refreshAllAction`), "Fetch missing source data" (`fillGapsAction`, every owner) and a tab's "Fetch again" (`ownerFillAction`, one owner, optionally given ids) over `RefreshOwner`s: confirm, progress notice with Cancel, result notice (for the fill runs the gaps filled, per `diffGaps`). |
+| `gapsSpec.ts` | The missing-data UI on the wiring side: `gapsTexts`, `gapsModalSpec`, `listGaps` (tab icons), `detailGaps` (one entry; its fill refreshes at once), `ownerGaps`, `debouncedChanges` (entries, cache and key changes, 150 ms). |
 | `bulkRun.ts` | `oneRunAtATime` (never a second run; no run after unload), `byId` (id → owner). |
 | `seasonFolds.ts` | `storedSeasonFolds`: collapsed seasons per entry in `LocalStore`. |
 | `hoardView.ts` | `registerHoardView`: registers `HoardView`, the ribbon icon and both commands. |
@@ -92,7 +93,7 @@ index is complete.
 Cross-wiring worth knowing:
 
 - The comics use the watchlist's sources wiring for their keys (`sources.keys()`) and share its `tenraiPace`, so
-  every Tenrai request of the plugin goes through one throttle. `sources.onKeysChanged` resets the comics' cache.
+  every Tenrai request of the plugin goes through one throttle. `sources.onKeysChanged` resets the comics' cache and, as `keyChanges`, repaints the missing-data icons (which gaps are fillable depends on the keys).
 - The add dialog is built before the openers and asks for them only when something was added; the openers get
   `() => addTitle()` for "+".
 - The `add-title` command opens the view, then the dialog with the kind of the tab open last (`openTabId(local)`).
@@ -125,8 +126,8 @@ notice of the bulk runs.
 `onunload` cannot be awaited by Obsidian, so `composition.unload()` is started and its failure only logged. It
 waits for `start()` and does nothing when the start failed or never ran. Order:
 
-1. `stopSources()`: `sources.stop()` the comics' and the books' `sources.stop()` (queued background fetches are dropped),
-   `refreshAll.stop()` and `missingTotals.stop()` (a run ends after the entry in flight), `skills.stop()`.
+1. `stopSources()`: `sources.stop()`, the comics' and the books' `sources.stop()` (queued background fetches are dropped),
+   `refreshAll.stop()`, `fillGaps.stop()` and each owner's fill run (a run ends after the entry in flight), `skills.stop()`.
 2. `flush()` of the writers of the watchlist, comics and books, in parallel: queued edits are written.
 3. `settings.unload()`: stops watching the base, then saves a pending debounced settings change.
 

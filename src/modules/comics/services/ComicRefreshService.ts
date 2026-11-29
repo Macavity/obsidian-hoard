@@ -1,9 +1,10 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
 import type { LookupResult } from "../../../shared/api/lookup";
-import { EntrySourceRefresh, type RefreshCache, type RefreshField, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
+import { EntrySourceRefresh, type RefreshCache, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
+import { hasTotals } from "../domain/gaps";
 import type { ComicEntry } from "../domain/model";
-import type { ComicSourceData } from "../domain/sourceData";
+import type { ComicSourceData, ComicSourceField } from "../domain/sourceData";
 import { comicIdsOf, type ComicIds, leadSourceKey } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
 import type { ComicAnswer, ComicGateway } from "./ComicGateway";
@@ -13,7 +14,7 @@ import type { ComicsWrite } from "./comicsWriter";
 export type ComicRefreshOutcome = "found" | "notfound" | "failed" | "nokey" | "noid";
 
 /** The comics' source cache as the refresh uses it. */
-export type ComicCache = RefreshCache<ComicSourceData>;
+export type ComicCache = RefreshCache<ComicSourceData, "totals">;
 
 const DATA_FIELDS: readonly (keyof ComicSourceData)[] = ["author", "publisher", "kind", "totalChapters", "totalVolumes", "coverUrl", "releaseDate", "url"];
 
@@ -22,9 +23,9 @@ const DATA_FIELDS: readonly (keyof ComicSourceData)[] = ["author", "publisher", 
  * chapters only raised, volumes only added); with `replaceCover` the answer's cover replaces a set one, with
  * `coverOnly` (a fetch for the cover alone) totals and volumes stay as they are.
  */
-function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean): ComicEntry {
+function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean, timed = false): ComicEntry {
     const withIds = { ...e, malId: e.malId || ids.malId, comicVineId: e.comicVineId || ids.comicVineId, wikidataId: e.wikidataId || ids.wikidataId };
-    const after = coverOnly ? { ...withIds, cover: withIds.cover || data.coverUrl } : adoptSource(withIds, data);
+    const after = coverOnly ? { ...withIds, cover: withIds.cover || data.coverUrl } : adoptSource(withIds, data, timed);
     return replaceCover && data.coverUrl ? { ...after, cover: data.coverUrl } : after;
 }
 
@@ -34,7 +35,7 @@ function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceC
  * the comic's first key. A comic without a source id gets no request ("No guessing"). A failed or empty answer changes
  * nothing but the retry state.
  */
-export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSourceData, ComicAnswer> {
+export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSourceData, ComicAnswer, "totals"> {
     constructor(
         entries: Pick<ComicsRead, "get">,
         writer: Pick<ComicsWrite, "saveQuiet" | "flush">,
@@ -42,7 +43,7 @@ export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSou
         private readonly gateway: Pick<ComicGateway, "details">,
         queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
     ) {
-        super(entries, writer, cache, queue, DATA_FIELDS);
+        super(entries, writer, cache, queue, DATA_FIELDS, ["totals"]);
     }
 
     /** "Refresh cover" of a card: the one call that replaces a cover the note already has. */
@@ -70,17 +71,23 @@ export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSou
         return leadSourceKey(entry);
     }
 
+    /** A comic without totals asks for them when its detail view opens. */
+    protected override missingExtras(entry: ComicEntry): readonly "totals"[] {
+        return hasTotals(entry) ? [] : ["totals"];
+    }
+
     /** Asks the sources by the ids the note carries or its link derives. */
     protected ask(entry: ComicEntry): Promise<LookupResult<ComicAnswer>> {
         return this.gateway.details(comicIdsOf(entry));
     }
 
-    protected async settle(id: string, target: RefreshTarget<ComicEntry>, answer: ComicAnswer, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
+    protected async settle(id: string, target: RefreshTarget<ComicEntry>, answer: ComicAnswer, fields: readonly ComicSourceField[], timed: boolean): Promise<EntryRefreshOutcome> {
         const { failed, ...data } = answer;
-        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), false, !fields.includes("details")));
+        const coverOnly = !fields.includes("details") && !fields.includes("totals");
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), false, coverOnly, timed));
         if (!note) return "unsaved";
         // a source that failed may hold what is missing: retried soon, never counted as a miss
-        await this.keepAnswer(leadSourceKey(note) ?? target.key, fields, data, note.cover !== "", failed.length > 0);
+        await this.keepAnswer(leadSourceKey(note) ?? target.key, fields, data, note.cover !== "", failed.length > 0, () => hasTotals(note));
         return "done";
     }
 }

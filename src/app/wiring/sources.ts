@@ -31,8 +31,8 @@ export interface SourcesWiring {
     actions: Omit<SourcesActions, "refreshAll">;
     /** Every Tenrai request of the plugin goes through this pace, the comics' included. */
     tenraiPace: <T>(task: () => Promise<T>) => Promise<T>;
-    /** Runs after every change `syncKeys` finds, once the watchlist's waiting fields are due again. */
-    onKeysChanged(cb: () => Promise<void>): void;
+    /** Runs after every change `syncKeys` finds, once the watchlist's waiting fields are due again; returns the unsubscribe. */
+    onKeysChanged(cb: () => Promise<void>): () => void;
     /** The plugin unloads: background fetches that have not started are dropped. */
     stop(): void;
 }
@@ -114,7 +114,7 @@ export function wireSources(
     const cache = new SourceCache(parts.local, Date.now);
     const tenraiPace = createThrottle(TENRAI_GAP_MS);
     const gateway = new SourceGateway(obsidianHttp, keys, parts.endpoint, tenraiPace);
-    const keysChanged: (() => Promise<void>)[] = [];
+    const keysChanged = new Set<{ cb: () => Promise<void> }>();
     const { reader, writer } = parts.watchlist;
     const queue = new ApiCheckQueue();
     const refresh = new SourceRefreshService(reader, writer, cache, gateway, queue);
@@ -124,7 +124,7 @@ export function wireSources(
         if (SECRET_KEYS.every((key) => now[key] === seen[key])) return;
         seen = now;
         await cache.resetNoKey();
-        for (const cb of keysChanged) await cb();
+        for (const { cb } of [...keysChanged]) await cb();
     };
     const comicVine = parts.comicVine ?? (() => Promise.reject(new ApiError("comicvine", "network", "comicvine is not wired")));
     return {
@@ -135,7 +135,11 @@ export function wireSources(
         syncKeys,
         actions: sourcesActions({ names, current, syncKeys, endpoint: parts.endpoint, comicVine }),
         tenraiPace,
-        onKeysChanged: (cb) => void keysChanged.push(cb),
+        onKeysChanged: (cb) => {
+            const entry = { cb };
+            keysChanged.add(entry);
+            return () => void keysChanged.delete(entry);
+        },
         stop: () => queue.stop(),
     };
 }

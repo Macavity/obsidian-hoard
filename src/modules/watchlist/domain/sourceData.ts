@@ -11,8 +11,8 @@ export interface SourceData {
     ratingsAt: number;
 }
 
-/** A field fetched on its own, with its own retry state. */
-export type SourceField = "poster" | "seasons" | "credits" | "studio" | "trailer" | "rating";
+/** A field fetched on its own, with its own retry state; `seasonDates` is the check of the seasons' release dates. */
+export type SourceField = "poster" | "seasons" | "seasonDates" | "credits" | "studio" | "trailer" | "rating";
 
 export function emptySourceData(): SourceData {
     return { director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0 };

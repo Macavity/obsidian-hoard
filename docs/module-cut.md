@@ -78,6 +78,9 @@ it, never ahead of need. Most features are specific to one owner and stay there.
 - **Reading helpers** (`shared/listing/readingOrder.ts`, `shared/domain/{progress,author,read}.ts`, `shared/util/changedKeys.ts`, `shared/services/EntrySourceRefresh.ts`): the sort of an entry with authors and a read-over-total progress, the completion rule, the author-to-save rule, tolerant counters, the changed-fields helper and the common part of an owner's source refresh. Written once for comics and books.
 - **Bulk runs** (`shared/services/refreshAll.ts`, `app/wiring/refreshAllAction.ts`): "Refresh all titles" and
   "Fetch missing source data" run over every owner, one entry at a time ([source-refresh](flows/source-refresh.md)).
+- **Missing data** (`shared/domain/gaps.ts`, `shared/services/gapsDiff.ts`, `design-system/GapIcons.ts` and
+  `GapsModal.ts`): the gap model, the result diff and the icons and dialog know no owner; each owner classifies its
+  own gaps (`watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`) and `app/wiring/gapsSpec.ts` joins them.
 
 What only one owner uses stays with it: credits, trailers, collections and the episode grid in `watchlist`; the
 volume grid in `comics`. The progress counter is shared (`design-system/Counter.ts`): chapters in `comics`, pages in

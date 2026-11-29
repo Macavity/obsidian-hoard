@@ -139,6 +139,32 @@ const list = {
         rating: "Rating",
         status: "Status",
     },
+    gaps: {
+        title: "Missing data",
+        fillableHeading: "Fetching again may help",
+        elsewhereHeading: "Needs another source",
+        fill: "Fetch again ({count})",
+        openSettings: "Open settings",
+        empty: "Nothing is missing.",
+        fillableIcon: { one: "{count} gap the sources may still fill", other: "{count} gaps the sources may still fill" },
+        elsewhereIcon: { one: "{count} gap that needs another source", other: "{count} gaps that need another source" },
+        tabFillableIcon: { one: "{count} title missing data the sources may still fill", other: "{count} titles missing data the sources may still fill" },
+        tabElsewhereIcon: { one: "{count} title missing data that needs another source", other: "{count} titles missing data that needs another source" },
+        kind: {
+            cover: "Cover",
+            seasons: "Seasons",
+            chapters: "Chapters and volumes",
+            seasonDates: "Season dates",
+        },
+        source: { tmdb: "TMDB", comicvine: "Comic Vine" },
+        reason: {
+            never: "Not fetched yet",
+            retry: "The last fetch failed, try again",
+            key: "{source} key missing; add it in the settings",
+            id: "Add a {source} id to the note",
+            manual: "No source knows this; enter it by hand",
+        },
+    },
     emptyList: "No titles match your filters.",
 } as const;
 

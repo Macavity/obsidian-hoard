@@ -1,5 +1,5 @@
 /* Count line (src/design-system/CountLine.ts): the line over both views of a list tab: the count, and in the card
-   view the rows gear at the far right. */
+   view the controls in the slot at the far right (gap icons, rows gear). */
 
 .hoard-list__count {
     display: flex;
@@ -9,4 +9,10 @@
     min-height: var(--size-4-8);
     color: var(--text-muted);
     font-size: var(--font-ui-small);
+}
+
+.hoard-list__count-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
 }
