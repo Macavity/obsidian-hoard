@@ -105,11 +105,8 @@ export function comicsOpeners(
         ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
         ...(sources ? detailSources(sources) : {}),
     };
-    const openDetail = (id: string): void => {
-        sources?.refresh.refreshDue(id);
-        new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-    };
-    return entryOpeners(app, { openDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, openAdd);
+    const showDetail = (id: string): void => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+    return entryOpeners(app, { showDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
 }
 
 /** The comics' tab of the Hoard view; the selection's delete and status go through the writer after the question. */

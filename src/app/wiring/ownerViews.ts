@@ -57,10 +57,14 @@ export function entryDetailActions<E extends EntryBase>(
     };
 }
 
-/** Where a card, a row and the toolbar of an owner's tab lead: its own detail view, edit form and favourite, `openAdd` for "+" (none: no "+"), and the shared dialogs. */
+/**
+ * Where a card, a row and the toolbar of an owner's tab lead: its detail view (opening it fetches what is due when the
+ * owner has `sources`), its edit form and favourite, `openAdd` for "+" (none: no "+"), and the shared dialogs.
+ */
 export function entryOpeners(
     app: App,
-    own: { openDetail(id: string): void; openEdit(id: string): void; toggleFavorite(id: string): void },
+    own: { showDetail(id: string): void; openEdit(id: string): void; toggleFavorite(id: string): void },
+    sources?: { refresh: { refreshDue(id: string): void } },
     openAdd?: () => void,
 ): {
     openDetail(id: string): void;
@@ -71,7 +75,10 @@ export function entryOpeners(
     openShelfCustomize(opts: ShelfCustomizeOptions): void;
 } {
     return {
-        openDetail: (id) => own.openDetail(id),
+        openDetail: (id) => {
+            sources?.refresh.refreshDue(id);
+            own.showDetail(id);
+        },
         ...(openAdd ? { openAdd } : {}),
         openEdit: (id) => own.openEdit(id),
         toggleFavorite: (id) => own.toggleFavorite(id),

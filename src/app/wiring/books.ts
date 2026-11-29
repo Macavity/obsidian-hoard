@@ -108,11 +108,8 @@ export function booksOpeners(
         ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
         ...(sources ? bookDetailSources(sources) : {}),
     };
-    const openDetail = (id: string): void => {
-        sources?.refresh.refreshDue(id);
-        new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-    };
-    return entryOpeners(app, { openDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, openAdd);
+    const showDetail = (id: string): void => new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+    return entryOpeners(app, { showDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
 }
 
 /** The books' tab of the Hoard view; the selection's delete and status go through the writer after the question. */

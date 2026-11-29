@@ -44,16 +44,23 @@ describe("entryDetailActions", () => {
 });
 
 describe("entryOpeners", () => {
-    const own = { openDetail: vi.fn(), openEdit: vi.fn(), toggleFavorite: vi.fn() };
+    const own = { showDetail: vi.fn(), openEdit: vi.fn(), toggleFavorite: vi.fn() };
     it("leads to the owner's views and offers + only with openAdd", () => {
         const { app } = createFakeApp({});
         const openers = entryOpeners(app, own);
         openers.openDetail("a");
         openers.openEdit("a");
         openers.toggleFavorite("a");
-        expect([own.openDetail, own.openEdit, own.toggleFavorite].map((f) => f.mock.calls)).toEqual([[["a"]], [["a"]], [["a"]]]);
+        expect([own.showDetail, own.openEdit, own.toggleFavorite].map((f) => f.mock.calls)).toEqual([[["a"]], [["a"]], [["a"]]]);
         expect(openers.openAdd).toBeUndefined();
         const add = vi.fn();
-        expect(entryOpeners(app, own, add).openAdd).toBe(add);
+        expect(entryOpeners(app, own, undefined, add).openAdd).toBe(add);
+    });
+    it("fetches what is due before the detail view opens, with sources", () => {
+        const { app } = createFakeApp({});
+        const sources = { refresh: { refreshDue: vi.fn() } };
+        entryOpeners(app, own, sources).openDetail("b");
+        expect(sources.refresh.refreshDue).toHaveBeenCalledWith("b");
+        expect(own.showDetail).toHaveBeenCalledWith("b");
     });
 });
