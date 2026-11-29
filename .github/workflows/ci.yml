@@ -52,6 +52,8 @@ jobs:
     env:
       SMOKE_OUT: ${{ runner.temp }}/smoke
       SMOKE_CACHE_DIR: ${{ runner.temp }}/obsidian-cache
+      # The hosted runner has 2 vCPUs for private repositories; 4 Obsidians at once make specs flaky.
+      WDIO_MAX_INSTANCES: 2
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
