@@ -10,8 +10,10 @@ export interface StatusVocabulary<E> {
     picks: readonly string[];
     /** Already translated. */
     label(status: string): string;
-    /** The entry with `status` after the owner's rules; null for a status the owner does not know. */
-    change(e: E, status: string, now: Date): E | null;
+    /** True for a status the owner knows: a pick, or one it only sets itself (such as "To be released"). */
+    knows(status: string): boolean;
+    /** The entry with `status` after the owner's rules; unchanged for a status the owner does not know. */
+    change(e: E, status: string, now: Date): E;
 }
 
 /** The part of a vocabulary that only shows statuses. */

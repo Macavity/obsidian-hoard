@@ -8,5 +8,6 @@ import { changeStatus } from "../domain/progress";
 export const comicStatuses: StatusVocabulary<ComicEntry> = {
     picks: PICKABLE_COMIC_STATUSES,
     label: (status) => labelFor("comicStatus", status),
-    change: (e, status, now) => (isComicStatus(status) ? changeStatus(e, status, now) : null),
+    knows: isComicStatus,
+    change: (e, status, now) => (isComicStatus(status) ? changeStatus(e, status, now) : e),
 };

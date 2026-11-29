@@ -269,8 +269,8 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
             selected: entry.status,
             cls: "hoard-detail__status",
             onPick: (value) => {
-                if (!this.statuses.picks.includes(value)) return;
-                void this.edit((e) => this.statuses.change(e, value, new Date()) ?? e);
+                if (!this.statuses.knows(value)) return;
+                void this.edit((e) => this.statuses.change(e, value, new Date()));
             },
         });
         renderBadgeTail(host, { platforms: platformPills(entry.platform, settings.readPlatforms), categories: entry.category, url: entry.url, linkLabel: chrome.openLink, noteLabel: chrome.openNote, onOpenNote: () => this.openNote() });
