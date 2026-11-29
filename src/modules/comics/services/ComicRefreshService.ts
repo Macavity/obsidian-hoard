@@ -1,5 +1,5 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
-import type { ApiCheckResult } from "../../../shared/api/lookup";
+import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
 import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { DeviceSourceCache } from "../../../shared/services/SourceCache";
@@ -7,7 +7,7 @@ import type { ComicEntry } from "../domain/model";
 import type { ComicSourceData, ComicSourceField } from "../domain/sourceData";
 import { comicIdsOf, type ComicIds, leadSourceKey } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
-import type { ComicGateway } from "./ComicGateway";
+import type { ComicAnswer, ComicGateway } from "./ComicGateway";
 import type { ComicsRead } from "./comicsReader";
 import type { ComicsWrite } from "./comicsWriter";
 
@@ -127,7 +127,7 @@ export class ComicRefreshService {
     }
 
     /** Asks the sources; an answer without a hit is recorded as the check of `fields`. */
-    private async lookup(target: Target, fields: readonly ComicSourceField[]): ReturnType<Pick<ComicGateway, "details">["details"]> {
+    private async lookup(target: Target, fields: readonly ComicSourceField[]): Promise<LookupResult<ComicAnswer>> {
         const result = await this.gateway.details(target.ids);
         if (result.status !== "found") await recordLookupFailure(this.cache, target.key, fields, result);
         return result;

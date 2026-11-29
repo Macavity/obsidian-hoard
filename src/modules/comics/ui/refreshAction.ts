@@ -21,6 +21,7 @@ const ENTRY: Record<EntryRefreshOutcome, TranslationKey> = {
     nokey: "detail.refresh.nokey",
     failed: "detail.refresh.failed",
     unsaved: "comics.refresh.unsaved",
+    // only a bulk run reports `error` (a throw); here a throw falls back to `failed` in `runWithNotice`
     error: "detail.refresh.failed",
 };
 

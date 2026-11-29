@@ -83,9 +83,9 @@ describe("refresh notices", () => {
         setLanguage("de");
         showMissingTotalsResult({ refreshed: 3, failures: [{ id: "Series/Dark", reason: "notfound" }], cancelled: false });
         expect(Notice.shown).toEqual([
-            "Done: 3 fetched, 1 failed\nDark: the sources know nothing about it",
+            "Done: 3 fetched, 1 failed\nSeries/Dark: the sources know nothing about it",
             "Cancelled: 1 fetched, 0 failed",
-            "Fertig: 3 abgerufen, 1 fehlgeschlagen\nDark: den Quellen nicht bekannt",
+            "Fertig: 3 abgerufen, 1 fehlgeschlagen\nSeries/Dark: den Quellen nicht bekannt",
         ]);
     });
 
@@ -96,11 +96,11 @@ describe("refresh notices", () => {
         expect(Notice.shown).toEqual([
             [
                 "Done: 0 refreshed, 6 failed, 0 skipped (no source id)",
-                "T0: the sources know nothing about it",
-                "T1: a source needs an API key",
-                "T2: no source answered",
-                "T3: the note could not be saved",
-                "T4: unexpected error, see the developer console",
+                "Movie/T0: the sources know nothing about it",
+                "Movie/T1: a source needs an API key",
+                "Movie/T2: no source answered",
+                "Movie/T3: the note could not be saved",
+                "Movie/T4: unexpected error, see the developer console",
                 "… and 1 more",
             ].join("\n"),
         ]);

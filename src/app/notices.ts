@@ -80,11 +80,11 @@ export function showRefreshProgress(onCancel: () => void): ProgressNotice {
 const NAMED_FAILURES = 5;
 
 /**
- * The summary line, then one line per failed title (file name and reason), the first five, then "… and N more". With
+ * The summary line, then one line per failed title (type folder and name, so a film and a series of one name differ; and the reason), the first five, then "… and N more". With
  * failures it stays until dismissed, so the list can be read.
  */
 function showWithFailures(summary: string, failures: RefreshAllResult["failures"]): void {
-    const lines = failures.slice(0, NAMED_FAILURES).map(({ id, reason }) => t("notices.refresh.failure", { name: id.slice(id.lastIndexOf("/") + 1), reason: t(`notices.refresh.reason.${reason}`) }));
+    const lines = failures.slice(0, NAMED_FAILURES).map(({ id, reason }) => t("notices.refresh.failure", { name: id, reason: t(`notices.refresh.reason.${reason}`) }));
     if (failures.length > NAMED_FAILURES) lines.push(t("common.andMore", { count: failures.length - NAMED_FAILURES }));
     new Notice([summary, ...lines].join("\n"), failures.length > 0 ? 0 : undefined);
 }

@@ -68,8 +68,8 @@ when wired). `run`: count, confirm dialog, progress notice with cancel, `refresh
 are checked between entries, so the one in flight finishes; a throwing entry counts as failed (`error`).
 
 `refreshEntry` names why an entry failed (`EntryFailure`: `notfound`, `nokey`, `failed`, `unsaved`, `error`), and
-`RefreshAllResult.failures` keeps each failed id with its reason. The result notice lists the first five by file
-name and reason, counts the rest, and then stays until dismissed: a bare count left the user unable to tell which
+`RefreshAllResult.failures` keeps each failed id with its reason. The result notice lists the first five by id
+(type folder and name) and reason, counts the rest, and then stays until dismissed: a bare count left the user unable to tell which
 title failed or why.
 
 - "Refresh all titles" walks every id, counts entries without a source id as skipped, and after a complete run

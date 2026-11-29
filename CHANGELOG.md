@@ -6,6 +6,10 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+### Fixed
+
+- "Refresh all titles" and "Fetch missing source data" name the titles that failed and why; the result stays until dismissed.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
