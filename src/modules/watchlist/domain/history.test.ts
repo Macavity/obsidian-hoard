@@ -21,6 +21,11 @@ describe("watchHistoryOf", () => {
         ]);
     });
 
+    it("records no episodes when a series becomes a film: its seasons stay in the note", () => {
+        const before = series([{ watched: [1, 2] }]);
+        expect(watchHistoryOf(before, { ...before, type: "Movie", seasons: [] })).toEqual([]);
+    });
+
     it("counts a season missing on one side as empty", () => {
         expect(watchHistoryOf(series([]), series([{ watched: [3] }]))).toEqual([
             { action: "watched", added: counts({ S1: [3] }), removed: counts({ S1: [] }) },
