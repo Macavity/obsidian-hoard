@@ -24,7 +24,7 @@ import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlist
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
 import { type TabCredits, watchlistTabSpec } from "../../modules/watchlist/ui/WatchlistTab";
-import { ListTab } from "../../design-system/ListTab";
+import { ListTab, type ListGaps } from "../../design-system/ListTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import { creditQuery } from "../../modules/watchlist/domain/listSearch";
@@ -222,14 +222,14 @@ export function watchlistViewTab(
     settings: SettingsRead,
     openers: WatchlistOpeners,
     cards: CardSources,
-    list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk; search: TabSearch },
+    list: { state: ListStateStore; credits: TabCredits; bulk: TabBulk; search: TabSearch; gaps?: ListGaps },
 ): ViewTab {
     return {
         id: "watchlist",
         label: t("app.tabs.watchlist"),
         icon: HOARD_ICON,
         mount: (host) => {
-            const spec = watchlistTabSpec(entries, settings, openers, cards, list.state, list.credits, list.bulk);
+            const spec = { ...watchlistTabSpec(entries, settings, openers, cards, list.state, list.credits, list.bulk), ...(list.gaps ? { gaps: list.gaps } : {}) };
             const tab = new ListTab(host, spec, isPhone);
             const detach = list.search.attach(tab);
             return {

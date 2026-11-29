@@ -107,6 +107,11 @@ export class CardsView<E extends { id: string }> {
     private gridOptions: CardGridOptions | null = null;
     private width = -1;
 
+    /** The right-hand slot of the count line, for controls the tab adds. */
+    get countSlot(): HTMLElement {
+        return this.count.slot;
+    }
+
     /** `onCustomize`: the gear on the count line. */
     constructor(
         parent: HTMLElement,

@@ -8,7 +8,10 @@ import { LocalStore } from "../../shared/storage/LocalStore";
 import { storedSeasonFolds } from "./seasonFolds";
 import type { MaintenanceActions } from "../../modules/settings/ui/maintenanceRows";
 import type { SourcesActions } from "../../modules/settings/ui/sourceRows";
-import { fillGapsAction, refreshAllAction } from "./refreshAllAction";
+import { fillGapsAction, ownerFillAction, type RefreshOwner, refreshAllAction } from "./refreshAllAction";
+import { gapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
+import type { BulkAction } from "./bulkRun";
+import type { ListGaps } from "../../design-system/ListTab";
 import type { RootActions } from "../../modules/settings/ui/rootRow";
 import { type SettingsWiring, agentActions, lazyAgentActions, lazyMaintenanceActions, lazyRootActions, lazySourcesActions, registerSettingsTab, startSettings } from "./settings";
 import { RootMover, rootActions } from "./rootMove";
@@ -129,6 +132,35 @@ function tryWireComics(plugin: Plugin, settings: SettingsWiring, local: LocalSto
     }
 }
 
+/** Opens Obsidian's settings on Hoard's tab; `app.setting` is not in the public typings. */
+function openHoardSettings(app: App): void {
+    const setting = (app as App & { setting?: { open(): void; openTabById(id: string): void } }).setting;
+    setting?.open();
+    setting?.openTabById("hoard");
+}
+
+/** An owner's gaps UI: the tab's icons, the owner side the detail views reuse, and the one fill run it shares. */
+interface GapsWiring {
+    tab: ListGaps;
+    owner: OwnerGaps;
+    fill: BulkAction;
+}
+
+/** Wires one owner's gaps: titles and entry openers from the owner, changes from its reader and cache, fetching by its fill run. */
+function gapsWiring(
+    app: App,
+    owner: RefreshOwner,
+    parts: { names: { get(id: string): { name: string } | undefined }; changes: { onChange(cb: () => void): () => void }[]; openEntry(id: string): void; totals: "seasons" | "chapters" },
+): GapsWiring {
+    const fill = ownerFillAction(app, owner);
+    const gaps = ownerGaps(owner, parts.names, parts.changes.map((c) => (cb: () => void) => c.onChange(cb)), {
+        fill: (ids) => fill.startFor(ids),
+        openEntry: (id) => parts.openEntry(id),
+        openSettings: () => openHoardSettings(app),
+    });
+    return { tab: listGaps(app, gaps, gapsTexts(parts.totals)), owner: gaps, fill };
+}
+
 /** The owners the bulk actions of the settings run over: the watchlist, and the comics when they are wired. */
 function bulkOwners(watchlist: WatchlistWiring, sources: SourcesWiring, comics: ComicsParts | null) {
     const owners = [watchlistBulkOwner(watchlist.reader, sources.refresh, sources.cache, sources.gateway)];
@@ -180,10 +212,14 @@ async function start(plugin: Plugin): Promise<Started | null> {
         const comicOpeners = comics
             ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources)
             : undefined;
-        const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search };
+        // one fill run per owner, shared by the tab's gaps dialog; stopped on unload
+        const watchlistGaps = owners[0] && gapsWiring(plugin.app, owners[0], { names: watchlist.reader, changes: [watchlist.reader, sources.cache], openEntry: (id) => openers.openDetail(id), totals: "seasons" });
+        const comicsGaps =
+            comics && owners[1] && gapsWiring(plugin.app, owners[1], { names: comics.owner.reader, changes: [comics.owner.reader, comics.sources.cache], openEntry: (id) => comicOpeners?.openDetail(id), totals: "chapters" });
+        const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search, ...(watchlistGaps ? { gaps: watchlistGaps.tab } : {}) };
         const comicsTab =
             comics && comicOpeners
-                ? comicsViewTab(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), comicOpeners, comics.sources)
+                ? comicsViewTab(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, new ListStateStore(local, COMIC_LIST_STATE), comicOpeners, comics.sources, comicsGaps?.tab)
                 : emptyComicsTab(plugin.app, settings.settings);
         // the command opens the dialog with the kind of the open tab on top
         registerHoardView(plugin, [watchlistViewTab(watchlist.reader, settings.settings, openers, sources.refresh, list), comicsTab], local, () => addTitle(kindOfTab(openTabId(local))));
@@ -193,6 +229,8 @@ async function start(plugin: Plugin): Promise<Started | null> {
             comics?.sources.stop();
             refreshAll.stop();
             fillGaps.stop();
+            watchlistGaps?.fill.stop();
+            comicsGaps?.fill.stop();
             skills.stop();
         };
         return { settings, watchlist, comics: comics?.owner ?? null, stopSources };

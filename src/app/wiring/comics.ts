@@ -1,7 +1,7 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { toggleFavorite } from "../../design-system/favoriteToggle";
-import { ListTab } from "../../design-system/ListTab";
+import { ListTab, type ListGaps } from "../../design-system/ListTab";
 import { openSearchHelp } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
 import type { ViewTab } from "../../design-system/ViewTabs";
@@ -151,6 +151,7 @@ export function comicsViewTab(
     state: ListStateStore,
     openers: ComicsOpeners,
     sources?: ComicViewSources,
+    gaps?: ListGaps,
 ): ViewTab {
     const bulk = comicsBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
     const tabSources = sources ? comicTabSources(sources) : undefined;
@@ -158,6 +159,6 @@ export function comicsViewTab(
         id: "comics",
         label: t("app.tabs.comics"),
         icon: "book-open",
-        mount: (host) => new ListTab(host, comicsTabSpec(entries, settings, openers, state, bulk, tabSources), isPhone),
+        mount: (host) => new ListTab(host, { ...comicsTabSpec(entries, settings, openers, state, bulk, tabSources), ...(gaps ? { gaps } : {}) }, isPhone),
     };
 }
