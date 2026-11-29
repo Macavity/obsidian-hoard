@@ -62,11 +62,16 @@ it, never ahead of need. Most features are specific to one owner and stay there.
 - **List building blocks** (`design-system`): the tab, cards, list, toolbar, selection, count line, popovers, the
   detail frame and form building blocks, and the tab bar of the Hoard view (`ViewTabs`). No CSS class there carries
   an owner's name (`hoard-list__`, `hoard-card__`, `hoard-detail__`, `hoard-shelf__`, …).
+- **Reading building blocks** (`design-system/Reading*`, `Counter`, `DetailSources`, `statusVocabulary`): what the
+  owners whose entries are read (comics, books) share: the list tab with authors and covers from the source cache,
+  the rows, the detail view with its queued progress, the form and the edit dialog. Each owner hands in its statuses
+  (a `StatusVocabulary`), colours, wording, progress section and own form fields.
 - **Bulk runs** (`shared/services/refreshAll.ts`, `app/wiring/refreshAllAction.ts`): "Refresh all titles" and
   "Fetch missing source data" run over every owner, one entry at a time ([source-refresh](flows/source-refresh.md)).
 
 What only one owner uses stays with it: credits, trailers, collections and the episode grid in `watchlist`; the
-volume grid and the chapter counter in `comics`.
+volume grid in `comics`. The progress counter is shared (`design-system/Counter.ts`): chapters in `comics`, pages in
+`books`.
 
 ## Kinds of classes
 

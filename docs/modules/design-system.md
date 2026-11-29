@@ -12,6 +12,9 @@ source:
   - src/design-system/FormShell.ts
   - src/design-system/EntryEditModal.ts
   - src/design-system/PlatformField.ts
+  - src/design-system/ReadingTab.ts
+  - src/design-system/ReadingDetailModal.ts
+  - src/design-system/ReadingForm.ts
   - src/modules/watchlist/ui/WatchlistTab.ts
   - src/modules/comics/ui/comicsTab.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
@@ -86,6 +89,25 @@ Reference implementations: `modules/watchlist/ui/WatchlistTab.ts` (`watchlistTab
 | `refreshRun` | `runWithNotice(key, run, failed, message)`: one run per key, `setBusy`, one notice per result |
 | `favoriteToggle` | `toggleFavorite` for any `EntryBase` without the Date Modified stamp |
 
+## Reading owners
+
+What the owners whose entries are read (comics, books) share beyond the blocks above. Each owner hands in a
+`StatusVocabulary` (`statusVocabulary.ts`: `picks`, `label`, `knows`, `change`; helpers `statusPicks`, `statusChoices`,
+`statusPillOptions`, `statusColor`), its colours, wording and own parts.
+
+| Block | Use |
+|---|---|
+| `ReadingTab` | `readingTabSpec(parts)` → `ListTabSpec`: authors shown from the owner's sources, covers asked for cards in view, card menu Edit / favourite / "Refresh cover"; `noSources`, `statusBulk` (delete and status through the vocabulary), `readingFilterSections` (Status, Rating, Category, Platform) |
+| `ReadingRows` | `readingRow`, `readingColumns(phone, labels)`, `renderReadingCell`: title with progress line, author, rating, status |
+| `ReadingDetailModal` | abstract detail view: queued progress (`queueChange` → `writer.queueSave`), other edits one after the other, header (cover, title, authors, publisher, status pill, badges), rating, notes, dates, footer, history; the owner implements `statuses`, `colors`, `texts`, `withReleaseDate`, `paintStats`, `progressMode`, `mountProgress` |
+| `Counter` | `mountCounter`: −1, read field, +1 and the total field; texts and `data-*` names from the owner, `bounded` turns −1/+1 off at the limits (`hoard-counter*`) |
+| `DetailSources` | `renderDetailSources`: a link per source (https only), muted line without one, refresh button busy over a repaint (`hoard-detail-sources*`) |
+| `DetailBar` `paintDetailStats` | the progress line, with percent label and bar once the total is known |
+| `refreshRun` `noticedRefresh` | one refresh kind with its notice keys: `run(id, run)`, `isRunning(id)` |
+| `ReadingForm` | `mountReadingForm(host, opts, body)`: title, author, category, platform, status, rating, the owner's `fields` (may return a submit check), cover, link, dates, `sourceIds` on edit; `formBase` (settings, layout, names taken, categories and authors in use) |
+| `ReadingEditModal` | `EntryEditModal` around the owner's form: `{ draftOf, mount }`; `openedDraft` for "only what changed" |
+| `FetchedForm` `saveFetched` | saves the entry of add step 2: create, notice, keep the sources' answer, `done(id)` |
+
 ## Forms
 
 `FormShell` (`formRoot`, `submitSection` with `DuplicateGuard`, `FormHandle`), `FormRows` (`formRow`, `textField`, `numberField`,
@@ -109,5 +131,5 @@ halves, a click on the set value reports 0), `SearchBox`.
 
 ## Change here
 
-New list column/card field: the owner's `rowModel`/`cardModel`, not here. New shared chrome (toolbar button, popover): `TabToolbar`/`ListTab` plus
+New list column/card field: the owner's `rowModel`/`cardModel` (comics and books: `ReadingRows`), not here. New shared chrome (toolbar button, popover): `TabToolbar`/`ListTab` plus
 `ListTabTexts` in `listTexts.ts`. Dead-CSS check requires class names as literals (see comment in `ListView.ts`).
