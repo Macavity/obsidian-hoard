@@ -175,7 +175,9 @@ export class SourceRefreshService {
         await this.cache.batch(async () => {
             const miss = couldDeliver("poster", result.value.failed ?? []) ? "transient" : "notfound";
             if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : miss);
-            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : miss);
+            // a broken-off anime chain: the parts before the failed link are in, the rest is asked again
+            const seasons = result.value.partialSeasons ? "transient" : note.seasons.length > 0 ? "ok" : miss;
+            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", seasons);
             await this.storeCache(settled, result.value, fields.filter(isCacheField));
         });
         return true;

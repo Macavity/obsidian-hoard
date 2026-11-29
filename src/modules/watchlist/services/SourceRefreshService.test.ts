@@ -291,6 +291,23 @@ describe("SourceRefreshService", () => {
 describe("refreshDue and seasons", () => {
     const season = { number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" };
 
+    it("merges the parts of a broken-off anime chain and asks again in an hour", async () => {
+        const misfit = series([{ episodes: 13, watched: [1] }], { id: "Anime/Misfit", type: "Anime", malId: 40496 });
+        const parts = [
+            { number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 },
+            { number: 2, name: "Season 2", episodes: 12, releaseDate: "", malId: 48417 },
+        ];
+        const { service, cache, clock, note } = await setup({
+            entries: [misfit],
+            details: found({ ...noDetails, kind: "anime", malId: 40496, seasons: parts, partialSeasons: true }),
+        });
+        expect(await service.refreshEntry(misfit.id)).toBe("done");
+        expect(note(misfit.id)?.seasons.map((s) => [s.malId, s.watched])).toEqual([[40496, [1]], [48417, []]]);
+        expect(cache.due("mal:40496", "seasons")).toBe(false);
+        clock.now += 61 * 60_000;
+        expect(cache.due("mal:40496", "seasons")).toBe(true);
+    });
+
     it("fetches the seasons of a series that has none, additively, in one lookup", async () => {
         const dark = series([], { imdbId: "tt5753856" });
         const { service, gateway, note, settled } = await setup({ entries: [dark], details: found({ ...noDetails, seasons: [season] }) });

@@ -38,6 +38,8 @@ export interface MediaDetails extends MediaHit {
     ratings: SourceRating[];
     /** Anime only (Tenrai): the entry's MAL type and its prequels and sequels. */
     anime?: AnimeRelations;
+    /** The anime chain broke off at a failed link: the seasons are the parts before it. */
+    partialSeasons?: true;
     /** Sources that failed while this record was composed: a field they deliver may be empty though the title has it. */
     failed?: readonly ApiSource[];
 }
