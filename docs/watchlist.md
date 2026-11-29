@@ -60,7 +60,7 @@ it reports through the notice channel, or through the result of its bulk run. Me
   are written with `saveQuiet`, without stamping `Date Modified`, as they are not the user's edit. Everything else
   stays in the cache. Adding a title is different: the add form is prefilled from the sources, so runtime, release
   date and link also land in the new note, as the user's first values.
-- **Seasons are merged additively:** missing seasons are added at the end, counts only raised, empty release dates
+- **Seasons are merged additively:** on an explicit refresh ("Refresh", "Refresh all titles") missing seasons are added at the end; opening the detail view only appends seasons after the note's last one, so a season the user deleted stays deleted. In both, counts are only raised, empty release dates
   filled; nothing is lowered, removed or renamed, and watched and skipped episodes are never touched. A season
   matches by `MAL ID` (anime), else by name, else a generically named one ("Season 2") matches the source's season
   of that number; a matching season without `MAL ID` gets it filled. When one of

@@ -204,7 +204,7 @@ export default {
     maintenance: {
         missingTotals: {
             name: "Fehlende Quelldaten abrufen",
-            desc: "Fragt die Quellen erneut zu Titeln mit Quell-ID, denen Cover, Staffeln, Staffeldaten oder die Kapitelsumme fehlen. Daten, die einen anderen Schlüssel, eine ID oder deine Hand brauchen, werden nicht abgefragt.",
+            desc: "Fragt die Quellen erneut zu Titeln mit Quell-ID, denen Cover, Staffeln, Erscheinungsdaten oder die Kapitelsumme fehlen. Daten, die einen anderen Schlüssel, eine ID oder deine Hand brauchen, werden nicht abgefragt.",
             button: "Abrufen",
             confirmTitle: "Fehlende Quelldaten abrufen",
             confirm: {

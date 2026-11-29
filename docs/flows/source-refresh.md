@@ -51,7 +51,7 @@ flowchart TD
 | Trigger | Call | Fields |
 |---|---|---|
 | Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
-| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` and `seasonDates` of every series/anime (`seasonsWanted`: every non-movie, `due` decides, so a held answer is asked again after 30 days); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total, plus `cover` when empty; each only if due |
+| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total, plus `cover` when empty; each only if due |
 | Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
 | Comic card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)` | cover, replaces a set one |
 | Comic detail sources section | `ComicRefreshService.refreshEntry(id)` | everything |
@@ -99,7 +99,7 @@ status); it does not touch the sources.
 
 ## Ranking and fallback
 
-**Watchlist** (`SourceGateway.details`): anime asks Tenrai by `malId` only, via `/anime/{id}/full`. For a root note (TV/ONA, no TV/ONA prequel) the gateway then walks the `Sequel` chain: one `/full` request per link, each through the 400 ms pacing, at most 15 links, any media type passes; every TV/ONA link with an episode count becomes a season. A link that fails (network) stops the walk: the links before it are merged and the seasons check is recorded `transient`; opening the note asks the seasons again once it is due (1 hour), although the note has seasons (`seasonsWanted` in `refreshDue`). A link "not found" ends the walk and the result counts as found. Film/series: TMDB first (by `tmdbId`,
+**Watchlist** (`SourceGateway.details`): anime asks Tenrai by `malId` only, via `/anime/{id}/full`. For a root note (TV/ONA, no TV/ONA prequel) the gateway then walks the `Sequel` chain: one `/full` request per link, each through the 400 ms pacing, at most 15 links, any media type passes; every TV/ONA link with an episode count becomes a season. A link that fails (network) stops the walk: the links before it are merged and the seasons check is recorded `transient`; opening the note asks the seasons again once it is due (1 hour), although the note has seasons (`seasonFieldsOf` in `refreshDue`). A link "not found" ends the walk and the result counts as found. Film/series: TMDB first (by `tmdbId`,
 else found through the IMDb id), then Cinemeta and OMDb by the IMDb id (the entry's, else the one TMDB returned).
 OMDb fetches seasons only when neither TMDB nor Cinemeta has any. A source without the id it needs is not asked; one
 without its key answers `nokey`. `compose` (`domain/ranking.ts`) takes per field the first non-empty value in the
@@ -115,8 +115,8 @@ answers `failed` without a request.
 
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
-| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
-| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
+| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on an explicit refresh; on open (`refreshDue`) only seasons after the note's last are appended and empty fields filled, so a deleted season stays deleted | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
+| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode; on open (`refreshDue`, `timed`) only volumes after the note's highest number are appended and `totalChapters` is set only while 0 | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
 
 Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
 in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never

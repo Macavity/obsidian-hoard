@@ -58,15 +58,19 @@ const footerMids = () =>
         `${DETAIL} .hoard-detail__footer button`,
     );
 
-/**
- * A source id the sources report is written into the note (in the background, without a stamp); nothing else is. An
- * anime's seasons are asked on open too, so its season gets the `MAL ID` (and the rewritten line loses its quotes).
- */
-const withoutTmdbId = (text) =>
-    text
-        .replace(/^TMDB ID: \d+\n/m, "")
+/** A source id the sources report is written into the note (in the background, without a stamp); nothing else is. */
+const withoutTmdbId = (text) => text.replace(/^TMDB ID: \d+\n/m, "");
+
+const ANIME = "Anime/Cowboy Bebop";
+const MAL_ID = /^ {4}MAL ID: \d+$/m;
+
+/** An anime's seasons are asked on open too: its season gets the `MAL ID`, and the rewritten line loses its quotes. */
+const withoutSeasonFill = (text) =>
+    withoutTmdbId(text)
         .replace(/^ {4}MAL ID: \d+\n/gm, "")
         .replace(/^( {4}Watched: )"([^"]*)"$/gm, "$1$2");
+
+const normalised = (id, text) => (id === ANIME ? withoutSeasonFill(text) : withoutTmdbId(text));
 
 describe(STEP, () => {
     let omdbKey;
@@ -138,7 +142,8 @@ describe(STEP, () => {
         await openDetail("Series/Breaking Bad");
         await until("Breaking Bad got its seasons", () => (readNote("Series/Breaking Bad").props.get("Seasons") ?? "").includes("Season 5"), 60000);
         await closeModals();
-        const changed = IDS.filter((id) => withoutTmdbId(readNote(id).text) !== withoutTmdbId(before.get(id))).map((id) => {
+        expect(readNote(ANIME).text).toMatch(MAL_ID);
+        const changed = IDS.filter((id) => normalised(id, readNote(id).text) !== normalised(id, before.get(id))).map((id) => {
             const lines = readNote(id).text.split("\n").filter((l) => !before.get(id).split("\n").includes(l));
             return `${id} (${lines.join(" / ")})`;
         });
