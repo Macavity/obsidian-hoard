@@ -38,7 +38,7 @@ async function wire() {
 describe("wireComicSources", () => {
     it("makes the comics' fields that waited for a key due again when a key changes, and keeps the key out of the data", async () => {
         const { sources, comics, backend, saved } = await wire();
-        expect(await comics.refresh.refreshEntry("Comics/Saga")).toBe("failed");
+        expect(await comics.refresh.refreshEntry("Comics/Saga")).toBe("nokey");
         expect(comics.cache.due("comicvine:46568", "details")).toBe(false);
         backend.kept.set("hoard-comicvine-key", " fake-cv ");
         await sources.syncKeys();

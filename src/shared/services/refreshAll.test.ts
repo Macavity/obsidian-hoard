@@ -5,15 +5,23 @@ const never = (): boolean => false;
 
 describe("refreshAllTitles", () => {
     it("counts entries without a source id as skipped and failures as failed", async () => {
-        const outcomes: Record<string, EntryRefreshOutcome> = { a: "done", b: "noid", c: "failed", d: "done" };
-        const result = await refreshAllTitles(() => ["a", "b", "c", "d"], (id) => Promise.resolve(outcomes[id] ?? "failed"), vi.fn(), vi.fn(), never);
-        expect(result).toEqual({ refreshed: 2, failed: 1, skipped: 1, cancelled: false });
+        const outcomes: Record<string, EntryRefreshOutcome> = { a: "done", b: "noid", c: "notfound", d: "done", e: "unsaved" };
+        const result = await refreshAllTitles(() => ["a", "b", "c", "d", "e"], (id) => Promise.resolve(outcomes[id] ?? "failed"), vi.fn(), vi.fn(), never);
+        expect(result).toEqual({
+            refreshed: 2,
+            failures: [
+                { id: "c", reason: "notfound" },
+                { id: "e", reason: "unsaved" },
+            ],
+            skipped: 1,
+            cancelled: false,
+        });
     });
 
     it("counts a refresh that throws as failed and goes on", async () => {
         const refreshEntry = vi.fn((id: string): Promise<EntryRefreshOutcome> => (id === "a" ? Promise.reject(new Error("io")) : Promise.resolve("done")));
         const result = await refreshAllTitles(() => ["a", "b"], refreshEntry, vi.fn(), vi.fn(), never);
-        expect(result).toMatchObject({ refreshed: 1, failed: 1 });
+        expect(result).toMatchObject({ refreshed: 1, failures: [{ id: "a", reason: "error" }] });
     });
 
     it("stops between entries when cancelled and leaves the rest alone", async () => {
