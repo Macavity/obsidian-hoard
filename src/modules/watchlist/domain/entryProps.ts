@@ -1,4 +1,5 @@
 import { MAX_EPISODE, formatRange, parseRange } from "../../../shared/domain/episodeRange";
+import { HISTORY_PROP, formatHistoryLine, readHistory } from "../../../shared/domain/history";
 import { isRecord } from "../../../shared/util/isRecord";
 import type { Season, WatchEntry, WatchType } from "./model";
 
@@ -33,6 +34,7 @@ export const PROPS = {
     addedDirector: "Added Director",
     addedCast: "Added Cast",
     seasons: "Seasons",
+    history: HISTORY_PROP,
 } as const;
 
 /** Field names of a season object. */
@@ -153,6 +155,7 @@ export function entryFromProps(id: string, type: WatchType, props: unknown): Wat
         addedDirector: readList(p[PROPS.addedDirector]),
         addedCast: readList(p[PROPS.addedCast]),
         seasons: type === "Movie" ? [] : readSeasons(p),
+        history: readHistory(p[PROPS.history]),
     };
 }
 
@@ -213,5 +216,6 @@ export function entryToProps(entry: WatchEntry): Record<string, unknown> {
         ...withValue(PROPS.addedDirector, entry.addedDirector),
         ...withValue(PROPS.addedCast, entry.addedCast),
         ...withValue(PROPS.seasons, episodic ? entry.seasons.map(seasonToProps) : []),
+        ...withValue(PROPS.history, entry.history.map(formatHistoryLine)),
     };
 }

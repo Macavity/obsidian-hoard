@@ -76,6 +76,7 @@ describe("entryFromProps", () => {
             addedDirector: [],
             addedCast: [],
             seasons: [],
+            history: [],
         });
     });
 
@@ -331,5 +332,13 @@ describe("favourite and last watched", () => {
         expect(props).not.toHaveProperty("Last Watched");
         expect(props).not.toHaveProperty("Date Favorited");
         expect(props).not.toHaveProperty("Favorite");
+    });
+
+    it("reads History tolerantly and writes it back only when present", () => {
+        const line = "2026-11-29 19:04 · rating · 8";
+        const e = entryFromProps("Series/Dark", "Series", { Name: "Dark", History: [line, 5, "junk"] });
+        expect(e.history).toEqual([{ at: "2026-11-29 19:04", action: "rating", detail: "8" }]);
+        expect(entryToProps(e).History).toEqual([line]);
+        expect("History" in entryToProps({ ...e, history: [] })).toBe(false);
     });
 });

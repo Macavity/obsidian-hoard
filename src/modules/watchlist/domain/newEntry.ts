@@ -38,6 +38,7 @@ export function newEntry(draft: EntryDraft, rules: ProgressRules, now: Date): Wa
         lastWatched: "",
         favorite: false,
         dateFavorited: "",
+        history: [],
         releaseDate: "",
         url: "",
         cover: "",

@@ -42,6 +42,7 @@ function testFromProps(id: string, type: Folder, props: unknown): TestEntry {
         platform: [],
         favorite: false,
         dateFavorited: "",
+        history: [],
     };
 }
 

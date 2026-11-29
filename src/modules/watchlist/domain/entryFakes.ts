@@ -22,6 +22,7 @@ export function movie(fields: Partial<WatchEntry> = {}): WatchEntry {
         lastWatched: "",
         favorite: false,
         dateFavorited: "",
+        history: [],
         releaseDate: "",
         url: "",
         cover: "",
