@@ -319,3 +319,28 @@ describe("progress section: film (R9)", () => {
         expect(host.childElementCount).toBe(0);
     });
 });
+
+describe("progress section: seasons lock", () => {
+    const lock = (host: HTMLElement): HTMLElement | null => host.querySelector<HTMLElement>(".hoard-lock-toggle");
+
+    it("shows the lock of a series with seasons and saves the flipped flag through the view", () => {
+        const { host, view } = mount(twoSeasons());
+        const el = lock(host);
+        expect(el?.getAttribute("aria-pressed")).toBe("false");
+        el?.click();
+        const change = view.edit.mock.calls.at(-1)?.[0];
+        expect(change?.(twoSeasons()).seasonsLocked).toBe(true);
+    });
+
+    it("shows a locked entry as locked and repaints on refresh", () => {
+        const { host, section, store } = mount(twoSeasons({}));
+        store.map.set("Series/Dark", { ...twoSeasons(), seasonsLocked: true });
+        section.refresh();
+        expect(lock(host)?.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("is not shown for a film or a series without episodes", () => {
+        expect(lock(mount(movie()).host)).toBeNull();
+        expect(lock(mount(series([])).host)).toBeNull();
+    });
+});

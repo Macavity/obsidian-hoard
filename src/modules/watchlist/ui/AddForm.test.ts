@@ -264,3 +264,38 @@ describe("mountAddForm: prefilled from a hit", () => {
         expect(Array.from(host.querySelectorAll(".setting-item-name"), (n) => n.textContent)).not.toContain("Seasons");
     });
 });
+
+describe("mountAddForm: seasons lock", () => {
+    const LABEL = "Keep seasons as they are";
+    const box = (host: HTMLElement) => host.querySelector<HTMLInputElement>(`[aria-label="${LABEL}"]`);
+
+    it("shows only for a series with source seasons", () => {
+        expect(box(mount().host)).toBeNull();
+        expect(box(mount({ prefill: { type: "Series", name: "Dark", details: DARK } }).host)?.checked).toBe(false);
+        const film = mount({ prefill: { type: "Series", name: "Dark", details: DARK } });
+        film.pick("Type", "Movie");
+        expect(box(film.host)?.closest(".hoard-form__row--hidden")).not.toBeNull();
+    });
+
+    it("switches on when the episodes leave the source's total, not again after a manual off, and is saved", async () => {
+        const { host, type, submit, added } = mount({ prefill: { type: "Series", name: "Dark", details: DARK } });
+        type("Episodes", "26");
+        expect(box(host)?.checked).toBe(true);
+        const el = box(host) as HTMLInputElement;
+        el.checked = false;
+        el.dispatchEvent(new Event("change"));
+        type("Episodes", "27");
+        expect(el.checked).toBe(false);
+        type("Episodes", "18");
+        type("Episodes", "30");
+        expect(el.checked).toBe(true);
+        await submit();
+        expect(added().seasonsLocked).toBe(true);
+    });
+
+    it("saves false untouched", async () => {
+        const { submit, added } = mount({ prefill: { type: "Series", name: "Dark", details: DARK } });
+        await submit();
+        expect(added().seasonsLocked).toBe(false);
+    });
+});
