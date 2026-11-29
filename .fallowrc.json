@@ -93,6 +93,12 @@
         "patterns": [
           "src/modules/comics/**"
         ]
+      },
+      {
+        "name": "books",
+        "patterns": [
+          "src/modules/books/**"
+        ]
       }
     ],
     "rules": [
@@ -126,6 +132,7 @@
           "add",
           "agent-skills",
           "comics",
+          "books",
           "design-system",
           "shared",
           "test-helpers",
@@ -192,6 +199,19 @@
       },
       {
         "from": "comics",
+        "allow": [
+          "design-system",
+          "shared",
+          "test-helpers",
+          "obsidian-mock"
+        ],
+        "allowTypeOnly": [
+          "settings",
+          "add"
+        ]
+      },
+      {
+        "from": "books",
         "allow": [
           "design-system",
           "shared",

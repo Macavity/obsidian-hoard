@@ -5,7 +5,7 @@ import { t } from "../../shared/i18n";
 import { showMissingTotalsResult, showNothingMissing, showNothingToRefresh, showRefreshProgress, showRefreshResult } from "../notices";
 import { type BulkAction, byId, oneRunAtATime } from "./bulkRun";
 
-/** An owner as "Refresh all titles" sees it; the watchlist and the comics implement it in their wiring. */
+/** An owner as "Refresh all titles" sees it; the watchlist, the comics and the books implement it in their wiring. */
 export interface RefreshOwner {
     /** Every entry, in order. */
     ids(): string[];
