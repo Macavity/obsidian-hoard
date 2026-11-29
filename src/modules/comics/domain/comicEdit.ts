@@ -1,3 +1,4 @@
+import { withChanged } from "../../../shared/util/changedKeys";
 import type { ComicDraft } from "./newComic";
 import type { ComicEntry } from "./model";
 import { boundedRead, toChapterMode, toVolumeMode, trackingMode } from "./progress";
@@ -33,9 +34,7 @@ const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category",
  * as `before` holds it now, so a change made elsewhere meanwhile (a source refresh, a sync) stays.
  */
 export function changedOnly(before: ComicEntry, opened: ComicDraft, draft: ComicDraft): ComicDraft {
-    const out: ComicDraft = draftOf(before);
-    for (const key of DRAFT_KEYS) if (JSON.stringify(draft[key]) !== JSON.stringify(opened[key])) Object.assign(out, { [key]: draft[key] });
-    return out;
+    return withChanged(draftOf(before), opened, draft, DRAFT_KEYS);
 }
 
 /** True when the draft takes the volumes away: a comic with volumes switched to chapters. */

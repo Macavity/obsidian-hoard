@@ -1,3 +1,4 @@
+import { withChanged } from "../../../shared/util/changedKeys";
 import type { BookEntry } from "./model";
 import type { BookDraft } from "./newBook";
 import { boundedPages } from "./progress";
@@ -30,9 +31,7 @@ const DRAFT_KEYS: readonly (keyof BookDraft)[] = ["name", "author", "category", 
  * as `before` holds it now, so a change made elsewhere meanwhile (a source refresh, a sync) stays.
  */
 export function changedOnly(before: BookEntry, opened: BookDraft, draft: BookDraft): BookDraft {
-    const out: BookDraft = draftOf(before);
-    for (const key of DRAFT_KEYS) if (JSON.stringify(draft[key]) !== JSON.stringify(opened[key])) Object.assign(out, { [key]: draft[key] });
-    return out;
+    return withChanged(draftOf(before), opened, draft, DRAFT_KEYS);
 }
 
 /**
