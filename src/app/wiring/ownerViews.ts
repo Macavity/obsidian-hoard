@@ -1,10 +1,15 @@
-import type { App } from "obsidian";
+import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
 import { toggleFavorite } from "../../design-system/favoriteToggle";
+import type { ListBulk } from "../../design-system/listBulk";
+import { type ListEntry, ListTab, type ListTabSpec } from "../../design-system/ListTab";
+import type { ReadingDetailActions } from "../../design-system/ReadingDetailModal";
 import { openSearchHelp, type SearchHelpField, type SearchHelpTexts } from "../../design-system/SearchHelpModal";
 import { openShelfCustomize, type ShelfCustomizeOptions } from "../../design-system/ShelfCustomizeModal";
 import type { EntryBase } from "../../shared/domain/entry";
+import type { ViewTab } from "../../design-system/ViewTabs";
 import { t } from "../../shared/i18n";
+import { confirmBulkDelete } from "./owners";
 
 /** The slice of an owner's source cache and refresh its tab uses. */
 export interface CachedSources<D, O> {
@@ -30,6 +35,16 @@ export function cachedTabSources<E, D, O>(
     };
 }
 
+/** The detail view's actions every owner has. */
+interface EntryDetailActions<E> {
+    openEdit(id: string): void;
+    openNote(id: string): boolean;
+    toggleFavorite(id: string): void;
+    confirmRemove(name: string): Promise<boolean>;
+    remove(id: string): Promise<void>;
+    authorOf(e: E): readonly string[];
+}
+
 /** The detail view's actions every owner has: edit, the note, the favourite, removing after the question, the authors shown. */
 export function entryDetailActions<E extends EntryBase>(
     app: App,
@@ -37,14 +52,7 @@ export function entryDetailActions<E extends EntryBase>(
     writer: { saveQuiet(before: E, after: E): Promise<{ ok: boolean }>; remove(id: string): Promise<void> },
     links: { openEdit(id: string): void; openNote(id: string): boolean },
     authorOf: (e: E) => readonly string[],
-): {
-    openEdit(id: string): void;
-    openNote(id: string): boolean;
-    toggleFavorite(id: string): void;
-    confirmRemove(name: string): Promise<boolean>;
-    remove(id: string): Promise<void>;
-    authorOf(e: E): readonly string[];
-} {
+): EntryDetailActions<E> {
     const now = (): Date => new Date();
     return {
         openEdit: (id) => links.openEdit(id),
@@ -85,4 +93,39 @@ export function entryOpeners(
         openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
         openShelfCustomize: (opts) => openShelfCustomize(app, opts),
     };
+}
+
+/**
+ * An owner's list tab in the Hoard view: `bulkOf` gets the question before a delete and the clock, `specOf` the bulk
+ * actions it made.
+ */
+export function listViewTab<E extends ListEntry, R extends { id: string }>(
+    app: App,
+    tab: Omit<ViewTab, "mount">,
+    bulkOf: (confirmDelete: ListBulk["confirmDelete"], now: () => Date) => ListBulk,
+    specOf: (bulk: ListBulk) => ListTabSpec<E, R>,
+): ViewTab {
+    const bulk = bulkOf((count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
+    return { ...tab, mount: (host) => new ListTab(host, specOf(bulk), () => Platform.isPhone) };
+}
+
+/**
+ * The openers of an owner's tab around its detail view: `showDetail` opens it with the shared actions, the authors
+ * shown and, with sources, `detailSources` (its sources section and the cached authors); see `entryOpeners`.
+ */
+export function detailOpeners<E extends EntryBase>(
+    app: App,
+    owner: {
+        entries: Parameters<typeof entryDetailActions<E>>[1];
+        writer: Parameters<typeof entryDetailActions<E>>[2];
+        authorOf(e: E): readonly string[];
+    },
+    links: { openEdit(id: string): void; openNote(id: string): boolean },
+    showDetail: (id: string, actions: ReadingDetailActions<E>) => void,
+    detailSources: Pick<ReadingDetailActions<E>, "authorOf" | "sources" | "onSourcesChange"> | undefined,
+    sources?: { refresh: { refreshDue(id: string): void } },
+    openAdd?: () => void,
+): ReturnType<typeof entryOpeners> {
+    const actions: ReadingDetailActions<E> = { ...entryDetailActions(app, owner.entries, owner.writer, links, (e) => owner.authorOf(e)), ...detailSources };
+    return entryOpeners(app, { showDetail: (id) => showDetail(id, actions), openEdit: (id) => links.openEdit(id), toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
 }

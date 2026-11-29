@@ -1,6 +1,5 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
-import { ListTab } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { type ComicsRead, ComicsReader } from "../../modules/comics/services/comicsReader";
 import { type ComicsWrite, ComicsWriter } from "../../modules/comics/services/comicsWriter";
@@ -20,8 +19,8 @@ import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
-import { cachedTabSources, entryDetailActions, entryOpeners } from "./ownerViews";
-import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
+import { cachedTabSources, detailOpeners, listViewTab } from "./ownerViews";
+import { type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
 import type { SettingsWiring } from "./settings";
 
@@ -101,12 +100,8 @@ export function comicsOpeners(
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
         confirmAction(app, { title: t("comics.form.loseVolumes.title"), body: t("comics.form.loseVolumes.body", { name }), confirmLabel: t("comics.form.loseVolumes.button") });
     const openEdit = (id: string): void => new ComicEditModal(app, id, entries, writer, settings, isPhone, confirmLoseVolumes).open();
-    const actions: ComicDetailActions = {
-        ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
-        ...(sources ? detailSources(sources) : {}),
-    };
-    const showDetail = (id: string): void => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-    return entryOpeners(app, { showDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
+    const show = (id: string, actions: ComicDetailActions): void => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+    return detailOpeners(app, { entries, writer, authorOf: (e: ComicEntry) => shownAuthor(e) }, { openEdit, openNote }, show, sources && detailSources(sources), sources, openAdd);
 }
 
 /** The comics' tab of the Hoard view; the selection's delete and status go through the writer after the question. */
@@ -119,12 +114,11 @@ export function comicsViewTab(
     openers: ComicsOpeners,
     sources?: ComicViewSources,
 ): ViewTab {
-    const bulk = comicsBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
     const tabSources = sources ? comicTabSources(sources) : undefined;
-    return {
-        id: "comics",
-        label: t("app.tabs.comics"),
-        icon: "book-open",
-        mount: (host) => new ListTab(host, comicsTabSpec(entries, settings, openers, state, bulk, tabSources), isPhone),
-    };
+    return listViewTab(
+        app,
+        { id: "comics", label: t("app.tabs.comics"), icon: "book-open" },
+        (confirmDelete, now) => comicsBulk(entries, writer, confirmDelete, now),
+        (bulk) => comicsTabSpec(entries, settings, openers, state, bulk, tabSources),
+    );
 }

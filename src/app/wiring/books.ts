@@ -1,5 +1,4 @@
 import { type App, Platform } from "obsidian";
-import { ListTab } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import type { AddProvider } from "../../modules/add/exports";
 import type { BookEntry } from "../../modules/books/domain/model";
@@ -19,8 +18,8 @@ import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
-import { cachedTabSources, entryDetailActions, entryOpeners } from "./ownerViews";
-import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
+import { cachedTabSources, detailOpeners, listViewTab } from "./ownerViews";
+import { type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
 import type { SettingsWiring } from "./settings";
 
@@ -104,12 +103,8 @@ export function booksOpeners(
     sources?: BookViewSources,
 ): BooksOpeners {
     const openEdit = (id: string): void => new BookEditModal(app, id, entries, writer, settings, isPhone).open();
-    const actions: BookDetailActions = {
-        ...entryDetailActions(app, entries, writer, { openEdit, openNote }, (e) => shownAuthor(e)),
-        ...(sources ? bookDetailSources(sources) : {}),
-    };
-    const showDetail = (id: string): void => new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-    return entryOpeners(app, { showDetail, openEdit, toggleFavorite: (id) => actions.toggleFavorite(id) }, sources, openAdd);
+    const show = (id: string, actions: BookDetailActions): void => new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+    return detailOpeners(app, { entries, writer, authorOf: (e: BookEntry) => shownAuthor(e) }, { openEdit, openNote }, show, sources && bookDetailSources(sources), sources, openAdd);
 }
 
 /** The books' tab of the Hoard view; the selection's delete and status go through the writer after the question. */
@@ -122,12 +117,11 @@ export function booksViewTab(
     openers: BooksOpeners,
     sources?: BookViewSources,
 ): ViewTab {
-    const bulk = booksBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
     const tabSources = sources ? bookTabSources(sources) : undefined;
-    return {
-        id: "books",
-        label: t("app.tabs.books"),
-        icon: "book",
-        mount: (host) => new ListTab(host, booksTabSpec(entries, settings, openers, state, bulk, tabSources), isPhone),
-    };
+    return listViewTab(
+        app,
+        { id: "books", label: t("app.tabs.books"), icon: "book" },
+        (confirmDelete, now) => booksBulk(entries, writer, confirmDelete, now),
+        (bulk) => booksTabSpec(entries, settings, openers, state, bulk, tabSources),
+    );
 }
