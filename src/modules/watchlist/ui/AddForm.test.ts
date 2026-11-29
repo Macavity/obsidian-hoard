@@ -135,7 +135,7 @@ describe("mountAddForm: the draft (R5)", () => {
         expect(added()).toMatchObject({
             name: "Frieren", type: "Anime", runtime: 24, releaseDate: "2023-09-29", url: "https://example.com", status: "Watching", priority: "High", dateStarted: "2023-10-01", category: [],
         });
-        expect(added().seasons).toEqual([{ name: "Season 1", episodes: 28, watched: [], skipped: [], releaseDate: "" }]);
+        expect(added().seasons).toEqual([{ name: "Season 1", episodes: 28, watched: [], skipped: [], releaseDate: "", malId: 0 }]);
     });
 
     it("gives a film no seasons and a series without episodes none either", async () => {

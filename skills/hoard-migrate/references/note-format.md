@@ -70,6 +70,7 @@ Series and anime keep their episodes in the `Seasons` list; each element is an o
 | `Watched` | Range text of watched episode numbers (grammar below). Leave out when none. |
 | `Skipped` | Range text of episodes the user skips (fillers, not wanted). They are not counted for progress. Leave out when none. Must not name an episode above `Episodes`. |
 | `Release Date` | Date. Leave out when released or unknown. A future date keeps the season out of every count (shows as upcoming). |
+| `MAL ID` | Whole number above 0, anime only: the MyAnimeList id of the part this season is. Leave out when unknown. |
 
 Rules:
 
@@ -83,6 +84,12 @@ Range text grammar:
 - Examples: `1-6`, `1-4, 7`, `3`, `1-3, 5-8, 10`.
 - The plugin writes it canonical: sorted, no duplicates, runs of consecutive numbers as `a-b`, entries joined with `, `. Write it the same way and always as a quoted YAML string (`Watched: "1-6"`).
 - Strict reading: one unreadable entry (`1-x`), a backwards range (`5-3`) or a number above 10000 makes the whole text unreadable, and it then reads as no episodes. An empty text is no episodes.
+
+Anime parts:
+
+- One anime work is one note. Its parts (MyAnimeList entries of type TV or ONA, linked by sequel) are the seasons of that note, in chain order, named `Season 1` to `Season N`. The note's `MAL ID` is the first part's id; each season carries its own `MAL ID`.
+- Films, OVAs and specials are not seasons; they stay their own notes.
+- Hoard itself completes this: for a note whose MyAnimeList entry is the first TV or ONA part (it has no TV or ONA prequel), a refresh adds the later parts as seasons, matching existing seasons by their `MAL ID` first. Existing seasons and their `Watched` are never removed or lowered.
 
 Fallback without a list: when the source has only an episode total and no season structure, write one season `Season 1` with `Episodes` set to that total, nothing watched. The user can split it into seasons later in the plugin. A series without a `Seasons` list has no seasons.
 

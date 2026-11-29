@@ -62,8 +62,15 @@ it reports through the notice channel, or through the result of its bulk run. Me
   date and link also land in the new note, as the user's first values.
 - **Seasons are merged additively:** missing seasons are added at the end, counts only raised, empty release dates
   filled; nothing is lowered, removed or renamed, and watched and skipped episodes are never touched. A season
-  matches by name, else a generically named one ("Season 2") matches the source's season of that number. When one of
+  matches by `MAL ID` (anime), else by name, else a generically named one ("Season 2") matches the source's season
+  of that number; a matching season without `MAL ID` gets it filled. When one of
   the sources failed, only a note without seasons takes them, since a lower-ranked source names seasons differently.
+- **Anime seasons come from the MAL sequel chain, for a root note only.** A root note (TV/ONA entry without a TV/ONA
+  prequel) gets one season per TV/ONA link of the chain, so the first part's note shows the whole series; later
+  parts' notes keep their one season (and get its `MAL ID`). The add dialog's "already in library" also counts the
+  season `MAL ID`s of anime notes. Non-goals: grouping like TMDB, merging separate part notes, syncing progress
+  between a root and a part note (it may exist twice, deliberately), parts without a known episode count (added on
+  a later refresh), branches (first TV/ONA sequel wins), the order of a part added later (it goes to the end). Rules: [data-sources.md](data-sources.md).
 - **Missing data is fetched on open, not at start.** A series or anime with a source id and no seasons gets them
   when its detail view opens, together with the cached fields that are due and an empty cover. A card without a
   cover asks for it when it is shown. Many titles at once are filled by "Fetch missing source data" (settings,

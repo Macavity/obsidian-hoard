@@ -133,6 +133,63 @@ describe("SourceGateway.details", () => {
     });
 });
 
+/** A Tenrai `/full` answer for one MAL entry with its prequels and sequels. */
+function part(malId: number, type: string, episodes: number, prequels: number[] = [], sequels: number[] = []): [string, FakeResponse] {
+    const links = (relation: string, ids: number[]) => ({ relation, entry: ids.map((id) => ({ mal_id: id, type: "anime", media_type: "TV" })) });
+    const data = { ...tenraiAnime.data, mal_id: malId, type, episodes, relations: [links("Prequel", prequels), links("Sequel", sequels)] };
+    return [`/anime/${malId}/full`, { body: { data } }];
+}
+
+describe("SourceGateway.details: the anime chain", () => {
+    const anime = (malId: number) => ({ imdbId: "", tmdbId: 0, malId });
+    const misfit = [part(40496, "TV", 13, [], [48417]), part(48417, "TV", 12, [40496], [48418]), part(48418, "TV", 12, [48417])];
+
+    it("gives a root note every part of the chain as a season, each through the throttle", async () => {
+        const { gateway, throttled } = make(misfit);
+        const result = await gateway.details("anime", anime(40496));
+        expect(result.status === "found" && result.value.seasons.map((s) => [s.name, s.episodes, s.malId])).toEqual([
+            ["Season 1", 13, 40496],
+            ["Season 2", 12, 48417],
+            ["Season 3", 12, 48418],
+        ]);
+        expect(result.status === "found" && result.value.partialSeasons).toBeFalsy();
+        expect(throttled()).toBe(3);
+    });
+
+    it("keeps a later part to its own season", async () => {
+        const { gateway, throttled } = make(misfit);
+        const result = await gateway.details("anime", anime(48417));
+        expect(result.status === "found" && result.value.seasons.map((s) => s.malId)).toEqual([48417]);
+        expect(throttled()).toBe(1);
+    });
+
+    it("keeps the parts before a failed link and marks the seasons partial", async () => {
+        const { gateway } = make([misfit[0]!, misfit[1]!, ["/anime/48418/full", { status: 503, text: "" }]]);
+        const result = await gateway.details("anime", anime(40496));
+        expect(result.status === "found" && result.value.seasons.map((s) => s.malId)).toEqual([40496, 48417]);
+        expect(result.status === "found" && result.value.partialSeasons).toBe(true);
+    });
+
+    it("walks at most fifteen links", async () => {
+        const long = Array.from({ length: 20 }, (_, i) => part(i + 1, "TV", 12, i > 0 ? [i] : [], [i + 2]));
+        const { gateway, throttled } = make(long);
+        const result = await gateway.details("anime", anime(1));
+        expect(result.status === "found" && result.value.seasons.length).toBe(15);
+        expect(throttled()).toBe(15);
+    });
+
+    it("ends at a link the source does not know, and on a loop", async () => {
+        const unknown = make([misfit[0]!]);
+        const ended = await unknown.gateway.details("anime", anime(40496));
+        expect(ended.status === "found" && ended.value.seasons.map((s) => s.malId)).toEqual([40496]);
+        expect(ended.status === "found" && ended.value.partialSeasons).toBeFalsy();
+        const loop = make([part(1, "TV", 3, [], [2]), part(2, "TV", 4, [], [1])]);
+        const looped = await loop.gateway.details("anime", anime(1));
+        expect(looped.status === "found" && looped.value.seasons.map((s) => s.malId)).toEqual([1, 2]);
+        expect(loop.throttled()).toBe(2);
+    });
+});
+
 describe("SourceGateway.resolveLink", () => {
     it("needs a TMDB key for a TMDB link", async () => {
         const { gateway, http } = make([]);

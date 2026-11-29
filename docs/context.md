@@ -1,7 +1,7 @@
 ---
 type: Domain
 title: Glossary
-description: What the plugin's domain terms (entry, type, category, source kind, season, volume, shelf, favourite, progress) mean.
+description: What the plugin's domain terms (entry, type, category, source kind, season, root, volume, shelf, favourite, progress) mean.
 source:
   - src/shared/domain/entry.ts
   - src/modules/watchlist/domain/model.ts
@@ -58,6 +58,10 @@ Lives in: `src/shared/api/comicTypes.ts` (`SOURCE_KINDS`), `src/modules/comics/d
 
 A section of a series or anime with its own episodes, its own progress and its own release date. A season that is not released yet does not count towards the entry's total or progress.
 Lives in: `src/modules/watchlist/domain/model.ts` (`Season`).
+
+### Root
+
+An anime note whose MyAnimeList entry is TV or ONA and has no TV/ONA prequel. Only a root note follows the sequel chain and shows every season of the series; other anime notes keep one season. See [data-sources.md](data-sources.md).
 
 ### Volume
 

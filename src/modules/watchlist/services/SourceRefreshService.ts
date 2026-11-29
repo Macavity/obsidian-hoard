@@ -107,9 +107,15 @@ export class SourceRefreshService {
         if (!target) return;
         const wanted: SourceField[] = [...this.cacheFieldsOf(target.entry)];
         if (!target.entry.cover) wanted.push("poster");
-        if (target.entry.type !== "Movie" && target.entry.seasons.length === 0) wanted.push("seasons");
+        if (this.seasonsWanted(target)) wanted.push("seasons");
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
         if (fields.length > 0) this.background(`due:${id}`, () => this.fetch(id, fields));
+    }
+
+    /** Seasons are asked on open when the note has none, or when an anime chain broke off (due an hour later). */
+    private seasonsWanted(target: Target): boolean {
+        if (target.entry.type === "Movie") return false;
+        return target.entry.seasons.length === 0 || this.cache.lastResult(target.key, "seasons") === "transient";
     }
 
     /** A card without a cover became visible. */
@@ -172,7 +178,9 @@ export class SourceRefreshService {
         await this.cache.batch(async () => {
             const miss = couldDeliver("poster", result.value.failed ?? []) ? "transient" : "notfound";
             if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : miss);
-            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", note.seasons.length > 0 ? "ok" : miss);
+            // a broken-off anime chain: the parts before the failed link are in, the rest is asked again
+            const seasons = result.value.partialSeasons ? "transient" : note.seasons.length > 0 ? "ok" : miss;
+            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", seasons);
             await this.storeCache(settled, result.value, fields.filter(isCacheField));
         });
         return "done";

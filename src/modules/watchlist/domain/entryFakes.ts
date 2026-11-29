@@ -4,7 +4,7 @@ import type { Season, WatchEntry } from "./model";
 /** Test builders for watch entries; every field has a plain default. */
 
 export function season(fields: Partial<Season> = {}): Season {
-    return { name: "Season 1", episodes: 0, watched: [], skipped: [], releaseDate: "", ...fields };
+    return { name: "Season 1", episodes: 0, watched: [], skipped: [], releaseDate: "", malId: 0, ...fields };
 }
 
 export function movie(fields: Partial<WatchEntry> = {}): WatchEntry {

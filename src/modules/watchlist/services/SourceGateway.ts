@@ -7,6 +7,7 @@ import type { MediaDetails, MediaHit, MediaKind } from "../../../shared/api/medi
 import { omdbDetails, searchOmdb } from "../../../shared/api/omdbApi";
 import { resolveTenraiEndpoint, searchTenrai, TENRAI_GAP_MS, tenraiDetails } from "../../../shared/api/tenraiApi";
 import { searchTmdb, tmdbCollection, tmdbCollectionOf, tmdbDetails, tmdbFindByImdb, type TmdbCollection } from "../../../shared/api/tmdbApi";
+import { chainSeasons, isRoot, MAX_CHAIN, nextLink } from "../domain/animeChain";
 import { compose, SEARCH_ORDER, type SourceName } from "../domain/ranking";
 import type { SourceIds } from "../domain/sourceKey";
 import type { TitleLink } from "../domain/titleLink";
@@ -64,7 +65,7 @@ export class SourceGateway {
      * season, is asked for seasons only when neither TMDB nor Cinemeta has them.
      */
     async details(kind: MediaKind, ids: SourceIds): Promise<LookupResult<MediaDetails>> {
-        if (kind === "anime") return this.composed(ids.malId ? [["tenrai", await this.tenrai(ids.malId)]] : []);
+        if (kind === "anime") return ids.malId ? this.anime(ids.malId) : this.composed([]);
         const lead = await this.tmdbDetails(kind, ids);
         const imdbId = ids.imdbId || (lead?.status === "found" ? lead.value.imdbId : "");
         const cinemeta = this.cinemetaDetails(kind, imdbId);
@@ -128,6 +129,30 @@ export class SourceGateway {
         }
         if (results.length === 0) return Promise.resolve(NOT_FOUND);
         return firstFound(results.map((r): LookupSource<MediaDetails> => () => Promise.resolve(r)));
+    }
+
+    /** An anime; a root entry (docs/data-sources.md) with the seasons of its whole sequel chain. */
+    private async anime(malId: number): Promise<LookupResult<MediaDetails>> {
+        const root = await this.tenrai(malId);
+        if (root.status !== "found" || !isRoot(root.value.anime)) return this.composed([["tenrai", root]]);
+        const { links, partial } = await this.chainAfter(root.value);
+        const record = await this.composed([["tenrai", found({ ...root.value, seasons: chainSeasons(links) })]]);
+        return partial && record.status === "found" ? found({ ...record.value, partialSeasons: true }) : record;
+    }
+
+    /** The links of the chain from `root` on, at most `MAX_CHAIN`; `partial` when a link failed. A miss or a loop ends it. */
+    private async chainAfter(root: MediaDetails): Promise<{ links: MediaDetails[]; partial: boolean }> {
+        const links = [root];
+        const seen = new Set([root.malId]);
+        for (let next = nextLink(root.anime); next && links.length < MAX_CHAIN && !seen.has(next.malId); ) {
+            seen.add(next.malId);
+            const link = await this.tenrai(next.malId);
+            if (link.status === "failed") return { links, partial: true };
+            if (link.status !== "found") break;
+            links.push(link.value);
+            next = nextLink(link.value.anime);
+        }
+        return { links, partial: false };
     }
 
     private tenrai(malId: number): Promise<LookupResult<MediaDetails>> {

@@ -131,6 +131,20 @@ describe("entryFromProps", () => {
     });
 
     describe("seasons", () => {
+        it("reads a season's MAL ID, 0 when unreadable, and writes it only with a value", () => {
+            const e = entryFromProps("Anime/M", "Anime", {
+                Seasons: [
+                    { Name: "Season 1", Episodes: 13, "MAL ID": 40496 },
+                    { Name: "Season 2", Episodes: 12, "MAL ID": "abc" },
+                ],
+            });
+            expect(e.seasons.map((s) => s.malId)).toEqual([40496, 0]);
+            expect(entryToProps(e).Seasons).toEqual([
+                { Name: "Season 1", Episodes: 13, "MAL ID": 40496 },
+                { Name: "Season 2", Episodes: 12 },
+            ]);
+        });
+
         it("reads two seasons with their own progress and skip lists", () => {
             const e = entryFromProps("Series/S", "Series", {
                 Seasons: [
@@ -139,8 +153,8 @@ describe("entryFromProps", () => {
                 ],
             });
             expect(e.seasons).toEqual([
-                { name: "Season 1", episodes: 9, watched: [1, 2, 3], skipped: [], releaseDate: "" },
-                { name: "Season 2", episodes: 10, watched: [], skipped: [4, 7], releaseDate: "2027-03-01" },
+                { name: "Season 1", episodes: 9, watched: [1, 2, 3], skipped: [], releaseDate: "", malId: 0 },
+                { name: "Season 2", episodes: 10, watched: [], skipped: [4, 7], releaseDate: "2027-03-01", malId: 0 },
             ]);
         });
 

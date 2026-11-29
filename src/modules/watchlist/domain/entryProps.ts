@@ -44,6 +44,7 @@ const SEASON_PROPS = {
     watched: "Watched",
     skipped: "Skipped",
     releaseDate: "Release Date",
+    malId: "MAL ID",
 } as const;
 
 const DEFAULT_STATUS = "Plan to watch";
@@ -95,6 +96,7 @@ export function readSeason(v: unknown): Season | undefined {
         watched: readRangeField(v[SEASON_PROPS.watched]),
         skipped: readRangeField(v[SEASON_PROPS.skipped]),
         releaseDate: readText(v[SEASON_PROPS.releaseDate]) ?? "",
+        malId: readId(v[SEASON_PROPS.malId]) ?? 0,
     };
 }
 
@@ -169,7 +171,7 @@ function withValue(key: string, value: string | readonly unknown[]): Record<stri
     return value.length > 0 ? { [key]: value } : {};
 }
 
-/** The fields of a season object in note order; Watched, Skipped and Release Date only with a value. */
+/** The fields of a season object in note order; Watched, Skipped, Release Date and MAL ID only with a value. */
 export function seasonToProps(s: Season): Record<string, unknown> {
     return {
         [SEASON_PROPS.name]: s.name,
@@ -177,6 +179,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
         ...withValue(SEASON_PROPS.watched, formatRange(s.watched)),
         ...withValue(SEASON_PROPS.skipped, formatRange(s.skipped)),
         ...withValue(SEASON_PROPS.releaseDate, s.releaseDate),
+        ...(s.malId > 0 ? { [SEASON_PROPS.malId]: s.malId } : {}),
     };
 }
 

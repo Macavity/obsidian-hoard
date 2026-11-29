@@ -20,6 +20,12 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 - Check: does the source count chapters, single volumes or both? Is the total known (a running series often has none)? Are ids of the right kind: a MyAnimeList manga id is a different number space from an anime id.
 - Rule: a comic is tracked by chapters or by volumes, never both: nothing converts between them, and volumes win if a note holds both. Write volumes when the source tracks single volumes, or counts them with a known total, one entry for every volume including the unread ones; otherwise write the chapter counter. A volume count without a total is an open point for the user, not a guess. Never invent a total: an unknown total is `Total Chapters: 0`, which shows no percentage and never completes by itself. Write the status the user had. Put an anime id only into an anime note and a manga id only into a comic.
 
+## Anime parts as separate notes
+
+- Symptom: one anime shows up as several notes (one per season or cour), and after a refresh the note of the first part lists the later parts as seasons too, so progress exists twice.
+- Check: group source anime entries by `MAL ID` chains, title stem (`Title`, `Title 2nd Season`, `Title Season 3`) and year. Note which entries are TV or ONA parts and which are films, OVAs or specials.
+- Rule: propose the groups in the mapping and let the user confirm. A confirmed group is one note with one season per part, each with its own `MAL ID` and `Watched`. Films, OVAs and specials stay separate notes. If the user declines, migrate 1:1 and name the consequence. Never merge on a guess.
+
 ## Links in lists
 
 - Symptom: genres, cast or creators show up as `[[Drama.canvas|Drama]]` or as unresolvable links.

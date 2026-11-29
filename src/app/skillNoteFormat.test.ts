@@ -14,7 +14,7 @@ import { readHoardBlock } from "../shared/storage/baseFile";
 const doc = readFileSync("skills/hoard-migrate/references/note-format.md", "utf8");
 
 // Season field names are not exported; kept as literals.
-const SEASON_FIELDS = ["Episodes", "Name", "Release Date", "Skipped", "Watched"];
+const SEASON_FIELDS = ["Episodes", "MAL ID", "Name", "Release Date", "Skipped", "Watched"];
 
 // Volume field names are not exported; kept as literals.
 const VOLUME_FIELDS = ["Name", "Read", "Release Date"];

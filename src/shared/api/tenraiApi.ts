@@ -2,7 +2,7 @@ import { ApiError } from './apiError';
 import type { Http } from './http';
 import { getJson, missingAsNull } from './http';
 import { httpsOrEmpty } from './httpsUrl';
-import type { MediaDetails, MediaHit, SourceRating } from './mediaTypes';
+import type { AnimeLink, AnimeRelations, MediaDetails, MediaHit, SourceRating } from './mediaTypes';
 import { creditNames, datePart, detailsOf, hitOf, positiveId, SEARCH_LIMIT, startYear, youtubeUrl } from './fields';
 import type { ComicDetails, ComicHit, SourceKind } from './comicTypes';
 import { at, readList, readOptionalNumber, readRecord, readString } from '../domain/read';
@@ -91,23 +91,39 @@ function ratingsOf(raw: Raw): SourceRating[] {
     return value > 0 ? [{ kind: 'mal', value, votes: readOptionalNumber(raw.scored_by) ?? 0 }] : [];
 }
 
+/** The anime entries of one relation kind; manga and entries without a valid id are left out. */
+function linksOf(raw: Raw, relation: string): AnimeLink[] {
+    const groups = readList(raw.relations, (g) => (readString(at(g, 'relation')) === relation ? at(g, 'entry') : undefined));
+    return groups.flatMap((entries) =>
+        readList(entries, (e): AnimeLink | undefined => {
+            const malId = positiveId(at(e, 'mal_id'));
+            return malId && readString(at(e, 'type')) === 'anime' ? { malId, mediaType: readString(at(e, 'media_type')) } : undefined;
+        }),
+    );
+}
+
+function relationsOf(raw: Raw): AnimeRelations {
+    return { mediaType: readString(raw.type), prequels: linksOf(raw, 'Prequel'), sequels: linksOf(raw, 'Sequel') };
+}
+
 function mapAnime(raw: Raw, hit: MediaHit): MediaDetails {
     const episodes = readOptionalNumber(raw.episodes) ?? 0;
-    return detailsOf(hit, {
+    const details = detailsOf(hit, {
         url: httpsOrEmpty(readString(raw.url)),
         runtime: parseDuration(raw.duration),
-        // an anime entry is one season on MyAnimeList
-        seasons: episodes > 0 ? [{ number: 1, name: 'Season 1', episodes, releaseDate: hit.releaseDate }] : [],
+        // an anime entry is one season on MyAnimeList; the gateway joins the parts of a series
+        seasons: episodes > 0 ? [{ number: 1, name: 'Season 1', episodes, releaseDate: hit.releaseDate, malId: hit.malId }] : [],
         studio: creditNames(readList(raw.studios, (s) => readString(at(s, 'name')))),
         trailerUrl: trailerOf(raw),
         ratings: ratingsOf(raw),
     });
+    return { ...details, anime: relationsOf(raw) };
 }
 
-/** The full record; null when the endpoint does not know the id. */
+/** The full record with its relations; null when the endpoint does not know the id. */
 export async function tenraiDetails(http: Http, ep: TenraiEndpoint, malId: number): Promise<MediaDetails | null> {
     if (!positiveId(malId)) return null;
-    const raw = readRecord(at(await missingAsNull(fetchJson(http, ep, `/anime/${malId}`)), 'data'));
+    const raw = readRecord(at(await missingAsNull(fetchJson(http, ep, `/anime/${malId}/full`)), 'data'));
     const hit = hitOfRaw(raw);
     return hit ? mapAnime(raw, hit) : null;
 }

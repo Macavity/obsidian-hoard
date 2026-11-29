@@ -37,7 +37,7 @@ describe("applyEdit (edit form R1, R5–R7)", () => {
     it("gives a film that becomes a series the seasons typed for it", () => {
         const e = movie({ status: "Watching" });
         const after = applyEdit(e, { type: "Series", seasons: parseSeasonLines("Season 1: 8") }, TODAY);
-        expect(after.seasons).toEqual([{ name: "Season 1", episodes: 8, watched: [], skipped: [], releaseDate: "" }]);
+        expect(after.seasons).toEqual([{ name: "Season 1", episodes: 8, watched: [], skipped: [], releaseDate: "", malId: 0 }]);
     });
 
     it("keeps a completed series fully ticked when its episode count grows (R6)", () => {

@@ -78,6 +78,11 @@ export class DeviceSourceCache<D, F extends string> {
         await this.save([key]);
     }
 
+    /** What the last check of a field found; undefined when it was never checked. */
+    lastResult(key: string, field: F): ApiCheckResult | undefined {
+        return this.all().get(key)?.checks[field]?.result;
+    }
+
     due(key: string, field: F): boolean {
         const entry = this.all().get(key);
         if (!entry) return true;
