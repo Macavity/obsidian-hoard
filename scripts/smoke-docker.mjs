@@ -2,7 +2,10 @@
 // user's own Obsidian, and as many runs side by side as wanted. The image holds the dependencies and is rebuilt when the
 // lockfile or the Dockerfile changes; the checkout is mounted read-only, so dist/ must be built first.
 // Arguments go to `wdio run`, e.g. `--spec test/e2e/specs/load.e2e.mjs`.
-import { execFileSync, spawnSync } from "node:child_process";
+// SMOKE_DOCKER_CONTEXT picks the Docker context; without it, a stopped daemon falls back to the context `colima` if
+// there is one (a small runtime of its own, e.g. on the internal disk when Docker Desktop keeps its data elsewhere).
+// SMOKE_CACHE_DIR mounts that host directory as the Obsidian download cache instead of a named volume (CI caches it).
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +21,22 @@ const CONTEXT_FILES = [
 /** Downloaded Obsidian versions, kept between runs. */
 const CACHE_VOLUME = "hoard-smoke-obsidian-cache";
 
-const docker = (args, stdio = "inherit") => spawnSync("docker", args, { stdio });
+/** Context fallback when the current one does not answer and SMOKE_DOCKER_CONTEXT is not set. */
+const FALLBACK_CONTEXT = "colima";
+
+let contextArgs = process.env.SMOKE_DOCKER_CONTEXT ? ["--context", process.env.SMOKE_DOCKER_CONTEXT] : [];
+const docker = (args, stdio = "inherit") => spawnSync("docker", [...contextArgs, ...args], { stdio, encoding: "utf8" });
+const daemonAnswers = () => docker(["info"], "ignore").status === 0;
+
+function connect() {
+    if (daemonAnswers()) return true;
+    if (contextArgs.length > 0) return false;
+    if (spawnSync("docker", ["context", "inspect", FALLBACK_CONTEXT], { stdio: "ignore" }).status !== 0) return false;
+    contextArgs = ["--context", FALLBACK_CONTEXT];
+    if (!daemonAnswers()) return false;
+    console.log(`Docker is not running; using the context "${FALLBACK_CONTEXT}".`);
+    return true;
+}
 
 function imageTag() {
     const hash = createHash("sha256");
@@ -38,15 +56,15 @@ function buildImage(tag) {
 
 /** Every lockfile or package.json state has its own image; the ones before `tag` are dropped (one in use stays). */
 function removeOlderImages(tag) {
-    const list = spawnSync("docker", ["images", "hoard-smoke", "--format", "{{.Repository}}:{{.Tag}}"], { encoding: "utf8" });
+    const list = docker(["images", "hoard-smoke", "--format", "{{.Repository}}:{{.Tag}}"], "pipe");
     const older = (list.stdout ?? "").split("\n").filter((t) => t.startsWith("hoard-smoke:") && t !== tag);
     if (older.length > 0) docker(["rmi", ...older], "ignore");
 }
 
-try {
-    execFileSync("docker", ["info"], { stdio: "ignore" });
-} catch {
-    console.error("Docker is not running. Start it, or run `pnpm smoke:native` (opens Obsidian windows on this desktop).");
+if (!connect()) {
+    console.error(
+        "Docker is not running. Start it (or `colima start`), or run `pnpm smoke:native` (opens Obsidian windows on this desktop).",
+    );
     process.exit(1);
 }
 if (!existsSync(join(REPO, "dist", "main.js"))) {
@@ -58,6 +76,8 @@ if (docker(["image", "inspect", tag], "ignore").status !== 0) buildImage(tag);
 // absolute: Docker reads a relative path as the name of a volume, and the screenshots would end up there
 const out = resolve(process.env.SMOKE_OUT ?? join(tmpdir(), "hoard-wdio"));
 mkdirSync(out, { recursive: true });
+const cache = process.env.SMOKE_CACHE_DIR ? resolve(process.env.SMOKE_CACHE_DIR) : CACHE_VOLUME;
+if (process.env.SMOKE_CACHE_DIR) mkdirSync(cache, { recursive: true });
 const run = docker([
     "run",
     "--rm",
@@ -68,7 +88,7 @@ const run = docker([
     "--volume",
     `${out}:/out`,
     "--volume",
-    `${CACHE_VOLUME}:/cache`,
+    `${cache}:/cache`,
     "--env",
     `WDIO_MAX_INSTANCES=${process.env.WDIO_MAX_INSTANCES ?? 4}`,
     tag,
