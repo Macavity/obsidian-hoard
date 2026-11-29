@@ -5,6 +5,7 @@ import { LocalStore } from "../../../shared/storage/LocalStore";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
 import type { SourceData } from "../domain/sourceData";
+import { watchGaps } from "../domain/gaps";
 import { SourceCache } from "./SourceCache";
 import { SourceRefreshService } from "./SourceRefreshService";
 
@@ -350,11 +351,74 @@ describe("refreshDue and seasons", () => {
         expect(gateway.details).toHaveBeenCalledTimes(1);
     });
 
-    it("leaves the seasons of a series that has some as they are", async () => {
+    it("only grows the seasons of a series that has some, keeping what was watched", async () => {
         const kept = series([{ episodes: 10, watched: [1] }], { id: "Series/Kept", imdbId: "tt1" });
         const { service, note, settled } = await setup({ entries: [kept], details: found({ ...noDetails, seasons: [{ ...season, episodes: 12 }] }) });
         service.refreshDue(kept.id);
         await settled();
-        expect(note(kept.id)?.seasons[0]?.episodes).toBe(10);
+        expect(note(kept.id)?.seasons[0]).toMatchObject({ episodes: 12, watched: [1] });
+    });
+});
+
+describe("honest season checks", () => {
+    const dated = { number: 1, name: "Season 1", episodes: 10, releaseDate: "2017-12-01" };
+    const undated = { number: 2, name: "Season 2", episodes: 8, releaseDate: "" };
+    const dark = () => series([], { imdbId: "tt5753856", cover: "c.jpg" });
+    const gapsOf = (entry: WatchEntry, cache: SourceCache) => watchGaps(entry, { lastResult: (k, f) => cache.lastResult(k, f) }, { tmdb: true });
+
+    it("records a series answer without seasons as not found for the seasons", async () => {
+        const { service, cache, note } = await setup({ entries: [dark()], details: found(noDetails) });
+        expect(await service.refreshEntry("Series/Dark")).toBe("done");
+        expect(cache.lastResult("imdb:tt5753856", "seasons")).toBe("notfound");
+        expect(cache.lastResult("imdb:tt5753856", "seasonDates")).toBeUndefined();
+        const totals = gapsOf(note("Series/Dark") as WatchEntry, cache).find((g) => g.gap === "totals");
+        expect(totals?.category).toBe("elsewhere");
+    });
+
+    it("records dates as notfound when an earlier season has none, transient when a source failed", async () => {
+        const answer = { ...noDetails, seasons: [{ ...dated, releaseDate: "" }, undated] };
+        const a = await setup({ entries: [dark()], details: found(answer) });
+        await a.service.refreshEntry("Series/Dark");
+        expect(a.cache.lastResult("imdb:tt5753856", "seasons")).toBe("ok");
+        expect(a.cache.lastResult("imdb:tt5753856", "seasonDates")).toBe("notfound");
+        const b = await setup({ entries: [dark()], details: found({ ...answer, failed: ["tmdb" as const] }) });
+        await b.service.refreshEntry("Series/Dark");
+        expect(b.cache.lastResult("imdb:tt5753856", "seasonDates")).toBe("transient");
+    });
+
+    it("records dates as ok when only the last season lacks one", async () => {
+        const { service, cache } = await setup({ entries: [dark()], details: found({ ...noDetails, seasons: [dated, undated] }) });
+        await service.refreshEntry("Series/Dark");
+        expect(cache.lastResult("imdb:tt5753856", "seasonDates")).toBe("ok");
+    });
+
+    it("asks the seasons again after 30 days, not after 10", async () => {
+        const entry = series([{ episodes: 10 }], { imdbId: "tt5753856", cover: "c.jpg" });
+        const full = { ...noDetails, seasons: [dated], director: ["D"], cast: ["C"], studio: ["S"], trailerUrl: "https://t.example/1", ratings: [{ kind: "imdb" as const, value: 8, votes: 1 }] };
+        const { service, clock, gateway, settled } = await setup({ entries: [entry], details: found(full) });
+        await service.refreshEntry(entry.id);
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        clock.now += 10 * DAY;
+        service.refreshDue(entry.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        clock.now += 21 * DAY;
+        service.refreshDue(entry.id);
+        await settled();
+        expect(gateway.details).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps the seasons and records transient when the refresh after 30 days finds the sources offline", async () => {
+        const entry = series([{ episodes: 10 }], { imdbId: "tt5753856", cover: "c.jpg" });
+        const { service, clock, gateway, cache, note, settled } = await setup({ entries: [entry], details: found({ ...noDetails, seasons: [dated] }) });
+        await service.refreshEntry(entry.id);
+        const before = note(entry.id);
+        gateway.details.mockResolvedValue(FAILED);
+        clock.now += 31 * DAY;
+        service.refreshDue(entry.id);
+        await settled();
+        expect(note(entry.id)).toBe(before);
+        expect(cache.lastResult("imdb:tt5753856", "seasons")).toBe("transient");
+        expect(cache.lastResult("imdb:tt5753856", "seasonDates")).toBe("transient");
     });
 });

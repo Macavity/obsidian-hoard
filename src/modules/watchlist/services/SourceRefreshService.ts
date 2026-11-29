@@ -4,6 +4,7 @@ import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/ba
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
 import type { WatchEntry, WatchType } from "../domain/model";
+import { undatedSeasons } from "../domain/gaps";
 import { couldDeliver, mergeRatings } from "../domain/ranking";
 import { mergeSourceSeasons } from "../domain/seasonMerge";
 import type { SourceData, SourceField } from "../domain/sourceData";
@@ -107,15 +108,14 @@ export class SourceRefreshService {
         if (!target) return;
         const wanted: SourceField[] = [...this.cacheFieldsOf(target.entry)];
         if (!target.entry.cover) wanted.push("poster");
-        if (this.seasonsWanted(target)) wanted.push("seasons");
+        if (this.seasonsWanted(target)) wanted.push("seasons", "seasonDates");
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
         if (fields.length > 0) this.background(`due:${id}`, () => this.fetch(id, fields));
     }
 
-    /** Seasons are asked on open when the note has none, or when an anime chain broke off (due an hour later). */
+    /** Seasons are asked of every series and anime on open; whether they are due is the cache's call. */
     private seasonsWanted(target: Target): boolean {
-        if (target.entry.type === "Movie") return false;
-        return target.entry.seasons.length === 0 || this.cache.lastResult(target.key, "seasons") === "transient";
+        return target.entry.type !== "Movie";
     }
 
     /** A card without a cover became visible. */
@@ -141,7 +141,7 @@ export class SourceRefreshService {
         const target = this.target(id);
         if (!target) return "noid";
         const fields: SourceField[] = ["poster", ...this.cacheFieldsOf(target.entry)];
-        if (target.entry.type !== "Movie") fields.push("seasons");
+        if (this.seasonsWanted(target)) fields.push("seasons", "seasonDates");
         return this.fetch(id, fields);
     }
 
@@ -171,19 +171,33 @@ export class SourceRefreshService {
         if (!target) return "noid";
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
-        const note = await this.writeNote(id, result.value, false, fields.includes("seasons"));
+        const seasonsAsked = fields.includes("seasons") || fields.includes("seasonDates");
+        const note = await this.writeNote(id, result.value, false, seasonsAsked);
         if (!note) return "unsaved";
         const settled = { entry: note, key: sourceKeyOf(note) ?? target.key };
         // one save for the checks and the cached values of this entry
         await this.cache.batch(async () => {
             const miss = couldDeliver("poster", result.value.failed ?? []) ? "transient" : "notfound";
             if (fields.includes("poster")) await this.cache.recordCheck(settled.key, "poster", note.cover ? "ok" : miss);
-            // a broken-off anime chain: the parts before the failed link are in, the rest is asked again
-            const seasons = result.value.partialSeasons ? "transient" : note.seasons.length > 0 ? "ok" : miss;
-            if (fields.includes("seasons")) await this.cache.recordCheck(settled.key, "seasons", seasons);
+            if (seasonsAsked) await this.recordSeasonChecks(settled, target.entry, result.value);
             await this.storeCache(settled, result.value, fields.filter(isCacheField));
         });
         return "done";
+    }
+
+    /**
+     * The checks of the seasons and of their dates. Seasons are `ok` when the answer brought some into the note; a
+     * broken-off anime chain is `transient` (the parts before the failed link are in, the rest is asked again).
+     * Dates are checked only for a note with seasons: `ok` when all but the newest season are dated.
+     */
+    private async recordSeasonChecks(settled: Target, before: WatchEntry, d: MediaDetails): Promise<void> {
+        const down = couldDeliver("seasons", d.failed ?? []);
+        const miss: ApiCheckResult = down ? "transient" : "notfound";
+        const merged = d.seasons.length > 0 && (!down || before.seasons.length === 0);
+        const seasons: ApiCheckResult = d.partialSeasons ? "transient" : merged ? "ok" : miss;
+        await this.cache.recordCheck(settled.key, "seasons", seasons);
+        if (settled.entry.seasons.length === 0) return;
+        await this.cache.recordCheck(settled.key, "seasonDates", undatedSeasons(settled.entry.seasons) ? miss : "ok");
     }
 
     private async replacePoster(id: string, target: Target, d: MediaDetails): Promise<RefreshOutcome> {

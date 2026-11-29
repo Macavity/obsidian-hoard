@@ -27,10 +27,10 @@ function readData(v: unknown): SourceData {
     };
 }
 
-/** The watchlist's slice of the device store; poster and seasons live in the note, so only their checks count. */
+/** The watchlist's slice of the device store; poster, seasons and their dates live in the note, so only their checks count. */
 const WATCHLIST_SOURCES: SourceCacheSpec<SourceData, SourceField> = {
     storeKey: "sources",
-    fields: ["poster", "seasons", "credits", "studio", "trailer", "rating"],
+    fields: ["poster", "seasons", "seasonDates", "credits", "studio", "trailer", "rating"],
     empty: emptySourceData,
     read: readData,
     has: {
@@ -38,10 +38,11 @@ const WATCHLIST_SOURCES: SourceCacheSpec<SourceData, SourceField> = {
         studio: (d) => d.studio.length > 0,
         trailer: (d) => d.trailer !== "",
     },
+    okHolds: { seasons: 30 * DAY, seasonDates: 30 * DAY },
     expiring: { rating: { fetchedAt: (d) => d.ratingsAt, maxAge: 30 * DAY } },
 };
 
-/** The watchlist's source cache: credits, studio and trailer are final once found, the rating is due again after 30 days. */
+/** The watchlist's source cache: credits, studio and trailer are final once found, the rating and a found seasons or dates check are due again after 30 days. */
 export class SourceCache extends DeviceSourceCache<SourceData, SourceField> {
     constructor(store: Pick<LocalStore, "get" | "set">, now: () => number) {
         super(store, now, WATCHLIST_SOURCES);
