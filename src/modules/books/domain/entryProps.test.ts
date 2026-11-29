@@ -54,6 +54,7 @@ describe("bookToProps / bookFromProps", () => {
         expect(bookFromProps("Books/X", { ISBN: "978-3-453-31717-9" }).isbn).toBe("9783453317179");
         expect(bookFromProps("Books/X", { ISBN: "978 3 453 31717 9" }).isbn).toBe("9783453317179");
         expect(bookFromProps("Books/X", { ISBN: 9783453317179 }).isbn).toBe("9783453317179");
+        expect(bookFromProps("Books/X", { ISBN: "080442957x" }).isbn).toBe("080442957X");
     });
 
     it("reads counters like the comics: whole numbers from 0, anything else is 0", () => {

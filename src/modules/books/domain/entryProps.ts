@@ -31,7 +31,7 @@ export const BOOK_PROPS = {
 const DEFAULT_STATUS = "Plan to read";
 
 /** An ISBN without hyphens and spaces; a number written without quotes reads as its digits. */
-const readIsbn = (v: unknown): string => readText(v).replace(/[-\s]/g, "");
+const readIsbn = (v: unknown): string => readText(v).replace(/[-\s]/g, "").toUpperCase();
 
 /** The file name part of an id: `Books/Dune` → `Dune`. */
 const fileNameOf = (id: string): string => id.slice(id.lastIndexOf("/") + 1);
