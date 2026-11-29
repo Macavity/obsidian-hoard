@@ -36,3 +36,17 @@ describe("adoptSource", () => {
         expect(e.volumes).toHaveLength(1);
     });
 });
+
+describe("adoptSource with a lock", () => {
+    it("leaves totals and volumes alone, also when empty, and still fills the cover", () => {
+        const e = fakeComic({ totalsLocked: true, totalChapters: 0, volumes: [{ name: "Volume 1", read: true, releaseDate: "" }] });
+        expect(adoptSource(e, { ...emptyComicSourceData(), coverUrl: "c.jpg", totalChapters: 50, totalVolumes: 5 }))
+            .toMatchObject({ cover: "c.jpg", totalChapters: 0, volumes: e.volumes });
+    });
+
+    it("without a lock numbers added volumes after the highest one", () => {
+        const v = (n: number) => ({ name: `Volume ${n}`, read: false, releaseDate: "" });
+        expect(adoptSource(fakeComic({ volumes: [v(1), v(3)] }), { ...emptyComicSourceData(), totalVolumes: 3 }).volumes.map((x) => x.name))
+            .toEqual(["Volume 1", "Volume 3", "Volume 4"]);
+    });
+});

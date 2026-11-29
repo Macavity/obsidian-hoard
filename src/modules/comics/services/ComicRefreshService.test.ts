@@ -213,25 +213,27 @@ describe("ComicRefreshService background", () => {
         refreshFor(fakeComic({ id: "Comics/S" }), {}).service.refreshDue("Comics/S");
     });
 
-    it("the timed refresh does not re-add a volume the user deleted but appends a newer one; a totals gap is filled", async () => {
+    it("on open, without a lock, grows the volumes to the source's count and raises the chapter total", async () => {
         const vol = (n: number) => ({ name: `Volume ${n}`, read: false, releaseDate: "" });
-        const timed = refreshFor(fakeComic({ id: "Comics/T", malId: 16, cover: "https://c.jpg", volumes: [vol(1), vol(3)] }), { totalVolumes: 4, totalChapters: 40 });
-        timed.service.refreshDue("Comics/T");
-        await vi.waitFor(() => expect(timed.cache.due("mal-manga:16", "details")).toBe(false));
-        expect(timed.note()?.volumes.map((v) => v.name)).toEqual(["Volume 1", "Volume 3", "Volume 4"]);
-        expect(timed.note()?.totalChapters).toBe(40);
+        const open = refreshFor(fakeComic({ id: "Comics/T", malId: 16, cover: "https://c.jpg", totalChapters: 10, volumes: [vol(1), vol(3)] }), { totalVolumes: 4, totalChapters: 40 });
+        open.service.refreshDue("Comics/T");
+        await vi.waitFor(() => expect(open.cache.due("mal-manga:16", "details")).toBe(false));
+        expect(open.note()?.volumes.map((v) => v.name)).toEqual(["Volume 1", "Volume 3", "Volume 4", "Volume 5"]);
+        expect(open.note()?.totalChapters).toBe(40);
     });
 
-    it("the timed refresh does not raise a chapter total that is set; refreshEntry still re-adds by count", async () => {
+    it("with a lock, neither open nor refreshEntry change volumes or chapter total, and totals are not asked", async () => {
         const vol = (n: number) => ({ name: `Volume ${n}`, read: false, releaseDate: "" });
-        const timed = refreshFor(fakeComic({ id: "Comics/U", malId: 17, cover: "https://c.jpg", totalChapters: 10, volumes: [vol(1), vol(3)] }), { totalVolumes: 3, totalChapters: 40 });
-        timed.service.refreshDue("Comics/U");
-        await vi.waitFor(() => expect(timed.cache.due("mal-manga:17", "details")).toBe(false));
-        expect(timed.note()?.volumes).toHaveLength(2);
-        expect(timed.note()?.totalChapters).toBe(10);
-        const full = refreshFor(fakeComic({ id: "Comics/V", malId: 18, cover: "https://c.jpg", volumes: [vol(1), vol(3)] }), { totalVolumes: 3 });
-        await full.service.refreshEntry("Comics/V");
-        expect(full.note()?.volumes).toHaveLength(3);
+        const locked = refreshFor(fakeComic({ id: "Comics/U", malId: 17, totalsLocked: true, totalChapters: 10, volumes: [vol(1), vol(3)] }), { coverUrl: "https://c.jpg", totalVolumes: 3, totalChapters: 40 });
+        locked.service.refreshDue("Comics/U");
+        await vi.waitFor(() => expect(locked.cache.due("mal-manga:17", "details")).toBe(false));
+        await locked.service.refreshEntry("Comics/U");
+        expect(locked.note()).toMatchObject({ cover: "https://c.jpg", totalChapters: 10, volumes: [vol(1), vol(3)] });
+        const empty = refreshFor(fakeComic({ id: "Comics/W", malId: 19, cover: "https://c.jpg", totalsLocked: true }), { totalChapters: 40 });
+        empty.service.refreshDue("Comics/W");
+        await vi.waitFor(() => expect(empty.cache.due("mal-manga:19", "details")).toBe(false));
+        expect(empty.note()?.totalChapters).toBe(0);
+        expect(empty.cache.lastResult("mal-manga:19", "totals")).toBeUndefined();
     });
 
     it("drops queued work on stop; a running fetch finishes", async () => {

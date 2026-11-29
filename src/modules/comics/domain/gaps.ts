@@ -28,6 +28,6 @@ export function comicGaps(entry: ComicEntry, cache: GapLookup<ComicGapField>, ke
         gaps.push(gapOf(entry.id, kind, reason));
     };
     if (!entry.cover) add("cover", "cover");
-    if (!hasTotals(entry)) add("totals", "totals");
+    if (!entry.totalsLocked && !hasTotals(entry)) add("totals", "totals");
     return gaps;
 }
