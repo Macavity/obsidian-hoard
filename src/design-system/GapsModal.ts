@@ -81,7 +81,7 @@ class GapsModal extends Modal {
         const head = group.createDiv({ cls: "hoard-gaps__head" });
         head.createDiv({ cls: "hoard-gaps__heading", text: heading });
         if (withFill) {
-            const ids = rows.map((r) => r.id);
+            const ids = [...new Set(rows.map((r) => r.id))];
             const btn = head.createEl("button", { cls: "mod-cta hoard-gaps__fill", text: this.spec.texts.fill(ids.length), attr: { type: "button" } });
             btn.addEventListener("click", () => this.spec.onFill(ids));
         }

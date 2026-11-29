@@ -5,7 +5,7 @@ import type { App } from "obsidian";
 import type { GapIconsTexts } from "../../design-system/GapIcons";
 import { type GapRow, type GapsModalSpec, type GapsModalTexts, openGapsModal } from "../../design-system/GapsModal";
 import type { ListGaps } from "../../design-system/ListTab";
-import { type EntryGap, type GapKind, type GapReason, gapsIn } from "../../shared/domain/gaps";
+import { type EntryGap, type GapKind, type GapReason, gapIds, gapsIn } from "../../shared/domain/gaps";
 import { t } from "../../shared/i18n";
 import type { RefreshOwner } from "./refreshAllAction";
 
@@ -73,12 +73,13 @@ export function gapsModalSpec(owner: OwnerGaps, texts: GapsTexts, only?: string)
     };
 }
 
-/** The tab's icons: the counts of the owner's gaps, and the dialog a click opens. */
+/** The tab's icons: the number of the owner's entries with a gap, and the dialog a click opens. */
 export function listGaps(app: App, owner: OwnerGaps, texts: GapsTexts): ListGaps {
     return {
         counts: () => {
             const gaps = owner.gaps();
-            return { fillable: gapsIn(gaps, "fillable").length, elsewhere: gapsIn(gaps, "elsewhere").length };
+            // entries, not gaps: an entry that lacks its cover and its seasons counts once
+            return { fillable: gapIds(gapsIn(gaps, "fillable")).length, elsewhere: gapIds(gapsIn(gaps, "elsewhere")).length };
         },
         onChange: (cb) => owner.onChange(cb),
         open: () => void openGapsModal(app, gapsModalSpec(owner, texts)),

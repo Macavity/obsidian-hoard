@@ -85,6 +85,13 @@ describe("openGapsModal", () => {
         expect(onFill).toHaveBeenCalledWith(["a", "c"]);
     });
 
+    it("counts entries, not gaps, and passes each fillable id once", () => {
+        const { onFill } = open([row("a", "fillable"), { ...row("a", "fillable"), kind: "Cover" }, row("c", "fillable")]);
+        expect(all(".hoard-gaps__row")).toHaveLength(3);
+        button("Fill 2")!.click();
+        expect(onFill).toHaveBeenCalledWith(["a", "c"]);
+    });
+
     it("shows the settings button only when a row has a settings hint", () => {
         open([row("a", "fillable")]);
         expect(button("Open settings")).toBeUndefined();

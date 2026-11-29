@@ -1,7 +1,7 @@
 import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EntryGap } from "../../shared/domain/gaps";
-import { debouncedChanges, gapsModalSpec, type GapsTexts, listGaps, type OwnerGaps } from "./gapsSpec";
+import { debouncedChanges, gapsModalSpec, type GapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
 
 const texts: GapsTexts = {
     icons: { fillable: (n) => `fillable ${n}`, elsewhere: (n) => `elsewhere ${n}` },
@@ -66,14 +66,43 @@ describe("listGaps", () => {
         const cb = vi.fn();
         const off = vi.fn();
         const g = listGaps({} as App, owner({ onChange: (c) => (cb.mockImplementation(c), off) }), texts);
-        expect(g.counts()).toEqual({ fillable: 1, elsewhere: 2 });
+        expect(g.counts()).toEqual({ fillable: 1, elsewhere: 1 });
         expect(g.texts).toBe(texts.icons);
         expect(g.onChange(() => undefined)).toBe(off);
+    });
+
+    it("counts distinct entries per category, not gaps", () => {
+        const many: EntryGap[] = [
+            { id: "a", gap: "totals", category: "fillable", reason: { kind: "never" } },
+            { id: "a", gap: "cover", category: "fillable", reason: { kind: "never" } },
+            { id: "b", gap: "cover", category: "fillable", reason: { kind: "never" } },
+            { id: "a", gap: "seasonDates", category: "elsewhere", reason: { kind: "manual" } },
+            { id: "c", gap: "cover", category: "elsewhere", reason: { kind: "manual" } },
+            { id: "c", gap: "totals", category: "elsewhere", reason: { kind: "manual" } },
+        ];
+        expect(listGaps({} as App, owner({ gaps: () => many }), texts).counts()).toEqual({ fillable: 2, elsewhere: 2 });
     });
 
     it("opens the modal with the rows", () => {
         listGaps({} as App, owner(), texts).open();
         expect(document.body.querySelector(".modal")?.textContent).toContain("Title a");
+    });
+});
+
+describe("ownerGaps", () => {
+    it("follows every change source, a key change included", () => {
+        vi.useFakeTimers();
+        let keyChanged: () => void = () => undefined;
+        const keys = (cb: () => void): (() => void) => {
+            keyChanged = cb;
+            return () => undefined;
+        };
+        const g = ownerGaps({ gaps: () => gaps }, { get: () => undefined }, [keys], { fill: calls.fill, openEntry: calls.openEntry, openSettings: calls.openSettings });
+        const cb = vi.fn();
+        g.onChange(cb);
+        keyChanged();
+        vi.advanceTimersByTime(150);
+        expect(cb).toHaveBeenCalledOnce();
     });
 });
 

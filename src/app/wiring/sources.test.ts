@@ -62,6 +62,20 @@ describe("wireSources", () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    it("stops calling a listener that unsubscribed", async () => {
+        const secrets = memorySecrets();
+        const { sources } = await wire(secrets);
+        const changed = vi.fn(() => Promise.resolve());
+        const off = sources.onKeysChanged(changed);
+        secrets.kept.set("hoard-tmdb-key", "k");
+        await sources.syncKeys();
+        expect(changed).toHaveBeenCalledTimes(1);
+        off();
+        secrets.kept.delete("hoard-tmdb-key");
+        await sources.syncKeys();
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
     it("has no key without secret storage", async () => {
         const { sources } = await wire();
         expect(sources.keys()).toEqual({});

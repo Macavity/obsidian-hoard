@@ -139,6 +139,15 @@ function openHoardSettings(app: App): void {
     setting?.openTabById("hoard");
 }
 
+/** A key change as a gaps change source: which gaps are fillable depends on the keys, whether or not the cache changed. */
+const keyChanges = (sources: SourcesWiring): { onChange(cb: () => void): () => void } => ({
+    onChange: (cb) =>
+        sources.onKeysChanged(() => {
+            cb();
+            return Promise.resolve();
+        }),
+});
+
 /** An owner's gaps UI: the tab's icons, the owner side the detail views reuse, and the one fill run it shares. */
 interface GapsWiring {
     tab: ListGaps;
@@ -213,9 +222,9 @@ async function start(plugin: Plugin): Promise<Started | null> {
             ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources)
             : undefined;
         // one fill run per owner, shared by the tab's gaps dialog; stopped on unload
-        const watchlistGaps = owners[0] && gapsWiring(plugin.app, owners[0], { names: watchlist.reader, changes: [watchlist.reader, sources.cache], openEntry: (id) => openers.openDetail(id), totals: "seasons" });
+        const watchlistGaps = owners[0] && gapsWiring(plugin.app, owners[0], { names: watchlist.reader, changes: [watchlist.reader, sources.cache, keyChanges(sources)], openEntry: (id) => openers.openDetail(id), totals: "seasons" });
         const comicsGaps =
-            comics && owners[1] && gapsWiring(plugin.app, owners[1], { names: comics.owner.reader, changes: [comics.owner.reader, comics.sources.cache], openEntry: (id) => comicOpeners?.openDetail(id), totals: "chapters" });
+            comics && owners[1] && gapsWiring(plugin.app, owners[1], { names: comics.owner.reader, changes: [comics.owner.reader, comics.sources.cache, keyChanges(sources)], openEntry: (id) => comicOpeners?.openDetail(id), totals: "chapters" });
         const list = { state: new ListStateStore(local, WATCH_LIST_STATE), credits: listCredits(sources), bulk: tabBulk(plugin.app, watchlist, folds), search, ...(watchlistGaps ? { gaps: watchlistGaps.tab } : {}) };
         const comicsTab =
             comics && comicOpeners

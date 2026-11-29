@@ -31,8 +31,8 @@ export interface SourcesWiring {
     actions: Omit<SourcesActions, "refreshAll">;
     /** Every Tenrai request of the plugin goes through this pace, the comics' included. */
     tenraiPace: <T>(task: () => Promise<T>) => Promise<T>;
-    /** Runs after every change `syncKeys` finds, once the watchlist's waiting fields are due again. */
-    onKeysChanged(cb: () => Promise<void>): void;
+    /** Runs after every change `syncKeys` finds, once the watchlist's waiting fields are due again; returns the unsubscribe. */
+    onKeysChanged(cb: () => Promise<void>): () => void;
     /** The plugin unloads: background fetches that have not started are dropped. */
     stop(): void;
 }
@@ -124,7 +124,7 @@ export function wireSources(
         if (SECRET_KEYS.every((key) => now[key] === seen[key])) return;
         seen = now;
         await cache.resetNoKey();
-        for (const cb of keysChanged) await cb();
+        for (const cb of [...keysChanged]) await cb();
     };
     const comicVine = parts.comicVine ?? (() => Promise.reject(new ApiError("comicvine", "network", "comicvine is not wired")));
     return {
@@ -135,7 +135,10 @@ export function wireSources(
         syncKeys,
         actions: sourcesActions({ names, current, syncKeys, endpoint: parts.endpoint, comicVine }),
         tenraiPace,
-        onKeysChanged: (cb) => void keysChanged.push(cb),
+        onKeysChanged: (cb) => {
+            keysChanged.push(cb);
+            return () => void keysChanged.splice(keysChanged.indexOf(cb), 1);
+        },
         stop: () => queue.stop(),
     };
 }
