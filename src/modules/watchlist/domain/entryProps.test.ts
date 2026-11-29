@@ -76,6 +76,7 @@ describe("entryFromProps", () => {
             addedDirector: [],
             addedCast: [],
             seasons: [],
+            seasonsLocked: false,
             history: [],
         });
     });
@@ -354,5 +355,22 @@ describe("favourite and last watched", () => {
         expect(e.history).toEqual([{ at: "2026-11-29 19:04", action: "rating", detail: "8" }]);
         expect(entryToProps(e).History).toEqual([line]);
         expect("History" in entryToProps({ ...e, history: [] })).toBe(false);
+    });
+});
+
+describe("seasons locked", () => {
+    it("reads only true, and never for a film", () => {
+        expect(entryFromProps("Series/Dark", "Series", { "Seasons Locked": true }).seasonsLocked).toBe(true);
+        expect(entryFromProps("Series/Dark", "Series", { "Seasons Locked": "yes" }).seasonsLocked).toBe(false);
+        expect(entryFromProps("Series/Dark", "Series", {}).seasonsLocked).toBe(false);
+        expect(entryFromProps("Movie/Heat", "Movie", { "Seasons Locked": true }).seasonsLocked).toBe(false);
+    });
+
+    it("writes it only when set, after Seasons", () => {
+        const props = entryToProps(series([{ episodes: 12 }], { seasonsLocked: true }));
+        expect(props["Seasons Locked"]).toBe(true);
+        expect(Object.keys(props).indexOf("Seasons Locked")).toBe(Object.keys(props).indexOf("Seasons") + 1);
+        expect(entryToProps(series([{ episodes: 12 }]))).not.toHaveProperty("Seasons Locked");
+        expect(entryToProps(movie({ seasonsLocked: true }))).not.toHaveProperty("Seasons Locked");
     });
 });

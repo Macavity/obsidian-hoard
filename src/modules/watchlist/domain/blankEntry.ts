@@ -34,6 +34,7 @@ export function blankEntry(fields: Partial<WatchEntry> = {}): WatchEntry {
         addedDirector: [],
         addedCast: [],
         seasons: [],
+        seasonsLocked: false,
         ...fields,
     };
 }

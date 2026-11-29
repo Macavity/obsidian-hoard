@@ -40,6 +40,7 @@ describe("newEntry", () => {
             addedDirector: [],
             addedCast: [],
             seasons: [],
+            seasonsLocked: false,
             history: [],
         });
     });
