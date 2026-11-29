@@ -11,6 +11,7 @@ import { labelFor } from "../../../shared/i18n/labels";
 import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
+import { sourceEpisodeTotal } from "../domain/seasonsLock";
 import type { FormHandle } from "../../../design-system/FormShell";
 import { platformField } from "../../../design-system/PlatformField";
 import { categoryField, typeOf, typeOptions } from "./entryFormFields";
@@ -71,7 +72,7 @@ const newSeason = (name: string, episodes: number, releaseDate: string, malId = 
     malId,
 });
 
-const episodeTotal = (details: MediaDetails | undefined): number => (details?.seasons ?? []).reduce((sum, s) => sum + s.episodes, 0);
+const episodeTotal = (details: MediaDetails | undefined): number => sourceEpisodeTotal(details?.seasons ?? []);
 
 /**
  * A film has none. A series or anime takes the seasons of the source while the episodes field still shows their
