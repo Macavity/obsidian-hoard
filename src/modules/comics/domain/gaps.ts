@@ -1,6 +1,6 @@
 /** Classifies what a comic still misses from its sources. */
 
-import { gapOf, reasonOf, type EntryGap, type GapKind, type GapLookup, type GapReason } from "../../../shared/domain/gaps";
+import { entryGaps, type EntryGap, type GapKind, type GapLookup, type GapReason } from "../../../shared/domain/gaps";
 import type { ComicEntry } from "./model";
 import { comicIdsOf, leadSourceKey } from "./sourceKey";
 
@@ -22,12 +22,8 @@ function notFoundReason(entry: ComicEntry, comicvineKey: boolean): GapReason {
 export function comicGaps(entry: ComicEntry, cache: GapLookup<ComicGapField>, keys: { comicvine: boolean }): EntryGap[] {
     const key = leadSourceKey(entry);
     if (key === null) return [];
-    const gaps: EntryGap[] = [];
-    const add = (kind: GapKind, field: ComicGapField): void => {
-        const reason = reasonOf(cache.lastResult(key, field), "comicvine", () => notFoundReason(entry, keys.comicvine));
-        gaps.push(gapOf(entry.id, kind, reason));
-    };
-    if (!entry.cover) add("cover", "cover");
-    if (!hasTotals(entry)) add("totals", "totals");
-    return gaps;
+    const missing: [GapKind, ComicGapField][] = [];
+    if (!entry.cover) missing.push(["cover", "cover"]);
+    if (!hasTotals(entry)) missing.push(["totals", "totals"]);
+    return entryGaps(entry.id, key, cache, missing, "comicvine", () => notFoundReason(entry, keys.comicvine));
 }

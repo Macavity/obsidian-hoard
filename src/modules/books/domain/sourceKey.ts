@@ -16,3 +16,10 @@ export function bookSourceKey(e: Pick<BookEntry, "openLibraryId" | "url">): stri
     const id = workIdOf(e);
     return id ? `openlibrary:${id}` : null;
 }
+
+/** The key a book's retry state is kept under: its source key, else `isbn:<isbn>` while it is known only by its ISBN; null = nothing to ask by. */
+export function bookCheckKey(e: Pick<BookEntry, "openLibraryId" | "url" | "isbn">): string | null {
+    const key = bookSourceKey(e);
+    if (key) return key;
+    return e.isbn ? `isbn:${e.isbn}` : null;
+}

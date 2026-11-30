@@ -5,6 +5,7 @@ import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../sh
 import { LocalStore } from "../../../shared/storage/LocalStore";
 import { fakeBook } from "../domain/entryFakes";
 import type { BookEntry } from "../domain/model";
+import { bookGaps } from "../domain/gaps";
 import { emptyBookSourceData } from "../domain/sourceData";
 import { BookRefreshService } from "./BookRefreshService";
 import { BookSourceCache } from "./BookSourceCache";
@@ -219,6 +220,58 @@ describe("BookRefreshService background", () => {
         expect(first.gateway.details).toHaveBeenCalledTimes(1);
         expect(first.cache.due("openlibrary:OL1W", "cover")).toBe(false);
         expect(first.cache.get("openlibrary:OL1W")?.authors).toEqual([]);
+    });
+});
+
+describe("BookRefreshService page total", () => {
+    const totalsGap = (cache: BookSourceCache, entry: BookEntry) => bookGaps(entry, { lastResult: (k, f) => cache.lastResult(k, f) }).find((g) => g.gap === "totals");
+
+    it("an answer without pages is a done refresh that records the page total as notfound", async () => {
+        const entry = fakeBook({ id: "Books/P1", openLibraryId: "OL1W", cover: "https://c.jpg" });
+        const { service, cache, note } = refreshFor(entry, { authors: ["A"] });
+        expect(await service.refreshEntry("Books/P1")).toBe("done");
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBe("notfound");
+        expect(totalsGap(cache, note() ?? entry)?.category).toBe("elsewhere");
+    });
+
+    it("an answer with pages fills the page total and records it as ok, with the cover check", async () => {
+        const { service, cache, note } = refreshFor(fakeBook({ id: "Books/P2", openLibraryId: "OL1W" }), { pages: 412, coverUrl: "https://c/2.jpg" });
+        await service.refreshEntry("Books/P2");
+        expect(note()?.totalPages).toBe(412);
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBe("ok");
+        expect(cache.lastResult("openlibrary:OL1W", "cover")).toBe("ok");
+        expect(totalsGap(cache, note() ?? fakeBook())).toBeUndefined();
+    });
+
+    it("an outage records the page total as transient: a fillable retry", async () => {
+        const entry = fakeBook({ id: "Books/P3", openLibraryId: "OL1W" });
+        const { service, cache } = refreshFor(entry, FAILED);
+        await service.refreshEntry("Books/P3");
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBe("transient");
+        expect(totalsGap(cache, entry)?.reason).toEqual({ kind: "retry" });
+    });
+
+    it("a cover-only fetch leaves the page total check alone", async () => {
+        const { service, cache, note } = refreshFor(fakeBook({ id: "Books/P4", openLibraryId: "OL1W" }), { coverUrl: "https://c/4.jpg", pages: 99 });
+        service.queueCover("Books/P4");
+        await vi.waitFor(() => expect(note()?.cover).toBe("https://c/4.jpg"));
+        expect(note()?.totalPages).toBe(0);
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBeUndefined();
+    });
+
+    it("the detail view asks for an unknown page total alone once the details are held, and adopts it", async () => {
+        const entry = fakeBook({ id: "Books/P5", openLibraryId: "OL1W", cover: "https://c.jpg" });
+        const { service, gateway, cache, note } = refreshFor(entry, { pages: 300 });
+        await cache.recordCheck("openlibrary:OL1W", "details", "ok");
+        service.refreshDue("Books/P5");
+        await vi.waitFor(() => expect(note()?.totalPages).toBe(300));
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBe("ok");
+        service.refreshDue("Books/P5");
+        expect(gateway.details).toHaveBeenCalledTimes(1);
+        const known = refreshFor(fakeBook({ id: "Books/P6", openLibraryId: "OL1W", cover: "https://c.jpg", totalPages: 10 }), {});
+        await known.cache.recordCheck("openlibrary:OL1W", "details", "ok");
+        known.service.refreshDue("Books/P6");
+        expect(known.gateway.details).not.toHaveBeenCalled();
     });
 });
 

@@ -13,5 +13,5 @@ export function emptyBookSourceData(): BookSourceData {
     return { authors: [], year: "", coverUrl: "", pages: 0, isbns: [], url: "" };
 }
 
-/** What has a retry state of its own: the cached details, and the cover, which lives in the note. */
-export type BookSourceField = "details" | "cover";
+/** What has a retry state of its own: the cached details, and the cover and the page total, which live in the note. */
+export type BookSourceField = "details" | "cover" | "totals";

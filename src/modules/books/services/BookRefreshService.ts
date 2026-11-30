@@ -1,11 +1,11 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
 import type { BookDetails } from "../../../shared/api/bookTypes";
 import type { LookupResult } from "../../../shared/api/lookup";
-import { EntrySourceRefresh, type RefreshCache, type RefreshField, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
+import { EntrySourceRefresh, type RefreshCache, type RefreshTarget } from "../../../shared/services/EntrySourceRefresh";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { BookEntry } from "../domain/model";
-import type { BookSourceData } from "../domain/sourceData";
-import { bookSourceKey, WORK_ID, workIdOf } from "../domain/sourceKey";
+import type { BookSourceData, BookSourceField } from "../domain/sourceData";
+import { bookCheckKey, bookSourceKey, WORK_ID, workIdOf } from "../domain/sourceKey";
 import { adoptSource } from "../domain/sourceMerge";
 import type { BookGateway } from "./BookGateway";
 import type { BooksRead } from "./booksReader";
@@ -14,7 +14,7 @@ import type { BooksWrite } from "./booksWriter";
 export type BookRefreshOutcome = "found" | "notfound" | "failed" | "noid";
 
 /** The books' source cache as the refresh uses it. */
-export type BookCache = RefreshCache<BookSourceData>;
+export type BookCache = RefreshCache<BookSourceData, "totals">;
 
 const DATA_FIELDS: readonly (keyof BookSourceData)[] = ["authors", "year", "coverUrl", "pages", "isbns", "url"];
 
@@ -36,7 +36,7 @@ function noteAfter(e: BookEntry, d: BookDetails, replaceCover: boolean, coverOnl
  * under `openlibrary:<work id>`. A book known only by its ISBN is resolved through it and gets the work id written. A
  * book with neither gets no request ("No guessing"). A failed or empty answer changes nothing but the retry state.
  */
-export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSourceData, BookDetails> {
+export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSourceData, BookDetails, "totals"> {
     constructor(
         entries: Pick<BooksRead, "get">,
         writer: Pick<BooksWrite, "saveQuiet" | "flush">,
@@ -44,7 +44,7 @@ export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSource
         private readonly gateway: Pick<BookGateway, "details" | "resolveIsbn">,
         queue: Pick<ApiCheckQueue, "enqueue" | "stop">,
     ) {
-        super(entries, writer, cache, queue, DATA_FIELDS);
+        super(entries, writer, cache, queue, DATA_FIELDS, ["totals"]);
     }
 
     /** "Refresh cover" of a card: the one call that replaces a cover the note already has. */
@@ -67,13 +67,16 @@ export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSource
 
     /** `openlibrary:<work id>`, or `isbn:<isbn>` for the retry state of a book known only by its ISBN. */
     protected keyOf(entry: BookEntry): string | null {
-        const workId = workIdOf(entry);
-        if (workId) return `openlibrary:${workId}`;
-        return entry.isbn ? `isbn:${entry.isbn}` : null;
+        return bookCheckKey(entry);
     }
 
     protected adoptKey(entry: BookEntry): string | null {
         return bookSourceKey(entry);
+    }
+
+    /** A book without a page total asks for it when its detail view opens. */
+    protected override missingExtras(entry: BookEntry): readonly "totals"[] {
+        return entry.totalPages === 0 ? ["totals"] : [];
     }
 
     /** Asks Open Library by work id, else by ISBN. */
@@ -82,10 +85,11 @@ export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSource
         return workId ? this.gateway.details(workId) : this.gateway.resolveIsbn(entry.isbn);
     }
 
-    protected async settle(id: string, _target: RefreshTarget<BookEntry>, d: BookDetails, fields: readonly RefreshField[]): Promise<EntryRefreshOutcome> {
-        const note = await this.writeNote(id, (e) => noteAfter(e, d, false, !fields.includes("details")));
+    protected async settle(id: string, _target: RefreshTarget<BookEntry>, d: BookDetails, fields: readonly BookSourceField[]): Promise<EntryRefreshOutcome> {
+        const coverOnly = !fields.includes("details") && !fields.includes("totals");
+        const note = await this.writeNote(id, (e) => noteAfter(e, d, false, coverOnly));
         if (!note) return "unsaved";
-        await this.keepAnswer(this.keyAfter(note, d), fields, sourceDataOf(d), note.cover !== "");
+        await this.keepAnswer(this.keyAfter(note, d), fields, sourceDataOf(d), note.cover !== "", false, () => note.totalPages > 0);
         return "done";
     }
 

@@ -15,10 +15,10 @@ function readData(v: unknown): BookSourceData {
     };
 }
 
-/** The books' slice of the device store. The cover lives in the note, so only its check counts. */
+/** The books' slice of the device store. The cover and the page total live in the note, so only their checks count. */
 const BOOK_SOURCES: SourceCacheSpec<BookSourceData, BookSourceField> = {
     storeKey: "bookSources",
-    fields: ["details", "cover"],
+    fields: ["details", "cover", "totals"],
     empty: emptyBookSourceData,
     read: readData,
     has: {},

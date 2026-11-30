@@ -22,4 +22,14 @@ describe("BookSourceCache", () => {
         expect(cache.get("openlibrary:OL2W")).toMatchObject({ pages: 0, authors: [] });
         expect(cache.get("openlibrary:OL3W")?.pages).toBe(0);
     });
+
+    it("keeps the checks of the cover and the page total; a found page total is final", async () => {
+        const cache = new BookSourceCache(storeWith({}), () => 0);
+        await cache.recordCheck("openlibrary:OL1W", "totals", "ok");
+        await cache.recordCheck("openlibrary:OL1W", "cover", "notfound");
+        expect(cache.lastResult("openlibrary:OL1W", "totals")).toBe("ok");
+        expect(cache.lastResult("openlibrary:OL1W", "cover")).toBe("notfound");
+        expect(cache.due("openlibrary:OL1W", "totals")).toBe(false);
+        expect(cache.lastResult("openlibrary:OL2W", "totals")).toBeUndefined();
+    });
 });
