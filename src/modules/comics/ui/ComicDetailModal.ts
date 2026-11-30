@@ -120,9 +120,7 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     }
 
     edit(change: (e: ComicEntry) => ComicEntry): Promise<void> {
-        return this.enqueue(async () => {
-            await this.save(change);
-        });
+        return this.enqueue(() => this.save(change));
     }
 
     override onOpen(): void {
@@ -260,14 +258,17 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         return { mode: "volumes", refresh: () => { grid.refresh(); paintLock(this.current()); }, destroy: () => grid.destroy() };
     }
 
-    /** Removing a volume that locks the totals saves at once, so the notice follows a save that went through. */
+    /**
+     * Removing a volume that locks the totals shows the locked list at once, like any progress click; the notice
+     * follows once the write landed with the lock.
+     */
     private removeVolumeAt(index: number): void {
-        if (!removalLocks(this.current())) {
-            this.queueChange((e) => removeVolume(e, index));
-            return;
-        }
+        const locks = removalLocks(this.current());
+        this.queueChange((e) => ({ ...removeVolume(e, index), totalsLocked: e.totalsLocked || locks }));
+        if (!locks) return;
         void this.enqueue(async () => {
-            if (await this.save((e) => ({ ...removeVolume(e, index), totalsLocked: true }))) new Notice(t("comics.form.totalsLockedNotice"));
+            await this.writer.flush();
+            if (this.entries.get(this.id)?.totalsLocked) new Notice(t("comics.form.totalsLockedNotice"));
         });
     }
 
@@ -291,14 +292,13 @@ export class ComicDetailModal extends Modal implements ComicEditor {
     }
 
     /** Queued progress goes out first; the change then applies to the reader's entry, so nothing it wrote is undone. */
-    private async save(change: (e: ComicEntry) => ComicEntry): Promise<boolean> {
+    private async save(change: (e: ComicEntry) => ComicEntry): Promise<void> {
         await this.writer.flush();
         const before = this.current();
         const after = change(before);
         const { ok } = await this.writer.save(before, after);
         if (ok) this.entry = after;
         this.repaint();
-        return ok;
     }
 
     private repaint(): void {

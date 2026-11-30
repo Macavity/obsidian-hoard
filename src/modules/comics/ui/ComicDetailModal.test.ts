@@ -278,8 +278,7 @@ describe("ComicDetailModal volumes", () => {
     it("removes a volume and shows the chapter counter once the last one is gone", async () => {
         const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
         all(el, "[data-action='volume-remove']")[0]?.click();
-        await settle();
-        expect(writer.save.mock.calls[0]?.[1].volumes.map((v) => v.name)).toEqual(["Volume 2"]);
+        expect(lastQueued(writer).after.volumes.map((v) => v.name)).toEqual(["Volume 2"]);
         expect(all(el, ".hoard-volume-grid__cell")).toHaveLength(1);
         click(el, "[data-action='volume-remove']");
         expect(lastQueued(writer).after.volumes).toEqual([]);
@@ -576,24 +575,45 @@ describe("ComicDetailModal totals lock", () => {
     const NOTICE = "Volumes kept as they are – sources no longer change them.";
     const lockBtn = (el: HTMLElement): HTMLElement => q(el, ".hoard-lock-toggle");
 
-    it("removing a volume locks the totals in the same save and says so afterwards", async () => {
+    /** The writer's queue lands on flush, as the real one does; `fail` drops it like a note that could not be written. */
+    const landOnFlush = (d: ReturnType<typeof openDetail>, fail = false): void => {
+        d.writer.flush.mockImplementation(() => {
+            const call = d.writer.queueSave.mock.calls.at(-1);
+            if (call && !fail) d.store.put(call[1]);
+            return Promise.resolve();
+        });
+    };
+
+    it("removing a volume locks the totals at once and says so after the write landed", async () => {
         Notice.shown.length = 0;
-        const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
-        all(el, "[data-action='volume-remove']")[0]?.click();
+        const d = openDetail(fakeComic({ volumes: volumes({}, {}) }));
+        landOnFlush(d);
+        all(d.el, "[data-action='volume-remove']")[0]?.click();
+        expect(lastQueued(d.writer).after.totalsLocked).toBe(true);
+        expect(lockBtn(d.el).getAttribute("aria-pressed")).toBe("true");
         expect(Notice.shown).not.toContain(NOTICE);
         await settle();
-        expect(writer.save).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ totalsLocked: true }));
         expect(Notice.shown).toContain(NOTICE);
-        expect(lockBtn(el).getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("says nothing when the save failed", async () => {
+    it("says nothing when the write did not land", async () => {
         Notice.shown.length = 0;
-        const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
-        writer.save.mockImplementationOnce((before: ComicEntry) => Promise.resolve({ id: before.id, ok: false }));
-        all(el, "[data-action='volume-remove']")[0]?.click();
+        const d = openDetail(fakeComic({ volumes: volumes({}, {}) }));
+        landOnFlush(d, true);
+        all(d.el, "[data-action='volume-remove']")[0]?.click();
         await settle();
         expect(Notice.shown).not.toContain(NOTICE);
+    });
+
+    it("a second quick removal applies to the list shown and says nothing twice", async () => {
+        Notice.shown.length = 0;
+        const d = openDetail(fakeComic({ volumes: volumes({}, {}, {}, {}) }));
+        landOnFlush(d);
+        all(d.el, "[data-action='volume-remove']")[1]?.click();
+        all(d.el, "[data-action='volume-remove']")[1]?.click();
+        expect(lastQueued(d.writer).after.volumes.map((v) => v.name)).toEqual(["Volume 1", "Volume 4"]);
+        await settle();
+        expect(Notice.shown.filter((n) => n === NOTICE)).toHaveLength(1);
     });
 
     it("removing the last volume does not lock, and neither does removing from a locked comic", async () => {
