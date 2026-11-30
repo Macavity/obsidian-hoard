@@ -95,6 +95,28 @@ describe("booksViewTab", () => {
     });
 });
 
+describe("books missing data", () => {
+    it("shows the icons in the tab's count line and in the detail view's title, each opening its dialog", async () => {
+        const wired = await wire({ "Hoard/Books/Dune.md": DUNE });
+        const { app } = wired.fake;
+        const texts = { fillable: (n: number) => `fillable ${n}`, elsewhere: (n: number) => `elsewhere ${n}` };
+        const listGaps = { counts: () => ({ fillable: 1, elsewhere: 0 }), onChange: () => () => undefined, open: vi.fn(), texts };
+        const detailGaps = { counts: (id: string) => ({ fillable: id === "Books/Dune" ? 2 : 0, elsewhere: 0 }), onChange: () => () => undefined, open: vi.fn(), texts };
+        const state = new ListStateStore(memStore(BOOK_LIST_STATE.storeKey, {}), BOOK_LIST_STATE);
+        const openers = booksOpeners(app, wired.reader, wired.writer, wired.settings.settings, () => true, undefined, undefined, () => detailGaps);
+        const host = document.body.createDiv();
+        const view = booksViewTab(app, wired.reader, wired.writer, wired.settings.settings, state, openers, undefined, listGaps).mount(host);
+        host.querySelector<HTMLElement>(".hoard-missing-icons__btn--fillable")?.click();
+        expect(listGaps.open).toHaveBeenCalledOnce();
+        host.querySelector<HTMLElement>(".hoard-card")?.click();
+        const slot = document.body.querySelector(".modal .hoard-detail__title-slot");
+        expect(slot?.querySelector(".hoard-missing-icons__btn--fillable")?.textContent).toContain("2");
+        slot?.querySelector<HTMLElement>(".hoard-missing-icons__btn--fillable")?.click();
+        expect(detailGaps.open).toHaveBeenCalledWith("Books/Dune");
+        view.destroy();
+    });
+});
+
 describe("bookTabSources", () => {
     it("shows the note's authors, else the cached ones of the book's work id, and follows the cache", () => {
         const data = { ...emptyBookSourceData(), authors: ["Cached"] };
@@ -131,26 +153,32 @@ describe("bookTabSources", () => {
 
 describe("booksBulkOwner", () => {
     const entries = [
-        fakeBook({ id: "Books/Work", openLibraryId: "OL1W", url: "", isbn: "9780000000001", totalPages: 0 }),
-        fakeBook({ id: "Books/Isbn", openLibraryId: "", url: "", isbn: "9780000000002", totalPages: 300 }),
+        fakeBook({ id: "Books/Work", openLibraryId: "OL1W", url: "", isbn: "9780000000001", cover: "c.jpg", totalPages: 0 }),
+        fakeBook({ id: "Books/Isbn", openLibraryId: "", url: "", isbn: "9780000000002", cover: "", totalPages: 300 }),
+        fakeBook({ id: "Books/Gone", openLibraryId: "OL3W", url: "", cover: "c.jpg", totalPages: 0 }),
         fakeBook({ id: "Books/Bare", openLibraryId: "", url: "", isbn: "", totalPages: 0 }),
     ];
+    const lastResult = (key: string, field: string) => (key === "openlibrary:OL3W" && field === "totals" ? "notfound" : key === "isbn:9780000000002" && field === "cover" ? "transient" : undefined);
 
-    it("yields every book, those with a work id or an ISBN as asked, and an unknown page total as fillable", () => {
-        const owner = booksBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn() });
-        expect(owner.ids()).toEqual(["Books/Work", "Books/Isbn", "Books/Bare"]);
-        expect(owner.idsWithSource()).toEqual(["Books/Work", "Books/Isbn"]);
-        expect(owner.gaps()).toEqual([{ id: "Books/Work", gap: "totals", category: "fillable", reason: { kind: "retry" } }]);
+    it("yields every book, those with a work id or an ISBN as asked, and their gaps classified by the cache's last checks", () => {
+        const owner = booksBulkOwner({ list: () => entries }, { refreshEntry: vi.fn() }, { prune: vi.fn(), lastResult });
+        expect(owner.ids()).toEqual(["Books/Work", "Books/Isbn", "Books/Gone", "Books/Bare"]);
+        expect(owner.idsWithSource()).toEqual(["Books/Work", "Books/Isbn", "Books/Gone"]);
+        expect(owner.gaps()).toEqual([
+            { id: "Books/Work", gap: "totals", category: "fillable", reason: { kind: "never" } },
+            { id: "Books/Isbn", gap: "cover", category: "fillable", reason: { kind: "retry" } },
+            { id: "Books/Gone", gap: "totals", category: "elsewhere", reason: { kind: "manual" } },
+        ]);
     });
 
     it("refreshes through the service and prunes all but the work and ISBN keys of the books there are", async () => {
         const refreshEntry = vi.fn(() => Promise.resolve("done" as const));
         const prune = vi.fn(() => Promise.resolve());
-        const owner = booksBulkOwner({ list: () => entries }, { refreshEntry }, { prune });
+        const owner = booksBulkOwner({ list: () => entries }, { refreshEntry }, { prune, lastResult });
         await owner.refreshEntry("Books/Work");
         expect(refreshEntry).toHaveBeenCalledWith("Books/Work");
         await owner.prune();
-        expect(prune).toHaveBeenCalledWith(new Set(["openlibrary:OL1W", "isbn:9780000000002"]));
+        expect(prune).toHaveBeenCalledWith(new Set(["openlibrary:OL1W", "isbn:9780000000002", "openlibrary:OL3W"]));
     });
 });
 

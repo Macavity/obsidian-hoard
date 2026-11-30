@@ -1,9 +1,12 @@
 import { type App, Platform } from "obsidian";
+import type { DetailGaps } from "../../design-system/GapIcons";
+import type { ListGaps } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import type { AddProvider } from "../../modules/add/exports";
 import type { BookEntry } from "../../modules/books/domain/model";
 import { shownAuthor } from "../../modules/books/domain/shown";
-import { bookSourceKey } from "../../modules/books/domain/sourceKey";
+import { type BookGapField, bookGaps } from "../../modules/books/domain/gaps";
+import { bookCheckKey, bookSourceKey } from "../../modules/books/domain/sourceKey";
 import type { BookRefreshService } from "../../modules/books/services/BookRefreshService";
 import type { BookSourceCache } from "../../modules/books/services/BookSourceCache";
 import { type BooksRead, BooksReader } from "../../modules/books/services/booksReader";
@@ -51,27 +54,23 @@ export function bookTabSources(sources: BookViewSources): BookTabSources {
     return cachedTabSources(sources, (e: BookEntry) => bookSourceKey(e), shownAuthor);
 }
 
-/** A book Open Library can be asked about: one with a work id or an ISBN. */
-const hasSource = (e: BookEntry): boolean => bookSourceKey(e) !== null || e.isbn !== "";
+/** The cache keys a book uses: its work id's, or the retry state of its ISBN while it has no work id; none without either. */
+const bookCacheKeys = (e: BookEntry): string[] => {
+    const key = bookCheckKey(e);
+    return key ? [key] : [];
+};
 
-/** The cache keys a book uses: its work id's, and the retry state of its ISBN while it has no work id. */
-function bookCacheKeys(e: BookEntry): string[] {
-    const key = bookSourceKey(e);
-    if (key) return [key];
-    return e.isbn ? [`isbn:${e.isbn}`] : [];
-}
-
-/** The books as "Refresh all titles" and "Fetch missing source data" see them. */
+/** The books as "Refresh all titles" and the missing data runs see them; gaps from the cache's last checks. */
 export function booksBulkOwner(
     entries: Pick<BooksRead, "list">,
     refresh: Pick<BookRefreshService, "refreshEntry">,
-    cache: Pick<BookSourceCache, "prune">,
+    cache: Pick<BookSourceCache, "prune" | "lastResult">,
 ): RefreshOwner {
+    const checks = { lastResult: (key: string, field: BookGapField) => cache.lastResult(key, field) };
     return {
         ids: () => entries.list().map((e) => e.id),
-        idsWithSource: () => entries.list().flatMap((e) => (hasSource(e) ? [e.id] : [])),
-        // Adoption can only raise an unknown page total; books keep no found checks, so asking again may always help.
-        gaps: () => entries.list().flatMap((e) => (hasSource(e) && e.totalPages === 0 ? [{ id: e.id, gap: "totals" as const, category: "fillable" as const, reason: { kind: "retry" as const } }] : [])),
+        idsWithSource: () => entries.list().flatMap((e) => (bookCheckKey(e) ? [e.id] : [])),
+        gaps: () => entries.list().flatMap((e) => bookGaps(e, checks)),
         refreshEntry: (id) => refresh.refreshEntry(id),
         prune: () => cache.prune(new Set(entries.list().flatMap(bookCacheKeys))),
     };
@@ -91,7 +90,7 @@ export function bookDetailSources(sources: BookViewSources): Pick<BookDetailActi
  * Where a card, "+" and the detail view lead: the detail view of a book with its Edit button and, with `sources`, its
  * sources section (opening it fetches what is due), the edit form from there and from the card menu, and `openAdd`
  * for "+" (none: the tab has no "+"). The favourite toggle saves through the writer. `openNote` opens a note in the
- * editor, false when it is gone.
+ * editor, false when it is gone. `gaps`, asked each time a detail view opens, gives it the icons of the entry's missing data.
  */
 export function booksOpeners(
     app: App,
@@ -101,10 +100,11 @@ export function booksOpeners(
     openNote: (id: string) => boolean,
     openAdd?: () => void,
     sources?: BookViewSources,
+    gaps?: () => DetailGaps | undefined,
 ): BooksOpeners {
     const openEdit = (id: string): void => new BookEditModal(app, id, entries, writer, settings, isPhone).open();
     const show = (id: string, actions: BookDetailActions): void => new BookDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
-    return detailOpeners(app, { entries, writer, authorOf: (e: BookEntry) => shownAuthor(e) }, { openEdit, openNote }, show, sources && bookDetailSources(sources), sources, openAdd);
+    return detailOpeners(app, { entries, writer, authorOf: (e: BookEntry) => shownAuthor(e) }, { openEdit, openNote }, show, sources && bookDetailSources(sources), sources, openAdd, gaps);
 }
 
 /** The books' tab of the Hoard view; the selection's delete and status go through the writer after the question. */
@@ -116,6 +116,7 @@ export function booksViewTab(
     state: ListStateStore,
     openers: BooksOpeners,
     sources?: BookViewSources,
+    gaps?: ListGaps,
 ): ViewTab {
     const tabSources = sources ? bookTabSources(sources) : undefined;
     return listViewTab(
@@ -123,5 +124,6 @@ export function booksViewTab(
         { id: "books", label: t("app.tabs.books"), icon: "book" },
         (confirmDelete, now) => booksBulk(entries, writer, confirmDelete, now),
         (bulk) => booksTabSpec(entries, settings, openers, state, bulk, tabSources),
+        gaps,
     );
 }

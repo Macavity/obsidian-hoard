@@ -11,6 +11,7 @@ source:
   - src/modules/books/domain/sourceKey.ts
   - src/modules/books/domain/sourceMerge.ts
   - src/modules/books/domain/sourceData.ts
+  - src/modules/books/domain/gaps.ts
   - src/modules/books/domain/hitDraft.ts
   - src/modules/books/domain/library.ts
   - src/modules/books/domain/shown.ts
@@ -69,7 +70,8 @@ flowchart LR
 | `bookEdit.ts` | `draftOf`, `changedOnly` (only what the user changed since the form opened, via `shared/util/changedKeys.ts` `withChanged`), `applyEdit` |
 | `release.ts` | `withReleaseDate`: a future date sets `To be released`, nothing else touches the status |
 | `history.ts` | `bookHistoryOf`: the history changes of an edit, counter `p` ([../note-format.md](../note-format.md)) |
-| `sourceKey.ts` | `workIdOf` (the id property if it reads `OL…W`, else the work a link in `URL` points at), `bookSourceKey` (`openlibrary:<work id>`, null without) |
+| `sourceKey.ts` | `workIdOf` (the id property if it reads `OL…W`, else the work a link in `URL` points at), `bookSourceKey` (`openlibrary:<work id>`, null without), `bookCheckKey` (the source key, else `isbn:<isbn>`; the key of a book's retry state, null with neither) |
+| `gaps.ts` | `bookGaps`: a book with a check key lacking a cover or a page total gets a `cover` / `totals` gap; the reason from the cache's last check (`entryGaps` in `shared/domain/gaps.ts`); a miss is `id` (Open Library) without a work id, else `manual` |
 | `bookLink.ts` | `parseBookLink`: work link, ISBN-10/13 with check digit, or an edition link (`/books/OL…M`, kind `edition`); pattern only, no request |
 | `sourceLinks.ts` | `sourceLinks`: one link to `https://openlibrary.org/works/<id>`, built from the id |
 | `sourceData.ts` / `sourceMerge.ts` | `BookSourceData` (authors, year, cover URL, pages, ISBNs, link; what the cache holds) / `adoptSource` (additive merge into the note) |
@@ -85,8 +87,8 @@ Progress in short: `applyCompletion` sets `Completed` (and `Date Finished` if `s
 
 - **`BooksReader`** / **`BooksWriter`**: subclasses of `EntryReader` / `EntryWriter` ([shared-entries.md](shared-entries.md)). The writer's spec stamps `Date Modified` and `Last Read` (`stampRead`), builds the history lines (`bookHistoryOf`) and rebases `History` onto the note.
 - **`BookGateway`**: the one door to Open Library ([shared-api.md](shared-api.md)). `search` (throws when Open Library fails), `details(workId)`, `resolveIsbn`, `resolveLink` (work link → `details`, ISBN → `resolveIsbn`, edition link → `{ status: "edition" }`, anything else not found, no request). One pace, `OPEN_LIBRARY_GAP_MS` = 1000, built in `wireBookSources` on `obsidianHttp`.
-- **`BookSourceCache`**: `DeviceSourceCache` under the device store key `bookSources`, fields `details` and `cover` (the cover itself lives in the note; only its check is cached), keyed `openlibrary:<work id>`.
-- **`BookRefreshService`**: an `EntrySourceRefresh` ([../flows/source-refresh.md](../flows/source-refresh.md)). It supplies `keyOf` (`openlibrary:<id>`, else `isbn:<isbn>` for the retry state of an ISBN-only book), `adoptKey`, `ask` (by work id, else by ISBN) and `settle` (`noteAfter` → quiet write → cache). Its own `refreshCover` is the only call that replaces a set cover. A book with neither work id nor ISBN is `noid` and never requested.
+- **`BookSourceCache`**: `DeviceSourceCache` under the device store key `bookSources`, fields `details`, `cover` and `totals` (the cover and the page total live in the note; only their checks are cached), keyed `openlibrary:<work id>`, or `isbn:<isbn>` for the checks of an ISBN-only book. No `okHolds`: a found answer is final.
+- **`BookRefreshService`**: an `EntrySourceRefresh` ([../flows/source-refresh.md](../flows/source-refresh.md)). It supplies `keyOf` (`bookCheckKey`), `adoptKey`, `ask` (by work id, else by ISBN) and `settle` (`noteAfter` → quiet write → cache; the `totals` check is `ok` once the note has a page total). Its extra field is `totals`: `refreshEntry` always asks for it, opening the detail view only while `Total Pages` is 0 (`missingExtras`). Its own `refreshCover` is the only call that replaces a set cover. A book with neither work id nor ISBN is `noid` and never requested.
 
 The shared `EntrySourceRefresh` holds `adopt`, `queueCover`, `refreshDue`, `refreshEntry`, `stop` and the lookup bookkeeping; every write goes `writer.flush()` → `noteAfter` → `writer.saveQuiet`.
 
@@ -102,7 +104,7 @@ Built on the design system's reading blocks; the files here hold what is the boo
 
 ## Wiring (`src/app/wiring/`)
 
-`books.ts`: `wireBooks` (reader + writer via `wireOwner`), `booksAddProvider`, `bookTabSources` / `bookDetailSources` (authors from the cache by `bookSourceKey`), `booksOpeners` (detail, edit, add), `booksViewTab` (tab id `books`), `booksBulkOwner` (a book counts for a source with a work id or ISBN; `gaps()` names a book with a source and an unknown page total as a fillable `totals` gap (reason `retry`, since books keep no found checks), so "Fetch missing source data" asks for it; the tab and detail view show no gap icons; `prune` keeps `openlibrary:<id>`, or `isbn:<isbn>` while there is no work id). `bookSources.ts`: `wireBookSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`). `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (`cachedTabSources`, `detailOpeners`, `listViewTab`; the last two take an optional gaps getter / `ListGaps`, which only comics pass). `compose.ts` calls them; when the books cannot be wired it mounts an empty books tab and the other owners keep working ([../flows/startup.md](../flows/startup.md)).
+`books.ts`: `wireBooks` (reader + writer via `wireOwner`), `booksAddProvider`, `bookTabSources` / `bookDetailSources` (authors from the cache by `bookSourceKey`), `booksOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the books' `DetailGaps`), `booksViewTab` (tab id `books`, over `listViewTab` with the tab's `ListGaps`), `booksBulkOwner` (a book counts for a source with a work id or ISBN; `gaps()` is `bookGaps` with the cache's last checks, for "Fetch missing source data" and the tab's dialog; `prune` keeps each book's `bookCheckKey`). `bookSources.ts`: `wireBookSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`). `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (`cachedTabSources`, `detailOpeners`, `listViewTab`; the last two take an optional gaps getter / `ListGaps`). `compose.ts` calls them (`booksView` wires the books' gaps with the totals text "pages" and changes from the reader and the cache only: Open Library needs no key); when the books cannot be wired it mounts an empty books tab and the other owners keep working ([../flows/startup.md](../flows/startup.md)).
 
 ## Where do I change X
 

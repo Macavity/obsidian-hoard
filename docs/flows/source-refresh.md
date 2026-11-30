@@ -90,7 +90,7 @@ title failed or why.
   the entries picked). The question counts the entries; one run at a time per action.
 - What counts as a gap: `RefreshOwner.gaps()` returns `EntryGap[]` (`shared/domain/gaps.ts`: kind `cover`,
   `totals` or `seasonDates`, a reason, a category). The owner classifies from the entry and the cache's last
-  check of the field (`watchGaps`, `comicGaps`; see [watchlist](../watchlist.md), [comics](../comics.md)); books classify nothing yet, their `gaps()` is empty ([books](../books.md)). The
+  check of the field (`watchGaps`, `comicGaps`, `bookGaps`; see [watchlist](../watchlist.md), [comics](../comics.md), [books](../books.md)). The
   category is `fillable` for the reasons `never` and `retry` (asking again may help) and `elsewhere` for `key`,
   `id` and `manual` (a key, an id or the user's hand is needed). Only fillable entries are walked.
 - The result counts gaps, not answers: `diffGaps(before, after, ids)` (`shared/services/gapsDiff.ts`) compares the
@@ -153,8 +153,8 @@ result (undefined = never asked) and feeds the gap classification: `transient` b
 
 Two checks exist so that "asked and answered" can be told from "never asked": the watchlist's `seasonDates` (the
 release dates of the seasons; the newest season alone without a date, once the sources answered `ok` or `notfound`,
-is not a gap, it is probably not announced yet) and the comics' `totals` (whether chapter or volume totals arrived).
-The refresh service records both with the answer, and a bulk run asks the same fields as opening the detail view. `syncKeys`
+is not a gap, it is probably not announced yet) and the comics' and books' `totals` (whether chapter or volume totals,
+or a page total, arrived). The refresh service records them with the answer, and a bulk run asks the same fields as opening the detail view. `syncKeys`
 (`sources.ts`) compares the device's keys with the last seen ones at start, after a secret is picked and when the
 settings close; on a change it calls `resetNoKey()` on the watchlist cache and, through `onKeysChanged`, on the
 comics cache; the books' source needs no key.
@@ -168,7 +168,7 @@ bulk actions stop after the entry in flight; then the writers flush. See [startu
 
 - Field ranking: `watchlist/domain/ranking.ts`, `comics/domain/ranking.ts` (books have none). Retry times: `RETRY_AFTER` in
   `shared/services/SourceCache.ts`, rating age and `okHolds` in each owner's `SourceCache.ts`.
-- What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
+- What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`, `books/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
   the UI in [design-system](../modules/design-system.md), wired by `app/wiring/gapsSpec.ts`.
 - What a refresh may write to the note: `noteAfter` in each refresh service (the shared flow: `EntrySourceRefresh.settle`), `seasonMerge.ts`, `sourceMerge.ts`.
 - A new cached field: the owner's `sourceData.ts`, its cache spec (`fields`, `read`, `has`), and the refresh service.

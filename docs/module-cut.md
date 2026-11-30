@@ -80,7 +80,7 @@ it, never ahead of need. Most features are specific to one owner and stay there.
   "Fetch missing source data" run over every owner, one entry at a time ([source-refresh](flows/source-refresh.md)).
 - **Missing data** (`shared/domain/gaps.ts`, `shared/services/gapsDiff.ts`, `design-system/GapIcons.ts` and
   `GapsModal.ts`): the gap model, the result diff and the icons and dialog know no owner; each owner classifies its
-  own gaps (`watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`) and `app/wiring/gapsSpec.ts` joins them.
+  own gaps (`watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`, `books/domain/gaps.ts`) and `app/wiring/gapsSpec.ts` joins them.
 
 What only one owner uses stays with it: credits, trailers, collections and the episode grid in `watchlist`; the
 volume grid in `comics`. The progress counter is shared (`design-system/Counter.ts`): chapters in `comics`, pages in

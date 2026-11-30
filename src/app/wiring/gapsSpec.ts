@@ -34,8 +34,8 @@ export interface OwnerGaps {
     openSettings(): void;
 }
 
-/** The texts of one owner; the watchlist's totals are seasons, the comics' are chapters and volumes. */
-export function gapsTexts(totals: "seasons" | "chapters"): GapsTexts {
+/** The texts of one owner; the watchlist's totals are seasons, the comics' chapters and volumes, the books' the page total. */
+export function gapsTexts(totals: "seasons" | "chapters" | "pages"): GapsTexts {
     const kinds: Record<GapKind, string> = {
         cover: t("list.gaps.kind.cover"),
         totals: t(`list.gaps.kind.${totals}`),
