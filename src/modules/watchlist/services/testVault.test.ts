@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { createFakeApp } from "../../../../test/helpers/fakeApp";
 import { entryToProps } from "../domain/entryProps";
-import { countingEpisodes, progressPercent, watchedEpisodes } from "../domain/progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { countingEpisodes, watchedEpisodes, watchProgress } from "../domain/progress";
 import { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { WatchlistReader } from "./WatchlistReader";
 
@@ -76,13 +77,13 @@ describe("test vault notes", () => {
     it("leaves skipped episodes and an unreleased season out of the count", () => {
         const e = entry("Series/Two Seasons");
         expect(e.seasons).toHaveLength(2);
-        expect([countingEpisodes(e, TODAY), watchedEpisodes(e, TODAY), progressPercent(e, TODAY)]).toEqual([8, 6, 75]);
+        expect([countingEpisodes(e, TODAY), watchedEpisodes(e, TODAY), percentOf(watchProgress(e, TODAY))]).toEqual([8, 6, 75]);
     });
 
     it("has one episode left in Almost Done and none seen in Unseen", () => {
         const almost = entry("Series/Almost Done");
         expect(countingEpisodes(almost, TODAY) - watchedEpisodes(almost, TODAY)).toBe(1);
         expect(entry("Movie/Unseen")).toMatchObject({ status: "Plan to watch", rating: 0, dateStarted: "" });
-        expect(progressPercent(entry("Movie/Unseen"), TODAY)).toBe(0);
+        expect(percentOf(watchProgress(entry("Movie/Unseen"), TODAY))).toBe(0);
     });
 });

@@ -1,5 +1,6 @@
 import type { WatchEntry } from "../domain/model";
-import { countingEpisodes, progressPercent, remainingMinutes, watchedEpisodes, watchedMinutes } from "../domain/progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { countingEpisodes, remainingMinutes, watchedEpisodes, watchedMinutes, watchProgress } from "../domain/progress";
 
 /** The figures of the detail view's statistics; times in minutes. */
 export interface DetailStats {
@@ -21,6 +22,6 @@ export function detailStats(e: WatchEntry, today: string): DetailStats {
         timeWatched: watchedMinutes(e, today),
         watched: watchedEpisodes(e, today),
         total: countingEpisodes(e, today),
-        percent: progressPercent(e, today),
+        percent: percentOf(watchProgress(e, today)),
     };
 }

@@ -1,5 +1,6 @@
 import { isFuture } from "../../../shared/domain/date";
 import { numbersBetween, sortedUnique } from "../../../shared/domain/episodeRange";
+import type { Progress } from "../../../shared/domain/progress";
 import type { Season, WatchEntry, WatchStatus } from "./model";
 
 /** The two settings that drive the episode automation. */
@@ -37,12 +38,10 @@ export function watchedEpisodes(entry: WatchEntry, today: string): number {
     return sum(released(entry, today).map(watchedIn));
 }
 
-/** 0–100. A film is 100 once Completed; a series is watched over counting, rounded, capped at 100. */
-export function progressPercent(entry: WatchEntry, today: string): number {
-    if (entry.type === "Movie") return entry.status === COMPLETED ? 100 : 0;
-    const counting = countingEpisodes(entry, today);
-    if (counting === 0) return 0;
-    return Math.min(100, Math.round((watchedEpisodes(entry, today) / counting) * 100));
+/** A film is 1 of 1 once Completed; a series is its watched over its counting episodes. */
+export function watchProgress(entry: WatchEntry, today: string): Progress {
+    if (entry.type === "Movie") return { read: entry.status === COMPLETED ? 1 : 0, total: 1 };
+    return { read: watchedEpisodes(entry, today), total: countingEpisodes(entry, today) };
 }
 
 /** Watched time in minutes: a completed series counts all its counting episodes. */

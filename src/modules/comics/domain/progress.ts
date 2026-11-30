@@ -1,5 +1,5 @@
 import { isFuture } from "../../../shared/domain/date";
-import { applyCompletion, boundedCount, type CompletionRules, stampLastRead } from "../../../shared/domain/progress";
+import { applyCompletion, boundedCount, type CompletionRules, type Progress, stampLastRead } from "../../../shared/domain/progress";
 import type { ComicEntry, ComicStatus, Volume } from "./model";
 
 /** The two settings that drive the completion automation, shared with the watchlist. */
@@ -26,16 +26,11 @@ export function totalCount(e: ComicEntry, today: string): number {
     return trackingMode(e) === "volumes" ? released(e, today).length : e.totalChapters;
 }
 
-/** 0–100: read over total, rounded, capped at 100; 0 for an unknown total. */
-export function progressPercent(e: ComicEntry, today: string): number {
-    const total = totalCount(e, today);
-    if (total === 0) return 0;
-    return Math.min(100, Math.round((readCount(e, today) / total) * 100));
-}
+/** What is read over the total (released volumes only in volume mode; total 0 = unknown). */
+export const comicProgress = (e: ComicEntry, today: string): Progress => ({ read: readCount(e, today), total: totalCount(e, today) });
 
 /** Auto-complete when everything released is read, reopen when progress falls below the total. */
-const completed = (e: ComicEntry, rules: ComicRules, today: string): ComicEntry =>
-    applyCompletion(e, { read: readCount(e, today), total: totalCount(e, today) }, rules, today, READING);
+const completed = (e: ComicEntry, rules: ComicRules, today: string): ComicEntry => applyCompletion(e, comicProgress(e, today), rules, today, READING);
 
 /** Chapters read as a form may save them: not above a known total. */
 export const boundedRead = (read: number, total: number): number => boundedCount(read, total);
@@ -80,11 +75,6 @@ const newlyTicked = (before: ComicEntry, after: ComicEntry): boolean => readVolu
  */
 export function stampRead(before: ComicEntry, after: ComicEntry, now: Date): ComicEntry {
     return stampLastRead(before, after, after.chaptersRead > before.chaptersRead || newlyTicked(before, after), now);
-}
-
-/** A status picked by hand, in the detail view or for a selection: progress stays, newly Completed stamps `Last Read`. */
-export function changeStatus(e: ComicEntry, status: ComicStatus, now: Date): ComicEntry {
-    return stampRead(e, { ...e, status }, now);
 }
 
 /** Switches to volumes: `Volume 1…N`, at least one (volume mode is having volumes), none read; the chapter counter stays as it is. */

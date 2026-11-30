@@ -11,7 +11,8 @@ import {
     unsetLast,
 } from "../../../shared/listing/listOrder";
 import { WATCH_STATUSES, type WatchEntry } from "./model";
-import { progressPercent, remainingMinutes, watchedMinutes } from "./progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { remainingMinutes, watchedMinutes, watchProgress } from "./progress";
 
 export type SortKey =
     | "title"
@@ -48,7 +49,7 @@ export interface SortContext {
 const COMPARATORS: Record<SortKey, MakeCompare<WatchEntry, SortContext>> = {
     title: byName(),
     dateAdded: byNumber((e) => timeOf(e.dateAdded)),
-    progress: byNumber((e, ctx) => progressPercent(e, ctx.today)),
+    progress: byNumber((e, ctx) => percentOf(watchProgress(e, ctx.today))),
     rating: unsetLast((e) => e.rating),
     // the settings order decides; the direction does not apply
     priority: (_dir, ctx) => (a, b) => compareByOrder(a.priority, b.priority, ctx.priorities),

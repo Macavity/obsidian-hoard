@@ -1,14 +1,15 @@
 import type { Compare, SortChoice } from "../../../shared/listing/listOrder";
 import { READING_SORT_KEYS, readingComparator, type ReadingProgress } from "../../../shared/listing/readingOrder";
 import { BOOK_STATUSES, type BookEntry } from "./model";
-import { progressPercent } from "./progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { bookProgress } from "./progress";
 
 /** Every sort key in the order the popover offers them, with the direction a newly chosen key starts in. */
 export const BOOK_SORT_KEYS = READING_SORT_KEYS;
 
 const PROGRESS: ReadingProgress<BookEntry> = {
     unknown: (e) => e.totalPages <= 0,
-    percent: (e) => progressPercent(e),
+    percent: (e) => percentOf(bookProgress(e)),
 };
 
 /**

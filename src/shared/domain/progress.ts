@@ -9,6 +9,18 @@ export interface CompletionRules {
 /** The same status name for every owner. */
 const COMPLETED = "Completed";
 
+/** What an owner counts as done and as the whole; the shared math (percent, completion) works on this. */
+export interface Progress {
+    read: number;
+    total: number;
+}
+
+/** 0–100: read over total, rounded, capped at 100; 0 for an unknown total. */
+export function percentOf(p: Progress): number {
+    if (p.total <= 0) return 0;
+    return Math.min(100, Math.round((p.read / p.total) * 100));
+}
+
 /** A whole number from 0, and not above `max` when that is above 0. */
 export function boundedCount(n: number, max: number): number {
     const low = Math.max(0, Math.floor(n));
@@ -19,7 +31,7 @@ export function boundedCount(n: number, max: number): number {
  * Auto-complete when `read` reaches a known `total` (stamping the finish date when the rules say so and none is set),
  * reopen as `reopened` with no finish date when a completed entry falls below the total.
  */
-export function applyCompletion<E extends EntryBase>(e: E, progress: { read: number; total: number }, rules: CompletionRules, today: string, reopened: string): E {
+export function applyCompletion<E extends EntryBase>(e: E, progress: Progress, rules: CompletionRules, today: string, reopened: string): E {
     const { read, total } = progress;
     if (rules.autoCompleteOnLastEpisode && total > 0 && read >= total) {
         const stamp = rules.setFinishDateAutomatically && !e.dateFinished;

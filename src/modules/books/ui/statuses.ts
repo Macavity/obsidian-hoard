@@ -3,11 +3,11 @@
 import type { StatusVocabulary } from "../../../design-system/statusVocabulary";
 import { labelFor } from "../../../shared/i18n/labels";
 import { type BookEntry, isBookStatus, PICKABLE_BOOK_STATUSES } from "../domain/model";
-import { changeStatus } from "../domain/progress";
+import { stampLastRead } from "../../../shared/domain/progress";
 
 export const bookStatuses: StatusVocabulary<BookEntry> = {
     picks: PICKABLE_BOOK_STATUSES,
     label: (status) => labelFor("comicStatus", status),
     knows: isBookStatus,
-    change: (e, status, now) => (isBookStatus(status) ? changeStatus(e, status, now) : e),
+    change: (e, status, now) => (isBookStatus(status) ? stampLastRead(e, { ...e, status }, false, now) : e),
 };

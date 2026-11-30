@@ -40,7 +40,7 @@ The `books` module owns `Book`, stored in `Books/`. This page holds the decision
 ## Progress
 
 - **Pages only.** `Pages Read` and `Total Pages`. No percent or time progress (audiobooks). A second mode keyed by a property, like `Volumes` for comics, could come later; nothing in the model stands in the way.
-- **An unknown total (0) shows no percentage and no bar and never completes** the book by itself (`progressPercent`, `applyCompletion` needs a total above 0).
+- **An unknown total (0) shows no percentage and no bar and never completes** the book by itself (`percentOf`, `applyCompletion` needs a total above 0).
 - **Pages read stay at or below a known total**; lowering the total cuts pages read down to it.
 - **Statuses are the comics' statuses** (`Reading`, `Plan to read`, `Completed`, `To be released`, `Dropped`). The book reuses the labels and `comicStatusColors`, so the settings hold one colour set; a type test (`model.test.ts`) keeps the lists equal, as for the comics ([module-cut.md](module-cut.md)).
 - **`To be released` is set by a future release date only**, never picked by hand; a date that passes or is cleared changes no status (`withReleaseDate`). Open Library knows only a year, so a source never sets a release date.

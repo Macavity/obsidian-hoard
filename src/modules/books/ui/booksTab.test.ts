@@ -85,7 +85,7 @@ describe("books tab", () => {
         expect(spec.statuses.map((s) => s.value)).toEqual(["Reading", "Plan to read", "Completed", "Dropped"]);
     });
 
-    it("sets a bulk status through changeStatus (stamps Last Read when newly completed)", async () => {
+    it("sets a bulk status (stamps Last Read when newly completed)", async () => {
         const { host, writer } = mountBooksTab([fakeBook({ id: "Books/A", name: "A", status: "Reading" })]);
         await bulkStatus(host, ["Books/A"], "Completed");
         expect(writer.save).toHaveBeenCalledWith(

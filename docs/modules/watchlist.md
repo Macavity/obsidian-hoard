@@ -48,7 +48,7 @@ flowchart LR
   A season count above the limit or a skip beyond its season makes the whole `Seasons` list read as empty.
   `seasonsPatch.ts` writes `Seasons` field by field onto the note's own objects. Format: [note-format.md](../note-format.md).
 - **Progress and status** – `progress.ts`. Counts (`totalEpisodes`, `countingEpisodes`, `watchedEpisodes`,
-  `progressPercent`, `watchedMinutes`, `remainingMinutes`) use only seasons whose release date is not in the future
+  `watchProgress` (for `percentOf`), `watchedMinutes`, `remainingMinutes`) use only seasons whose release date is not in the future
   (`isReleased`); skipped episodes do not count. Edits: `toggleEpisode`, `fillSeason`, `clearSeason` (all through
   `applyCompletion`: auto-complete on the last counting episode when the setting is on, reopen to `Watching` when a
   tick is taken back), `toggleMovieWatched`, `changeStatus` (= `withStatus` + `stampWatched`). `Completed` always

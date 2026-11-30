@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { BOOK_PROPS, bookFromProps } from "../modules/books/domain/entryProps";
 import { BOOK_STATUSES } from "../modules/books/domain/model";
-import { progressPercent } from "../modules/books/domain/progress";
+import { percentOf } from "../shared/domain/progress";
+import { bookProgress } from "../modules/books/domain/progress";
 import { workIdOf } from "../modules/books/domain/sourceKey";
 import { COMIC_PROPS, comicFromProps } from "../modules/comics/domain/entryProps";
 import { COMIC_STATUSES } from "../modules/comics/domain/model";
@@ -128,7 +129,7 @@ describe("note-format.md", () => {
         const book = readBookExample(blocks[0] ?? "");
         expect(book).toMatchObject({ name: "Salt and Signal", status: "Reading", pagesRead: 120, totalPages: 380, isbn: "9780000000002" });
         expect(workIdOf(book)).toBe("OL12345W");
-        expect(progressPercent(book)).toBe(32);
+        expect(percentOf(bookProgress(book))).toBe(32);
     });
     it("has the fixed headings and stays inside its folder", () => {
         const headings = [...doc.matchAll(/^## (.+)$/gm)].map((m) => m[1]);

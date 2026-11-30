@@ -6,7 +6,8 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { CollectionPart } from "../domain/collectionMatch";
 import { type WatchEntry, type WatchStatus, isWatchStatus } from "../domain/model";
-import { countingEpisodes, progressPercent } from "../domain/progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { countingEpisodes, watchProgress } from "../domain/progress";
 import type { ReadonlySettings } from "../../settings/exports";
 
 /** The settings a card reads. */
@@ -19,7 +20,7 @@ const COMPLETED: WatchStatus = "Completed";
 /** No bar without counting episodes (a film never has any); full once Completed. */
 function progressOf(entry: WatchEntry, today: string): number | undefined {
     if (countingEpisodes(entry, today) === 0) return undefined;
-    return entry.status === COMPLETED ? 100 : progressPercent(entry, today);
+    return entry.status === COMPLETED ? 100 : percentOf(watchProgress(entry, today));
 }
 
 function statusOf(entry: WatchEntry, settings: CardSettings): CardModel["status"] {

@@ -66,7 +66,7 @@ flowchart LR
 | --- | --- |
 | `model.ts` | `BookEntry` (extends `EntryBase`: `author`, `isbn`, `openLibraryId`, `pagesRead`, `totalPages`, `totalsLocked`, `lastRead`), `BOOK_STATUSES` (also the sort and shelf order), `PICKABLE_BOOK_STATUSES` (without `To be released`) |
 | `entryProps.ts` | `BOOK_PROPS` (property names), `bookFromProps` (tolerant read, never throws, defaults per field, status default `Plan to read`, ISBN stripped of hyphens and spaces), `bookToProps` (order of a new note; optional fields only with a value) |
-| `progress.ts` | `progressPercent` (0 for an unknown total, capped at 100), `setPagesRead`, `setTotalPages` (both run the completion rule of `shared/domain/progress.ts`), `boundedPages`, `changeStatus`, `stampRead` (`Last Read`) |
+| `progress.ts` | `bookProgress` (`Progress`; `percentOf` from `shared/domain/progress.ts` makes the percent: 0 for an unknown total, capped at 100), `setPagesRead`, `setTotalPages` (both run the completion rule of `shared/domain/progress.ts`), `boundedPages` |
 | `newBook.ts` | `BookDraft` (what the form edits), `blankDraft`, `newBook` (id `Books/<safeName>`) |
 | `bookEdit.ts` | `draftOf`, `changedOnly` (only what the user changed since the form opened, via `shared/util/changedKeys.ts` `withChanged`), `applyEdit` |
 | `totalsLock.ts` | when Hoard sets `Totals Locked` by itself: `draftDeviates` (adding below Open Library's page total), `editLowersTotal` (an edit lowers it) |
@@ -87,7 +87,7 @@ Progress in short: `applyCompletion` sets `Completed` (and `Date Finished` if `s
 
 ## Services (`services/`)
 
-- **`BooksReader`** / **`BooksWriter`**: subclasses of `EntryReader` / `EntryWriter` ([shared-entries.md](shared-entries.md)). The writer's spec stamps `Date Modified` and `Last Read` (`stampRead`), builds the history lines (`bookHistoryOf`) and rebases `History` onto the note.
+- **`BooksReader`** / **`BooksWriter`**: subclasses of `EntryReader` / `EntryWriter` ([shared-entries.md](shared-entries.md)). The writer's spec stamps `Date Modified` and `Last Read` (`stampLastRead` of `shared/domain/progress.ts`, on a rise of pages), builds the history lines (`bookHistoryOf`) and rebases `History` onto the note.
 - **`BookGateway`**: the one door to Open Library ([shared-api.md](shared-api.md)). `search` (throws when Open Library fails), `details(workId)`, `resolveIsbn`, `resolveLink` (work link → `details`, ISBN → `resolveIsbn`, edition link → `{ status: "edition" }`, anything else not found, no request). One pace, `OPEN_LIBRARY_GAP_MS` = 1000, built in `wireBookSources` on `obsidianHttp`.
 - **`BookSourceCache`**: `DeviceSourceCache` under the device store key `bookSources`, fields `details`, `cover` and `totals` (the cover and the page total live in the note; only their checks are cached), keyed `openlibrary:<work id>`, or `isbn:<isbn>` for the checks of an ISBN-only book. No `okHolds`: a found answer is final.
 - **`BookRefreshService`**: an `EntrySourceRefresh` ([../flows/source-refresh.md](../flows/source-refresh.md)). It supplies `keyOf` (`bookCheckKey`), `adoptKey`, `ask` (by work id, else by ISBN) and `settle` (`noteAfter` → quiet write → cache; the `totals` check is `ok` once the note has a page total). Its extra field is `totals`: `refreshEntry` asks for it unless the book has `Totals Locked` (`extrasOf`), opening the detail view only while `Total Pages` is 0 and the book is not locked (`missingExtras`). Its own `refreshCover` is the only call that replaces a set cover. A book with neither work id nor ISBN is `noid` and never requested.

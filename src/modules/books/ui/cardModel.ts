@@ -5,7 +5,8 @@ import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
 import type { ReadonlySettings } from "../../settings/exports";
 import { type BookEntry, type BookStatus, isBookStatus } from "../domain/model";
-import { progressPercent } from "../domain/progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { bookProgress } from "../domain/progress";
 
 /** The colours a card takes: per status (badge and bar), and the books' type colour (placeholder). */
 export interface BookCardColors {
@@ -29,7 +30,7 @@ export function progressText(e: BookEntry): string {
 /** No bar while the total is unknown; full once Completed. */
 function progressOf(e: BookEntry): number | undefined {
     if (e.totalPages <= 0) return undefined;
-    return e.status === COMPLETED ? 100 : progressPercent(e);
+    return e.status === COMPLETED ? 100 : percentOf(bookProgress(e));
 }
 
 /** The status badge in its colour; none for a status the books do not know. */

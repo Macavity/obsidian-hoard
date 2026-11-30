@@ -88,7 +88,7 @@ flowchart TD
 | `folderOf(entry)` | folder of an entry's note | `entry.type` | `COMIC_FOLDER` | `BOOK_FOLDER` |
 | `toProps(entry)` | note properties in the order of a new note | `entryToProps` | `comicToProps` | `bookToProps` |
 | `dateModifiedProp` | property `setNotes` stamps | `Date Modified` | `Date Modified` | `Date Modified` |
-| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified`; `history` via `applyHistory(…, watchHistoryOf)` | `stampRead` (sets `lastRead` on progress) + `dateModified`; `history` via `applyHistory(…, comicHistoryOf)` | `stampRead` (pages) + `dateModified`; `history` via `applyHistory(…, bookHistoryOf)` |
+| `stamp(before, after, now)` | applied before a stamped save | sets `dateModified`; `history` via `applyHistory(…, watchHistoryOf)` | `stampRead` (sets `lastRead` on progress) + `dateModified`; `history` via `applyHistory(…, comicHistoryOf)` | `stampLastRead` (pages) + `dateModified`; `history` via `applyHistory(…, bookHistoryOf)` |
 | `patchProp?` | value a changed property gets (`next` undefined for a removed key; undefined result deletes it) | `Seasons` → `patchSeasons`; `History` → `rebaseHistory` | `Volumes` → `patchVolumes`; `History` → `rebaseHistory` | `History` → `rebaseHistory` |
 | `keptProps?(after)` | properties a save never touches | `Seasons` when `after.type === "Movie"` | – | – |
 

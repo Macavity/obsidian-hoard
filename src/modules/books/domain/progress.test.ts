@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { fakeBook } from "./entryFakes";
-import { type BookRules, changeStatus, progressPercent, setPagesRead, setTotalPages, stampRead } from "./progress";
+import { type BookRules, bookProgress, setPagesRead, setTotalPages } from "./progress";
 
 const on: BookRules = { autoCompleteOnLastEpisode: true, setFinishDateAutomatically: true };
 const manual: BookRules = { autoCompleteOnLastEpisode: false, setFinishDateAutomatically: false };
 const TODAY = "2026-11-29";
-const NOW = new Date("2026-11-29T10:00:00Z");
 
-describe("progressPercent", () => {
-    it("rounds, caps at 100 and is 0 for an unknown total", () => {
-        expect(progressPercent(fakeBook({ pagesRead: 1, totalPages: 3 }))).toBe(33);
-        expect(progressPercent(fakeBook({ pagesRead: 400, totalPages: 300 }))).toBe(100);
-        expect(progressPercent(fakeBook({ pagesRead: 5, totalPages: 0 }))).toBe(0);
+describe("bookProgress", () => {
+    it("is the pages read over the total pages, unknown total included", () => {
+        expect(bookProgress(fakeBook({ pagesRead: 1, totalPages: 3 }))).toEqual({ read: 1, total: 3 });
+        expect(bookProgress(fakeBook({ pagesRead: 400, totalPages: 300 }))).toEqual({ read: 400, total: 300 });
+        expect(bookProgress(fakeBook({ pagesRead: 5, totalPages: 0 }))).toEqual({ read: 5, total: 0 });
     });
 });
 
@@ -56,20 +55,5 @@ describe("setTotalPages", () => {
 
     it("treats a negative total as unknown", () => {
         expect(setTotalPages(fakeBook({ pagesRead: 5 }), -3, on, TODAY)).toMatchObject({ totalPages: 0, pagesRead: 5 });
-    });
-});
-
-describe("stampRead and changeStatus", () => {
-    it("stamps Last Read only when pages rise", () => {
-        const before = fakeBook({ pagesRead: 10, totalPages: 300 });
-        expect(stampRead(before, { ...before, pagesRead: 20 }, NOW).lastRead).toBe(NOW.toISOString());
-        expect(stampRead(before, { ...before, pagesRead: 5 }, NOW).lastRead).toBe("");
-        expect(stampRead(before, { ...before, rating: 3 }, NOW).lastRead).toBe("");
-    });
-
-    it("stamps a newly Completed status and not other status changes", () => {
-        const e = fakeBook({ status: "Reading" });
-        expect(changeStatus(e, "Completed", NOW).lastRead).toBe(NOW.toISOString());
-        expect(changeStatus(e, "Dropped", NOW)).toMatchObject({ status: "Dropped", lastRead: "" });
     });
 });

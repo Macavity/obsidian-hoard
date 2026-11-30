@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeEntry } from "../../../test/helpers/fakeEntry";
-import { applyCompletion, boundedCount, type CompletionRules, stampLastRead } from "./progress";
+import { applyCompletion, boundedCount, type CompletionRules, percentOf, stampLastRead } from "./progress";
 
 const on: CompletionRules = { autoCompleteOnLastEpisode: true, setFinishDateAutomatically: true };
 const today = "2026-11-29";
@@ -11,6 +11,14 @@ describe("boundedCount", () => {
         expect(boundedCount(4.7, 10)).toBe(4);
         expect(boundedCount(12, 10)).toBe(10);
         expect(boundedCount(12, 0)).toBe(12);
+    });
+});
+
+describe("percentOf", () => {
+    it("rounds, caps at 100 and is 0 for an unknown total", () => {
+        expect(percentOf({ read: 1, total: 3 })).toBe(33);
+        expect(percentOf({ read: 400, total: 300 })).toBe(100);
+        expect(percentOf({ read: 5, total: 0 })).toBe(0);
     });
 });
 

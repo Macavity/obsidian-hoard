@@ -5,7 +5,7 @@ import { applyHistory, formatHistoryLine, readHistory, rebaseHistory } from "../
 import { BOOK_PROPS, bookToProps } from "../domain/entryProps";
 import { BOOK_FOLDER, type BookEntry } from "../domain/model";
 import { bookHistoryOf } from "../domain/history";
-import { stampRead } from "../domain/progress";
+import { stampLastRead } from "../../../shared/domain/progress";
 
 const BOOKS_WRITER_SPEC: EntryWriterSpec<BookEntry> = {
     folders: [BOOK_FOLDER],
@@ -13,7 +13,7 @@ const BOOKS_WRITER_SPEC: EntryWriterSpec<BookEntry> = {
     toProps: bookToProps,
     dateModifiedProp: BOOK_PROPS.dateModified,
     stamp: (before, after, now) => ({
-        ...stampRead(before, after, now),
+        ...stampLastRead(before, after, after.pagesRead > before.pagesRead, now),
         dateModified: now.toISOString(),
         history: readHistory(applyHistory(before.history.map(formatHistoryLine), bookHistoryOf(before, after), now)),
     }),
