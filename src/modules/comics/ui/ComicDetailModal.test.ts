@@ -275,7 +275,7 @@ describe("ComicDetailModal volumes", () => {
         expect(all(el, "[data-field='volume-name']")).toHaveLength(2);
     });
 
-    it("removes a volume and shows the chapter counter once the last one is gone", async () => {
+    it("removes a volume and shows the chapter counter once the last one is gone", () => {
         const { el, writer } = openDetail(fakeComic({ volumes: volumes({}, {}) }));
         all(el, "[data-action='volume-remove']")[0]?.click();
         expect(lastQueued(writer).after.volumes.map((v) => v.name)).toEqual(["Volume 2"]);
