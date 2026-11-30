@@ -20,6 +20,18 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 - Check: does the source count chapters, single volumes or both? Is the total known (a running series often has none)? Are ids of the right kind: a MyAnimeList manga id is a different number space from an anime id.
 - Rule: a comic is tracked by chapters or by volumes, never both: nothing converts between them, and volumes win if a note holds both. Write volumes when the source tracks single volumes, or counts them with a known total, one entry for every volume including the unread ones; otherwise write the chapter counter. A volume count without a total is an open point for the user, not a guess. Never invent a total: an unknown total is `Total Chapters: 0`, which shows no percentage and never completes by itself. Write the status the user had. Put an anime id only into an anime note and a manga id only into a comic.
 
+## Book ids and editions
+
+- Symptom: a migrated book gets no cover and no page total, or the wrong book's data.
+- Check: what kind of id the source holds. Open Library has works (`OL…W`, one per book) and editions (`OL…M`, one per printing); sources store either, often as a path (`/works/OL45883W`) or a link. Look at ISBNs too: some sources keep an ISBN-10 and an ISBN-13, or a list of all editions' ISBNs, and some write them with hyphens or as bare YAML numbers. Ids of other sites (Google Books, Hardcover) have no counterpart.
+- Rule: write `Open Library ID` only for a work id, bare and uppercase (`OL45883W`). For an edition id write no `Open Library ID`; keep the ISBN instead, which Hoard resolves to the work and then writes the work id itself. Write one ISBN as a quoted text of digits (and a final `X`), never as a bare number: YAML drops leading zeros, and an ISBN-10 with two of them comes back wrong. Never take an ISBN from a different edition than the one the source names for the user's copy without saying so in the mapping.
+
+## Pages and reading progress
+
+- Symptom: a book shows the wrong percentage, finishes too early, or reopens as `Reading` after the move.
+- Check: does the source count pages, chapters, words or percent, and is its page count the user's progress or only the book's length? A provider's page total is often an estimate across editions. Find books marked read or completed whose pages read are below their total.
+- Rule: Hoard counts pages only. Write `Pages Read` and `Total Pages` only from page counts; any other unit is an open point, not a conversion. An unknown total is `Total Pages: 0`, never a guess. Write the status the user had; a book completed below a known total is an open point, because Hoard reopens it to `Reading` on its next page change. Pages read above the total are a source inconsistency to report.
+
 ## Anime parts as separate notes
 
 - Symptom: one anime shows up as several notes (one per season or cour), and after a refresh the note of the first part lists the later parts as seasons too, so progress exists twice.
@@ -46,9 +58,9 @@ Source-independent traps. Each one: symptom, check, rule. Apply them to what the
 
 ## Media Hoard does not hold
 
-- Symptom: books, games, music, wiki articles or board games appear in the source vault.
+- Symptom: games, music, wiki articles, board games or videos appear in the source vault.
 - Check: list the kinds and counts present in the source before writing anything.
-- Rule: migrate only the kinds the target supports (movies, series, anime, comics including manga, manhwa and webtoons). Leave the others untouched in the source, do not force them into a nearby type, and tell the user how many entries were left behind and why.
+- Rule: migrate only the kinds the target supports (movies, series, anime, comics including manga, manhwa and webtoons, books). Leave the others untouched in the source, do not force them into a nearby type, and tell the user how many entries were left behind and why.
 
 ## Secrets
 

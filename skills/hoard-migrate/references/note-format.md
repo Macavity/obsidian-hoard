@@ -5,9 +5,10 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 ## Folders and types
 
 - Hoard keeps everything under one root folder in the vault. The default root is `Hoard`. The root is the folder that holds the `Hoard.base` file whose `hoard:` block exists (see "Base file"). If the vault already has such a base, use its folder as root; otherwise use `Hoard` (or the vault root itself, only if the user asks for it).
-- There are exactly four types and four folders directly below the root: `Movie`, `Series`, `Anime` (together the watchlist entries) and `Comics`. The folder name is the type, case-sensitive, and the folder alone decides it: a note in `Comics/` is a comic, a note in the other three is a watchlist entry. For `Movie`, `Series` and `Anime` the type comes from the folder, never from the `Type` property; still write `Type` with the same value. A comic note has no `Type` property.
+- There are exactly five types and five folders directly below the root: `Movie`, `Series`, `Anime` (together the watchlist entries), `Comics` and `Books`. The folder name is the type, case-sensitive, and the folder alone decides it: a note in `Comics/` is a comic, a note in `Books/` is a book, a note in the other three is a watchlist entry. For `Movie`, `Series` and `Anime` the type comes from the folder, never from the `Type` property; still write `Type` with the same value. A comic note and a book note have no `Type` property.
 - `Comics` holds manga, manhwa, manhua, western comics and webtoons alike: they are one type. What a work is (manga, manhwa, ...) is only its `Category`. The comic format is described in "Comic properties" and the sections after it; everything between "Properties" and "Comic properties" is for the watchlist entries.
-- One note per entry: `<root>/<Type>/<Name>.md`. Notes deeper than one level (`Movie/Sub/x.md`), notes outside the four folders and non-`.md` files are not entries and are ignored.
+- `Books` holds novels, non-fiction and every other book that is not a comic; a book counts pages. The book format is described in "Book properties" and the sections after it. A light novel is a book; its manga adaptation is a comic.
+- One note per entry: `<root>/<Type>/<Name>.md`. Notes deeper than one level (`Movie/Sub/x.md`), notes outside the five folders and non-`.md` files are not entries and are ignored.
 - The entry id is the note path below the root without `.md`, for example `Series/Dark`. Entries are identified by this path; renaming or moving a note changes its id.
 - The file name is the `Name` with these characters replaced by `-`: `*` `"` `\` `/` `<` `>` `:` `|` `?`. Leading dots also become `-`. A name that is a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`, any case) gets a trailing `-`. If the file exists, the plugin appends ` 2`, ` 3`, and so on (`Dark 2.md`). Do the same; never overwrite an existing note without the user's say.
 - If `Name` is missing the file name (without `.md`) is the name. A note without any frontmatter property is not an entry.
@@ -15,7 +16,7 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 
 ## Properties
 
-The frontmatter keys of a watchlist entry (`Movie`, `Series`, `Anime`); comics have their own table under "Comic properties". Names are case-sensitive and contain spaces exactly as shown. "Written by" says who normally writes the value: `user` (the entry's own data, the agent fills it from the source), `plugin` (the plugin writes it while the user works; the agent writes it only when the source has the data).
+The frontmatter keys of a watchlist entry (`Movie`, `Series`, `Anime`); comics and books have their own tables under "Comic properties" and "Book properties". Names are case-sensitive and contain spaces exactly as shown. "Written by" says who normally writes the value: `user` (the entry's own data, the agent fills it from the source), `plugin` (the plugin writes it while the user works; the agent writes it only when the source has the data).
 
 Types: text is a YAML string (a bare number is read as its text). Write every free text value in double quotes, with `\"` and `\\` escaped inside (`Name: "Star Wars: Episode IV"`), also inside lists and season names; this covers names, people, categories, links and anything else taken from the source. The fixed words (type, status), dates, timestamps and ids may stay bare as in the examples. Titles and names routinely hold `:`, `#`, quotes or a leading `[`, and one unquoted value of that kind breaks the frontmatter of the whole note. Date is the text `YYYY-MM-DD`. Timestamp is a UTC ISO text such as `2025-03-01T09:00:00.000Z`. Empty dates are written as an empty value (`Date Started:`) or left out; both read as none. A list is a YAML list of non-blank texts; a single text is read as a list of one.
 
@@ -207,6 +208,74 @@ Hoard stores no calculated values: progress and totals follow from the chapters 
 - `Date Modified`: set to now when you create or change a note.
 - Source data (cover, totals, authors fetched for the ids) is cached on the device, not in the notes.
 
+## Book properties
+
+The frontmatter keys of a book note in `Books/`. The value forms and the quoting rules of "Properties" apply (text, date, timestamp, list). The same words "Written by" mean the same: `user`, `plugin`. A book has no `Type`, no `Priority`, no `Runtime`, no `Seasons`, no `Volumes`, no chapter counters and none of the watchlist-only fields; do not write them.
+
+| Name | Value | Written by |
+|---|---|---|
+| `Name` | Text. The title. Falls back to the file name. | user |
+| `Status` | One of the five book status values (see "Book status values"). Missing reads as `Plan to read`. | user |
+| `Rating` | Number from 0 to 5 in the UI (0 = unrated); whole stars, halves only when the user enabled half stars. Written always, `0` when unrated. | user |
+| `Favorite` | Boolean `true`. Written only when favourite; any other value reads as not favourite. | plugin |
+| `Date Favorited` | Timestamp. Only together with `Favorite: true`. | plugin |
+| `Pages Read` | Whole number from 0, pages read. Written always. | user |
+| `Total Pages` | Whole number from 0; `0` = total unknown. Written always. | user |
+| `Date Started` | Date or empty. | user |
+| `Date Finished` | Date or empty. | user |
+| `Date Added` | Timestamp. When the entry was added; for a migration use the source's creation date if known, else now. | user |
+| `Date Modified` | Timestamp. Set to now when you write the note. | user |
+| `Last Read` | Timestamp of the last time the pages read rose or the book became `Completed`. Only when known. | plugin |
+| `History` | List of text lines, one per day and action: `YYYY-MM-DD HH:mm · action · detail`. Written by the plugin for the user's own changes; do not write it in a migration. Existing lines are kept. | plugin |
+| `Release Date` | Date of the first release, a full date only. Leave out when unknown (a year alone is not a date). A future date does not change the status by itself: set `Status` to `To be released` together with it. | user |
+| `URL` | Text. Link to the book's page (any site). | user |
+| `Cover` | Text. Image URL of the cover. | user |
+| `Category` | List of texts (genres, what the work is, or the user's own tags). No effect on the path. | user |
+| `Platform` | List of texts: where or in which format the user reads it (`Print`, `Kindle`, an ebook or audiobook app). The names should be among `readPlatforms` of the base file; other values are kept and shown. Leave out when empty. There is no separate format property. | user |
+| `Author` | List of texts. Only names the user's own source data holds as the user's value; see the notes below. | user |
+| `ISBN` | Text, an ISBN-10 or ISBN-13; see the notes below. | user |
+| `Open Library ID` | Text, an Open Library work id like `OL45883W`; see the notes below. | user |
+| `Totals Locked` | `true` or left out. The user keeps `Total Pages` as it is: no source refresh changes it, also while it is `0`. Write it only when the user deliberately deviates from the source. | user |
+
+Notes:
+
+- For a note the plugin writes, the order is: `Name`, `Status`, `Rating`, `Favorite`, `Date Favorited`, `Pages Read`, `Total Pages`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, `ISBN`, `Open Library ID`, `Totals Locked`, `History`. The order is cosmetic; follow it anyway. Optional values without data are left out, not written empty.
+- `Name`, `Status`, `Rating`, `Pages Read`, `Total Pages`, `Date Added` and `Date Modified` are always present in a note the plugin writes.
+- Progress is pages only: `Pages Read` over `Total Pages`. There is no chapter, word, percent or listening-time counter. A source that tracks a book in another unit gives no `Pages Read`; write `0` and put its progress before the user as an open point, never convert it with an assumed page size.
+- `Pages Read` above a known `Total Pages` is cut down to the total the next time the user changes the pages in Hoard. Write the counters the source has; if they disagree, report it.
+- `ISBN`: write the 10 or 13 characters only, as a quoted text (`ISBN: "9780441172719"`), without the word `ISBN`, hyphens or spaces. Hoard drops hyphens and spaces and turns a lowercase `x` into `X` when it reads the note, but nothing else: a prefix such as `ISBN ` stays, and a value that is not 10 or 13 such characters finds nothing. An ISBN-10 may end in `X`. An ISBN written as a bare YAML number reads as its digits, and a 9-digit number gets back the leading zero YAML dropped; an ISBN-10 with two leading zeros does not, so always quote it. One ISBN per note, never a list (a list reads as no ISBN): an ISBN names one edition, so when the source lists several, take the one of the user's copy if the source says which, else the first, and say in the mapping which you take.
+- `Open Library ID`: only a work id, exactly `OL`, digits and an uppercase `W` (`OL45883W`). Strip a path or link around it (`/works/OL45883W` becomes `OL45883W`). An edition id (`OL…M`), an author id (`OL…A`) or anything else is not a work id: Hoard keeps such a value but fetches nothing by it, so do not write it there. The plugin also reads a work id out of an Open Library work link in `URL` (`https://openlibrary.org/works/OL45883W`); an edition link (`/books/OL…M`) gives no id.
+- A book without a work id but with an `ISBN` is resolved through the ISBN on the next refresh, and Hoard writes the work id and link it finds. So when the source has only an edition id and an ISBN, write the ISBN and leave `Open Library ID` out. Never guess an id from a title; ids of other sites (Google Books, Hardcover, Goodreads) have no property, at most a link in `URL`. A book with neither work id nor ISBN is tracked by hand.
+- The author of a source is not written to the note: Hoard keeps it in its own cache and shows it from there. `Author` holds only what the user wrote themselves; write it only when the user's source data stores it as the user's own value on the entry, and leave it out otherwise.
+- `Priority` does not exist for books. A `Priority` already in a note is kept as a foreign property; do not write one.
+- Extra properties from the source plugin may stay in the note, as for watchlist entries.
+
+## Book status values
+
+Exactly five values for a book, the same as for a comic, written as shown, case and spaces exact:
+
+- `Reading`
+- `Plan to read`
+- `Completed`
+- `To be released`
+- `Dropped`
+
+Rules:
+
+- Status is stored as written and never re-evaluated on read. A text outside the five is read and kept as written but is not shown as a known status; map every source status to one of the five. Do not use the watchlist words (`Watching`, `Plan to watch`) in a book. A source's "paused" or "on hold" has no counterpart: ask the user.
+- `To be released` is only for books whose `Release Date` is in the future; set both together. Never pick it for a date that is past or unknown.
+- Hoard sets no `Reading` by itself and no start date: write the status and `Date Started` the user actually had.
+- `Completed` needs no particular counters to be stored. Write the counters the source has and do not raise them to match the status. If the source says "read" or "completed" below a known total, put that before the user as an open point: in Hoard such a book reopens to `Reading` on its next page change, and its `Date Finished` is emptied with it.
+- An unknown total (`Total Pages: 0`) shows no percentage and never completes by itself. If the source says "completed" without a total, write `Status: Completed` and the pages read the source has, and leave the total at `0`; do not invent a total.
+
+## Book calculated values
+
+Hoard stores no calculated values: progress follows from `Pages Read` over `Total Pages`. Never write it.
+
+- `Last Read` is written by the plugin when the pages read rise or the book becomes `Completed`. In a migration write it only when the source has a real "last read" time.
+- `Date Modified`: set to now when you create or change a note.
+- Source data (cover, page total, authors, first-publish year fetched from Open Library) is cached on the device, not in the notes. A refresh writes the work id and link when the note has none, a cover when it has none, and `Total Pages` only while it is `0` and `Totals Locked` is not set. Open Library's page total is the median over the work's editions, so it is an estimate; a page count of the user's own copy from the source is the better value.
+
 ## Base file
 
 The plugin settings live in a Bases file named `Hoard.base`, in the root folder. The same file is the user's database view of the entries.
@@ -223,13 +292,13 @@ Keys of the `hoard:` block, with the form of the value and the default. Write a 
 |---|---|---|
 | `version` | Number, the block format. | `1` |
 | `statusColors` | Map from each of the five statuses to a hex colour. | Watching `#1D9E75`, Plan to watch `#00A9A5`, Completed `#378ADD`, To be released `#E8873A`, Dropped `#E24B4A` |
-| `comicStatusColors` | Map from each of the five comic statuses to a hex colour. | Reading `#1D9E75`, Plan to read `#00A9A5`, Completed `#378ADD`, To be released `#E8873A`, Dropped `#E24B4A` |
-| `typeColors` | Map from `Movie`, `Series`, `Anime`, `Comics` to a hex colour. | `#378ADD`, `#BA7517`, `#1D9E75`, `#7F77DD` |
+| `comicStatusColors` | Map from each of the five comic statuses to a hex colour; books use the same colours. | Reading `#1D9E75`, Plan to read `#00A9A5`, Completed `#378ADD`, To be released `#E8873A`, Dropped `#E24B4A` |
+| `typeColors` | Map from `Movie`, `Series`, `Anime`, `Comics`, `Books` to a hex colour. | `#378ADD`, `#BA7517`, `#1D9E75`, `#7F77DD`, `#8A8A7A` |
 | `priorities` | List of `{name, color}`; the names are the values valid for `Priority`. | `Low` `#888780`, `Medium` `#3b82f6`, `High` `#E24B4A` |
 | `ratingTiers` | List of exactly five `{label, color}`, one per star. | `Poor`, `Fair`, `Good`, `Great`, `Masterpiece` with colours |
 | `seasonPalette` | List of hex colours. | eight colours |
 | `watchPlatforms` | List of `{name, color}`: the platforms the user watches on (streaming services, physical media); offered for `Platform` of a watchlist note. | empty |
-| `readPlatforms` | List of `{name, color}`: the platforms the user reads on (apps, print); offered for `Platform` of a comic note. | empty |
+| `readPlatforms` | List of `{name, color}`: the platforms the user reads on (apps, print); offered for `Platform` of a comic or book note. | empty |
 | `halfStarRatings` | Boolean. When true, `Rating` may be in half steps. | `false` |
 | `episodeNumbering` | `absolute` or `per-season`. Display only; the notes always store per-season numbers. | `absolute` |
 | `autoCompleteOnLastEpisode` | Boolean. | `true` |
@@ -260,7 +329,7 @@ hoard:
   version: 1
 ```
 
-Write it only if no base with a `hoard:` key exists. Create the root folder and the type folders that the migration needs (`Movie`, `Series`, `Anime`, `Comics`) as needed before writing notes.
+Write it only if no base with a `hoard:` key exists. Create the root folder and the type folders that the migration needs (`Movie`, `Series`, `Anime`, `Comics`, `Books`) as needed before writing notes.
 
 ## Examples
 
@@ -369,3 +438,29 @@ Volumes:
 ```
 
 Stored as `Hoard/Comics/Paper Lanterns.md`. Hoard computes progress when it shows the title (2 of 3 released volumes, Volume 4 counts nowhere).
+
+## Book examples
+
+A book in progress, total known:
+
+```yaml
+---
+Name: "Salt and Signal"
+Status: Reading
+Rating: 0
+Pages Read: 120
+Total Pages: 380
+Date Started: 2026-11-02
+Date Finished:
+Date Added: 2026-10-28T08:00:00.000Z
+Date Modified: 2026-11-21T21:10:00.000Z
+Category:
+  - "Fantasy"
+Platform:
+  - "Print"
+ISBN: "9780000000002"
+Open Library ID: OL12345W
+---
+```
+
+Stored as `Hoard/Books/Salt and Signal.md`; the body is `## Notes` and the user's text below it. Hoard computes progress when it shows the title (120 of 380, 32 percent). `Author` is absent: the source's author is not written.
