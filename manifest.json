@@ -3,7 +3,7 @@
     "name": "Hoard",
     "version": "0.6.0",
     "minAppVersion": "1.13.0",
-    "description": "Track films, series, anime and comics by episode, chapter or volume, on desktop and mobile. Your library lives in your vault and syncs with it.",
+    "description": "Track films, series, anime, comics and books by episode, chapter, volume or page, on desktop and mobile. Your library lives in your vault and syncs with it.",
     "author": "Alexander Pape",
     "authorUrl": "https://github.com/Macavity",
     "isDesktopOnly": false

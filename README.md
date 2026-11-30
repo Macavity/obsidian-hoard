@@ -56,7 +56,7 @@ A key is stored in Obsidian's secret storage on this device and is sent only to 
 
 ## Migrating from another plugin
 
-Hoard ships a skill for coding agents that moves films, series, anime and comics from another plugin into Hoard notes. In the settings under Agents, "Install Hoard agent skills" writes the skill into a folder inside your vault: `.agents/skills`, `.claude/skills` or one you choose. Existing files of the skill are overwritten; nothing is written until you click.
+Hoard ships a skill for coding agents that moves films, series, anime, comics and books from another plugin into Hoard notes. In the settings under Agents, "Install Hoard agent skills" writes the skill into a folder inside your vault: `.agents/skills`, `.claude/skills` or one you choose. Existing files of the skill are overwritten; nothing is written until you click.
 
 Then start your coding agent in the vault and ask it to migrate your titles with the `hoard-migrate` skill. It proposes how your fields map and writes Hoard notes only after you agree. Your source notes are not modified.
 
