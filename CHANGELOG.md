@@ -6,16 +6,28 @@ The release workflow takes the section of the released version from this file as
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+### Breaking
+
+- CSS class names for theme snippets: `hoard-chapters*` is now `hoard-counter*` and `hoard-comic-sources*` is now `hoard-detail-sources*`; the progress counter and the sources section are shared by comics and books.
+
 ### Added
 
 - Books tab: books from notes in `Books/`, tracked by pages, with a detail view, an edit form, adding by hand and the same list, search, filters, shelves and history as the comics (history action `read`, counter `p`). The Hoard view now has the tabs Watchlist, Comics and Books. A total of 0 pages means unknown: no percentage, no bar, no auto-complete.
 - Books from Open Library, no key needed: one search, or paste a work link or an ISBN; author, cover, link and page count are filled in. The page count is the median over the editions, is only set while the total is 0 and is never lowered. A pasted edition link is refused with a hint. A book with an ISBN but no work id gets its work id on the next refresh. The format of a book is its `Platform`.
 - Keep seasons or volumes as they are: the new note properties `Seasons Locked` (series, anime) and `Totals Locked` (comics, books) stop source refreshes from changing the season list, episode counts, volumes, chapter total or page total; empty release dates are still filled. Hoard sets the lock itself when you merge, drop or shorten seasons, add a title below the source's counts, lower a chapter or page total or remove a volume, and shows it: the form's toggle switches on before you save, and the detail view has a lock button.
+- Missing source data at a glance: ⚠ and ⓘ icons with counts beside the gear in the Watchlist, Comics and Books tabs, and beside the title in the detail view. A click lists the gaps (cover, seasons or totals, season dates) by category, with "Fetch again" and "Open settings". ⚠ means fetching again may help, ⓘ means it needs another source, a key, an id or your hand.
 
 ### Changed
 
-- CSS class names for theme snippets: `hoard-chapters*` is now `hoard-counter*` and `hoard-comic-sources*` is now `hoard-detail-sources*`; the progress counter and the sources section are shared by comics and books.
+- "Fetch missing source data" reports each gap as filled, needs another source, or still open, instead of "done". Found seasons and totals are asked again after 30 days, when the detail view opens.
 - Without the lock, opening the detail view updates seasons and volumes like an explicit refresh: a deleted season or volume comes back unless the entry is locked.
+
+### Fixed
+
+- Buttons on tablets keep their padding: the card menu button is round again and the rating stars in the detail view sit together.
+- "Fetch missing source data" no longer reports the same entries again after a successful run.
 
 ## [0.6.0] - 2026-11-29
 
