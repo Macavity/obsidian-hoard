@@ -24,6 +24,6 @@ export function comicGaps(entry: ComicEntry, cache: GapLookup<ComicGapField>, ke
     if (key === null) return [];
     const missing: [GapKind, ComicGapField][] = [];
     if (!entry.cover) missing.push(["cover", "cover"]);
-    if (!hasTotals(entry)) missing.push(["totals", "totals"]);
+    if (!entry.totalsLocked && !hasTotals(entry)) missing.push(["totals", "totals"]);
     return entryGaps(entry.id, key, cache, missing, "comicvine", () => notFoundReason(entry, keys.comicvine));
 }

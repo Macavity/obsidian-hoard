@@ -13,6 +13,8 @@ export interface EntryEdit {
     trailer?: string;
     /** The seasons text as read; present only when the text changed. */
     seasons?: SeasonLine[];
+    /** The lock on the source's seasons; present only when changed. */
+    seasonsLocked?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface EntryEdit {
 export function applyEdit(current: WatchEntry, edit: EntryEdit, today: string): WatchEntry {
     const { seasons, ...fields } = edit;
     const next: WatchEntry = { ...current, ...fields };
-    if (next.type === "Movie") return { ...next, seasons: [] };
+    if (next.type === "Movie") return { ...next, seasons: [], seasonsLocked: false };
     if (!seasons) return next;
     return { ...next, seasons: applySeasonEdit(current.seasons, seasons, current.status === "Completed", today) };
 }

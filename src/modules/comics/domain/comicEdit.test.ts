@@ -100,3 +100,12 @@ describe("losesVolumes", () => {
         expect(losesVolumes(chapters, draftOf(chapters))).toBe(false);
     });
 });
+
+describe("totals lock in an edit", () => {
+    it("reads and applies the lock", () => {
+        const e = fakeComic({ totalsLocked: true });
+        expect(draftOf(e).totalsLocked).toBe(true);
+        const draft = { ...draftOf(e), totalsLocked: false };
+        expect(applyEdit(e, changedOnly(e, draftOf(e), draft), TODAY).totalsLocked).toBe(false);
+    });
+});

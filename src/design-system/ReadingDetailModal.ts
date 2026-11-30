@@ -191,6 +191,14 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
         this.repaint();
     }
 
+    /** Runs `task` with the stored entry once every queued click and earlier save went out. */
+    protected afterWrites(task: (stored: E | undefined) => void): void {
+        void this.enqueue(async () => {
+            await this.writer.flush();
+            task(this.entries.get(this.id));
+        });
+    }
+
     /**
      * Desktop: cover beside title, authors, badges and progress; the stars below the progress. Phone: cover, title
      * and stars in one row; badges and progress span the width below.

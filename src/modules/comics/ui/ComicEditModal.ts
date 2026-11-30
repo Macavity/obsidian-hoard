@@ -5,6 +5,7 @@ import type { SettingsRead } from "../../settings/exports";
 import { applyEdit, changedOnly, draftOf, losesVolumes } from "../domain/comicEdit";
 import type { ComicEntry } from "../domain/model";
 import type { ComicDraft } from "../domain/newComic";
+import { editLowersTotal } from "../domain/totalsLock";
 import type { ComicsRead } from "../services/comicsReader";
 import type { ComicsWrite } from "../services/comicsWriter";
 import { type ComicFormSettings, mountComicForm } from "./ComicForm";
@@ -26,7 +27,7 @@ export class ComicEditModal extends ReadingEditModal<ComicEntry, ComicDraft> {
         private readonly confirmLoseVolumes: (name: string) => Promise<boolean>,
         private readonly today: () => string = () => toIsoDate(new Date()),
     ) {
-        super(app, id, entries, writer, settings, isPhone, { draftOf, mount: mountComicForm });
+        super(app, id, entries, writer, settings, isPhone, { draftOf, mount: mountComicForm, lockRule: editLowersTotal });
     }
 
     protected override async apply(before: ComicEntry, submitted: ComicDraft): Promise<ComicEntry | null> {

@@ -82,6 +82,13 @@ const comics = {
         modeChapters: "Chapters",
         modeVolumes: "Volumes",
         volumeCount: "Number of volumes",
+        totalsLocked: "Keep volumes and chapters as they are",
+        totalsLockedHelp: "Sources no longer change the volumes or the chapter total. Set by itself when you start below the source or lower the total.",
+        totalsLock: {
+            locked: "Volumes and chapters kept as they are: sources do not change them. Click to let sources update them.",
+            unlocked: "Sources may update volumes and chapters. Click to keep them as they are.",
+        },
+        totalsLockedNotice: "Volumes kept as they are – sources no longer change them.",
         malId: "MAL ID",
         comicVineId: "Comic Vine ID",
         wikidataId: "Wikidata ID",

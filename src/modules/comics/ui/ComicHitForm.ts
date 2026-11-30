@@ -7,6 +7,7 @@ import type { ComicHit, SourceKind } from "../../../shared/api/comicTypes";
 import type { LookupResult } from "../../../shared/api/lookup";
 import { hitDraft, withoutSourceAuthor } from "../domain/hitDraft";
 import type { ComicDraft } from "../domain/newComic";
+import { draftDeviates } from "../domain/totalsLock";
 import type { ComicSourceData } from "../domain/sourceData";
 import { type ComicFormOptions, mountComicForm } from "./ComicForm";
 
@@ -29,6 +30,12 @@ export function mountComicHitForm(
 ): FormHandle {
     const { mapping, ...form } = base;
     return mountFetchedForm(host, details, hit.inLibrary, (fetched) =>
-        mountComicForm(host, { ...form, purpose: "add", initial: hitDraft(hit.comic, fetched, mapping), onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched, hit.comic), fetched) }),
+        mountComicForm(host, {
+            ...form,
+            purpose: "add",
+            initial: hitDraft(hit.comic, fetched, mapping),
+            ...(fetched && (fetched.totalVolumes > 0 || fetched.totalChapters > 0) ? { lockRule: (draft: ComicDraft) => draftDeviates(draft, fetched) } : {}),
+            onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched, hit.comic), fetched),
+        }),
     );
 }

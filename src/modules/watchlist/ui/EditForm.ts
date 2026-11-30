@@ -3,12 +3,14 @@
 import { Notice } from "obsidian";
 import { choiceField, numberField, textAreaField, textField } from "../../../design-system/FormRows";
 import { t } from "../../../shared/i18n";
+import { seasonEditDeviates } from "../domain/seasonsLock";
 import type { EntryEdit } from "../domain/entryEdit";
 import type { WatchEntry, WatchType } from "../domain/model";
 import { formatSeasonLines, parseSeasonLines } from "../domain/seasonText";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import type { ReadonlySettings } from "../../settings/exports";
 import { platformField } from "../../../design-system/PlatformField";
+import { type SeasonsLockField, seasonsLockField } from "./seasonsLockField";
 import { categoryField, typeOf, typeOptions } from "./entryFormFields";
 
 export interface EditFormOptions {
@@ -37,6 +39,7 @@ interface Values {
     platform: string[];
     trailer: string;
     seasonsText: string;
+    seasonsLocked: boolean;
 }
 
 const SEASONS_PLACEHOLDER = "Season 1: 12\nSeason 2: 13 (5,8,33-37)";
@@ -54,6 +57,7 @@ function changes(e: WatchEntry, v: Values, initialText: string): EntryEdit {
     if (v.platform.join("\n") !== e.platform.join("\n")) edit.platform = v.platform;
     if (v.trailer.trim() !== e.trailer) edit.trailer = v.trailer.trim();
     if (v.seasonsText !== initialText) edit.seasons = parseSeasonLines(v.seasonsText);
+    if (v.seasonsLocked !== e.seasonsLocked) edit.seasonsLocked = v.seasonsLocked;
     return edit;
 }
 
@@ -69,9 +73,10 @@ function totalText(text: string): string {
 const hideForFilm = (section: HTMLElement, type: WatchType): void => section.toggleClass("hoard-form__seasons--hidden", type === "Movie");
 
 /** The seasons text with its running total and the format help; shown for series and anime only. */
-function renderSeasons(form: HTMLElement, v: Values): HTMLElement {
+function renderSeasons(form: HTMLElement, v: Values, e: WatchEntry): HTMLElement {
     const section = form.createDiv({ cls: "hoard-form__seasons" });
     let total: HTMLElement | null = null;
+    let lock: SeasonsLockField | null = null;
     textAreaField(section, {
         label: t("edit.seasons"),
         value: v.seasonsText,
@@ -80,10 +85,12 @@ function renderSeasons(form: HTMLElement, v: Values): HTMLElement {
         onInput: (text) => {
             v.seasonsText = text;
             total?.setText(totalText(text));
+            lock?.follow(seasonEditDeviates(e.seasons, parseSeasonLines(text)));
         },
     });
     total = section.createDiv({ cls: "hoard-form__total", text: totalText(v.seasonsText) });
     for (const key of ["edit.formatHelp", "edit.skipHelp", "edit.dateHelp"] as const) section.createDiv({ cls: "hoard-form__help", text: t(key) });
+    lock = seasonsLockField(section, v.seasonsLocked, (on) => { v.seasonsLocked = on; });
     hideForFilm(section, v.type);
     return section;
 }
@@ -95,7 +102,7 @@ function renderSeasons(form: HTMLElement, v: Values): HTMLElement {
 export function mountEditForm(host: HTMLElement, opts: EditFormOptions): FormHandle {
     const e = opts.entry;
     const initialText = formatSeasonLines(e.seasons);
-    const v: Values = { name: e.name, type: e.type, runtime: e.runtime, url: e.url, cover: e.cover, category: [...e.category], platform: [...e.platform], trailer: e.trailer, seasonsText: initialText };
+    const v: Values = { name: e.name, type: e.type, runtime: e.runtime, url: e.url, cover: e.cover, category: [...e.category], platform: [...e.platform], trailer: e.trailer, seasonsText: initialText, seasonsLocked: e.seasonsLocked };
     const form = formRoot(host, opts.phone);
     textField(form, {
         label: t("form.title"),
@@ -137,7 +144,7 @@ export function mountEditForm(host: HTMLElement, opts: EditFormOptions): FormHan
         placeholder: "https://www.youtube.com/watch?v=…",
         onInput: (trailer) => { v.trailer = trailer; },
     });
-    seasons = renderSeasons(form, v);
+    seasons = renderSeasons(form, v, e);
     const guard = submitSection(form, {
         submitLabel: t("edit.saveChanges"),
         onCancel: opts.onCancel,

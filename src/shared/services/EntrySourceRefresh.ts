@@ -34,7 +34,7 @@ export function filledValues<D extends object>(data: D, keys: readonly (keyof D)
  * an entry was added from, background fetches for a card in view or an opened detail view, the bookkeeping of an
  * answer in the cache, and the quiet note write. The owner says what an entry is kept under, how it asks (an answer of
  * type `A`) and what an answer changes; fields `F` beyond details and cover (the comics' totals) are asked for by
- * `refreshEntry` always and by `refreshDue` when `missingExtras` names them.
+ * `refreshEntry` when `extrasOf` names them and by `refreshDue` when `missingExtras` names them.
  */
 export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, A, F extends string = never> {
     private readonly runs: BackgroundRuns;
@@ -63,13 +63,17 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
 
     /**
      * Keeps a found answer for `fields`: in the note, then in the cache. `done` when the note holds it, else `unsaved`.
-     * `timed`: the fetch ran in the background when the detail view opened.
      */
-    protected abstract settle(id: string, target: RefreshTarget<E>, answer: A, fields: readonly (RefreshField | F)[], timed: boolean): Promise<EntryRefreshOutcome>;
+    protected abstract settle(id: string, target: RefreshTarget<E>, answer: A, fields: readonly (RefreshField | F)[]): Promise<EntryRefreshOutcome>;
 
     /** The extra fields `entry` lacks, asked for when its detail view opens; none by default. */
     protected missingExtras(_entry: E): readonly F[] {
         return [];
+    }
+
+    /** The extra fields a full refresh of `entry` asks for; all by default (an entry that keeps its own, e.g. a locked one, asks fewer). */
+    protected extrasOf(_entry: E): readonly F[] {
+        return this.extraFields;
     }
 
     /**
@@ -96,12 +100,13 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
         const wanted: (RefreshField | F)[] = target.entry.cover ? ["details"] : ["details", "cover"];
         wanted.push(...this.missingExtras(target.entry));
         const fields = wanted.filter((f) => this.cache.due(target.key, f));
-        if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields, true));
+        if (fields.length > 0) this.runs.run(`due:${id}`, () => this.fetch(id, fields));
     }
 
     /** "Refresh all titles" and the detail's refresh: everything for one entry; fills an empty cover only, never lowers. */
     async refreshEntry(id: string): Promise<EntryRefreshOutcome> {
-        return this.fetch(id, ["details", "cover", ...this.extraFields]);
+        const target = this.target(id);
+        return this.fetch(id, ["details", "cover", ...(target ? this.extrasOf(target.entry) : this.extraFields)]);
     }
 
     /** The plugin unloads: background fetches that have not started are dropped. */
@@ -124,12 +129,12 @@ export abstract class EntrySourceRefresh<E extends EntryBase, D extends object, 
     }
 
     /** Asks once and keeps the answer for `fields`. `done` when the answer came and the note holds it, else why not. */
-    protected async fetch(id: string, fields: readonly (RefreshField | F)[], timed = false): Promise<EntryRefreshOutcome> {
+    protected async fetch(id: string, fields: readonly (RefreshField | F)[]): Promise<EntryRefreshOutcome> {
         const target = this.target(id);
         if (!target) return "noid";
         const result = await this.lookup(target, fields);
         if (result.status !== "found") return result.status;
-        return this.settle(id, target, result.value, fields, timed);
+        return this.settle(id, target, result.value, fields);
     }
 
     /**

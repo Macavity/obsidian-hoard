@@ -23,9 +23,9 @@ const DATA_FIELDS: readonly (keyof ComicSourceData)[] = ["author", "publisher", 
  * chapters only raised, volumes only added); with `replaceCover` the answer's cover replaces a set one, with
  * `coverOnly` (a fetch for the cover alone) totals and volumes stay as they are.
  */
-function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean, timed = false): ComicEntry {
+function noteAfter(e: ComicEntry, data: ComicSourceData, ids: ComicIds, replaceCover: boolean, coverOnly: boolean): ComicEntry {
     const withIds = { ...e, malId: e.malId || ids.malId, comicVineId: e.comicVineId || ids.comicVineId, wikidataId: e.wikidataId || ids.wikidataId };
-    const after = coverOnly ? { ...withIds, cover: withIds.cover || data.coverUrl } : adoptSource(withIds, data, timed);
+    const after = coverOnly ? { ...withIds, cover: withIds.cover || data.coverUrl } : adoptSource(withIds, data);
     return replaceCover && data.coverUrl ? { ...after, cover: data.coverUrl } : after;
 }
 
@@ -71,9 +71,14 @@ export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSou
         return leadSourceKey(entry);
     }
 
-    /** A comic without totals asks for them when its detail view opens. */
+    /** A comic without totals asks for them when its detail view opens; a locked one never. */
     protected override missingExtras(entry: ComicEntry): readonly "totals"[] {
-        return hasTotals(entry) ? [] : ["totals"];
+        return entry.totalsLocked || hasTotals(entry) ? [] : ["totals"];
+    }
+
+    /** A locked comic keeps its totals: no refresh asks for them. */
+    protected override extrasOf(entry: ComicEntry): readonly "totals"[] {
+        return entry.totalsLocked ? [] : ["totals"];
     }
 
     /** Asks the sources by the ids the note carries or its link derives. */
@@ -81,10 +86,10 @@ export class ComicRefreshService extends EntrySourceRefresh<ComicEntry, ComicSou
         return this.gateway.details(comicIdsOf(entry));
     }
 
-    protected async settle(id: string, target: RefreshTarget<ComicEntry>, answer: ComicAnswer, fields: readonly ComicSourceField[], timed: boolean): Promise<EntryRefreshOutcome> {
+    protected async settle(id: string, target: RefreshTarget<ComicEntry>, answer: ComicAnswer, fields: readonly ComicSourceField[]): Promise<EntryRefreshOutcome> {
         const { failed, ...data } = answer;
         const coverOnly = !fields.includes("details") && !fields.includes("totals");
-        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), false, coverOnly, timed));
+        const note = await this.writeNote(id, (e) => noteAfter(e, data, comicIdsOf(target.entry), false, coverOnly));
         if (!note) return "unsaved";
         // a source that failed may hold what is missing: retried soon, never counted as a miss
         await this.keepAnswer(leadSourceKey(note) ?? target.key, fields, data, note.cover !== "", failed.length > 0, () => hasTotals(note));

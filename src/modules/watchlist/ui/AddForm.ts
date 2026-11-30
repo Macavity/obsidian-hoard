@@ -11,8 +11,10 @@ import { labelFor } from "../../../shared/i18n/labels";
 import type { ReadonlySettings } from "../../settings/exports";
 import { PICKABLE_STATUSES, type Season, type WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
+import { addDeviates, sourceEpisodeTotal } from "../domain/seasonsLock";
 import type { FormHandle } from "../../../design-system/FormShell";
 import { platformField } from "../../../design-system/PlatformField";
+import { seasonsLockField } from "./seasonsLockField";
 import { categoryField, typeOf, typeOptions } from "./entryFormFields";
 
 /** The settings the add form reads. */
@@ -53,6 +55,7 @@ interface Values {
     dateStarted: string;
     category: string[];
     platform: string[];
+    seasonsLocked: boolean;
 }
 
 const DEFAULT_PRIORITY = "Medium";
@@ -71,7 +74,9 @@ const newSeason = (name: string, episodes: number, releaseDate: string, malId = 
     malId,
 });
 
-const episodeTotal = (details: MediaDetails | undefined): number => (details?.seasons ?? []).reduce((sum, s) => sum + s.episodes, 0);
+const hasSourceSeasons = (details: MediaDetails | undefined): boolean => (details?.seasons.length ?? 0) > 0;
+
+const episodeTotal = (details: MediaDetails | undefined): number => sourceEpisodeTotal(details?.seasons ?? []);
 
 /**
  * A film has none. A series or anime takes the seasons of the source while the episodes field still shows their
@@ -106,6 +111,7 @@ function draftOf(v: Values, type: WatchType, name: string, details: MediaDetails
         category: v.category,
         platform: v.platform,
         seasons: seasonsOf(type, v.episodes, details),
+        ...(hasSourceSeasons(details) && type !== "Movie" ? { seasonsLocked: v.seasonsLocked } : {}),
     };
 }
 
@@ -125,6 +131,7 @@ function initialValues(settings: AddFormSettings, prefill: AddPrefill | undefine
         dateStarted: "",
         category: [],
         platform: [],
+        seasonsLocked: false,
     };
 }
 
@@ -140,7 +147,7 @@ const showEpisodesFor = (episodes: HTMLElement | null, type: WatchType | undefin
 };
 
 /** The Type select; picking one clears the missing mark and shows the episodes for a series or anime only. */
-function renderType(form: HTMLElement, v: Values, episodes: () => HTMLElement | null): HTMLSelectElement {
+function renderType(form: HTMLElement, v: Values, episodes: () => HTMLElement | null, onType: () => void): HTMLSelectElement {
     const select = choiceField(form, {
         label: t("form.type"),
         options: typeOptions(),
@@ -150,6 +157,7 @@ function renderType(form: HTMLElement, v: Values, episodes: () => HTMLElement | 
             v.type = typeOf(value);
             markMissing(select, false);
             showEpisodesFor(episodes(), v.type);
+            onType();
         },
     });
     return select;
@@ -162,7 +170,7 @@ function markMissing(select: HTMLSelectElement, missing: boolean): void {
 }
 
 /** Name, episodes, duration, release date and link; returns the date pickers and the episodes row. */
-function renderMedia(form: HTMLElement, v: Values, settings: AddFormSettings, onName: () => void): { dates: DatePickerHandle[]; episodes: HTMLElement } {
+function renderMedia(form: HTMLElement, v: Values, settings: AddFormSettings, onName: () => void, onEpisodes: () => void): { dates: DatePickerHandle[]; episodes: HTMLElement } {
     textField(form, {
         label: t("form.title"),
         value: v.name,
@@ -172,7 +180,7 @@ function renderMedia(form: HTMLElement, v: Values, settings: AddFormSettings, on
             onName();
         },
     });
-    const count = numberField(form, { label: t("form.episodes"), value: v.episodes, placeholder: "0", onInput: (n) => { v.episodes = n; } });
+    const count = numberField(form, { label: t("form.episodes"), value: v.episodes, placeholder: "0", onInput: (n) => { v.episodes = n; onEpisodes(); } });
     const episodes = count.closest<HTMLElement>(".hoard-form__row") ?? count;
     numberField(form, { label: t("form.runtime"), value: v.runtime, placeholder: "24", onInput: (n) => { v.runtime = n; } });
     const release = dateField(form, { label: t("form.releaseDate"), value: v.releaseDate, format: settings.dateFormat, lenient: true, onChange: (iso) => { v.releaseDate = iso; } });
@@ -198,12 +206,23 @@ function renderLibrary(form: HTMLElement, v: Values, opts: AddFormOptions): Date
     return started;
 }
 
-/** The seasons the source knows, as one line of text; nothing without them. */
-function renderSeasonsInfo(form: HTMLElement, details: MediaDetails | undefined): void {
+/** The lock row of the add form, shown while the type is not Movie, following the episodes field. */
+interface SeasonsLockView {
+    follow(): void;
+    showFor(type: WatchType | undefined): void;
+}
+
+/** The seasons the source knows as one line of text, and the lock that keeps them; nothing without them. */
+function renderSeasonsInfo(form: HTMLElement, v: Values, details: MediaDetails | undefined): SeasonsLockView | null {
     const seasons = details?.seasons ?? [];
-    if (seasons.length === 0) return;
+    if (seasons.length === 0) return null;
     const text = seasons.map((s) => `${s.name} · ${s.episodes}`).join(", ");
     formRow(form, { label: t("add.seasons"), desc: text });
+    const lock = seasonsLockField(form, v.seasonsLocked, (on) => { v.seasonsLocked = on; });
+    return {
+        follow: () => lock.follow(addDeviates(seasons, v.episodes)),
+        showFor: (type) => lock.row.toggleClass("hoard-form__row--hidden", type === "Movie"),
+    };
 }
 
 /**
@@ -217,11 +236,13 @@ export function mountAddForm(host: HTMLElement, opts: AddFormOptions): FormHandl
     const v = initialValues(settings, opts.prefill);
     const form = formRoot(host, opts.phone);
     let episodes: HTMLElement | null = null;
-    const type = renderType(form, v, () => episodes);
-    const media = renderMedia(form, v, settings, () => guard.reset());
+    let lock: SeasonsLockView | null = null;
+    const type = renderType(form, v, () => episodes, () => lock?.showFor(v.type));
+    const media = renderMedia(form, v, settings, () => guard.reset(), () => lock?.follow());
     episodes = media.episodes;
     showEpisodesFor(episodes, v.type);
-    renderSeasonsInfo(form, details);
+    lock = renderSeasonsInfo(form, v, details);
+    lock?.showFor(v.type);
     const dates = [...media.dates, renderLibrary(form, v, opts)];
     const guard = submitSection(form, {
         submitLabel: t("add.submit"),

@@ -1,8 +1,13 @@
 /* Reading detail view (src/design-system/ReadingDetailModal.ts): the lines under the title, the authors and the
-   publisher, muted. */
+   publisher, muted; the lock of the source's totals right-aligned at the head of the progress. */
 
 .hoard-detail__author {
     color: var(--text-muted);
     font-size: var(--font-ui-small);
     overflow-wrap: anywhere;
+}
+
+.hoard-detail__lock {
+    display: flex;
+    justify-content: flex-end;
 }

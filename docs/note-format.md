@@ -33,8 +33,9 @@ How the generic reader and writer work: [modules/shared-entries.md](modules/shar
 Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProps`, `entryToProps`).
 
 - **Always written:** `Name`, `Type`, `Status`, `Rating`, `Runtime`, `Date Started`, `Date Finished` (empty as null), `Date Added`, `Date Modified`. `Type` is written but never read back: the folder decides.
-- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, `Seasons`, and `History` (written last).
+- **Only with a value:** `Priority`, `Favorite` + `Date Favorited`, `Last Watched`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, the source ids `IMDb ID`, `TMDB ID`, `MAL ID`, the overrides `Director`, `Cast`, `Studio`, `Trailer`, `Community Rating`, the hand-added names `Added Director`, `Added Cast`, `Seasons`, `Seasons Locked`, and `History` (written last).
 - **`Seasons`** (series and anime only): a list of objects `{Name, Episodes, Watched, Skipped, Release Date, MAL ID}`; `Watched` and `Skipped` are episode ranges as text, written only when non-empty. `MAL ID` (anime only, whole number > 0) is written only with a value and read tolerantly; it joins a season to its MyAnimeList entry in the merge. A film's `Seasons` are neither read nor touched.
+- **`Seasons Locked`** (series and anime only): `true` or absent; only boolean `true` counts. The user keeps the seasons as they are: no source refresh changes their list or episode counts ([watchlist.md](watchlist.md)).
 - `Category` is a list and has no effect on the path.
 - `Platform` is a list of platform names (where the entry is watched), only written when non-empty. See "Platform" below.
 
@@ -45,10 +46,11 @@ Defined in `src/modules/watchlist/domain/entryProps.ts` (`PROPS`, `entryFromProp
 Defined in `src/modules/comics/domain/entryProps.ts` (`COMIC_PROPS`, `comicFromProps`, `comicToProps`). A comic note is in `Comics/`, whatever its origin.
 
 - **Always written:** `Name`, `Status`, `Rating`, `Date Started`, `Date Finished`, `Date Added`, `Date Modified`; in chapters mode also `Chapters Read` and `Total Chapters`.
-- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, `Volumes`, and `History` (written last).
+- **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, the source ids `MAL ID`, `Comic Vine ID`, `Wikidata ID`, `Volumes`, `Totals Locked`, and `History` (written last).
 - `Author`: a list, only what the user wrote. A source refresh writes ids, a missing cover, a higher chapter total and added volumes to the note; the source's author stays in the device cache.
 - `Total Chapters`: 0 or none means unknown.
 - `Volumes`: a list of `{Name, Read, Release Date}`; only boolean `true` counts as read.
+- `Totals Locked`: `true` or absent; only boolean `true` counts. No source refresh changes the volumes or `Total Chapters` ([comics.md](comics.md)).
 - No `Type`, no `Runtime`, no `Priority`. A `Priority` already in the note stays as a foreign property.
 
 **Chapters or volumes.** The mode is whether the note has `Volumes`; there is no property for it. When a note has `Volumes` and a chapter counter, the volumes win and the counter stays in the note as it is.

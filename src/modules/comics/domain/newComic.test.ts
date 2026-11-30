@@ -47,3 +47,10 @@ describe("newComic", () => {
         expect(newComic({ ...DRAFT, malId: 1, comicVineId: 2, wikidataId: "Q3" }, NOW)).toMatchObject({ malId: 1, comicVineId: 2, wikidataId: "Q3" });
     });
 });
+
+describe("newComic totals lock", () => {
+    it("takes the lock of the draft", () => {
+        expect(newComic({ ...blankDraft("Tower"), totalsLocked: true }, NOW).totalsLocked).toBe(true);
+        expect(newComic(blankDraft("Tower"), NOW).totalsLocked).toBe(false);
+    });
+});

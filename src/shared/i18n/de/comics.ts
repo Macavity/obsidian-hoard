@@ -82,6 +82,13 @@ export default {
         modeChapters: "Kapiteln",
         modeVolumes: "Bänden",
         volumeCount: "Anzahl Bände",
+        totalsLocked: "Bände und Kapitel so behalten",
+        totalsLockedHelp: "Quellen ändern die Bände und die Kapitelzahl nicht mehr. Wird von selbst gesetzt, wenn du unter der Quelle startest oder die Zahl senkst.",
+        totalsLock: {
+            locked: "Bände und Kapitel bleiben, wie sie sind: Quellen ändern sie nicht. Klicken, damit Quellen sie aktualisieren.",
+            unlocked: "Quellen dürfen Bände und Kapitel aktualisieren. Klicken, um sie so zu behalten.",
+        },
+        totalsLockedNotice: "Bände gesperrt – Quellen ändern sie nicht mehr.",
         malId: "MAL-ID",
         comicVineId: "Comic-Vine-ID",
         wikidataId: "Wikidata-ID",

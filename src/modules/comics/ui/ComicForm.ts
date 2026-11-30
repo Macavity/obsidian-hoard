@@ -2,7 +2,7 @@
 // with whether chapters or volumes are tracked and their counters as the comics' own fields; an edit also shows the
 // source ids.
 
-import { type ChoiceOption, choiceField, numberField, textField } from "../../../design-system/FormRows";
+import { type ChoiceOption, choiceField, numberField, ruleToggleField, textField } from "../../../design-system/FormRows";
 import type { FormHandle } from "../../../design-system/FormShell";
 import { mountReadingForm, type ReadingFormOptions } from "../../../design-system/ReadingForm";
 import { t } from "../../../shared/i18n";
@@ -33,7 +33,7 @@ const modeOf = (value: string): TrackingMode => (value === "volumes" ? "volumes"
  * The mode choice and the counters it swaps: chapters read and total in chapter mode, the number of volumes in volume
  * mode. A comic that already has volumes shows no count (its volumes are edited in the detail view).
  */
-function renderProgress(form: HTMLElement, v: ComicDraft): void {
+function renderProgress(form: HTMLElement, v: ComicDraft, onChange: () => void): void {
     const hadVolumes = v.mode === "volumes";
     choiceField(form, {
         label: t("comics.form.mode"),
@@ -42,17 +42,32 @@ function renderProgress(form: HTMLElement, v: ComicDraft): void {
         onChange: (value) => {
             v.mode = modeOf(value);
             show();
+            onChange();
         },
     });
     const read = numberField(form, { label: t("comics.detail.chapters.label"), value: v.chaptersRead, placeholder: "0", onInput: (n) => { v.chaptersRead = n; } });
-    const total = numberField(form, { label: t("comics.detail.chapters.total"), desc: t("comics.detail.chapters.totalHint"), value: v.totalChapters, placeholder: "0", onInput: (n) => { v.totalChapters = n; } });
-    const count = numberField(form, { label: t("comics.form.volumeCount"), value: v.volumeCount, placeholder: "0", onInput: (n) => { v.volumeCount = n; } });
+    const total = numberField(form, { label: t("comics.detail.chapters.total"), desc: t("comics.detail.chapters.totalHint"), value: v.totalChapters, placeholder: "0", onInput: (n) => { v.totalChapters = n; onChange(); } });
+    const count = numberField(form, { label: t("comics.form.volumeCount"), value: v.volumeCount, placeholder: "0", onInput: (n) => { v.volumeCount = n; onChange(); } });
     const show = (): void => {
         rowOf(read).toggleClass(HIDDEN, v.mode === "volumes");
         rowOf(total).toggleClass(HIDDEN, v.mode === "volumes");
         rowOf(count).toggleClass(HIDDEN, v.mode !== "volumes" || hadVolumes);
     };
     show();
+}
+
+/**
+ * The "keep as they are" row. The rule switches it on while the draft deviates and back off when it no longer does;
+ * a manual off waits until the deviation went away and came back. Returns the hook to call after a counter changed.
+ */
+function renderTotalsLock(form: HTMLElement, v: ComicDraft, rule: (draft: ComicDraft) => boolean): () => void {
+    const toggle = ruleToggleField(form, {
+        label: t("comics.form.totalsLocked"),
+        desc: t("comics.form.totalsLockedHelp"),
+        value: v.totalsLocked,
+        onChange: (on) => { v.totalsLocked = on; },
+    });
+    return () => toggle.follow(rule(v));
 }
 
 function renderSourceIds(form: HTMLElement, v: ComicDraft): void {
@@ -67,7 +82,9 @@ export function mountComicForm(host: HTMLElement, opts: ComicFormOptions): FormH
         statuses: comicStatuses,
         author: { label: t("comics.form.author"), placeholder: t("comics.form.authorPlaceholder") },
         fields: (form, v) => {
-            renderProgress(form, v);
+            let onProgress = (): void => undefined;
+            renderProgress(form, v, () => onProgress());
+            if (opts.lockRule || opts.purpose === "edit") onProgress = renderTotalsLock(form, v, opts.lockRule ?? (() => false));
             return undefined;
         },
         sourceIds: renderSourceIds,

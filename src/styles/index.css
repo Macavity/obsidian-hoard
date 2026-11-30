@@ -1,5 +1,6 @@
 /* Stylesheet entry: @import each component's stylesheet here, in cascade order. The files sit beside their components. */
 @import "../design-system/IconButton.css";
+@import "../design-system/LockToggle.css";
 @import "../design-system/TypeBadge.css";
 @import "../design-system/CoverFill.css";
 @import "../design-system/FlexRow.css";

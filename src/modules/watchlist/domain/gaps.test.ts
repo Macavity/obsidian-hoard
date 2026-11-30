@@ -106,3 +106,14 @@ describe("undatedSeasons", () => {
         expect(undatedSeasons([])).toBe(false);
     });
 });
+
+describe("watchGaps with a lock", () => {
+    it("misses no seasons when the user keeps them empty", () => {
+        expect(watchGaps(series({ cover: "c.jpg", seasonsLocked: true }), checks({}), { tmdb: true })).toEqual([]);
+    });
+
+    it("still misses dates of the seasons it keeps", () => {
+        const gaps = watchGaps(series({ cover: "c.jpg", seasonsLocked: true, seasons: [season("A", ""), season("B", "")] }), checks({}), { tmdb: true });
+        expect(gaps.map((g) => g.gap)).toEqual(["seasonDates"]);
+    });
+});

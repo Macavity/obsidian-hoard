@@ -11,6 +11,8 @@ import { formBase, type ReadingDraft, type ReadingFormOptions, type ReadingFormS
 export interface ReadingEditForm<E, D extends ReadingDraft> {
     draftOf(entry: E): D;
     mount(host: HTMLElement, opts: ReadingFormOptions<D>): FormHandle;
+    /** True when the draft deviates from the source's totals `before` held, so the form's lock switches on. */
+    lockRule?: (before: E, draft: D) => boolean;
 }
 
 export abstract class ReadingEditModal<E extends EntryBase & { author: readonly string[] }, D extends ReadingDraft> extends EntryEditModal<E, D> {
@@ -38,6 +40,14 @@ export abstract class ReadingEditModal<E extends EntryBase & { author: readonly 
         const initial = this.ownerForm.draftOf(entry);
         this.initial = initial;
         const base = formBase(this.settings, this.isPhone, this.entries, (name) => this.writer.nameTaken(name, entry.id));
-        return this.ownerForm.mount(host, { ...base, purpose: "edit", initial, onSubmit: submit, onCancel: cancel });
+        const { lockRule } = this.ownerForm;
+        return this.ownerForm.mount(host, {
+            ...base,
+            purpose: "edit",
+            initial,
+            ...(lockRule ? { lockRule: (draft: D) => lockRule(entry, draft) } : {}),
+            onSubmit: submit,
+            onCancel: cancel,
+        });
     }
 }

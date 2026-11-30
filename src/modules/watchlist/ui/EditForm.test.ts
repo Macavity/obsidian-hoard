@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { movie } from "../domain/entryFakes";
+import { movie, series } from "../domain/entryFakes";
 import type { EntryEdit } from "../domain/entryEdit";
 import type { WatchEntry } from "../domain/model";
 import { mountEditForm } from "./EditForm";
@@ -69,5 +69,54 @@ describe("mountEditForm: category and trailer", () => {
     it("says what the trailer field is for", () => {
         const { host } = mount(movie());
         expect(host.textContent).toContain("Leave blank to use the fetched trailer.");
+    });
+});
+
+describe("mountEditForm: seasons lock", () => {
+    const LABEL = "Keep seasons as they are";
+    const dark = (fields: Partial<WatchEntry> = {}) => series([{ episodes: 10 }, { episodes: 8 }], fields);
+    const box = (host: HTMLElement) => host.querySelector<HTMLInputElement>(`[aria-label="${LABEL}"]`) as HTMLInputElement;
+
+    it("starts with the entry's value and is hidden for a film", () => {
+        expect(box(mount(dark({ seasonsLocked: true })).host).checked).toBe(true);
+        expect(box(mount(dark()).host).checked).toBe(false);
+        const film = mount(movie());
+        expect(box(film.host).closest(".hoard-form__seasons--hidden")).not.toBeNull();
+    });
+
+    it("switches on live when the text drops, renames or shortens a season", () => {
+        const a = mount(dark());
+        a.form.type("Seasons", "Season 1: 10");
+        expect(box(a.host).checked).toBe(true);
+        const b = mount(dark());
+        b.form.type("Seasons", "Season 1: 10\nSeason 2: 7");
+        expect(box(b.host).checked).toBe(true);
+        const c = mount(dark());
+        c.form.type("Seasons", "Season 1: 10\nSeason 2: 9\nSeason 3: 5");
+        expect(box(c.host).checked).toBe(false);
+    });
+
+    it("does not switch on again after a manual off until the deviation went away", () => {
+        const { host, form } = mount(dark());
+        form.type("Seasons", "Season 1: 10");
+        box(host).checked = false;
+        box(host).dispatchEvent(new Event("change"));
+        form.type("Seasons", "Season 1: 10\n");
+        expect(box(host).checked).toBe(false);
+        form.type("Seasons", "Season 1: 10\nSeason 2: 8");
+        form.type("Seasons", "Season 1: 10");
+        expect(box(host).checked).toBe(true);
+    });
+
+    it("hands the state on in the edit only when it changed", async () => {
+        const unchanged = mount(dark({ seasonsLocked: true }));
+        expect(await unchanged.save()).toEqual({});
+        const live = mount(dark());
+        live.form.type("Seasons", "Season 1: 10");
+        expect(await live.save()).toMatchObject({ seasonsLocked: true });
+        const off = mount(dark({ seasonsLocked: true }));
+        box(off.host).checked = false;
+        box(off.host).dispatchEvent(new Event("change"));
+        expect(await off.save()).toEqual({ seasonsLocked: false });
     });
 });

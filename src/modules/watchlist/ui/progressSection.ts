@@ -11,6 +11,7 @@ import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { MountProgress, ProgressSection, ProgressView } from "./DetailModal";
 import { type EpisodeGrid, renderEpisodeGrid } from "./EpisodeGrid";
+import { lockToggle } from "../../../design-system/lockToggle";
 import { renderMarkWatchedButton } from "./MarkWatchedButton";
 
 /** The settings the progress section reads; they include the rules of `domain/progress`. */
@@ -108,13 +109,26 @@ class EpisodeProgress implements ProgressSection {
             this.renderMovie();
             return;
         }
-        // a series without episodes has no progress section
-        if (!entry.seasons.some((s) => s.episodes > 0)) return;
         const list = this.host.createDiv({ cls: "hoard-episodes" });
+        this.renderLock(list, entry);
+        // a series without episodes shows only the lock
+        if (!entry.seasons.some((s) => s.episodes > 0)) return;
         let offset = 0;
         entry.seasons.forEach((season, index) => {
             this.renderSeason(list, season, index, offset);
             offset += season.episodes;
+        });
+    }
+
+    /** The lock on the source's seasons, above the list; a click saves the flipped flag like any user change. */
+    private renderLock(list: HTMLElement, entry: WatchEntry): void {
+        const row = list.createDiv({ cls: "hoard-episodes__lock" });
+        lockToggle(row, {
+            locked: entry.seasonsLocked,
+            labels: { locked: t("edit.seasonsLock.locked"), unlocked: t("edit.seasonsLock.unlocked") },
+            onToggle: (locked) => {
+                void this.view.edit((e) => ({ ...e, seasonsLocked: locked }));
+            },
         });
     }
 

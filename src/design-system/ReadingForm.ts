@@ -57,6 +57,11 @@ export interface ReadingFormOptions<D extends ReadingDraft> extends FormLookups 
     /** Saves the draft; the form stays usable when it throws. */
     onSubmit: (draft: D) => Promise<void>;
     onCancel?: () => void;
+    /**
+     * True when the draft deviates from what the source says, so the lock of the source's totals switches on by
+     * itself. Adding without it shows no lock toggle; editing always shows it.
+     */
+    lockRule?: (draft: D) => boolean;
 }
 
 /** What the owner adds to the form. */
