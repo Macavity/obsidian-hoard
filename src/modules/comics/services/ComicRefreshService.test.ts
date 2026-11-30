@@ -218,7 +218,7 @@ describe("ComicRefreshService background", () => {
         const open = refreshFor(fakeComic({ id: "Comics/T", malId: 16, cover: "https://c.jpg", totalChapters: 10, volumes: [vol(1), vol(3)] }), { totalVolumes: 4, totalChapters: 40 });
         open.service.refreshDue("Comics/T");
         await vi.waitFor(() => expect(open.cache.due("mal-manga:16", "details")).toBe(false));
-        expect(open.note()?.volumes.map((v) => v.name)).toEqual(["Volume 1", "Volume 3", "Volume 4", "Volume 5"]);
+        expect(open.note()?.volumes.map((v) => v.name)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 4"]);
         expect(open.note()?.totalChapters).toBe(40);
     });
 

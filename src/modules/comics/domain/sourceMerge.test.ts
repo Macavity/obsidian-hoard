@@ -44,9 +44,13 @@ describe("adoptSource with a lock", () => {
             .toMatchObject({ cover: "c.jpg", totalChapters: 0, volumes: e.volumes });
     });
 
-    it("without a lock numbers added volumes after the highest one", () => {
+    it("without a lock brings a deleted volume back in its place, then numbers the rest after the highest one", () => {
         const v = (n: number) => ({ name: `Volume ${n}`, read: false, releaseDate: "" });
-        expect(adoptSource(fakeComic({ volumes: [v(1), v(3)] }), { ...emptyComicSourceData(), totalVolumes: 3 }).volumes.map((x) => x.name))
-            .toEqual(["Volume 1", "Volume 3", "Volume 4"]);
+        const names = (vols: ReturnType<typeof v>[], total: number): string[] =>
+            adoptSource(fakeComic({ volumes: vols }), { ...emptyComicSourceData(), totalVolumes: total }).volumes.map((x) => x.name);
+        expect(names([v(1), v(3)], 3)).toEqual(["Volume 1", "Volume 2", "Volume 3"]);
+        expect(names([v(1), v(3)], 5)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 4", "Volume 5"]);
+        expect(names([v(2), v(3)], 4)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 4"]);
+        expect(names([v(1), v(2), v(7)], 4)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 7"]);
     });
 });

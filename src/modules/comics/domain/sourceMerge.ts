@@ -6,14 +6,26 @@ function numberOf(volume: Volume, position: number): number {
     return Number(/(\d+)\s*$/.exec(volume.name)?.[1] ?? position);
 }
 
+/** The numbers of the volumes to add, `count` of them: first the ones up to `total` no volume holds, then after the highest. */
+function missingNumbers(held: ReadonlySet<number>, total: number, count: number): number[] {
+    const out: number[] = [];
+    for (let n = 1; n <= total && out.length < count; n++) if (!held.has(n)) out.push(n);
+    let last = Math.max(0, ...held);
+    while (out.length < count) out.push(++last);
+    return out;
+}
+
 /**
- * The volumes after the source's count: as many added as the note lacks, numbered after the highest one it holds,
- * none removed, ticks untouched.
+ * The volumes after the source's count: as many added as the note lacks, a deleted one back in its place first,
+ * the rest numbered after the highest; none removed, ticks untouched.
  */
 function grownVolumes(volumes: readonly Volume[], total: number): Volume[] {
-    const last = volumes.reduce((max, v, i) => Math.max(max, numberOf(v, i + 1)), 0);
-    const added = Array.from({ length: Math.max(0, total - volumes.length) }, (_, i): Volume => ({ name: `Volume ${last + i + 1}`, read: false, releaseDate: "" }));
-    return [...volumes, ...added];
+    const out = volumes.map((v, i) => ({ v, n: numberOf(v, i + 1) }));
+    for (const n of missingNumbers(new Set(out.map((x) => x.n)), total, total - volumes.length)) {
+        const at = out.findIndex((x) => x.n > n);
+        out.splice(at < 0 ? out.length : at, 0, { v: { name: `Volume ${n}`, read: false, releaseDate: "" }, n });
+    }
+    return out.map((x) => x.v);
 }
 
 /**

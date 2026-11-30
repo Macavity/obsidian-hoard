@@ -117,7 +117,7 @@ answers `failed` without a request.
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
 | Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on every refresh (open and explicit); with `Seasons Locked` only `fillSeasonDates`: empty release dates and MAL IDs of the note's seasons | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
-| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode up to the source's count (numbered after the highest); with `Totals Locked` neither, also when empty | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
+| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode up to the source's count (a missing `Volume n` up to the count first, the rest numbered after the highest); with `Totals Locked` neither, also when empty | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
 
 Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
 in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never
