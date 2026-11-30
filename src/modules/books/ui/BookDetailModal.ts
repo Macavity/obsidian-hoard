@@ -30,7 +30,7 @@ export class BookDetailModal extends ReadingDetailModal<BookEntry, BookDetailSet
     }
 
     protected override texts(): ReadingDetailTexts {
-        return { author: (names) => t("books.detail.author", { names }), publisher: (name) => t("books.detail.publisher", { name }), finished: t("books.detail.dateFinished") };
+        return { author: (names) => t("books.detail.author", { names }), publisher: (name) => t("books.detail.publisher", { name }), finished: t("books.detail.dateFinished"), lock: { locked: t("books.form.totalsLock.locked"), unlocked: t("books.form.totalsLock.unlocked") } };
     }
 
     protected override withReleaseDate(e: BookEntry, iso: string, day: string): BookEntry {

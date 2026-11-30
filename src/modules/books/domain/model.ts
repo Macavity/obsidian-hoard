@@ -25,6 +25,8 @@ export interface BookEntry extends EntryBase {
     pagesRead: number;
     /** 0 = unknown. */
     totalPages: number;
+    /** The user keeps the page total as it is: no source changes it, also while it is 0. */
+    totalsLocked: boolean;
     /** ISO timestamp of the last page update or switch to Completed; '' = never. */
     lastRead: string;
 }

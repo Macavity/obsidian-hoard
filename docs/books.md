@@ -8,6 +8,7 @@ source:
   - src/modules/books/domain/entryProps.ts
   - src/modules/books/domain/model.test.ts
   - src/modules/books/domain/sourceMerge.ts
+  - src/modules/books/domain/totalsLock.ts
   - src/modules/books/domain/sourceKey.ts
   - src/modules/books/domain/bookLink.ts
   - src/modules/books/domain/library.ts
@@ -60,6 +61,7 @@ The `books` module owns `Book`, stored in `Books/`. This page holds the decision
 ## What a source may change
 
 - **Only additive.** A refresh writes the work id and link when the note has none, the cover when it has none, and `Total Pages` only while it is 0 (`adoptSource`). It never lowers or overwrites a page count, never touches the read progress, never writes an author.
+- **A deliberate deviation is kept by `Totals Locked`**, the same lock and rules as the comics' ([comics.md](comics.md)). With the lock no source changes `Total Pages`, also while it is 0, and the page total is not asked for (no totals gap either); cover, id, link and details still come. Hoard sets it itself where the user visibly deviates: adding from a hit with a lower page total than Open Library's, lowering the page total in the edit form. The forms' toggle switches on live and can be switched off; the detail view has a lock button at the page counter. Without the lock a set total is never touched anyway, so the lock matters for a total the user keeps at 0 (unknown) or lowered to it. A deviation typed into the note by hand is not detected.
 - **Adopting a total does not complete.** When a refresh fills a previously unknown `Total Pages`, the completion rule does not run (500 pages read, source median 400: the card shows 100 %, the status stays Reading). Deliberate, the user decides; same as comics.
 - **A set cover is replaced only by the card's "Refresh cover"** (`refreshCover`). A background fetch for a missing cover writes only the cover and the work id.
 - **Adding from a hit writes the note as the form saved it.** The form starts from the answer (authors, cover, link, pages); a lower total or an emptied field is the user's choice, and the answer goes to the cache only (`adopt`). The ISBN is prefilled only when exactly one is known: a work has many editions, and picking one would be a guess.

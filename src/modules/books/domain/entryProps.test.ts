@@ -86,3 +86,16 @@ describe("bookToProps / bookFromProps", () => {
         expect(bookToProps(e).History).toEqual([line]);
     });
 });
+
+describe("totals locked", () => {
+    it("reads only true", () => {
+        expect(bookFromProps("Books/Dune", { "Totals Locked": true }).totalsLocked).toBe(true);
+        expect(bookFromProps("Books/Dune", { "Totals Locked": "yes" }).totalsLocked).toBe(false);
+        expect(bookFromProps("Books/Dune", {}).totalsLocked).toBe(false);
+    });
+
+    it("writes it only when set", () => {
+        expect(bookToProps(fakeBook({ totalsLocked: true }))["Totals Locked"]).toBe(true);
+        expect(bookToProps(fakeBook())).not.toHaveProperty("Totals Locked");
+    });
+});

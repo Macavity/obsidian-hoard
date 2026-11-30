@@ -199,6 +199,15 @@ describe("BookRefreshService background", () => {
         expect(bare.gateway.details).not.toHaveBeenCalled();
     });
 
+    it("with a lock, neither open nor refreshEntry change the page total, and it is not asked", async () => {
+        const locked = refreshFor(fakeBook({ id: "Books/L", openLibraryId: "OL1W", totalsLocked: true }), { pages: 412, coverUrl: "https://c.jpg" });
+        locked.service.refreshDue("Books/L");
+        await vi.waitFor(() => expect(locked.cache.due("openlibrary:OL1W", "details")).toBe(false));
+        expect(await locked.service.refreshEntry("Books/L")).toBe("done");
+        expect(locked.note()).toMatchObject({ cover: "https://c.jpg", totalPages: 0 });
+        expect(locked.cache.lastResult("openlibrary:OL1W", "totals")).toBeUndefined();
+    });
+
     it("resolves an ISBN-only book in the background when the detail opens", async () => {
         const { service, gateway, note } = refreshFor(fakeBook({ id: "Books/Y", isbn: "9780441013593" }), { openLibraryId: "OL6W" });
         service.refreshDue("Books/Y");

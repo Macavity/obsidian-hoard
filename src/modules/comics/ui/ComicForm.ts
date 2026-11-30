@@ -2,7 +2,7 @@
 // with whether chapters or volumes are tracked and their counters as the comics' own fields; an edit also shows the
 // source ids.
 
-import { type ChoiceOption, choiceField, numberField, ruleToggleField, textField } from "../../../design-system/FormRows";
+import { type ChoiceOption, choiceField, numberField, textField } from "../../../design-system/FormRows";
 import type { FormHandle } from "../../../design-system/FormShell";
 import { mountReadingForm, type ReadingFormOptions } from "../../../design-system/ReadingForm";
 import { t } from "../../../shared/i18n";
@@ -56,20 +56,6 @@ function renderProgress(form: HTMLElement, v: ComicDraft, onChange: () => void):
     show();
 }
 
-/**
- * The "keep as they are" row. The rule switches it on while the draft deviates and back off when it no longer does;
- * a manual off waits until the deviation went away and came back. Returns the hook to call after a counter changed.
- */
-function renderTotalsLock(form: HTMLElement, v: ComicDraft, rule: (draft: ComicDraft) => boolean): () => void {
-    const toggle = ruleToggleField(form, {
-        label: t("comics.form.totalsLocked"),
-        desc: t("comics.form.totalsLockedHelp"),
-        value: v.totalsLocked,
-        onChange: (on) => { v.totalsLocked = on; },
-    });
-    return () => toggle.follow(rule(v));
-}
-
 function renderSourceIds(form: HTMLElement, v: ComicDraft): void {
     numberField(form, { label: t("comics.form.malId"), value: v.malId, onInput: (n) => { v.malId = n; } });
     numberField(form, { label: t("comics.form.comicVineId"), value: v.comicVineId, onInput: (n) => { v.comicVineId = n; } });
@@ -81,10 +67,9 @@ export function mountComicForm(host: HTMLElement, opts: ComicFormOptions): FormH
     return mountReadingForm(host, opts, {
         statuses: comicStatuses,
         author: { label: t("comics.form.author"), placeholder: t("comics.form.authorPlaceholder") },
-        fields: (form, v) => {
-            let onProgress = (): void => undefined;
-            renderProgress(form, v, () => onProgress());
-            if (opts.lockRule || opts.purpose === "edit") onProgress = renderTotalsLock(form, v, opts.lockRule ?? (() => false));
+        lock: { label: t("comics.form.totalsLocked"), desc: t("comics.form.totalsLockedHelp") },
+        fields: (form, v, changed) => {
+            renderProgress(form, v, changed);
             return undefined;
         },
         sourceIds: renderSourceIds,

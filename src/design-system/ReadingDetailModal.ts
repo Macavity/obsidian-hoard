@@ -1,8 +1,9 @@
 // The detail view of an owner whose entries are read (comics, books): every change is saved at once, there is no save
 // button. Progress clicks go out through the writer's queue and show at once; every other edit is one save after the
-// other. The owner supplies its statuses, colours, wording, the progress line and the progress section.
+// other. The progress section is headed by the lock of the source's totals (`Totals Locked`). The owner supplies its
+// statuses, colours, wording, the progress line and the progress section.
 
-import { type App, Modal } from "obsidian";
+import { type App, Modal, Notice } from "obsidian";
 import { type DateFormat, toIsoDate } from "../shared/domain/date";
 import type { EntryBase } from "../shared/domain/entry";
 import { detailChromeTexts } from "../shared/i18n/detailChrome";
@@ -14,6 +15,7 @@ import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } fro
 import { type DetailGaps, mountDetailGaps } from "./GapIcons";
 import { paintDetailCover, renderBadgeTail } from "./DetailHeader";
 import { renderHistory } from "./HistoryList";
+import { type LockToggleHandle, lockToggle } from "./lockToggle";
 import { type ConfiguredPlatform, platformPills } from "./PlatformField";
 import { renderPillSelect } from "./PillSelect";
 import type { RatingTier } from "./StarRating";
@@ -59,6 +61,13 @@ export interface ReadingDetailTexts {
     publisher(name: string): string;
     /** The label of the finish date. */
     finished: string;
+    /** The lock of the source's totals: its label while locked and while open. */
+    lock: { locked: string; unlocked: string };
+}
+
+/** An entry whose totals the user may keep against the sources (`Totals Locked`). */
+export interface LockableEntry extends EntryBase {
+    totalsLocked: boolean;
 }
 
 /** The progress section of a mode, redrawn from the entry shown now. */
@@ -80,7 +89,7 @@ interface Parts {
     history: HTMLElement;
 }
 
-export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingDetailSettings> extends Modal implements FieldEditor<E> {
+export abstract class ReadingDetailModal<E extends LockableEntry, S extends ReadingDetailSettings> extends Modal implements FieldEditor<E> {
     /** The last state this view saved or read; stands in while the reader has no entry for the id. */
     private entry: E | null = null;
     /** The state after the last progress click, shown while the reader still holds `base`. */
@@ -90,7 +99,7 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
     private parts: Parts | null = null;
     private notes: NotesField | null = null;
     private dates: DatesField<E> | null = null;
-    private progress: { mode: string; section: ProgressSection } | null = null;
+    private progress: { mode: string; section: ProgressSection; lock: LockToggleHandle } | null = null;
     private sourcesView: { refresh(): void; destroy(): void } | null = null;
     private heart: HTMLElement | null = null;
     private offChange: (() => void) | null = null;
@@ -191,11 +200,16 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
         this.repaint();
     }
 
-    /** Runs `task` with the stored entry once every queued click and earlier save went out. */
-    protected afterWrites(task: (stored: E | undefined) => void): void {
+    /**
+     * `queueChange` for a change that may lock the totals by itself (`locks`): the view shows the lock at once, and
+     * `notice` follows once the write landed with it.
+     */
+    protected queueLockingChange(apply: (e: E) => E, locks: boolean, notice: string): void {
+        this.queueChange((e) => ({ ...apply(e), totalsLocked: e.totalsLocked || locks }));
+        if (!locks) return;
         void this.enqueue(async () => {
             await this.writer.flush();
-            task(this.entries.get(this.id));
+            if (this.entries.get(this.id)?.totalsLocked) new Notice(notice);
         });
     }
 
@@ -291,15 +305,26 @@ export abstract class ReadingDetailModal<E extends EntryBase, S extends ReadingD
         renderBadgeTail(host, { platforms: platformPills(entry.platform, settings.readPlatforms), categories: entry.category, url: entry.url, linkLabel: chrome.openLink, noteLabel: chrome.openNote, onOpenNote: () => this.openNote() });
     }
 
-    /** The section of the entry's mode; a switch of mode swaps it. */
+    /** The lock of the totals at the head, then the section of the entry's mode; a switch of mode swaps the section. */
     private paintProgress(host: HTMLElement, entry: E): void {
         const mode = this.progressMode(entry);
         if (this.progress?.mode !== mode) {
             this.progress?.section.destroy();
             host.empty();
-            this.progress = { mode, section: this.mountProgress(host, mode) };
+            const lock = this.mountLock(host, entry);
+            this.progress = { mode, section: this.mountProgress(host, mode), lock };
         }
         this.progress.section.refresh();
+        this.progress.lock.update(entry.totalsLocked);
+    }
+
+    /** The lock button, right-aligned: a click switches `Totals Locked` like any progress click. */
+    private mountLock(host: HTMLElement, entry: E): LockToggleHandle {
+        return lockToggle(host.createDiv({ cls: "hoard-detail__lock" }), {
+            locked: entry.totalsLocked,
+            labels: this.texts().lock,
+            onToggle: (next) => this.queueChange((e) => ({ ...e, totalsLocked: next })),
+        });
     }
 
     /** Runs `task` after every earlier save, so each starts from the state the one before left. */

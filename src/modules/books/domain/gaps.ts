@@ -18,6 +18,6 @@ export function bookGaps(entry: BookEntry, cache: GapLookup<BookGapField>): Entr
     if (key === null) return [];
     const missing: [GapKind, BookGapField][] = [];
     if (!entry.cover) missing.push(["cover", "cover"]);
-    if (entry.totalPages === 0) missing.push(["totals", "totals"]);
+    if (!entry.totalsLocked && entry.totalPages === 0) missing.push(["totals", "totals"]);
     return entryGaps(entry.id, key, cache, missing, "openlibrary", () => notFoundReason(entry));
 }

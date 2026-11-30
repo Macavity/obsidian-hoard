@@ -25,6 +25,7 @@ export const BOOK_PROPS = {
     author: "Author",
     isbn: "ISBN",
     openLibraryId: "Open Library ID",
+    totalsLocked: "Totals Locked",
     history: HISTORY_PROP,
 } as const;
 
@@ -70,6 +71,7 @@ export function bookFromProps(id: string, props: unknown): BookEntry {
         openLibraryId: t(BOOK_PROPS.openLibraryId),
         pagesRead: readWholeCount(p[BOOK_PROPS.pagesRead]),
         totalPages: readWholeCount(p[BOOK_PROPS.totalPages]),
+        totalsLocked: p[BOOK_PROPS.totalsLocked] === true,
         lastRead: t(BOOK_PROPS.lastRead),
         history: readHistory(p[BOOK_PROPS.history]),
     };
@@ -83,7 +85,7 @@ function optional(key: string, value: string | readonly unknown[]): Record<strin
 /**
  * The properties of a book note in the order of a new note. Always present: Name, Status, Rating, Pages Read,
  * Total Pages, the four dates (empty as null). Present only with a value: Favorite with Date Favorited, Last Read,
- * Release Date, Cover, URL, Category, Platform, Author, ISBN, Open Library ID, History. Progress is derived, never written.
+ * Release Date, Cover, URL, Category, Platform, Author, ISBN, Open Library ID, Totals Locked, History. Progress is derived, never written.
  */
 export function bookToProps(entry: BookEntry): Record<string, unknown> {
     return {
@@ -106,6 +108,7 @@ export function bookToProps(entry: BookEntry): Record<string, unknown> {
         ...optional(BOOK_PROPS.author, entry.author),
         ...optional(BOOK_PROPS.isbn, entry.isbn),
         ...optional(BOOK_PROPS.openLibraryId, entry.openLibraryId),
+        ...(entry.totalsLocked ? { [BOOK_PROPS.totalsLocked]: true } : {}),
         ...optional(BOOK_PROPS.history, entry.history.map(formatHistoryLine)),
     };
 }

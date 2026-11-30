@@ -8,6 +8,7 @@ import type { LookupResult } from "../../../shared/api/lookup";
 import { hitDraft, withoutSourceAuthor } from "../domain/hitDraft";
 import type { BookDraft } from "../domain/newBook";
 import type { BookSourceData } from "../domain/sourceData";
+import { draftDeviates } from "../domain/totalsLock";
 import { type BookFormOptions, mountBookForm } from "./BookForm";
 
 /** The form's settings and lookups; the start values and saving come from the hit form. */
@@ -28,6 +29,12 @@ export function mountBookHitForm(
     save: BookHitSave,
 ): FormHandle {
     return mountFetchedForm(host, details, hit.inLibrary, (fetched) =>
-        mountBookForm(host, { ...base, purpose: "add", initial: hitDraft(hit.book, fetched), onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched, hit.book), fetched) }),
+        mountBookForm(host, {
+            ...base,
+            purpose: "add",
+            initial: hitDraft(hit.book, fetched),
+            ...(fetched && fetched.pages > 0 ? { lockRule: (draft: BookDraft) => draftDeviates(draft, fetched) } : {}),
+            onSubmit: (draft) => save(withoutSourceAuthor(draft, fetched, hit.book), fetched),
+        }),
     );
 }

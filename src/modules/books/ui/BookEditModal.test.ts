@@ -90,3 +90,33 @@ describe("BookEditModal", () => {
         expect(Notice.shown).toEqual([]);
     });
 });
+
+describe("BookEditModal totals lock", () => {
+    const LABEL = "Keep the page total as it is";
+    const toggle = (el: HTMLElement): HTMLInputElement => {
+        const f = el.querySelector<HTMLInputElement>(`[aria-label="${LABEL}"]`);
+        if (!f) throw new Error("no lock toggle");
+        return f;
+    };
+
+    it("shows the toggle at the entry's value", () => {
+        expect(toggle(openEdit(fakeBook({ totalsLocked: true })).el).checked).toBe(true);
+    });
+
+    it("switches on when the page total is lowered, and saves it", async () => {
+        const { el, type, submit, writer } = openEdit(fakeBook({ totalPages: 500 }));
+        expect(toggle(el).checked).toBe(false);
+        type("Total pages", "400");
+        expect(toggle(el).checked).toBe(true);
+        await submit();
+        expect(writer.save.mock.calls[0]?.[1]).toMatchObject({ totalPages: 400, totalsLocked: true });
+    });
+
+    it("saves a manual switch", async () => {
+        const { el, submit, writer } = openEdit(fakeBook());
+        toggle(el).checked = true;
+        toggle(el).dispatchEvent(new Event("change"));
+        await submit();
+        expect(writer.save.mock.calls[0]?.[1]).toMatchObject({ totalsLocked: true });
+    });
+});

@@ -74,9 +74,14 @@ export class BookRefreshService extends EntrySourceRefresh<BookEntry, BookSource
         return bookSourceKey(entry);
     }
 
-    /** A book without a page total asks for it when its detail view opens. */
+    /** A book without a page total asks for it when its detail view opens; a locked one never. */
     protected override missingExtras(entry: BookEntry): readonly "totals"[] {
-        return entry.totalPages === 0 ? ["totals"] : [];
+        return !entry.totalsLocked && entry.totalPages === 0 ? ["totals"] : [];
+    }
+
+    /** A locked book keeps its page total: no refresh asks for it. */
+    protected override extrasOf(entry: BookEntry): readonly "totals"[] {
+        return entry.totalsLocked ? [] : ["totals"];
     }
 
     /** Asks Open Library by work id, else by ISBN. */

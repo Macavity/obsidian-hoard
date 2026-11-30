@@ -71,6 +71,12 @@ const books = {
         isbnInvalid: "Not a valid ISBN",
         openLibraryId: "Open Library ID",
         openLibraryIdInvalid: "Not a valid Open Library work id (OL…W)",
+        totalsLocked: "Keep the page total as it is",
+        totalsLockedHelp: "Sources no longer change the page total, also while it is 0. Set by itself when you start below the source or lower the total.",
+        totalsLock: {
+            locked: "Page total kept as it is: sources do not change it. Click to let sources update it.",
+            unlocked: "Sources may update the page total. Click to keep it as it is.",
+        },
     },
     card: {
         pages: "p. {read}/{total}",

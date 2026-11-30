@@ -5,6 +5,7 @@ import type { SettingsRead } from "../../settings/exports";
 import { applyEdit, changedOnly, draftOf } from "../domain/bookEdit";
 import type { BookEntry } from "../domain/model";
 import type { BookDraft } from "../domain/newBook";
+import { editLowersTotal } from "../domain/totalsLock";
 import type { BooksRead } from "../services/booksReader";
 import type { BooksWrite } from "../services/booksWriter";
 import { type BookFormSettings, mountBookForm } from "./BookForm";
@@ -22,7 +23,7 @@ export class BookEditModal extends ReadingEditModal<BookEntry, BookDraft> {
         isPhone: () => boolean,
         private readonly today: () => string = () => toIsoDate(new Date()),
     ) {
-        super(app, id, entries, writer, settings, isPhone, { draftOf, mount: mountBookForm });
+        super(app, id, entries, writer, settings, isPhone, { draftOf, mount: mountBookForm, lockRule: editLowersTotal });
     }
 
     protected override apply(before: BookEntry, submitted: BookDraft): Promise<BookEntry | null> {

@@ -35,3 +35,10 @@ describe("newBook", () => {
         expect(newBook({ ...DRAFT, pagesRead: 30, totalPages: 0 }, NOW).pagesRead).toBe(30);
     });
 });
+
+describe("newBook totals lock", () => {
+    it("takes the lock of the draft", () => {
+        expect(newBook({ ...blankDraft("Dune"), totalsLocked: true }, NOW).totalsLocked).toBe(true);
+        expect(newBook(blankDraft("Dune"), NOW).totalsLocked).toBe(false);
+    });
+});

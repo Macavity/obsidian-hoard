@@ -18,6 +18,8 @@ export interface BookDraft {
     releaseDate: string;
     isbn: string;
     openLibraryId: string;
+    /** The user keeps the page total as it is. */
+    totalsLocked: boolean;
 }
 
 /** A blank draft: Plan to read, nothing else. */
@@ -37,6 +39,7 @@ export function blankDraft(name: string): BookDraft {
         releaseDate: "",
         isbn: "",
         openLibraryId: "",
+        totalsLocked: false,
     };
 }
 
@@ -65,6 +68,7 @@ export function newBook(draft: BookDraft, now: Date): BookEntry {
         openLibraryId: draft.openLibraryId,
         pagesRead: draft.totalPages > 0 ? Math.min(draft.pagesRead, draft.totalPages) : draft.pagesRead,
         totalPages: draft.totalPages,
+        totalsLocked: draft.totalsLocked,
         lastRead: "",
     };
 }

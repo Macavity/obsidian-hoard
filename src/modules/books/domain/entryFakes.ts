@@ -24,6 +24,7 @@ export function fakeBook(part: Partial<BookEntry> = {}): BookEntry {
         openLibraryId: "",
         pagesRead: 0,
         totalPages: 0,
+        totalsLocked: false,
         lastRead: "",
         ...part,
     };

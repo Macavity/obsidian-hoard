@@ -10,6 +10,7 @@ source:
   - src/modules/books/domain/bookLink.ts
   - src/modules/books/domain/sourceKey.ts
   - src/modules/books/domain/sourceMerge.ts
+  - src/modules/books/domain/totalsLock.ts
   - src/modules/books/domain/sourceData.ts
   - src/modules/books/domain/gaps.ts
   - src/modules/books/domain/hitDraft.ts
@@ -63,18 +64,19 @@ flowchart LR
 
 | File | What it holds |
 | --- | --- |
-| `model.ts` | `BookEntry` (extends `EntryBase`: `author`, `isbn`, `openLibraryId`, `pagesRead`, `totalPages`, `lastRead`), `BOOK_STATUSES` (also the sort and shelf order), `PICKABLE_BOOK_STATUSES` (without `To be released`) |
+| `model.ts` | `BookEntry` (extends `EntryBase`: `author`, `isbn`, `openLibraryId`, `pagesRead`, `totalPages`, `totalsLocked`, `lastRead`), `BOOK_STATUSES` (also the sort and shelf order), `PICKABLE_BOOK_STATUSES` (without `To be released`) |
 | `entryProps.ts` | `BOOK_PROPS` (property names), `bookFromProps` (tolerant read, never throws, defaults per field, status default `Plan to read`, ISBN stripped of hyphens and spaces), `bookToProps` (order of a new note; optional fields only with a value) |
 | `progress.ts` | `progressPercent` (0 for an unknown total, capped at 100), `setPagesRead`, `setTotalPages` (both run the completion rule of `shared/domain/progress.ts`), `boundedPages`, `changeStatus`, `stampRead` (`Last Read`) |
 | `newBook.ts` | `BookDraft` (what the form edits), `blankDraft`, `newBook` (id `Books/<safeName>`) |
 | `bookEdit.ts` | `draftOf`, `changedOnly` (only what the user changed since the form opened, via `shared/util/changedKeys.ts` `withChanged`), `applyEdit` |
+| `totalsLock.ts` | when Hoard sets `Totals Locked` by itself: `draftDeviates` (adding below Open Library's page total), `editLowersTotal` (an edit lowers it) |
 | `release.ts` | `withReleaseDate`: a future date sets `To be released`, nothing else touches the status |
 | `history.ts` | `bookHistoryOf`: the history changes of an edit, counter `p` ([../note-format.md](../note-format.md)) |
 | `sourceKey.ts` | `workIdOf` (the id property if it reads `OL…W`, else the work a link in `URL` points at), `bookSourceKey` (`openlibrary:<work id>`, null without), `bookCheckKey` (the source key, else `isbn:<isbn>`; the key of a book's retry state, null with neither) |
-| `gaps.ts` | `bookGaps`: a book with a check key lacking a cover or a page total gets a `cover` / `totals` gap; the reason from the cache's last check (`entryGaps` in `shared/domain/gaps.ts`); a miss is `id` (Open Library) without a work id, else `manual` |
+| `gaps.ts` | `bookGaps`: a book with a check key lacking a cover or a page total gets a `cover` / `totals` gap (no `totals` gap with `Totals Locked`); the reason from the cache's last check (`entryGaps` in `shared/domain/gaps.ts`); a miss is `id` (Open Library) without a work id, else `manual` |
 | `bookLink.ts` | `parseBookLink`: work link, ISBN-10/13 with check digit, or an edition link (`/books/OL…M`, kind `edition`); pattern only, no request |
 | `sourceLinks.ts` | `sourceLinks`: one link to `https://openlibrary.org/works/<id>`, built from the id |
-| `sourceData.ts` / `sourceMerge.ts` | `BookSourceData` (authors, year, cover URL, pages, ISBNs, link; what the cache holds) / `adoptSource` (additive merge into the note) |
+| `sourceData.ts` / `sourceMerge.ts` | `BookSourceData` (authors, year, cover URL, pages, ISBNs, link; what the cache holds) / `adoptSource` (additive merge into the note; with `Totals Locked` the page total stays) |
 | `hitDraft.ts` | `hitDraft` (add form from a hit and the answer; ISBN only when exactly one is known), `withoutSourceAuthor` |
 | `library.ts` / `shown.ts` | `bookInLibrary` (source key, else the note's ISBN among the hit's, else exact normalised title) / `shownAuthor` (note's, else cache's) |
 | `listConfig.ts`, `listSort.ts`, `listSearch.ts` | `BOOK_SHELVES` (strips incl. `recentlyRead`, `byStatus`, `byCategory`), `BOOK_LIST_STATE` (store key `booksList`, default sort `dateAdded` desc), `BOOK_SORT_KEYS` / `bookComparator` over `shared/listing/readingOrder.ts`, search fields of `authoredEntryFields` plus `pages` (a number; unknown matches no range); built on [shared-listing.md](shared-listing.md) |
@@ -88,7 +90,7 @@ Progress in short: `applyCompletion` sets `Completed` (and `Date Finished` if `s
 - **`BooksReader`** / **`BooksWriter`**: subclasses of `EntryReader` / `EntryWriter` ([shared-entries.md](shared-entries.md)). The writer's spec stamps `Date Modified` and `Last Read` (`stampRead`), builds the history lines (`bookHistoryOf`) and rebases `History` onto the note.
 - **`BookGateway`**: the one door to Open Library ([shared-api.md](shared-api.md)). `search` (throws when Open Library fails), `details(workId)`, `resolveIsbn`, `resolveLink` (work link → `details`, ISBN → `resolveIsbn`, edition link → `{ status: "edition" }`, anything else not found, no request). One pace, `OPEN_LIBRARY_GAP_MS` = 1000, built in `wireBookSources` on `obsidianHttp`.
 - **`BookSourceCache`**: `DeviceSourceCache` under the device store key `bookSources`, fields `details`, `cover` and `totals` (the cover and the page total live in the note; only their checks are cached), keyed `openlibrary:<work id>`, or `isbn:<isbn>` for the checks of an ISBN-only book. No `okHolds`: a found answer is final.
-- **`BookRefreshService`**: an `EntrySourceRefresh` ([../flows/source-refresh.md](../flows/source-refresh.md)). It supplies `keyOf` (`bookCheckKey`), `adoptKey`, `ask` (by work id, else by ISBN) and `settle` (`noteAfter` → quiet write → cache; the `totals` check is `ok` once the note has a page total). Its extra field is `totals`: `refreshEntry` always asks for it, opening the detail view only while `Total Pages` is 0 (`missingExtras`). Its own `refreshCover` is the only call that replaces a set cover. A book with neither work id nor ISBN is `noid` and never requested.
+- **`BookRefreshService`**: an `EntrySourceRefresh` ([../flows/source-refresh.md](../flows/source-refresh.md)). It supplies `keyOf` (`bookCheckKey`), `adoptKey`, `ask` (by work id, else by ISBN) and `settle` (`noteAfter` → quiet write → cache; the `totals` check is `ok` once the note has a page total). Its extra field is `totals`: `refreshEntry` asks for it unless the book has `Totals Locked` (`extrasOf`), opening the detail view only while `Total Pages` is 0 and the book is not locked (`missingExtras`). Its own `refreshCover` is the only call that replaces a set cover. A book with neither work id nor ISBN is `noid` and never requested.
 
 The shared `EntrySourceRefresh` holds `adopt`, `queueCover`, `refreshDue`, `refreshEntry`, `stop` and the lookup bookkeeping; every write goes `writer.flush()` → `noteAfter` → `writer.saveQuiet`.
 
@@ -98,9 +100,9 @@ Built on the design system's reading blocks; the files here hold what is the boo
 
 - **`statuses.ts`**: `bookStatuses`, the `StatusVocabulary` (reuses the comic status labels, `labelFor("comicStatus", …)`).
 - **`booksTab.ts`**: `booksTabSpec` fills `readingTabSpec` with cards (`cardModel.ts`), rows (`rowModel.ts` over `ReadingRows`), filters (`filterModel.ts`: Status, Rating, Category, Platform), sort keys, shelves, texts (`tabTexts.ts`); card menu = Edit, favourite, "Refresh cover". `booksBulk` is `statusBulk` with `bookStatuses`. Status colours are the comics' (`comicStatusColors`).
-- **`BookDetailModal.ts`**: a `ReadingDetailModal`; its progress section is the design system's `Counter` (−1, +1, pages read field, total field; empty total = 0 = unknown). Own parts: `detailStats.ts` (progress line, no bar while the total is unknown), `detailSources.ts` (the Open Library link over `renderDetailSources`), `refreshAction.ts` (`coverRefresh`, `sourcesRefresh`), `detailContext.ts`.
-- **`BookEditModal.ts`** + **`BookForm.ts`**: the form (`mountBookForm` over `mountReadingForm`; own fields: pages read, total pages, ISBN, which must pass its check digit; Open Library ID only on edit). The modal applies `changedOnly` → `applyEdit`.
-- **`booksAddProvider.ts`** + **`BookHitForm.ts`**: the books' `AddProvider` (kind `book`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountBookHitForm`, which waits for `gateway.details`), `resolveUrl` (work link or ISBN; an edition link answers the hint text, a link that fails or is unknown a message). Saving: `saveFetched` with `writer.create(newBook(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
+- **`BookDetailModal.ts`**: a `ReadingDetailModal`; its progress section is the design system's `Counter` (−1, +1, pages read field, total field; empty total = 0 = unknown), headed by the shared lock button of `Totals Locked`. Own parts: `detailStats.ts` (progress line, no bar while the total is unknown), `detailSources.ts` (the Open Library link over `renderDetailSources`), `refreshAction.ts` (`coverRefresh`, `sourcesRefresh`), `detailContext.ts`.
+- **`BookEditModal.ts`** + **`BookForm.ts`**: the form (`mountBookForm` over `mountReadingForm`; own fields: pages read, total pages, ISBN, which must pass its check digit; Open Library ID only on edit; the shared lock row, switched on by `editLowersTotal`). The modal applies `changedOnly` → `applyEdit`.
+- **`booksAddProvider.ts`** + **`BookHitForm.ts`**: the books' `AddProvider` (kind `book`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountBookHitForm`, which waits for `gateway.details` and, when the answer has a page total, hands the form `draftDeviates` as its lock rule), `resolveUrl` (work link or ISBN; an edition link answers the hint text, a link that fails or is unknown a message). Saving: `saveFetched` with `writer.create(newBook(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
 
 ## Wiring (`src/app/wiring/`)
 
@@ -112,7 +114,7 @@ Built on the design system's reading blocks; the files here hold what is the boo
 | --- | --- |
 | A note property (name, default, order) | `domain/entryProps.ts` (+ `model.ts`, `newBook.ts`, `bookEdit.ts` `DRAFT_KEYS` if the form edits it) |
 | Completion, reopen, `Last Read` | `domain/progress.ts`, `shared/domain/progress.ts` |
-| What a refresh may write to the note | `domain/sourceMerge.ts`, `noteAfter` in `services/BookRefreshService.ts` |
+| What a refresh may write to the note | `domain/sourceMerge.ts`, `noteAfter` in `services/BookRefreshService.ts`; when Hoard locks the total: `domain/totalsLock.ts` |
 | Link and ISBN patterns | `domain/bookLink.ts`, `resolveLink` in `services/BookGateway.ts` |
 | What the client reads from Open Library | `src/shared/api/openLibraryApi.ts`, `bookTypes.ts` |
 | Request spacing | `OPEN_LIBRARY_GAP_MS` in `services/BookGateway.ts` |

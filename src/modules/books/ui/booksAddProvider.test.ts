@@ -149,6 +149,37 @@ describe("createBooksAddProvider", () => {
     });
 });
 
+describe("createBooksAddProvider totals lock", () => {
+    const LABEL = "Keep the page total as it is";
+
+    async function form(pages: number) {
+        const ctx = mountProvider({ hits: [hit()], details: found(details({ pages })) });
+        const { hits } = await ctx.provider.search("book", "dune");
+        const el = await renderHitForm(ctx.provider, hits[0]!);
+        return { ...ctx, el, d: formDriver(el) };
+    }
+
+    it("offers the toggle when Open Library knows the page total and locks when the user goes below it", async () => {
+        const { d, writer } = await form(412);
+        expect(d.field<HTMLInputElement>(LABEL).checked).toBe(false);
+        d.type("Total pages", "300");
+        expect(d.field<HTMLInputElement>(LABEL).checked).toBe(true);
+        await d.submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ totalPages: 300, totalsLocked: true }));
+    });
+
+    it("stays unlocked when the user keeps the page total", async () => {
+        const { d, writer } = await form(412);
+        await d.submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ totalPages: 412, totalsLocked: false }));
+    });
+
+    it("shows no toggle when Open Library knows no page total", async () => {
+        const { el } = await form(0);
+        expect(el.querySelector(`[aria-label="${LABEL}"]`)).toBeNull();
+    });
+});
+
 describe("createBooksAddProvider: links", () => {
     it("turns a resolved link into a hit whose form needs no second request", async () => {
         const { provider, gateway } = mountProvider({ link: found(details({ title: "Dune", pages: 500 })) });

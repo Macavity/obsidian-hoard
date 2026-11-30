@@ -174,3 +174,31 @@ describe("mountBookForm: editing", () => {
         expect(onCancel).toHaveBeenCalled();
     });
 });
+
+describe("mountBookForm: totals lock", () => {
+    const LABEL = "Keep the page total as it is";
+    const rule = (d: BookDraft): boolean => d.totalPages < 400;
+
+    it("shows no toggle when adding without a rule, and always when editing", () => {
+        expect(mount().labels()).not.toContain(LABEL);
+        expect(mount({ purpose: "edit", initial: draftOf(fakeBook()) }).labels()).toContain(LABEL);
+        expect(mount({ lockRule: rule }).labels()).toContain(LABEL);
+    });
+
+    it("starts at the entry's value when editing", () => {
+        const { field } = mount({ purpose: "edit", initial: draftOf(fakeBook({ totalsLocked: true })) });
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+    });
+
+    it("switches on live when the page total goes below the source, back off when it no longer does, and saves it", async () => {
+        const { field, type, save, submitted } = mount({ lockRule: rule, initial: { ...blankDraft(""), name: "X", totalPages: 400 } });
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(false);
+        type("Total pages", "40");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+        type("Total pages", "410");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(false);
+        type("Total pages", "300");
+        await save("Add to hoard");
+        expect(submitted().totalsLocked).toBe(true);
+    });
+});

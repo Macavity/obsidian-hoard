@@ -38,3 +38,9 @@ describe("bookGaps", () => {
         expect(bookGaps(book({ openLibraryId: "", cover: "" }), checks({}))).toEqual([]);
     });
 });
+
+describe("bookGaps with a lock", () => {
+    it("misses no page total the user keeps unknown", () => {
+        expect(bookGaps(book({ totalsLocked: true }), checks({}))).toEqual([]);
+    });
+});

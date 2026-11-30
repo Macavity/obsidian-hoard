@@ -1,5 +1,6 @@
 // The add and edit form of an owner whose entries are read (comics, books): title, author, category, platform, status
-// and rating, the owner's progress fields, cover, link and dates, and on an edit the owner's source ids. A title is
+// and rating, the owner's progress fields, the lock of the source's totals, cover, link and dates, and on an edit the
+// owner's source ids. A title is
 // required and a name another entry has asks once. Knows no Type: the owner hands in its statuses, wording and fields.
 
 import { Notice } from "obsidian";
@@ -9,7 +10,7 @@ import { usedCategories, usedNames } from "../shared/listing/category";
 import { chipsField } from "./ChipsInput";
 import type { DatePickerHandle } from "./DatePicker";
 import { dateField, ratingField } from "./FormFields";
-import { choiceField, textField } from "./FormRows";
+import { choiceField, ruleToggleField, textField } from "./FormRows";
 import { type FormHandle, formRoot, submitSection } from "./FormShell";
 import { type ConfiguredPlatform, platformField } from "./PlatformField";
 import type { RatingTier } from "./StarRating";
@@ -28,6 +29,8 @@ export interface ReadingDraft {
     url: string;
     dateStarted: string;
     releaseDate: string;
+    /** The user keeps the source's totals as they are (`Totals Locked`). */
+    totalsLocked: boolean;
 }
 
 /** The settings the form reads. */
@@ -69,11 +72,14 @@ export interface ReadingFormBody<D extends ReadingDraft> {
     statuses: StatusLabels;
     /** The author field's label and placeholder, already translated. */
     author: { label: string; placeholder: string };
+    /** The lock row's label and help, already translated. */
+    lock: { label: string; desc: string };
     /**
-     * Draws the owner's fields after the rating into `form`, editing `v`; may return a check run on submit, which
-     * gives the draft to save or null to stay (it then says why).
+     * Draws the owner's fields after the rating into `form`, editing `v`; `changed` is called after a total changed, so
+     * the lock follows the rule. May return a check run on submit, which gives the draft to save or null to stay (it
+     * then says why).
      */
-    fields(form: HTMLElement, v: D): ((v: D) => D | null) | undefined;
+    fields(form: HTMLElement, v: D, changed: () => void): ((v: D) => D | null) | undefined;
     /** Draws the source ids, which only an edit shows. */
     sourceIds(form: HTMLElement, v: D): void;
 }
@@ -115,6 +121,15 @@ function renderIdentity<D extends ReadingDraft>(form: HTMLElement, v: D, opts: R
     ratingField(form, { label: t("add.rating"), value: v.rating, half: opts.settings.halfStarRatings, tiers: opts.settings.ratingTiers, onChange: (rating) => { v.rating = rating; } });
 }
 
+/**
+ * The "keep as they are" row. The rule switches it on while the draft deviates and back off when it no longer does;
+ * a manual off waits until the deviation went away and came back. Returns the hook to call after a total changed.
+ */
+function renderLock(form: HTMLElement, v: ReadingDraft, texts: { label: string; desc: string }, rule: () => boolean): () => void {
+    const toggle = ruleToggleField(form, { ...texts, value: v.totalsLocked, onChange: (on) => { v.totalsLocked = on; } });
+    return () => toggle.follow(rule());
+}
+
 /** Cover, link, start and release date; returns the date pickers. */
 function renderDetails(form: HTMLElement, v: ReadingDraft, settings: ReadingFormSettings): DatePickerHandle[] {
     textField(form, { label: t("edit.coverUrl"), desc: t("edit.coverHelp"), value: v.cover, inputType: "url", placeholder: "https://example.com/cover.jpg", onInput: (cover) => { v.cover = cover; } });
@@ -140,7 +155,11 @@ export function mountReadingForm<D extends ReadingDraft>(host: HTMLElement, opts
     const texts = textsFor(opts.purpose);
     const form = formRoot(host, opts.phone);
     renderIdentity(form, v, opts, body, () => guard.reset());
-    const check = body.fields(form, v);
+    let changed = (): void => undefined;
+    const check = body.fields(form, v, () => changed());
+    const { lockRule } = opts;
+    // adding without a rule (by hand, or no source totals) shows no lock; editing always does
+    if (lockRule || opts.purpose === "edit") changed = renderLock(form, v, body.lock, () => (lockRule ? lockRule(v) : false));
     const dates = renderDetails(form, v, opts.settings);
     if (opts.purpose === "edit") body.sourceIds(form, v);
     const guard = submitSection(form, {

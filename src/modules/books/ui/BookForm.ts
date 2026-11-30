@@ -42,9 +42,9 @@ interface Opened {
 }
 
 /** The page counters and the ISBN; returns the submit check, which keeps an invalid ISBN or id out with a hint under it. */
-function renderBookData(form: HTMLElement, v: BookDraft, opened: Opened, idHint: HTMLElement): (v: BookDraft) => BookDraft | null {
+function renderBookData(form: HTMLElement, v: BookDraft, opened: Opened, idHint: HTMLElement, changed: () => void): (v: BookDraft) => BookDraft | null {
     numberField(form, { label: t("books.form.pagesRead"), value: v.pagesRead, placeholder: "0", onInput: (n) => { v.pagesRead = n; } });
-    numberField(form, { label: t("books.form.totalPages"), desc: t("books.detail.pages.totalHint"), value: v.totalPages, placeholder: "0", onInput: (n) => { v.totalPages = n; } });
+    numberField(form, { label: t("books.form.totalPages"), desc: t("books.detail.pages.totalHint"), value: v.totalPages, placeholder: "0", onInput: (n) => { v.totalPages = n; changed(); } });
     const hint = createDiv({ cls: "hoard-form__warning" });
     const isbn = textField(form, {
         label: t("books.form.isbn"),
@@ -75,7 +75,8 @@ export function mountBookForm(host: HTMLElement, opts: BookFormOptions): FormHan
     return mountReadingForm(host, opts, {
         statuses: bookStatuses,
         author: { label: t("books.form.author"), placeholder: t("books.form.authorPlaceholder") },
-        fields: (form, v) => renderBookData(form, v, opened, idHint),
+        lock: { label: t("books.form.totalsLocked"), desc: t("books.form.totalsLockedHelp") },
+        fields: (form, v, changed) => renderBookData(form, v, opened, idHint, changed),
         sourceIds: (form, v) => {
             const input = textField(form, {
                 label: t("books.form.openLibraryId"),

@@ -21,10 +21,11 @@ export function draftOf(e: BookEntry): BookDraft {
         releaseDate: e.releaseDate,
         isbn: e.isbn,
         openLibraryId: e.openLibraryId,
+        totalsLocked: e.totalsLocked,
     };
 }
 
-const DRAFT_KEYS: readonly (keyof BookDraft)[] = ["name", "author", "category", "platform", "status", "rating", "pagesRead", "totalPages", "cover", "url", "dateStarted", "releaseDate", "isbn", "openLibraryId"];
+const DRAFT_KEYS: readonly (keyof BookDraft)[] = ["name", "author", "category", "platform", "status", "rating", "pagesRead", "totalPages", "cover", "url", "dateStarted", "releaseDate", "isbn", "openLibraryId", "totalsLocked"];
 
 /**
  * The draft an edit applies: only the fields the user changed since the form opened with `opened`, everything else
@@ -55,6 +56,7 @@ export function applyEdit(before: BookEntry, draft: BookDraft, today: string): B
         openLibraryId: draft.openLibraryId,
         pagesRead: boundedPages(draft.pagesRead, draft.totalPages),
         totalPages: draft.totalPages,
+        totalsLocked: draft.totalsLocked,
     };
     return draft.releaseDate === before.releaseDate ? edited : withReleaseDate(edited, draft.releaseDate, today);
 }

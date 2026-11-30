@@ -33,3 +33,10 @@ describe("adoptSource", () => {
         expect(adoptSource(e, emptyBookSourceData())).toEqual(e);
     });
 });
+
+describe("adoptSource with a lock", () => {
+    it("leaves the page total alone, also when unknown, and still fills cover, id and link", () => {
+        const data = { ...emptyBookSourceData(), pages: 898, coverUrl: "c.jpg", url: "https://openlibrary.org/works/OL1W" };
+        expect(adoptSource(fakeBook({ totalsLocked: true, totalPages: 0 }), data, "OL1W")).toMatchObject({ totalPages: 0, cover: "c.jpg", openLibraryId: "OL1W", url: data.url });
+    });
+});

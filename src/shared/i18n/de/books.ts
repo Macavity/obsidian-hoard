@@ -71,6 +71,12 @@ export default {
         isbnInvalid: "Keine gültige ISBN",
         openLibraryId: "Open-Library-ID",
         openLibraryIdInvalid: "Keine gültige Open-Library-Werk-ID (OL…W)",
+        totalsLocked: "Seitenzahl so behalten",
+        totalsLockedHelp: "Quellen ändern die Seitenzahl nicht mehr, auch nicht solange sie 0 ist. Wird von selbst gesetzt, wenn du unter der Quelle startest oder die Zahl senkst.",
+        totalsLock: {
+            locked: "Seitenzahl bleibt, wie sie ist: Quellen ändern sie nicht. Klicken, damit Quellen sie aktualisieren.",
+            unlocked: "Quellen dürfen die Seitenzahl aktualisieren. Klicken, um sie so zu behalten.",
+        },
     },
     card: {
         pages: "S. {read}/{total}",

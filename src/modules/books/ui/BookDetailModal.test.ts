@@ -423,3 +423,17 @@ describe("BookDetailModal history", () => {
         expect(q(el, ".hoard-detail__history").classList.contains("is-empty")).toBe(true);
     });
 });
+
+describe("BookDetailModal totals lock", () => {
+    const lockBtn = (el: HTMLElement): HTMLElement => q(el, ".hoard-lock-toggle");
+
+    it("shows the lock at the page counter and a click saves the flipped value", () => {
+        for (const entry of [fakeBook({ totalPages: 300 }), fakeBook({ totalsLocked: true })]) {
+            const { el, writer } = openDetail(entry);
+            expect(lockBtn(el).getAttribute("aria-pressed")).toBe(String(entry.totalsLocked));
+            lockBtn(el).click();
+            expect(lastQueued(writer).after.totalsLocked).toBe(!entry.totalsLocked);
+            expect(lockBtn(el).getAttribute("aria-pressed")).toBe(String(!entry.totalsLocked));
+        }
+    });
+});
