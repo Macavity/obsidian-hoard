@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+    counterChange,
+    entryChanges,
     applyHistory,
     formatHistoryLine,
     formatProgress,
@@ -162,5 +164,31 @@ describe("rebaseHistory", () => {
     });
     it("keeps a value that is no list as the first element", () => {
         expect(rebaseHistory("my note", [], ["2026-11-29 19:04 · rating · 8"])).toEqual(["my note", "2026-11-29 19:04 · rating · 8"]);
+    });
+});
+
+describe("counterChange", () => {
+    it("adds the numbers of a rise and removes those of a fall, under the group", () => {
+        expect(counterChange("p", 2, 4)).toEqual({ action: "read", added: { counts: { p: [3, 4] }, names: [] }, removed: { counts: {}, names: [] } });
+        expect(counterChange("Ch", 4, 2)).toEqual({ action: "read", added: { counts: {}, names: [] }, removed: { counts: { Ch: [3, 4] }, names: [] } });
+    });
+    it("is undefined without a change and cuts at the maximum", () => {
+        expect(counterChange("p", 3, 3)).toBeUndefined();
+        const big = counterChange("p", 9_999, 20_000);
+        expect(big?.action === "read" ? big.added.counts.p : []).toEqual([10_000]);
+    });
+});
+
+describe("entryChanges", () => {
+    const read = counterChange("p", 0, 1);
+    it("lists the read change, then status and rating", () => {
+        expect(entryChanges({ status: "A", rating: 0 }, { status: "B", rating: 7 }, read)).toEqual([
+            read,
+            { action: "status", from: "A", to: "B" },
+            { action: "rating", value: 7 },
+        ]);
+    });
+    it("is empty when nothing it records changed", () => {
+        expect(entryChanges({ status: "A", rating: 1 }, { status: "A", rating: 1 }, undefined)).toEqual([]);
     });
 });

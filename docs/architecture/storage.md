@@ -14,7 +14,9 @@ source:
   - src/shared/listing/ListStateStore.ts
   - src/app/wiring/settings.ts
   - src/app/wiring/rootMove.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/modules/books/services/BookSourceCache.ts
+  - src/modules/books/domain/listConfig.ts
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Storage
@@ -24,7 +26,7 @@ Four places. Two lie in the vault and travel with it; two stay on the device.
 ```mermaid
 flowchart LR
     subgraph vault[Vault: travels with the vault]
-        notes["Entry notes<br/>&lt;root&gt;/Movie|Series|Anime|Comics/*.md"]
+        notes["Entry notes<br/>&lt;root&gt;/Movie|Series|Anime|Comics|Books/*.md"]
         base["&lt;root&gt;/Hoard.base<br/>hoard: block"]
     end
     subgraph device[Device only]
@@ -49,7 +51,7 @@ flowchart LR
 
 - Root: the folder of the first (path-sorted) `.base` file with a top-level `hoard:` key (`detectRoot`,
   `VaultLayout.findRoot`); `Hoard` (`DEFAULT_ROOT`) when there is none. The root may be the vault root (`''`).
-- Type folders are fixed: `Movie`, `Series`, `Anime`, `Comics` (`TYPE_FOLDERS`). The folder of a note is its type.
+- Type folders are fixed: `Movie`, `Series`, `Anime`, `Comics`, `Books` (`TYPE_FOLDERS`). The folder of a note is its type.
 - Entry id = note path below the root without `.md`, e.g. `Series/Dark`. `pathOf(id)` and `classify(path, folders)`
   convert; `classify` accepts only notes directly inside one of the folders passed, so an owner never sees
   another owner's notes.
@@ -109,8 +111,8 @@ Keys in use:
 | Key | Written by | Content |
 | --- | --- | --- |
 | `tab` | `src/app/HoardView.ts` | id of the tab open last |
-| `list`, `comicsList` | `ListStateStore` (`src/shared/listing/ListStateStore.ts`) | view, filters, sort, shelf layout, preset per list. [shared-listing](../modules/shared-listing.md) |
-| `sources`, `comicSources` | `DeviceSourceCache` | source cache per owner, see below |
+| `list`, `comicsList`, `booksList` | `ListStateStore` (`src/shared/listing/ListStateStore.ts`) | view, filters, sort, shelf layout, preset per list. [shared-listing](../modules/shared-listing.md) |
+| `sources`, `comicSources`, `bookSources` | `DeviceSourceCache` | source cache per owner, see below |
 | `collapsedSeasons:<id>` | `src/app/wiring/seasonFolds.ts` | collapsed season indices of one entry; follows a rename, goes with a removal |
 | `secretNames` | `SecretNames` | secret names that differ from the default |
 | `agentSkillTargets` | `src/modules/agent-skills/services/skillInstallAction.ts` | targets the skills were installed to |
@@ -119,15 +121,16 @@ Keys in use:
 
 `DeviceSourceCache<D, F>` (`src/shared/services/SourceCache.ts`): what the sources said, keyed by source id, plus a
 check `{ at, result }` per field. Each owner subclasses it with a `SourceCacheSpec` and its own store key:
-`SourceCache` (`src/modules/watchlist/services/SourceCache.ts`, key `sources`) and `ComicSourceCache`
-(`src/modules/comics/services/ComicSourceCache.ts`, key `comicSources`).
+`SourceCache` (`src/modules/watchlist/services/SourceCache.ts`, key `sources`), `ComicSourceCache`
+(`src/modules/comics/services/ComicSourceCache.ts`, key `comicSources`) and `BookSourceCache`
+(`src/modules/books/services/BookSourceCache.ts`, key `bookSources`, keyed `openlibrary:<work id>`, fields `details` and `cover`).
 
 - `due(key, field)`: a found value is final; an expiring field (the watchlist's rating, 30 days) is due again
   after its age. A check `transient` is retried after an hour, `notfound` after seven days, `nokey` only after
   `resetNoKey()` (the keys changed).
 - `batch(run)` turns a burst of changes into one save; `prune(keep)` drops keys of titles no longer in the vault;
   `onChange` reports the changed key after each save.
-- Fields whose value is written to the note (poster, seasons, comic cover) keep only their check here.
+- Fields whose value is written to the note (poster, seasons, comic and book cover) keep only their check here.
 
 What goes to the note and what to the cache: [source-refresh](../flows/source-refresh.md) and
 [data-sources.md](../data-sources.md).

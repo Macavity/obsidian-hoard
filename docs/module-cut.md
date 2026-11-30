@@ -13,7 +13,14 @@ source:
   - src/shared/listing/ListStateStore.ts
   - src/app/wiring/compose.ts
   - src/modules/comics/domain/model.test.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/modules/books/domain/model.test.ts
+  - src/shared/listing/readingOrder.ts
+  - src/shared/domain/progress.ts
+  - src/shared/domain/author.ts
+  - src/shared/domain/read.ts
+  - src/shared/util/changedKeys.ts
+  - src/shared/services/EntrySourceRefresh.ts
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Module cut
@@ -22,11 +29,13 @@ The rules behind the cut. The zones, edges and lint rules as they are now: [over
 
 ## Owners
 
-Two modules own entries, cut by the form of progress:
+Three modules own entries, cut by the form of progress:
 
 - `watchlist` owns `Movie`, `Series` and `Anime` ([watchlist](modules/watchlist.md)).
 - `comics` owns the comics, in the folder `Comics/` (plural on purpose: it is a collection, unlike `Movie/`,
   `Series/`, `Anime/`) ([comics](modules/comics.md)).
+- `books` owns the books, in the folder `Books/`; progress is pages ([books](modules/books.md), [books.md](books.md)).
+  Books are not part of `comics`: a comic is one Type counting chapters or volumes, a book counts pages.
 
 No module knows all Types. Each owner reads only its own folders: its reader passes its folders to
 `VaultLayout.classify`. There is no shared entry index. Only `src/app/wiring` knows both owners, where it builds them
@@ -56,20 +65,26 @@ it, never ahead of need. Most features are specific to one owner and stay there.
   folders, change events, careful writing with baseline and queue. Each owner subclasses them with its folders and
   its two property functions ([shared-entries](modules/shared-entries.md)).
 - **Device source cache** (`shared/services/SourceCache.ts`, `DeviceSourceCache`): API data per source id with a
-  retry state per field. Each owner has its own subclass with its own store key (`sources`, `comicSources`)
+  retry state per field. Each owner has its own subclass with its own store key (`sources`, `comicSources`, `bookSources`)
   ([storage](architecture/storage.md)).
-- **List logic** (`shared/listing`): each owner keeps its own state key on the device (`list`, `comicsList`).
+- **List logic** (`shared/listing`): each owner keeps its own state key on the device (`list`, `comicsList`, `booksList`).
 - **List building blocks** (`design-system`): the tab, cards, list, toolbar, selection, count line, popovers, the
   detail frame and form building blocks, and the tab bar of the Hoard view (`ViewTabs`). No CSS class there carries
   an owner's name (`hoard-list__`, `hoard-card__`, `hoard-detail__`, `hoard-shelf__`, …).
+- **Reading building blocks** (`design-system/Reading*`, `Counter`, `DetailSources`, `statusVocabulary`): what the
+  owners whose entries are read (comics, books) share: the list tab with authors and covers from the source cache,
+  the rows, the detail view with its queued progress, the form and the edit dialog. Each owner hands in its statuses
+  (a `StatusVocabulary`), colours, wording, progress section and own form fields.
+- **Reading helpers** (`shared/listing/readingOrder.ts`, `shared/domain/{progress,author,read}.ts`, `shared/util/changedKeys.ts`, `shared/services/EntrySourceRefresh.ts`): the sort of an entry with authors and a read-over-total progress, the completion rule, the author-to-save rule, tolerant counters, the changed-fields helper and the common part of an owner's source refresh. Written once for comics and books.
 - **Bulk runs** (`shared/services/refreshAll.ts`, `app/wiring/refreshAllAction.ts`): "Refresh all titles" and
   "Fetch missing source data" run over every owner, one entry at a time ([source-refresh](flows/source-refresh.md)).
 - **Missing data** (`shared/domain/gaps.ts`, `shared/services/gapsDiff.ts`, `design-system/GapIcons.ts` and
   `GapsModal.ts`): the gap model, the result diff and the icons and dialog know no owner; each owner classifies its
-  own gaps (`watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`) and `app/wiring/gapsSpec.ts` joins them.
+  own gaps (`watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`, `books/domain/gaps.ts`) and `app/wiring/gapsSpec.ts` joins them.
 
 What only one owner uses stays with it: credits, trailers, collections and the episode grid in `watchlist`; the
-volume grid and the chapter counter in `comics`.
+volume grid in `comics`. The progress counter is shared (`design-system/Counter.ts`): chapters in `comics`, pages in
+`books`.
 
 ## Kinds of classes
 
@@ -83,11 +98,11 @@ volume grid and the chapter counter in `comics`.
 
 ## Rules for edges
 
-- No cycles between modules. Today the only module-to-module edges are type-only: `watchlist` and `comics` to
+- No cycles between modules. Today the only module-to-module edges are type-only: `watchlist`, `comics` and `books` to
   `settings` and `add`.
 - A module that owners call defines the interface itself and the owners implement it. `add` is that module: it
-  defines `AddProvider`, `watchlist` and `comics` each implement it through the type-only edge, and `app` constructs
-  the dialog with both providers. `add` imports only `design-system` and `shared`
+  defines `AddProvider`, `watchlist`, `comics` and `books` each implement it through the type-only edge, and `app` constructs
+  the dialog with all providers. `add` imports only `design-system` and `shared`
   ([add-title](flows/add-title.md)).
 - A module that only reads and is called by nobody would depend on the owners, not the other way round. No such
   module exists yet.
@@ -98,7 +113,7 @@ volume grid and the chapter counter in `comics`.
 
 - A module that reads another gets a type-only edge to it and imports only from its `exports.ts`.
 - A module gets an `exports.ts` with its first consumer outside `app`, not before. `settings` and `add` have one;
-  `watchlist`, `comics` and `agent-skills` have none.
+  `watchlist`, `comics`, `books` and `agent-skills` have none.
 - `settings` imports no module, so there is no cycle. A settings action that needs an owner ("Refresh all titles",
   "Fetch missing source data", the key tests, the skill install) is built in `app/wiring` and handed to the settings
   tab as an actions object.
@@ -106,8 +121,8 @@ volume grid and the chapter counter in `comics`.
   stays inside `settings` and `app`.
 - A consumer names the slice of settings it reads and takes the read role narrowed to that slice
   (`SettingsRead<CardSettings>`, `SettingsRead<ComicsTabSettings>`, …). No UI class takes the whole model.
-- `comics` has the same edges as `watchlist`. `app/wiring` builds both owners and stops both on unload
+- `comics` and `books` have the same edges as `watchlist`. `app/wiring` builds the owners and stops them on unload
   ([startup](flows/startup.md)).
-- The status names are written twice: in the owner (`watchlist`, `comics`), which needs them for its rules, and in
+- The status names are written twice: in the owner (`watchlist`, `comics`, `books`), which needs them for its rules, and in
   `settings`, as keys of the status colours, because `settings` cannot import an owner. A type test per owner keeps
-  the lists equal (`watchlist/ui/cardModel.test.ts`, `comics/domain/model.test.ts`).
+  the lists equal (`watchlist/ui/cardModel.test.ts`, `comics/domain/model.test.ts`, `books/domain/model.test.ts`; the books reuse the comics' status colours).

@@ -2,7 +2,7 @@ import type { App } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { showGapsResult } from "../notices";
 import type { EntryGap } from "../../shared/domain/gaps";
-import { debouncedChanges, detailGaps, gapsModalSpec, type GapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
+import { debouncedChanges, detailGaps, gapsModalSpec, type GapsTexts, gapsTexts, listGaps, type OwnerGaps, ownerGaps } from "./gapsSpec";
 
 vi.mock("../notices", () => ({ showGapsResult: vi.fn() }));
 
@@ -38,6 +38,14 @@ afterEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
     document.body.empty();
+});
+
+describe("gapsTexts", () => {
+    it("names each owner's totals, and the source a reason points to", () => {
+        expect((["seasons", "chapters", "pages"] as const).map((u) => gapsTexts(u).kind("totals"))).toEqual(["Seasons", "Chapters and volumes", "Page total"]);
+        expect(gapsTexts("pages").reason({ kind: "id", source: "openlibrary" })).toBe("Add the Open Library id to the note");
+        expect(gapsTexts("pages").reason({ kind: "retry" })).toBe("The last fetch failed, try again");
+    });
 });
 
 describe("gapsModalSpec", () => {

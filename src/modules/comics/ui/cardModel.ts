@@ -3,13 +3,20 @@
 import type { CardModel } from "../../../design-system/PosterCard";
 import { t } from "../../../shared/i18n";
 import { labelFor } from "../../../shared/i18n/labels";
+import type { ReadonlySettings } from "../../settings/exports";
 import { type ComicEntry, type ComicStatus, isComicStatus } from "../domain/model";
-import { progressPercent, readCount, totalCount, trackingMode } from "../domain/progress";
+import { percentOf } from "../../../shared/domain/progress";
+import { comicProgress, readCount, totalCount, trackingMode } from "../domain/progress";
 
 /** The colours a card takes: per status (badge and bar), and the comics' type colour (placeholder). */
 export interface ComicCardColors {
     status: Readonly<Record<string, string>>;
     type: string;
+}
+
+/** The comics' card colours from the settings; the comics share the comics' status colours (same status names). */
+export function comicColorsOf(s: Pick<ReadonlySettings, "comicStatusColors" | "typeColors">): ComicCardColors {
+    return { status: s.comicStatusColors, type: s.typeColors.Comics };
 }
 
 const COMPLETED: ComicStatus = "Completed";
@@ -25,7 +32,7 @@ export function progressText(e: ComicEntry, today: string): string {
 /** No bar while the total is unknown; full once Completed. */
 function progressOf(e: ComicEntry, today: string): number | undefined {
     if (totalCount(e, today) === 0) return undefined;
-    return e.status === COMPLETED ? 100 : progressPercent(e, today);
+    return e.status === COMPLETED ? 100 : percentOf(comicProgress(e, today));
 }
 
 /** The status badge in its colour; none for a status the comics do not know. */

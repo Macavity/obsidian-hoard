@@ -13,20 +13,26 @@ source:
   - src/shared/services/refreshAll.ts
   - src/app/wiring/sources.ts
   - src/app/wiring/refreshAllAction.ts
+  - src/modules/books/services/BookGateway.ts
+  - src/modules/books/services/BookRefreshService.ts
+  - src/shared/services/EntrySourceRefresh.ts
+  - src/app/wiring/bookSources.ts
+  - src/app/wiring/books.ts
   - src/app/wiring/gapsSpec.ts
   - src/shared/domain/gaps.ts
   - src/shared/services/gapsDiff.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Source refresh
 
-Both owners have the same three parts: a **gateway** (asks the clients of [shared-api](../modules/shared-api.md),
+Every owner has the same three parts: a **gateway** (asks the clients of [shared-api](../modules/shared-api.md),
 composes by ranking), a **refresh service** (decides what to fetch and where it goes) and a **device cache** with a
 retry state per field. Watchlist: `SourceGateway`, `SourceRefreshService`, `SourceCache`
 (`src/modules/watchlist/services/`). Comics: `ComicGateway`, `ComicRefreshService`, `ComicSourceCache`
-(`src/modules/comics/services/`). Both caches are `DeviceSourceCache` (`src/shared/services/SourceCache.ts`).
-Built in `src/app/wiring/sources.ts` (`wireSources`) and `comicSources.ts` (`wireComicSources`). The why of the
+(`src/modules/comics/services/`). Books: `BookGateway`, `BookRefreshService`, `BookSourceCache` (`src/modules/books/services/`). All caches are `DeviceSourceCache` (`src/shared/services/SourceCache.ts`).
+Comics and books share the refresh service's common part, `EntrySourceRefresh` (`src/shared/services/EntrySourceRefresh.ts`): `adopt`, `queueCover`, `refreshDue`, `refreshEntry`, `stop`, the lookup with its retry bookkeeping and the cache keeping; the owner supplies `keyOf`, `adoptKey`, `ask` and `settle` and its own `refreshCover`. Fields beyond `details` and `cover` (the comics' `totals`) are passed as extra fields: `refreshEntry` asks for those `extrasOf(entry)` names (all by default; a comic or book with `Totals Locked` none), `refreshDue` for those `missingExtras(entry)` names, and `keepAnswer` records their check. Opening and an explicit refresh write the same way.
+Built in `src/app/wiring/sources.ts` (`wireSources`), `comicSources.ts` (`wireComicSources`) and `bookSources.ts` (`wireBookSources`). The why of the
 ranking and the retry times: [data-sources.md](../data-sources.md).
 
 An entry without a source id (property, or derivable from its `url`: `sourceKeyOf` / `leadSourceKey`) is never
@@ -51,10 +57,10 @@ flowchart TD
 | Trigger | Call | Fields |
 |---|---|---|
 | Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
-| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days; a locked note asks only `seasonDates`); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total and is not locked, plus `cover` when empty; each only if due |
+| Detail view opens (`DetailModal.onOpen`; comics, books: `detailOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days; a locked note asks only `seasonDates`); comics and books: `details` (again after 30 days), plus `cover` when empty; comics also `totals` while the comic has no volumes and no chapter total, books while `Total Pages` is 0; neither when locked (`missingExtras`, the extra fields of `EntrySourceRefresh`); each only if due |
 | Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
-| Comic card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)` | cover, replaces a set one |
-| Comic detail sources section | `ComicRefreshService.refreshEntry(id)` | everything |
+| Comic or book card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)`, `BookRefreshService.refreshCover(id)` | cover, replaces a set one |
+| Comic or book detail sources section | `refreshEntry(id)` | everything |
 | Settings "Refresh all titles" | `refreshAllAction` → `refreshEntry(id)` per entry | everything |
 | Settings maintenance "Fetch missing source data" | `fillGapsAction` → `refreshEntry(id)` | every owner's entries with a fillable gap (`RefreshOwner.gaps()`) |
 | "Fetch again" in a tab's missing-data dialog | `ownerFillAction(...).startFor(ids)` → `refreshEntry(id)` | that owner's fillable entries, all or the ones passed |
@@ -67,7 +73,7 @@ shows the notice.
 
 ## Bulk runs
 
-`refreshAllAction.ts` runs over `RefreshOwner`s (`watchlistBulkOwner`, `comicsBulkOwner` in the wiring; comics only
+`refreshAllAction.ts` runs over `RefreshOwner`s (`watchlistBulkOwner`, `comicsBulkOwner`, `booksBulkOwner` in the wiring; comics and books only
 when wired). `run`: count, confirm dialog, progress notice with cancel, `refreshAllTitles`
 (`src/shared/services/refreshAll.ts`), result notice. Entries go strictly one after the other; cancel and unload
 are checked between entries, so the one in flight finishes; a throwing entry counts as failed (`error`).
@@ -84,7 +90,7 @@ title failed or why.
   the entries picked). The question counts the entries; one run at a time per action.
 - What counts as a gap: `RefreshOwner.gaps()` returns `EntryGap[]` (`shared/domain/gaps.ts`: kind `cover`,
   `totals` or `seasonDates`, a reason, a category). The owner classifies from the entry and the cache's last
-  check of the field (`watchGaps`, `comicGaps`; see [watchlist](../watchlist.md), [comics](../comics.md)). The
+  check of the field (`watchGaps`, `comicGaps`, `bookGaps`; see [watchlist](../watchlist.md), [comics](../comics.md), [books](../books.md)). The
   category is `fillable` for the reasons `never` and `retry` (asking again may help) and `elsewhere` for `key`,
   `id` and `manual` (a key, an id or the user's hand is needed). Only fillable entries are walked.
 - The result counts gaps, not answers: `diffGaps(before, after, ids)` (`shared/services/gapsDiff.ts`) compares the
@@ -112,18 +118,21 @@ No source found: any `failed` → `failed`, else any `notfound` → `notfound`, 
 Wikidata), each through its pace; `composeComic` takes per field the first value in that order. A busy Wikidata
 answers `failed` without a request.
 
+**Books** (`BookGateway`): one source, Open Library, one request per lookup through its 1000 ms pace. `BookRefreshService.ask` uses the work id (`details`), else the ISBN (`resolveIsbn`); a book with neither is `noid`. There is no ranking and no partial answer.
+
 ## Note versus cache
 
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
 | Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on every refresh (open and explicit); with `Seasons Locked` only `fillSeasonDates`: empty release dates and MAL IDs of the note's seasons | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
 | Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode up to the source's count (a missing `Volume n` up to the count first, the rest numbered after the highest); with `Totals Locked` neither, also when empty | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
+| Books | work id and link when empty; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalPages` only while 0, never lowered, pages read untouched; with `Totals Locked` not even while 0 | `BookSourceData` under `openlibrary:<work id>`: authors, year, cover URL, pages, ISBNs, URL; store key `bookSources`; an ISBN-only book's retry state under `isbn:<isbn>` until the work id is written |
 
 Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
 in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never
 overwrite (`cachePart`, `valuesOf`). With a failed source ranked at or above `seasonsSource` (`seasonsInDoubt`), a watchlist
 note that already has seasons keeps them untouched, and a held rating is only filled with kinds it lacks. A comic fetch for the cover alone
-(`coverOnly`) leaves totals and volumes alone.
+(`coverOnly`) leaves totals and volumes alone (for a book: only the work id and an empty cover are filled).
 
 ## Retry state
 
@@ -144,24 +153,24 @@ result (undefined = never asked) and feeds the gap classification: `transient` b
 
 Two checks exist so that "asked and answered" can be told from "never asked": the watchlist's `seasonDates` (the
 release dates of the seasons; the newest season alone without a date, once the sources answered `ok` or `notfound`,
-is not a gap, it is probably not announced yet) and the comics' `totals` (whether chapter or volume totals arrived).
-The refresh service records both with the answer, and a bulk run asks the same fields as opening the detail view. `syncKeys`
+is not a gap, it is probably not announced yet) and the comics' and books' `totals` (whether chapter or volume totals,
+or a page total, arrived). The refresh service records them with the answer, and a bulk run asks the same fields as opening the detail view. `syncKeys`
 (`sources.ts`) compares the device's keys with the last seen ones at start, after a secret is picked and when the
 settings close; on a change it calls `resetNoKey()` on the watchlist cache and, through `onKeysChanged`, on the
-comics cache.
+comics cache; the books' source needs no key.
 
 ## Unload
 
-`compose.ts` `stopSources`: both `ApiCheckQueue`s stop (waiting tasks are dropped, a running one finishes), both
+`compose.ts` `stopSources`: all `ApiCheckQueue`s stop (waiting tasks are dropped, a running one finishes), both
 bulk actions stop after the entry in flight; then the writers flush. See [startup](startup.md).
 
 ## Where to change what
 
-- Field ranking: `watchlist/domain/ranking.ts`, `comics/domain/ranking.ts`. Retry times: `RETRY_AFTER` in
+- Field ranking: `watchlist/domain/ranking.ts`, `comics/domain/ranking.ts` (books have none). Retry times: `RETRY_AFTER` in
   `shared/services/SourceCache.ts`, rating age and `okHolds` in each owner's `SourceCache.ts`.
-- What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
+- What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`, `books/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
   the UI in [design-system](../modules/design-system.md), wired by `app/wiring/gapsSpec.ts`.
-- What a refresh may write to the note: `noteAfter` in each refresh service, `seasonMerge.ts`, `sourceMerge.ts`; the lock (`Seasons Locked`, `Totals Locked`) and when Hoard sets it: `watchlist/domain/seasonsLock.ts`, `comics/domain/totalsLock.ts`.
+- What a refresh may write to the note: `noteAfter` in each refresh service (the shared flow: `EntrySourceRefresh.settle`), `seasonMerge.ts`, `sourceMerge.ts`; the lock (`Seasons Locked`, `Totals Locked`) and when Hoard sets it: `watchlist/domain/seasonsLock.ts`, `comics/domain/totalsLock.ts`, `books/domain/totalsLock.ts`.
 - A new cached field: the owner's `sourceData.ts`, its cache spec (`fields`, `read`, `has`), and the refresh service.
 - Cache internals and note writing: [shared-entries](../modules/shared-entries.md), [storage](../architecture/storage.md),
   [edit-and-write](edit-and-write.md).

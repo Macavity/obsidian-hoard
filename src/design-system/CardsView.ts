@@ -125,7 +125,7 @@ export class CardsView<E extends { id: string }> {
         gear.addEventListener("click", () => onCustomize());
         // the grids window against this one scroller; it carries their host class
         this.scroller = this.root.createDiv({ cls: "hoard-list__shelves hoard-card-grid-host" });
-        this.resizeObserver = new ResizeObserver(() => this.onResize());
+        this.resizeObserver = new ResizeObserver(() => this.applyWidth());
         this.resizeObserver.observe(this.scroller);
     }
 
@@ -153,6 +153,9 @@ export class CardsView<E extends { id: string }> {
             headerSelect: headerSelect<E>(input.selection, (label) => this.spec.texts.selectAllIn(label)),
         };
         for (const section of input.sections) renderSection(this.scroller, section, ctx);
+        // the width was read from the emptied scroller: the drawn shelves can bring up a scrollbar, which no resize reports
+        // when it was there before the redraw too
+        this.applyWidth();
         // emptying the scroller dropped its position to 0, and each grid windowed against that while being built
         this.scroller.scrollTop = scrollTop;
         for (const grid of this.grids) grid.syncToScroll();
@@ -183,7 +186,7 @@ export class CardsView<E extends { id: string }> {
     }
 
     /** A new width changes the strip cards' height: every grid below one measures its place again. */
-    private onResize(): void {
+    private applyWidth(): void {
         const width = contentWidth(this.scroller);
         if (width === this.width || !this.gridOptions) return;
         this.width = width;

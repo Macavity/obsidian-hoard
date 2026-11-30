@@ -1,45 +1,6 @@
-/* Progress of the comics' detail view (src/modules/comics/ui/chapterCounter.ts, VolumeGrid.ts): the chapter counter,
-   or a grid of volumes to tick with a collapsible list to name, date and remove each. A volume not yet released is
-   dashed and cannot be ticked. The phone gets larger cells for touch. */
-
-.hoard-detail__author {
-    color: var(--text-muted);
-    font-size: var(--font-ui-small);
-    overflow-wrap: anywhere;
-}
-
-.hoard-chapters {
-    display: flex;
-    align-items: center;
-    gap: var(--size-4-2);
-}
-
-.hoard-chapters__total {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--size-4-2);
-    margin-top: var(--size-4-2);
-}
-
-button.hoard-chapters__step {
-    width: 30px;
-    height: 30px;
-    font-size: var(--font-ui-medium);
-}
-
-button.hoard-chapters__step:not(.clickable-icon) {
-    padding: 0;
-}
-
-input.hoard-chapters__field {
-    width: 7em;
-    text-align: center;
-}
-
-.hoard-chapters__total input.hoard-chapters__field {
-    width: 12em;
-}
+/* Volume progress of the comics' detail view (src/modules/comics/ui/VolumeGrid.ts): a grid of volumes to tick with a
+   collapsible list to name, date and remove each. A volume not yet released is dashed and cannot be ticked. The phone
+   gets larger cells for touch. The chapter counter is the design system's (Counter.css). */
 
 .hoard-volume-grid__bar {
     display: flex;
@@ -114,9 +75,4 @@ button.hoard-volume-grid__remove {
 
 button.hoard-volume-grid__remove:not(.clickable-icon) {
     padding: 0;
-}
-
-.hoard-detail__lock {
-    display: flex;
-    justify-content: flex-end;
 }

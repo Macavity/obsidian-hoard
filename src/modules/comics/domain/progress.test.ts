@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { fakeComic } from "./entryFakes";
 import type { Volume } from "./model";
 import {
-    changeStatus,
     clearVolumes,
+    comicProgress,
     fillVolumes,
-    progressPercent,
     readCount,
     setChaptersRead,
     setTotalChapters,
@@ -42,7 +41,7 @@ describe("chapter mode", () => {
     it("never completes with an unknown total, and does not clamp", () => {
         const e = setChaptersRead(fakeComic({ totalChapters: 0, status: "Reading" }), 57, RULES, TODAY);
         expect(e).toMatchObject({ status: "Reading", chaptersRead: 57 });
-        expect(progressPercent(e, TODAY)).toBe(0);
+        expect(comicProgress(e, TODAY)).toEqual({ read: 57, total: 0 });
     });
 
     it("clamps to 0 and, with a known total, to the total", () => {
@@ -70,16 +69,16 @@ describe("chapter mode", () => {
         expect(setTotalChapters(e, -1, RULES, TODAY)).toMatchObject({ totalChapters: 0, chaptersRead: 12 });
     });
 
-    it("counts chapters and rounds the percent", () => {
+    it("counts chapters", () => {
         const e = fakeComic({ totalChapters: 3, chaptersRead: 1 });
         expect(trackingMode(e)).toBe("chapters");
         expect(readCount(e, TODAY)).toBe(1);
         expect(totalCount(e, TODAY)).toBe(3);
-        expect(progressPercent(e, TODAY)).toBe(33);
+        expect(comicProgress(e, TODAY)).toEqual({ read: 1, total: 3 });
     });
 
-    it("caps the percent at 100 for a counter above the total", () => {
-        expect(progressPercent(fakeComic({ totalChapters: 3, chaptersRead: 5 }), TODAY)).toBe(100);
+    it("keeps a counter above the total as it is", () => {
+        expect(comicProgress(fakeComic({ totalChapters: 3, chaptersRead: 5 }), TODAY)).toEqual({ read: 5, total: 3 });
     });
 });
 
@@ -111,7 +110,7 @@ describe("volume mode", () => {
     it("never completes without a released volume", () => {
         const e = fakeComic({ volumes: [vol("Volume 1", false, "2027-01-01")], status: "Reading" });
         expect(fillVolumes(e, RULES, TODAY).status).toBe("Reading");
-        expect(progressPercent(e, TODAY)).toBe(0);
+        expect(comicProgress(e, TODAY)).toEqual({ read: 0, total: 0 });
     });
 
     it("fills the released volumes and clears all", () => {
@@ -119,7 +118,7 @@ describe("volume mode", () => {
         const full = fillVolumes(e, RULES, TODAY);
         expect(full.volumes.map((v) => v.read)).toEqual([true, true, false]);
         expect(full).toMatchObject({ status: "Completed", dateFinished: TODAY });
-        expect(progressPercent(full, TODAY)).toBe(100);
+        expect(comicProgress(full, TODAY)).toEqual({ read: 2, total: 2 });
         const cleared = clearVolumes(full, RULES, TODAY);
         expect(cleared.volumes.every((v) => !v.read)).toBe(true);
         expect(cleared).toMatchObject({ status: "Reading", dateFinished: "" });
@@ -166,12 +165,5 @@ describe("Last Read and status", () => {
         expect(stampRead(a, { ...a, status: "Completed" }, now).lastRead).toBe(now.toISOString());
         const done = { ...a, status: "Completed" };
         expect(stampRead(done, { ...done, rating: 4 }, now).lastRead).toBe("");
-    });
-
-    it("changes the status by hand without touching progress", () => {
-        const a = fakeComic({ totalChapters: 10, chaptersRead: 3, status: "Reading" });
-        const done = changeStatus(a, "Completed", now);
-        expect(done).toMatchObject({ status: "Completed", chaptersRead: 3, dateFinished: "", lastRead: now.toISOString() });
-        expect(changeStatus(done, "Dropped", now)).toMatchObject({ status: "Dropped", lastRead: now.toISOString() });
     });
 });

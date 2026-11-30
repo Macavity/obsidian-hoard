@@ -15,7 +15,7 @@ describe('VaultLayout', () => {
     });
 
     it('has exactly the folders Movie, Series, Anime and Comics, below the default root Hoard', () => {
-        expect(TYPE_FOLDERS).toEqual(['Movie', 'Series', 'Anime', 'Comics']);
+        expect(TYPE_FOLDERS).toEqual(['Movie', 'Series', 'Anime', 'Comics', 'Books']);
         expect(DEFAULT_ROOT).toBe('Hoard');
     });
 

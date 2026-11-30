@@ -1,10 +1,7 @@
 import { type App, Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
-import { toggleFavorite } from "../../design-system/favoriteToggle";
 import type { DetailGaps } from "../../design-system/GapIcons";
-import { ListTab, type ListGaps } from "../../design-system/ListTab";
-import { openSearchHelp } from "../../design-system/SearchHelpModal";
-import { openShelfCustomize } from "../../design-system/ShelfCustomizeModal";
+import type { ListGaps } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { type ComicsRead, ComicsReader } from "../../modules/comics/services/comicsReader";
 import { type ComicsWrite, ComicsWriter } from "../../modules/comics/services/comicsWriter";
@@ -26,7 +23,8 @@ import type { SettingsRead } from "../../modules/settings/exports";
 import { t } from "../../shared/i18n";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { Notify } from "../../shared/storage/storageTypes";
-import { confirmBulkDelete, type OwnerHost, wireOwner } from "./owners";
+import { cachedTabSources, detailOpeners, listViewTab } from "./ownerViews";
+import { type OwnerHost, wireOwner } from "./owners";
 import type { RefreshOwner } from "./refreshAllAction";
 import type { SettingsWiring } from "./settings";
 
@@ -55,16 +53,7 @@ export interface ComicViewSources {
 
 /** The tab's view of the sources: authors from the cache by the comic's first key, covers and the card's refresh. */
 export function comicTabSources(sources: ComicViewSources): ComicTabSources {
-    const dataOf = (e: ComicEntry) => {
-        const key = leadSourceKey(e);
-        return key ? sources.cache.get(key) : undefined;
-    };
-    return {
-        authorOf: (e) => shownAuthor(e, dataOf(e)),
-        queueCover: (id) => sources.refresh.queueCover(id),
-        refreshCover: (id) => sources.refresh.refreshCover(id),
-        onChange: (cb) => sources.cache.onChange(() => cb()),
-    };
+    return cachedTabSources(sources, (e: ComicEntry) => leadSourceKey(e), shownAuthor);
 }
 
 /** The comics as "Refresh all titles" and the missing data runs see them; gaps from the cache's last checks and the Comic Vine key. */
@@ -117,32 +106,11 @@ export function comicsOpeners(
     sources?: ComicViewSources,
     gaps?: () => DetailGaps | undefined,
 ): ComicsOpeners {
-    const now = (): Date => new Date();
     const confirmLoseVolumes = (name: string): Promise<boolean> =>
         confirmAction(app, { title: t("comics.form.loseVolumes.title"), body: t("comics.form.loseVolumes.body", { name }), confirmLabel: t("comics.form.loseVolumes.button") });
     const openEdit = (id: string): void => new ComicEditModal(app, id, entries, writer, settings, isPhone, confirmLoseVolumes).open();
-    const actions: ComicDetailActions = {
-        openEdit,
-        openNote,
-        toggleFavorite: (id) => toggleFavorite(id, entries, writer, now),
-        confirmRemove: (name) =>
-            confirmAction(app, { title: t("detail.removeConfirm.title"), body: t("detail.removeConfirm.body", { name }), confirmLabel: t("detail.removeConfirm.button") }),
-        remove: (id) => writer.remove(id),
-        authorOf: (e) => shownAuthor(e),
-        ...(sources ? detailSources(sources) : {}),
-    };
-    return {
-        openDetail: (id) => {
-            sources?.refresh.refreshDue(id);
-            const shown = gaps?.();
-            new ComicDetailModal(app, id, entries, writer, settings, shown ? { ...actions, gaps: shown } : actions, isPhone).open();
-        },
-        ...(openAdd ? { openAdd } : {}),
-        openEdit,
-        toggleFavorite: (id) => actions.toggleFavorite(id),
-        openSearchHelp: (texts, fields) => openSearchHelp(app, texts, fields),
-        openShelfCustomize: (opts) => openShelfCustomize(app, opts),
-    };
+    const show = (id: string, actions: ComicDetailActions): void => new ComicDetailModal(app, id, entries, writer, settings, actions, isPhone).open();
+    return detailOpeners(app, { entries, writer, authorOf: (e: ComicEntry) => shownAuthor(e) }, { openEdit, openNote }, show, sources && detailSources(sources), sources, openAdd, gaps);
 }
 
 /** The comics' tab of the Hoard view; the selection's delete and status go through the writer after the question. */
@@ -156,12 +124,12 @@ export function comicsViewTab(
     sources?: ComicViewSources,
     gaps?: ListGaps,
 ): ViewTab {
-    const bulk = comicsBulk(entries, writer, (count, hidden) => confirmBulkDelete(app, count, hidden), () => new Date());
     const tabSources = sources ? comicTabSources(sources) : undefined;
-    return {
-        id: "comics",
-        label: t("app.tabs.comics"),
-        icon: "book-open",
-        mount: (host) => new ListTab(host, { ...comicsTabSpec(entries, settings, openers, state, bulk, tabSources), ...(gaps ? { gaps } : {}) }, isPhone),
-    };
+    return listViewTab(
+        app,
+        { id: "comics", label: t("app.tabs.comics"), icon: "book-open" },
+        (confirmDelete, now) => comicsBulk(entries, writer, confirmDelete, now),
+        (bulk) => comicsTabSpec(entries, settings, openers, state, bulk, tabSources),
+        gaps,
+    );
 }

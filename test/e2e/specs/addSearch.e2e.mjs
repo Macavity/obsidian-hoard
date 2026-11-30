@@ -1,5 +1,5 @@
 // Step "addSearch": "+" opens the add dialog. A search answers in the sections Anime, Series and
-// Movies (without a key through Cinemeta and Tenrai), Comics last when the comic sources find the title too, and the anime the library holds is marked. A series hit opens
+// Movies (without a key through Cinemeta and Tenrai), Comics and Books last when their sources find the title too, and the anime the library holds is marked. A series hit opens
 // step 2 prefilled; adding it opens its detail view, and the note on disk has exactly the properties a search adds:
 // ids, cover and seasons, none of the data that stays in the device cache.
 import { existsSync } from "node:fs";
@@ -93,9 +93,10 @@ describe(STEP, () => {
             },
             40000,
         );
-        // the comic sources may know the title as well (a manga of the same name): their section comes last
+        // the comic and book sources may know the title as well (a manga or a novel of the same name): their sections come last
         const order = await sectionOrder();
-        expect(order.filter((k, i) => k !== "comic" || i !== order.length - 1)).toEqual(["anime", "series", "movie"]);
+        expect(order.filter((k) => k !== "comic" && k !== "book")).toEqual(["anime", "series", "movie"]);
+        expect(order.slice(0, 3)).toEqual(["anime", "series", "movie"]);
         const marked = await texts(`${SECTION("anime")} .hoard-result-card.is-marked .hoard-result-card__title`);
         expect(marked).toContain("Cowboy Bebop");
         expect(await textOutsideCards()).toEqual([]);

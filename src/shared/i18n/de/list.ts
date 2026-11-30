@@ -154,9 +154,10 @@ export default {
             cover: "Cover",
             seasons: "Staffeln",
             chapters: "Kapitel und Bände",
+            pages: "Seitenzahl",
             seasonDates: "Erscheinungsdaten",
         },
-        source: { tmdb: "TMDB", comicvine: "Comic Vine" },
+        source: { tmdb: "TMDB", comicvine: "Comic Vine", openlibrary: "Open Library" },
         reason: {
             never: "Noch nicht geladen",
             retry: "Der letzte Abruf ist fehlgeschlagen, erneut versuchen",

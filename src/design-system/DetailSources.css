@@ -1,0 +1,13 @@
+/* Sources section of a detail view (src/design-system/DetailSources.ts): a link per source and the refresh button in
+   one row; a muted line while the entry has no source. */
+
+.hoard-detail-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-3);
+}
+
+.hoard-detail-sources__none {
+    color: var(--text-muted);
+}

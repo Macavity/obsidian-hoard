@@ -13,14 +13,18 @@ source:
   - src/shared/api/tenraiApi.ts
   - src/shared/api/comicVineApi.ts
   - src/shared/api/wikidataApi.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/shared/api/openLibraryApi.ts
+  - src/shared/api/bookTypes.ts
+  - src/modules/books/services/BookGateway.ts
+  - src/app/wiring/bookSources.ts
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Shared API clients (`src/shared/api/`)
 
 Pure functions, one file per service. A client takes the transport (`Http`) and its key as arguments, maps the raw
-answer to a shared record type and throws an `ApiError`. It knows no ranking, no cache and no Obsidian: the two
-gateways (`SourceGateway`, `ComicGateway`, see [source refresh](../flows/source-refresh.md)) are the only callers
+answer to a shared record type and throws an `ApiError`. It knows no ranking, no cache and no Obsidian: the
+gateways (`SourceGateway`, `ComicGateway`, `BookGateway`, see [source refresh](../flows/source-refresh.md)) are the only callers
 besides the key tests in `src/app/wiring/sources.ts`. Why these sources and this ranking:
 [data-sources.md](../data-sources.md).
 
@@ -36,6 +40,7 @@ besides the key tests in `src/app/wiring/sources.ts`. Why these sources and this
 | `httpsUrl.ts` | `httpsOrEmpty`: a URL from an answer is kept only when it is `https:`. |
 | `mediaTypes.ts` | `MediaKind` (`movie` / `series` / `anime`), `MediaHit`, `MediaDetails` (with optional `failed` sources), `SourceSeason`, `SourceRating` (`imdb` / `rt` / `mal`). |
 | `comicTypes.ts` | `ComicSource` (`tenrai` / `comicvine` / `wikidata`), `SOURCE_KINDS`, `ComicHit`, `ComicDetails`. |
+| `bookTypes.ts` | `BookHit` (work id, title, authors, year, cover, ISBNs, median page count), `BookDetails` (plus the work's link). |
 | `fixtures/` | Recorded answers per service (`*.json`) and `fakeHttp.ts`: routes matched by URL substring, unmatched → 404, `calls` records the requests. |
 
 The real transport is `obsidianHttp` in `src/app/wiring/sources.ts` (Obsidian's `requestUrl` with `throw: false`,
@@ -51,11 +56,12 @@ header names lower-cased). Clients never import it.
 | `tenraiApi.ts` | Tenrai, Jikan v4 schema, keyless | `resolveTenraiEndpoint(custom, key)`, `searchTenrai`, `tenraiDetails` (anime), `searchTenraiManga`, `tenraiMangaDetails` (novels dropped), `testTenrai`, `TENRAI_BASE`, `TENRAI_GAP_MS` (400) |
 | `comicVineApi.ts` | Comic Vine; key in the query (`api_key`); without a key no request is sent (search → `[]`, details → `null`) | `searchComicVine`, `comicVineDetails`, `pingComicVine` |
 | `wikidataApi.ts` | Wikidata + English Wikipedia (cover), keyless, header `Api-User-Agent` | `searchWikidata(http, query, pace?)`, `wikidataDetails`, `wikidataBusy`, `createWikidataQueue`, `WikidataPace` |
+| `openLibraryApi.ts` | Open Library, keyless; every call is a GET of `search.json` with `fields` trimming the answer; nothing that names a person is sent | `searchOpenLibrary` (works, at most 10), `openLibraryWork` (`q=key:/works/<id>`; a malformed id sends no request), `openLibraryByIsbn` (`isbn=`; a malformed ISBN sends no request), `coverUrlOf` |
 | `anilistLink.ts` | AniList GraphQL, keyless; link resolver only | `malIdOfAniList` (anime, 0 = none), `anilistMangaToMal` (manga, `null` = none) |
 
 `resolveTenraiEndpoint` accepts only an https base without query, hash or login; anything else falls back to the
 default (`valid: false`). The optional key becomes a bearer header only for a custom host, never for Tenrai's own.
-The API contracts are in the header comments of `comicVineApi.ts` and `wikidataApi.ts`.
+The API contracts are in the header comments of `comicVineApi.ts`, `wikidataApi.ts` and `openLibraryApi.ts`. A non-2xx answer of Open Library goes through `httpError` like any other; the service has no key, so a 403 is an outage, not a bad credential (`openlibrary` is in `KEYLESS_SOURCES`).
 
 ## Error classification
 
@@ -81,7 +87,7 @@ Two independent mechanisms:
 
 - **Per service**, `createThrottle`: Tenrai 400 ms (`TENRAI_GAP_MS`; one throttle shared by watchlist and comics,
   built in `wireSources` as `tenraiPace`), Comic Vine 1000 ms and Wikidata 500 ms (`COMIC_VINE_GAP_MS`,
-  `WIKIDATA_GAP_MS` in `ComicGateway.ts`). TMDB, OMDb, Cinemeta and AniList are not throttled.
+  `WIKIDATA_GAP_MS` in `ComicGateway.ts`), Open Library 1000 ms (`OPEN_LIBRARY_GAP_MS` in `BookGateway.ts`; its own throttle, built in `wireBookSources`). The timeout of every request is 8 s (`API_TIMEOUT_MS`). TMDB, OMDb, Cinemeta and AniList are not throttled.
 - **Background work**, `ApiCheckQueue`: the refresh services run cover and due-field fetches through it.
 
 Wikidata additionally honours `Retry-After`: a 429 or 503 sets `busyUntil` for that transport (5 s without the
@@ -96,7 +102,7 @@ instead. `WikidataPace.live` is asked before each request, so a superseded searc
 2. Write `<name>Api.ts`: `getJson`/`postJson` only, map with `hitOf`/`detailsOf` (or the comic types), `null` for an
    unknown id via `missingAsNull`, URLs through `httpsOrEmpty`. Record fixtures and test with `fakeHttp`.
 3. Wire it into the gateway and the ranking of its owner: `SEARCH_ORDER`, `compose` and `couldDeliver` in
-   `src/modules/watchlist/domain/ranking.ts`, or `ComicSource`, `ORDER` and `RANK` for comics. A throttle, if the
+   `src/modules/watchlist/domain/ranking.ts`, or `ComicSource`, `ORDER` and `RANK` for comics; the books have one source and no ranking, a second one would be added in `BookGateway`. A throttle, if the
    service needs one, goes into the gateway.
 4. A keyed source also needs a secret and a settings row: see [settings module](settings.md) and
    [storage](../architecture/storage.md). Record the decision in [data-sources.md](../data-sources.md).

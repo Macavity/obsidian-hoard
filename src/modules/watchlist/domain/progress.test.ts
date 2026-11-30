@@ -1,3 +1,4 @@
+import { percentOf } from "../../../shared/domain/progress";
 import { describe, expect, it } from "vitest";
 import { movie, series } from "./entryFakes";
 import {
@@ -5,7 +6,7 @@ import {
     clearSeason,
     countingEpisodes,
     fillSeason,
-    progressPercent,
+    watchProgress,
     remainingMinutes,
     stampWatched,
     toggleEpisode,
@@ -24,8 +25,8 @@ describe("a later season after Completed", () => {
 
     it("lowers the percent but never re-evaluates the status on read (progress G5)", () => {
         const done = series([{ episodes: 10, watched: all }, { episodes: 10, releaseDate: "2026-12-01" }], { status: "Completed", dateFinished: "2026-11-01" });
-        expect(progressPercent(done, TODAY)).toBe(100);
-        expect(progressPercent(done, "2026-12-02")).toBeLessThan(100);
+        expect(percentOf(watchProgress(done, TODAY))).toBe(100);
+        expect(percentOf(watchProgress(done, "2026-12-02"))).toBeLessThan(100);
         expect(done.status).toBe("Completed");
         expect(done.dateFinished).toBe("2026-11-01");
     });
@@ -66,9 +67,9 @@ describe("counting", () => {
     it("lets a season count once its release date has passed", () => {
         const e = series([{ episodes: 10, watched: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, { episodes: 10, releaseDate: "2027-03-01" }]);
         expect(countingEpisodes(e, TODAY)).toBe(10);
-        expect(progressPercent(e, TODAY)).toBe(100);
+        expect(percentOf(watchProgress(e, TODAY))).toBe(100);
         expect(countingEpisodes(e, "2027-03-02")).toBe(20);
-        expect(progressPercent(e, "2027-03-02")).toBe(50);
+        expect(percentOf(watchProgress(e, "2027-03-02"))).toBe(50);
         expect(totalEpisodes(e, TODAY)).toBe(10);
         expect(totalEpisodes(e, "2027-03-02")).toBe(20);
     });
@@ -91,20 +92,20 @@ describe("counting", () => {
     });
 });
 
-describe("progressPercent", () => {
-    it("is watched over counting, rounded and capped at 100", () => {
-        expect(progressPercent(series([{ episodes: 19, watched: [1, 2, 3, 4] }]), TODAY)).toBe(21);
-        expect(progressPercent(series([{ episodes: 48, skipped: [33, 34, 35, 36, 37], watched: range(1, 48).filter((n) => n < 33 || n > 37) }]), TODAY)).toBe(100);
-        expect(progressPercent(series([{ episodes: 4, skipped: [4], watched: [1, 2, 3, 4] }]), TODAY)).toBe(100);
+describe("watchProgress", () => {
+    it("is watched over counting episodes, skips out of the total", () => {
+        expect(watchProgress(series([{ episodes: 19, watched: [1, 2, 3, 4] }]), TODAY)).toEqual({ read: 4, total: 19 });
+        expect(watchProgress(series([{ episodes: 48, skipped: [33, 34, 35, 36, 37], watched: range(1, 48).filter((n) => n < 33 || n > 37) }]), TODAY)).toEqual({ read: 43, total: 43 });
+        expect(watchProgress(series([{ episodes: 4, skipped: [4], watched: [1, 2, 3, 4] }]), TODAY)).toEqual({ read: 4, total: 3 });
     });
 
-    it("is 0 without counting episodes", () => {
-        expect(progressPercent(series(), TODAY)).toBe(0);
+    it("is 0 of 0 without counting episodes", () => {
+        expect(watchProgress(series(), TODAY)).toEqual({ read: 0, total: 0 });
     });
 
-    it("is 100 for a completed movie and 0 otherwise", () => {
-        expect(progressPercent(movie({ status: "Completed" }), TODAY)).toBe(100);
-        expect(progressPercent(movie({ status: "Watching" }), TODAY)).toBe(0);
+    it("is 1 of 1 for a completed movie and 0 of 1 otherwise", () => {
+        expect(watchProgress(movie({ status: "Completed" }), TODAY)).toEqual({ read: 1, total: 1 });
+        expect(watchProgress(movie({ status: "Watching" }), TODAY)).toEqual({ read: 0, total: 1 });
     });
 });
 

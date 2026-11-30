@@ -9,7 +9,7 @@ import { type ComicDetailActions, ComicDetailModal, type ComicDetailSettings, ty
 
 const SETTINGS: ComicDetailSettings = {
     comicStatusColors: { "Reading": "#s1", "Plan to read": "#s2", "Completed": "#s3", "To be released": "#s4", "Dropped": "#s5" },
-    typeColors: { Movie: "#1", Series: "#2", Anime: "#3", Comics: "#7F77DD" },
+    typeColors: { Movie: "#1", Series: "#2", Anime: "#3", Comics: "#7F77DD", Books: "#b" },
     ratingTiers: [
         { label: "Poor", color: "#r1" },
         { label: "Fair", color: "#r2" },

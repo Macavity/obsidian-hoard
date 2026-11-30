@@ -4,6 +4,7 @@ const app = {
     tabs: {
         watchlist: "Watchlist",
         comics: "Comics",
+        books: "Books",
     },
     commands: {
         openPanel: "Open panel",

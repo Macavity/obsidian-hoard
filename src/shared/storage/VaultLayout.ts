@@ -2,7 +2,7 @@ import { normalizePath, type Vault } from 'obsidian';
 import { hasHoardKey } from './baseFile';
 
 /** The fixed type folders below the root; the folder of a note is its type. */
-export const TYPE_FOLDERS = ['Movie', 'Series', 'Anime', 'Comics'] as const;
+export const TYPE_FOLDERS = ['Movie', 'Series', 'Anime', 'Comics', 'Books'] as const;
 export type TypeFolder = (typeof TYPE_FOLDERS)[number];
 
 /** Root when no base with a `hoard:` block exists yet. */

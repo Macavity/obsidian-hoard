@@ -13,7 +13,7 @@ describe("validateSettings", () => {
             ...defaultSettings(),
             statusColors: { ...defaultSettings().statusColors, Watching: "#000000" },
             comicStatusColors: { ...defaultSettings().comicStatusColors, Reading: "#010101" },
-            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444" },
+            typeColors: { Movie: "#111111", Series: "#222222", Anime: "#333333", Comics: "#444444", Books: "#555555" },
             priorities: [{ name: "Urgent", color: "#FF0000" }],
             watchPlatforms: [{ name: "Netflix", color: "#E50914" }, { name: "Plex", color: "#123456" }],
             readPlatforms: [{ name: "Kindle", color: "#FF9900" }],
@@ -99,8 +99,8 @@ describe("validateSettings", () => {
     });
 
     it("keeps hex colours as the colour control and the defaults write them: #rgb, #rrggbb, with alpha, any case", () => {
-        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" }, statusColors: { Watching: "#abcd" } });
-        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF" });
+        const s = validateSettings({ typeColors: { Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF", Books: "#123456" }, statusColors: { Watching: "#abcd" } });
+        expect(s.typeColors).toEqual({ Movie: "#abc", Series: "#A1B2C3", Anime: "#11223344", Comics: "#ABCDEF", Books: "#123456" });
         expect(s.statusColors.Watching).toBe("#abcd");
     });
 

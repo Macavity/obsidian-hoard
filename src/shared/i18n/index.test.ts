@@ -41,7 +41,7 @@ function formPairs(): { label: string; form: string; enText: string; deText: str
 }
 
 // Words spelled the same in German; a de leaf may equal en only if every word outside {placeholders} is listed.
-const IDENTICAL_WORDS = new Set(["Anime", "April", "August", "Comic", "Comics", "Community", "Cover", "Hoard", "ISO", "Name", "November", "px", "Season", "September", "Status", "Studio", "Studios", "TMDB", "Trailer", "Vine", "Watchlist"]);
+const IDENTICAL_WORDS = new Set(["Anime", "April", "August", "Comic", "Comics", "Community", "Cover", "Hoard", "ISBN", "ISO", "Library", "Name", "November", "Open", "px", "Season", "September", "Status", "Studio", "Studios", "TMDB", "Trailer", "Vine", "Watchlist"]);
 
 function isAllowedIdentical(text: string): boolean {
     return text.replace(/\{\w+\}/g, " ").split(/[^\p{L}]+/u).filter(Boolean).every((w) => IDENTICAL_WORDS.has(w));

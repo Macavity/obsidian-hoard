@@ -1,147 +1,62 @@
-// The comics tab: the list tab of the design system with the comics' cards, rows, filters, sorting, shelves and texts.
-// Its own parts are the authors from the source cache, the covers fetched for cards in view and "Refresh cover".
+// The comics tab: the reading tab of the design system with the comics' cards, rows, filters, sorting, shelves and texts.
 
-import { askForMissingCover, cardSizeOf } from "../../../design-system/CardsView";
 import type { ListBulk } from "../../../design-system/listBulk";
-import type { ListTabSpec, Subscribe } from "../../../design-system/ListTab";
-import type { CardMenuItem, CardModel } from "../../../design-system/PosterCard";
-import type { SearchHelpField, SearchHelpTexts } from "../../../design-system/SearchHelpModal";
-import type { ShelfCustomizeOptions } from "../../../design-system/ShelfCustomizeModal";
+import type { ListTabSpec } from "../../../design-system/ListTab";
+import { noSources, type ReadingOpeners, readingTabSpec, type ReadingTabSources, statusBulk } from "../../../design-system/ReadingTab";
+import { type ReadingRow, renderReadingCell } from "../../../design-system/ReadingRows";
 import { t, type TranslationKey } from "../../../shared/i18n";
-import { labelFor } from "../../../shared/i18n/labels";
-import { searchHelpTexts } from "../../../shared/i18n/listChrome";
-import { withTitleTie } from "../../../shared/listing/listOrder";
-import { type BulkEntries, changeMany, removeMany } from "../../../shared/services/bulkActions";
+import type { BulkEntries } from "../../../shared/services/bulkActions";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
 import { COMIC_SHELVES } from "../domain/listConfig";
 import { comicSearchFields, matchedComics } from "../domain/listSearch";
 import { COMIC_SORT_KEYS, comicComparator } from "../domain/listSort";
-import { type ComicEntry, isComicStatus, PICKABLE_COMIC_STATUSES } from "../domain/model";
-import { changeStatus } from "../domain/progress";
-import { shownAuthor } from "../domain/shown";
-import { type ComicCardColors, toComicCard } from "./cardModel";
-import { comicFilterSections } from "./filterModel";
-import { type ComicRow, comicColumns, renderComicCell, toComicRow } from "./rowModel";
-import { refreshCoverWithNotice } from "./refreshAction";
-import { comicsTabTexts } from "./tabTexts";
+import type { ComicEntry } from "../domain/model";
 import type { ComicRefreshOutcome } from "../services/ComicRefreshService";
+import { comicColorsOf, toComicCard } from "./cardModel";
+import { comicFilterSections } from "./filterModel";
+import { coverRefresh } from "./refreshAction";
+import { comicColumns, toComicRow } from "./rowModel";
+import { comicStatuses } from "./statuses";
+import { comicsTabTexts } from "./tabTexts";
 
 /** The settings the comics tab reads. */
 export type ComicsTabSettings = Pick<ReadonlySettings, "comicStatusColors" | "typeColors" | "ratingTiers" | "cardSize" | "cardSizePhone" | "cardTextStyle">;
 
 /** Where a card, a row and the toolbar lead; the wiring binds the dialogs to the app. */
-export interface ComicsOpeners {
-    openDetail(id: string): void;
-    /** Undefined: the tab has no "+". */
-    openAdd?: () => void;
-    /** Undefined: the card menu has no Edit. */
-    openEdit?: (id: string) => void;
-    /** Flips the favourite of the comic; a failed save shows a notice. */
-    toggleFavorite(id: string): void;
-    openSearchHelp(texts: SearchHelpTexts, fields: readonly SearchHelpField[]): void;
-    openShelfCustomize(opts: ShelfCustomizeOptions): void;
-}
+export type ComicsOpeners = ReadingOpeners;
 
 /** What the tab takes from the sources: the authors shown, covers for cards in view, the card's cover refresh. */
-export interface ComicTabSources {
-    /** The authors shown: the note's, else the cached ones; for cards, rows, search and sorting alike. */
-    authorOf(e: ComicEntry): readonly string[];
-    /** A card without a cover became visible. */
-    queueCover(id: string): void;
-    refreshCover(id: string): Promise<ComicRefreshOutcome>;
-    /** Changes of the source data: the tab redraws. */
-    onChange: Subscribe;
-}
+export type ComicTabSources = ReadingTabSources<ComicEntry, ComicRefreshOutcome>;
 
-/** Without sources: the note's authors, no fetching. */
-const NO_SOURCES: ComicTabSources = {
-    authorOf: (e) => shownAuthor(e),
-    queueCover: () => undefined,
-    refreshCover: () => Promise.resolve("noid"),
-    onChange: () => () => undefined,
-};
-
-/** The searched fields as the help dialog lists them. */
-function searchHelpFields(authorOf: (e: ComicEntry) => readonly string[]): SearchHelpField[] {
-    return comicSearchFields(authorOf).map((f) => ({ name: f.name, text: f.text !== undefined, number: f.number !== undefined }));
-}
-
-/** Edit while there is an edit form, the favourite toggle, then the cover refresh with its notice. */
-function cardMenu(model: CardModel, openers: ComicsOpeners, sources: ComicTabSources): CardMenuItem[] {
-    const { openEdit } = openers;
-    const edit: CardMenuItem[] = openEdit ? [{ label: t("list.card.edit"), run: (id) => openEdit(id) }] : [];
-    return [
-        ...edit,
-        // the corner heart marks a favourite, so the card model says which toggle to offer
-        { label: t(model.corner ? "list.card.removeFavorite" : "list.card.addFavorite"), run: (id) => openers.toggleFavorite(id) },
-        { label: t("comics.card.refreshCover"), run: (id) => void refreshCoverWithNotice(id, () => sources.refreshCover(id)) },
-    ];
-}
-
-const colorsOf = (s: ComicsTabSettings): ComicCardColors => ({ status: s.comicStatusColors, type: s.typeColors.Comics });
-
-/**
- * The selection's delete (after `confirmDelete`, notes to the trash) and status, which goes through the same rule as
- * a single status change; a status the comics do not know fails as a whole.
- */
-export function comicsBulk(
-    read: BulkEntries<ComicEntry>["read"],
-    writer: BulkEntries<ComicEntry>["writer"] & { remove(id: string): Promise<void> },
-    confirmDelete: ListBulk["confirmDelete"],
-    now: () => Date,
-): ListBulk {
-    return {
-        confirmDelete,
-        remove: (ids) => removeMany(ids, writer),
-        setStatus: (ids, status) =>
-            isComicStatus(status)
-                ? changeMany(ids, (e, at) => changeStatus(e, status, at), { read, writer }, now)
-                : Promise.resolve({ done: 0, failed: ids.length, failedIds: [...ids] }),
-    };
+/** The selection's delete and status; see `statusBulk`. */
+export function comicsBulk(read: BulkEntries<ComicEntry>["read"], writer: BulkEntries<ComicEntry>["writer"] & { remove(id: string): Promise<void> }, confirmDelete: ListBulk["confirmDelete"], now: () => Date): ListBulk {
+    return statusBulk(comicStatuses, read, writer, confirmDelete, now);
 }
 
 /** The comics' list tab; `sources` gives the authors shown and fetches covers. */
 export function comicsTabSpec(
-    entries: ListTabSpec<ComicEntry, ComicRow>["entries"],
+    entries: ListTabSpec<ComicEntry, ReadingRow>["entries"],
     settings: SettingsRead<ComicsTabSettings>,
     openers: ComicsOpeners,
-    store: ListTabSpec<ComicEntry, ComicRow>["state"],
+    state: ListTabSpec<ComicEntry, ReadingRow>["state"],
     bulk: ListBulk,
-    sources: ComicTabSources = NO_SOURCES,
-): ListTabSpec<ComicEntry, ComicRow> {
-    const authorOf = (e: ComicEntry): readonly string[] => sources.authorOf(e);
-    const card = (e: ComicEntry, today: string): CardModel => toComicCard(e, authorOf, colorsOf(settings.get()), today);
-    const { openAdd } = openers;
-    return {
-        entries,
-        state: store,
+    sources: ComicTabSources = noSources("noid"),
+): ListTabSpec<ComicEntry, ReadingRow> {
+    return readingTabSpec({
+        entries, state, settings, openers, bulk, sources,
+        statuses: comicStatuses,
         shelves: COMIC_SHELVES,
-        search: (all, query) => matchedComics(all, query, authorOf),
-        comparator: (sort, today) => withTitleTie(comicComparator(sort, today, authorOf)),
-        cards: {
-            model: card,
-            menu: (model) => cardMenu(model, openers, sources),
-            shown: askForMissingCover((id) => sources.queueCover(id)),
-            size: (phone) => cardSizeOf(settings.get(), phone),
-            emptyIcon: "book-open",
-        },
-        rows: {
-            model: (e, today) => toComicRow(e, card(e, today), authorOf, settings.get().comicStatusColors, settings.get().ratingTiers, today),
-            columns: comicColumns,
-            renderCell: renderComicCell,
-        },
-        filters: comicFilterSections,
+        search: matchedComics,
         sortKeys: COMIC_SORT_KEYS.map((k) => ({ id: k.id, label: t(`comics.sort.keys.${k.id}` as TranslationKey), defaultDir: k.defaultDir })),
-        statuses: PICKABLE_COMIC_STATUSES.map((s) => ({ value: s, label: labelFor("comicStatus", s) })),
-        bulk,
-        open: {
-            detail: (id) => openers.openDetail(id),
-            ...(openAdd ? { add: () => openAdd() } : {}),
-            searchHelp: () => openers.openSearchHelp(searchHelpTexts(t("comics.searchHelp.searches")), searchHelpFields(authorOf)),
-            shelfCustomize: (opts) => openers.openShelfCustomize(opts),
-        },
-        texts: comicsTabTexts(),
-        redrawOn: [(cb) => settings.onChange(cb), sources.onChange],
-        searchOn: [],
-    };
+        comparator: comicComparator,
+        searchFields: comicSearchFields,
+        filters: comicFilterSections,
+        card: (e, authorOf, today) => toComicCard(e, authorOf, comicColorsOf(settings.get()), today),
+        row: (e, card, authorOf, today) => toComicRow(e, card, authorOf, settings.get().comicStatusColors, settings.get().ratingTiers, today),
+        columns: comicColumns,
+        renderCell: renderReadingCell,
+        emptyIcon: "book-open",
+        coverNotice: coverRefresh,
+        texts: { tab: comicsTabTexts(), refreshCover: t("comics.card.refreshCover"), searches: t("comics.searchHelp.searches") },
+    });
 }

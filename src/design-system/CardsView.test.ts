@@ -80,4 +80,24 @@ describe("CardsView", () => {
         expect(ids()).toEqual(atScroll);
         view.destroy();
     });
+
+    it("sizes the strip cards for the width the shelves leave once drawn (a scrollbar), not for the emptied scroller", () => {
+        const parent = document.body.createDiv();
+        parents.push(parent);
+        const view = new CardsView<Item>(parent, () => false, spec, () => undefined);
+        const scroller = parent.querySelector<HTMLElement>(".hoard-list__shelves") as HTMLElement;
+        // the shelves overflow the scroller: drawn, they bring up a 12 px scrollbar
+        Object.defineProperty(scroller, "clientWidth", { configurable: true, get: () => (scroller.childElementCount > 0 ? 324 : 336) });
+        const sections: ShelfSection<Item>[] = [{ id: "recent", kind: "strip", entries: items(10) }];
+        const input = { sections, count: 10, today: "2026-11-26", selection: noSelection };
+        const stripCardWidth = (): string => { const strip = scroller.querySelector<HTMLElement>(".hoard-shelf__strip"); return strip ? getComputedStyle(strip).getPropertyValue("--hoard-shelf-card-width").trim() : ""; };
+
+        view.show(input);
+        const first = stripCardWidth();
+        view.show(input);
+
+        expect(first).toBe("324px");
+        expect(stripCardWidth()).toBe("324px");
+        view.destroy();
+    });
 });

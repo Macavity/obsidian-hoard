@@ -141,7 +141,7 @@ describe("startSettings", () => {
         const createFolder = vi.spyOn(fake.app.vault, "createFolder").mockRejectedValueOnce(new Error("Folder already exists."));
         const wired = await startSettings(fake.app.vault, { parse, stringify }, () => undefined, vi.fn());
         expect(wired.layout().root).toBe("");
-        expect(createFolder.mock.calls.map(([path]) => path)).toEqual(["Movie", "Series", "Anime", "Comics"]);
+        expect(createFolder.mock.calls.map(([path]) => path)).toEqual(["Movie", "Series", "Anime", "Comics", "Books"]);
         expect(fake.app.vault.getAbstractFileByPath("Series")).not.toBeNull();
     });
 

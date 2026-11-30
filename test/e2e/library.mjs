@@ -20,6 +20,9 @@ export const ALL_TITLES = 19;
 /** Comics in the test vault. */
 export const ALL_COMICS = 11;
 
+/** Books in the test vault. */
+export const ALL_BOOKS = 3;
+
 /** The number on the count line ("19 titles"), NaN without one. */
 export const countLine = async () =>
     Number(/\d+/.exec(await browser.execute(() => window.document.querySelector(".hoard-list__count-text")?.textContent ?? ""))?.[0] ?? NaN);
@@ -47,10 +50,11 @@ export function snapshot() {
 export const changedNotes = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).sort();
 
 /**
- * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link) and when a
- * detail view opens (Alien's TMDB id from its IMDb id, Breaking Bad's seasons). A spec sees them change under it.
+ * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link), when a
+ * card without a cover shows (Der Schwarm's cover from Open Library) and when a detail view opens (Alien's TMDB id from
+ * its IMDb id, Breaking Bad's seasons). A spec sees them change under it.
  */
-const FILLED_BY_SOURCES = ["Anime/Frieren", "Movie/Alien", "Series/Breaking Bad"];
+const FILLED_BY_SOURCES = ["Anime/Frieren", "Movie/Alien", "Series/Breaking Bad", "Books/Der Schwarm"];
 
 /** changedNotes without the notes the sources fill by themselves. */
 export const ownChanges = (a, b) => changedNotes(a, b).filter((id) => !FILLED_BY_SOURCES.includes(id));
@@ -93,9 +97,9 @@ export async function openLibrary() {
     await waitForSelector(".hoard-list__count-text");
 }
 
-const TAB_LABELS = { watchlist: ["Watchlist"], comics: ["Comics"] };
+const TAB_LABELS = { watchlist: ["Watchlist"], comics: ["Comics"], books: ["Books", "Bücher"] };
 
-/** Switches the Hoard view to the tab `id` ("watchlist" or "comics") and waits until it is the active one. */
+/** Switches the Hoard view to the tab `id` ("watchlist", "comics" or "books") and waits until it is the active one. */
 export async function selectTab(id) {
     await until(`tab ${id}`, () => mark(".hoard-view-tabs__tab", TAB_LABELS[id], "view-tab"));
     await click("[data-hoard-smoke='view-tab']");
@@ -110,6 +114,13 @@ export async function openComics() {
     await openLibrary();
     await selectTab("comics");
     await untilCount(ALL_COMICS, "comics on the count line");
+}
+
+/** Opens the Hoard view on the books tab and waits until the count line shows every book. */
+export async function openBooks() {
+    await openLibrary();
+    await selectTab("books");
+    await untilCount(ALL_BOOKS, "books on the count line");
 }
 
 const FINISH_DATE = ["Set finish date automatically", "Enddatum automatisch setzen"];

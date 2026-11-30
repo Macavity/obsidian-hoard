@@ -5,7 +5,7 @@ import type { ApiCheckResult } from "../api/lookup";
 export type GapKind = "cover" | "totals" | "seasonDates";
 /** `fillable`: asking the sources again may help; `elsewhere`: it needs a key, an id or the user's hand. */
 export type GapCategory = "fillable" | "elsewhere";
-export type GapSource = "tmdb" | "comicvine";
+export type GapSource = "tmdb" | "comicvine" | "openlibrary";
 export type GapReason =
     | { kind: "never" }
     | { kind: "retry" }
@@ -45,6 +45,18 @@ export function reasonOf(
 /** Builds the gap of one kind with its category derived from the reason. */
 export function gapOf(id: string, gap: GapKind, reason: GapReason): EntryGap {
     return { id, gap, category: categoryOf(reason), reason };
+}
+
+/** The gaps of one entry, one per missing kind and its check field, each with the reason that field's last check under `key` gives. */
+export function entryGaps<F extends string>(
+    id: string,
+    key: string,
+    cache: GapLookup<F>,
+    missing: readonly (readonly [GapKind, F])[],
+    source: GapSource,
+    notFound: () => GapReason,
+): EntryGap[] {
+    return missing.map(([kind, field]) => gapOf(id, kind, reasonOf(cache.lastResult(key, field), source, notFound)));
 }
 
 /** Only the gaps of one category. */

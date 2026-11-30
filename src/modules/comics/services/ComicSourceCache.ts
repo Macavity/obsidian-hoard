@@ -1,13 +1,8 @@
 import { SOURCE_KINDS } from "../../../shared/api/comicTypes";
-import { readOptionalNumber, readRecord, readString, readStringList } from "../../../shared/domain/read";
+import { readWholeCount, readRecord, readString, readStringList } from "../../../shared/domain/read";
 import { DeviceSourceCache, type SourceCacheSpec } from "../../../shared/services/SourceCache";
 import type { LocalStore } from "../../../shared/storage/LocalStore";
 import { emptyComicSourceData, type ComicSourceData, type ComicSourceField } from "../domain/sourceData";
-
-const count = (v: unknown): number => {
-    const n = readOptionalNumber(v) ?? 0;
-    return Number.isInteger(n) && n > 0 ? n : 0;
-};
 
 function readData(v: unknown): ComicSourceData {
     const r = readRecord(v);
@@ -15,8 +10,8 @@ function readData(v: unknown): ComicSourceData {
         author: readStringList(r.author),
         publisher: readString(r.publisher),
         kind: SOURCE_KINDS.find((k) => k === r.kind) ?? "",
-        totalChapters: count(r.totalChapters),
-        totalVolumes: count(r.totalVolumes),
+        totalChapters: readWholeCount(r.totalChapters),
+        totalVolumes: readWholeCount(r.totalVolumes),
         coverUrl: readString(r.coverUrl),
         releaseDate: readString(r.releaseDate),
         url: readString(r.url),

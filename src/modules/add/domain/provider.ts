@@ -1,4 +1,4 @@
-export type AddKind = "anime" | "series" | "movie" | "comic";
+export type AddKind = "anime" | "series" | "movie" | "comic" | "book";
 
 /** One search hit, already mapped to what the dialog shows. */
 export interface AddHit {

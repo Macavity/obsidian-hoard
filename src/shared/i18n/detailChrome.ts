@@ -10,6 +10,9 @@ export function detailChromeTexts() {
         footer: { remove: t("detail.remove"), addFavorite: t("detail.favorite.add"), edit: t("detail.edit") },
         favorite: { add: t("detail.favorite.add"), remove: t("detail.favorite.remove") },
         noteMissing: t("detail.noteNotFound"),
+        status: t("detail.status"),
+        openLink: t("detail.openLink"),
+        openNote: t("detail.openNote"),
         ratingLabel: t("detail.rating"),
         history: {
             title: t("detail.history.title"),

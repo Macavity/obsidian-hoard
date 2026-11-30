@@ -7,7 +7,7 @@ const TODAY = "2026-11-25";
 
 function settings(over: Partial<CardSettings> = {}): CardSettings {
     return {
-        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD" },
+        typeColors: { Movie: "#378ADD", Series: "#BA7517", Anime: "#1D9E75", Comics: "#7F77DD", Books: "#b" },
         statusColors: {
             "Watching": "#1D9E75",
             "Plan to watch": "#00A9A5",

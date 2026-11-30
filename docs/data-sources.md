@@ -13,7 +13,13 @@ source:
   - src/shared/api/wikidataApi.ts
   - src/shared/api/comicVineApi.ts
   - src/shared/api/tenraiApi.ts
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+  - src/modules/books/services/BookGateway.ts
+  - src/modules/books/services/BookRefreshService.ts
+  - src/modules/books/domain/sourceMerge.ts
+  - src/shared/api/openLibraryApi.ts
+  - src/shared/api/bookTypes.ts
+  - docs/values.md
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Data sources
@@ -34,6 +40,7 @@ thing to ask of the user.
 | `Anime` | Tenrai (MyAnimeList data) | none |
 | `Movie`, `Series` | TMDB, Cinemeta, OMDb | TMDB and OMDb need a key, Cinemeta none |
 | `Comic` | Tenrai (MyAnimeList manga data), Comic Vine, Wikidata, by the ids of the entry | Comic Vine needs a key, the others none |
+| `Book` | Open Library, by work id or ISBN | none |
 
 A comic's source is decided by its ids, not by a Type: data is fetched for every source id the entry has (the
 properties `MAL ID`, `Comic Vine ID`, `Wikidata ID`, or the one its link points at).
@@ -44,7 +51,7 @@ properties `MAL ID`, `Comic Vine ID`, `Wikidata ID`, or the one its link points 
   to Tenrai's.
 - AniList is only a link resolver: a pasted AniList anime or manga link is turned into a MyAnimeList id, and the
   data comes from Tenrai. It is never searched. An AniList entry without a MyAnimeList id cannot be added this way.
-- There is no client for Metron, Grand Comics Database, MangaDex, Kitsu, MangaUpdates, Google Books or Open Library.
+- There is no client for Metron, Grand Comics Database, MangaDex, Kitsu, MangaUpdates or Google Books. Open Library serves the books only; the comics do not use it (see below).
 
 ## Composed data
 
@@ -90,8 +97,8 @@ For `Comic`:
 | Source kind | Tenrai (Manga, Manhwa, Manhua, One-shot, Doujinshi), Comic Vine (always "Comic"), Wikidata (class of the item) |
 | Publisher | Tenrai (first serialization), Comic Vine, Wikidata; kept in the cache and shown in the detail view under the author |
 
-**Wikidata** was chosen over Open Library because it lists a comic as a series, with start year, authors and
-publisher of the series; Open Library lists single volumes and editions. What the client does (details and the
+**Wikidata** was chosen over Open Library for the comics because it lists a comic as a series, with start year, authors and
+publisher of the series; Open Library lists works and editions, which is what a book is. What the client does (details and the
 reason for the search route in the header comment of `src/shared/api/wikidataApi.ts`):
 
 - Search by class (`P31`): comic book series, limited series, comic book album (→ Comic), graphic novel, webcomic,
@@ -118,11 +125,22 @@ detail is fetched after a hit is picked, because search hits carry no totals.
 **No guessing.** Source data is fetched only for an entry that has a source id, as a property or derivable from its
 link. There is no background search by title.
 
+For `Book` there is one source, so no ranking: **Open Library**, keyless, [decisions in books.md](books.md). A works search
+(`search.json?q=<text>`, ten hits) returns per work the author, first publish year, cover, the median page count over
+the editions and the ISBNs of the editions. A work's details are the same route with `q=key:/works/<id>`, an ISBN is
+resolved with `search.json?isbn=<isbn>` to the work it belongs to. The cover is `covers.openlibrary.org/b/id/<cover id>-L.jpg`.
+A doc leaves out every field it has no value for, so a hit without cover or page count is normal; no match is an empty list
+with status 200. The contract is in the header comment of `src/shared/api/openLibraryApi.ts`.
+
+**Why not Google Books.** Without a key its quota is effectively 0 (HTTP 429, limit 0, checked 2026-11-29): it needs a
+key from a Google Cloud project, and every search would go to Google, against "Privacy and Security first"
+([values.md](values.md)). It can be added later in `BookGateway`, the one place that knows the books' sources.
+
 ## When a source fails
 
 Fallback is the same rule as the ranking: a source that fails is skipped for that request and the next one delivers.
 
-- **Search.** Watchlist: failed sources are named under the results ("… did not answer"); a source without a key
+- **Search.** Books: the one source fails, the section shows the reason (Open Library is named); a book can always be added by hand. Watchlist: failed sources are named under the results ("… did not answer"); a source without a key
   is passed over silently. Comics: every source that was not asked (no Comic Vine key, Wikidata busy) or failed is
   named. If every asked source fails, the section shows the reason. An entry can always be added by hand; every
   Type can be tracked without a source, totals included.
@@ -144,7 +162,8 @@ Fallback is the same rule as the ranking: a source that fails is skipped for tha
   `transient`: opening the note asks the seasons again after 1 hour, although it has some. A link "not found" ends
   the chain; the result counts as found.
 - **Pacing**, as constants in the code: Tenrai requests 400 ms apart (one pace for watchlist and comics). Comic
-  Vine one at a time, 1000 ms apart, because of its hourly limit per resource and burst blocking. Wikidata one at
+  Vine one at a time, 1000 ms apart, because of its hourly limit per resource and burst blocking. Open Library one at a time, 1000 ms apart (it asks clients without a key to stay at about one request per
+  second). Wikidata one at
   a time, 500 ms apart: Wikimedia answered 429 after about five requests in a burst, and one search costs up to
   three. A `Retry-After` of a busy Wikidata (429 or 503; 5 s without the header, at most 60 s) holds back the next
   request. The add dialog debounces typing by 600 ms, and a Wikidata search that a newer one has replaced stops asking.
@@ -183,6 +202,15 @@ Everything else (the source's author, publisher, source kind, totals, cover addr
 the device cache, not synchronised, under the comic's first key in ranking order: `mal-manga:<id>`, else
 `comicvine:<id>`, else `wikidata:<id>`. The author of the source is never written to the note unless the user
 changed it in the form; see [comics.md](comics.md).
+
+## What the source writes to a book note
+
+Only additive, without stamping `Date Modified`: the work id and link when the note has none, the cover when it has
+none, and `Total Pages` only while it is 0, never lowered or overwritten; the page count is the median over the editions,
+an estimate. Pages read are never touched. Only the explicit "Refresh cover" of a card replaces a set cover. Everything
+else (the source's author, year, ISBNs, cover address) lives in the device cache under `openlibrary:<work id>`. A book
+known only by its ISBN is resolved through it, gets the work id written, and keeps its retry state under `isbn:<isbn>`
+until then. Details: [books.md](books.md).
 
 ## Source kind and Category
 

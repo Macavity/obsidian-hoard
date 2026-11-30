@@ -1,0 +1,35 @@
+/* Progress counter of a detail view (src/design-system/Counter.ts): −1, the read field and +1 in one row, the total
+   field with its label in a row below. */
+
+.hoard-counter {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+}
+
+.hoard-counter__total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--size-4-2);
+    margin-top: var(--size-4-2);
+}
+
+button.hoard-counter__step {
+    width: 30px;
+    height: 30px;
+    font-size: var(--font-ui-medium);
+}
+
+button.hoard-counter__step:not(.clickable-icon) {
+    padding: 0;
+}
+
+input.hoard-counter__field {
+    width: 7em;
+    text-align: center;
+}
+
+.hoard-counter__total input.hoard-counter__field {
+    width: 12em;
+}

@@ -110,7 +110,7 @@ describe("compose", () => {
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         const view = p.views.get(HOARD_VIEW_TYPE)?.({}) as HoardView;
         await view.onOpen();
-        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics", "Books"]);
         expect(view.contentEl.querySelector(".hoard-card")).toBeNull();
         view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
         expect(Notice.shown).toHaveLength(2);
@@ -126,7 +126,7 @@ describe("compose", () => {
         await compose(plugin).unload();
         expect(Notice.shown).toEqual(["Hoard could not load its notes. See the developer console for details."]);
         // logged once per owner, shown once
-        expect(error).toHaveBeenCalledTimes(2);
+        expect(error).toHaveBeenCalledTimes(3);
         expect([...(plugin as unknown as Plugin).views.keys()]).toEqual(["hoard-view"]);
         expect((plugin as unknown as Plugin).settingTabs).toHaveLength(1);
     });
@@ -155,7 +155,7 @@ describe("compose", () => {
         const { plugin } = host({ "Hoard/Movie/Heat.md": "---\nName: Heat\n---\n", "Hoard/Comics/Solo.md": "---\nName: Solo\n---\n" });
         await compose(plugin).unload();
         const view = await openedView(plugin);
-        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics", "Books"]);
         expect(cardTitles(view)).toEqual(["Heat"]);
         view.contentEl.querySelectorAll<HTMLElement>(".hoard-view-tabs__tab")[1]?.click();
         expect(cardTitles(view)).toEqual(["Solo"]);
@@ -185,7 +185,7 @@ describe("compose", () => {
         await compose(plugin).unload();
         expect(error).toHaveBeenCalledWith("[Hoard] could not load the comics", expect.any(Error));
         const view = await openedView(plugin);
-        expect(tabLabels(view)).toEqual(["Watchlist", "Comics"]);
+        expect(tabLabels(view)).toEqual(["Watchlist", "Comics", "Books"]);
         expect(cardTitles(view)).toEqual(["Heat"]);
         view.contentEl.querySelectorAll<HTMLElement>(".hoard-view-tabs__tab")[1]?.click();
         expect(view.contentEl.querySelector(".hoard-list__add")).toBeNull();
@@ -209,10 +209,10 @@ describe("compose", () => {
             document.body.empty();
         });
 
-        it("opens from the watchlist tab with the watchlist kinds on top and the comics last", async () => {
+        it("opens from the watchlist tab with the watchlist kinds on top, then the comics and the books", async () => {
             const { view } = await composed();
             view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
-            expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics"]);
+            expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics", "Books"]);
             await view.onClose();
         });
 
@@ -220,7 +220,15 @@ describe("compose", () => {
             const { view } = await composed();
             clickTab(view, 1);
             view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
-            expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies"]);
+            expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies", "Books"]);
+            await view.onClose();
+        });
+
+        it("opens from the books tab with books on top", async () => {
+            const { view } = await composed();
+            clickTab(view, 2);
+            view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
+            expect(sections()).toEqual(["Books", "Anime", "Series", "Movies", "Comics"]);
             await view.onClose();
         });
 
@@ -228,11 +236,11 @@ describe("compose", () => {
             const { plugin, view } = await composed();
             const command = (plugin as unknown as Plugin).commands.find((c) => c.id === "add-title");
             command?.callback?.();
-            await vi.waitFor(() => expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics"]));
+            await vi.waitFor(() => expect(sections()).toEqual(["Anime", "Series", "Movies", "Comics", "Books"]));
             document.body.empty();
             clickTab(view, 1);
             command?.callback?.();
-            await vi.waitFor(() => expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies"]));
+            await vi.waitFor(() => expect(sections()).toEqual(["Comics", "Anime", "Series", "Movies", "Books"]));
             await view.onClose();
         });
 
@@ -259,7 +267,7 @@ describe("compose", () => {
             await compose(plugin).unload();
             const view = await openedView(plugin);
             view.contentEl.querySelector<HTMLElement>(".hoard-list__add")?.click();
-            expect(sections()).toEqual(["Anime", "Series", "Movies"]);
+            expect(sections()).toEqual(["Anime", "Series", "Movies", "Books"]);
             await view.onClose();
         });
     });

@@ -15,7 +15,7 @@ source:
   - .github/workflows/smoke.yml
   - scripts/smoke-docker.mjs
   - package.json
-source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
+source_commit: 1baa9b72a345569ddf7ca70d277741dd3b924ce2
 ---
 
 # Technical framework
@@ -24,7 +24,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 
 ## Rules that hold, and where they are enforced
 
-**Zones and edges** (`.fallowrc.json` `boundaries`, `requireAllFiles: true`): `app`, `design-system`, `shared`, `styles`, `tooling`, `test-helpers`, `obsidian-mock` and one zone per module (`settings`, `watchlist`, `add`, `agent-skills`, `comics`). Today `shared` and `design-system` import no module; `watchlist` and `comics` reach `settings` and `add` for types only (`allowTypeOnly`); `app` reaches everything. A new edge is a config change that goes through the `exports-reviewer` agent. CI flags edits to rule files (`rules-changed` job, informational).
+**Zones and edges** (`.fallowrc.json` `boundaries`, `requireAllFiles: true`): `app`, `design-system`, `shared`, `styles`, `tooling`, `test-helpers`, `obsidian-mock` and one zone per module (`settings`, `watchlist`, `add`, `agent-skills`, `comics`, `books`). Today `shared` and `design-system` import no module; `watchlist`, `comics` and `books` reach `settings` and `add` for types only (`allowTypeOnly`); `app` reaches everything. A new edge is a config change that goes through the `exports-reviewer` agent. CI flags edits to rule files (`rules-changed` job, informational).
 
 **Module barrel** (ESLint `import-x/no-restricted-paths`): another module, `shared` and `design-system` reach a module only through its `src/modules/<m>/exports.ts`. `exports.ts` only re-exports by name from its own module (`export { a } from './x'`; no definitions, no `*`, no `../`). Fallow decides which edges exist, ESLint that they go through the barrel.
 
@@ -40,7 +40,7 @@ source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 
 **TypeScript** (`tsconfig.json`): `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `isolatedModules`, target and lib ES2022, no `allowJs`. `@ts-ignore` and `@ts-nocheck` are banned; `@ts-expect-error` is banned in `src` and allowed with a description in `test/**` and `*.test.ts`. `@typescript-eslint/no-empty-function`, `require-await`, and `no-console` (only `warn`, `error`, `debug`) are errors; `src/app/main.ts` is not exempt from any of them (`architecture.test.ts`).
 
-**No inline configuration in `src`.** `noInlineConfig: true` for `src/**/*.ts`, so `eslint-disable` comments do nothing there; `scripts/check-eslint-disables.mjs` additionally rejects undescribed directives, the never-disable rules (`no-static-styles-assignment`, `no-explicit-any`, `ui/sentence-case`) and any `fallow-ignore` comment in `.ts` and `.css`. A fallow exception exists only as an entry with a reason in `.fallowrc.json`, with the owner's approval. The config has no `thresholdOverrides`; `health.maxCrap` is 30 and reads Istanbul coverage from `coverage/coverage-final.json`; `audit.gate` is `new-only`. `ignoreDependencies` and `ignorePatterns` exist only for tooling: `scripts/**`, `test/e2e/**` and `test/lint/**` are outside fallow (still linted by ESLint, which ignores only `dist`, `node_modules`, `.claude`, `scripts/**/*.d.mts`), so the packages only the WebdriverIO specs use or `wdio.conf.mjs` names as strings are listed in `ignoreDependencies`.
+**No inline configuration in `src`.** `noInlineConfig: true` for `src/**/*.ts`, so `eslint-disable` comments do nothing there; `scripts/check-eslint-disables.mjs` additionally rejects undescribed directives, the never-disable rules (`no-static-styles-assignment`, `no-explicit-any`, `ui/sentence-case`) and any `fallow-ignore` comment in `.ts` and `.css`. A fallow exception exists only as an entry with a reason in `.fallowrc.json`, with the owner's approval. One rule is off, `css-dead-surface`: fallow scans markup only and never sees a class set through Obsidian's `cls:` option or `toggleClass`, so every finding is a false alarm; `scripts/check-css-classes.mjs` (part of `pnpm lint`) checks for dead CSS classes instead. The config has no `thresholdOverrides`; `health.maxCrap` is 30 and reads Istanbul coverage from `coverage/coverage-final.json`; `audit.gate` is `new-only`. `ignoreDependencies` and `ignorePatterns` exist only for tooling: `scripts/**`, `test/e2e/**` and `test/lint/**` are outside fallow (still linted by ESLint, which ignores only `dist`, `node_modules`, `.claude`, `scripts/**/*.d.mts`), so the packages only the WebdriverIO specs use or `wdio.conf.mjs` names as strings are listed in `ignoreDependencies`.
 
 **Obsidian API level.** `manifest.json` has `isDesktopOnly: false` and `minAppVersion` 1.13.0; `test/minAppVersion.test.ts` fails when `src` uses an API newer than `minAppVersion`. Phone layout is part of every feature, not a follow-up.
 

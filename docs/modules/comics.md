@@ -43,7 +43,7 @@ flowchart LR
 | --- | --- |
 | `model.ts` | `ComicEntry` (extends `EntryBase`: `author`, `malId`, `comicVineId`, `wikidataId`, `chaptersRead`, `totalChapters`, `volumes: Volume[]`, `lastRead`), `COMIC_STATUSES` (also the sort and shelf order), `PICKABLE_COMIC_STATUSES` (without `To be released`) |
 | `entryProps.ts` | `COMIC_PROPS` (property names), `comicFromProps` (tolerant read, never throws, defaults per field, status default `Plan to read`), `comicToProps` (order of a new note; optional fields only with a value), `readVolume` / `volumeToProps` |
-| `progress.ts` | `trackingMode` (volumes if any, else chapters), `readCount` / `totalCount` / `progressPercent`, the edits that run the completion rule (`setChaptersRead`, `setTotalChapters`, `toggleVolume`, `fillVolumes`, `clearVolumes`), `changeStatus`, `stampRead` (`Last Read`), `toVolumeMode` / `toChapterMode` |
+| `progress.ts` | `trackingMode` (volumes if any, else chapters), `readCount` / `totalCount` / `comicProgress` (`Progress`; `percentOf` makes the percent), the edits that run the completion rule (`setChaptersRead`, `setTotalChapters`, `toggleVolume`, `fillVolumes`, `clearVolumes`), `stampRead` (`Last Read`), `toVolumeMode` / `toChapterMode` |
 | `volumes.ts` | `addVolume`, `removeVolume`, `editVolume`: structural, no completion rule |
 | `volumesPatch.ts` | `patchVolumes`: writes `Volumes` field by field through `shared/util/patchList`, so unknown fields of a volume object survive |
 | `newComic.ts` | `ComicDraft` (what the form edits), `blankDraft`, `newComic` (id `Comics/<safeName>`) |
@@ -52,8 +52,9 @@ flowchart LR
 | `sourceKey.ts` | `comicIdsOf` (id property, else the id the `URL` points at), `comicSourceKeys` (`mal-manga:`, `comicvine:`, `wikidata:`), `leadSourceKey` (first key = cache key) |
 | `comicLink.ts` / `sourceLinks.ts` | `parseComicLink` (MAL, AniList, Comic Vine `4050-`, Wikidata; pattern only) / `sourceLinks`, `SOURCE_NAMES` (Tenrai is shown as MyAnimeList) |
 | `ranking.ts` | `composeComic`: per field the first of Tenrai, Comic Vine, Wikidata with a value |
-| `sourceData.ts` / `sourceMerge.ts` | `ComicSourceData` (what the cache holds) / `adoptSource` (additive merge into the note) |
-| `entryProps.ts`, `comicEdit.ts` | `Platform` is read, written and edited like `Category` (`EntryBase.platform`); `ui/ComicForm.ts` has the Platform chips from `readPlatforms`, `ui/detailHeader.ts` the pills, `ui/filterModel.ts` the filter section, `listSearch.ts` the `platform` field |
+| `sourceData.ts` / `sourceMerge.ts` | `ComicSourceData` (what the cache holds) / `adoptSource` (additive merge into the note; with `Totals Locked` volumes and chapter total stay) |
+| `totalsLock.ts` | when Hoard sets `Totals Locked` by itself: `draftDeviates` (adding below the sources' totals), `editLowersTotal`, `removalLocks` (removing a volume while one stays) |
+| `entryProps.ts`, `comicEdit.ts` | `Platform` is read, written and edited like `Category` (`EntryBase.platform`); `ui/ComicForm.ts` has the Platform chips from `readPlatforms`, the detail view the pills (`design-system/ReadingDetailModal.ts`), `ui/filterModel.ts` the filter section, `listSearch.ts` the `platform` field |
 | `hitDraft.ts` / `sourceKind.ts` | `hitDraft` (add form from a hit and the answer), `withoutSourceAuthor` / `categoryForKind` |
 | `library.ts` / `shown.ts` | `comicInLibrary` (source key, else exact normalised title) / `shownAuthor` (note's, else cache's) |
 | `listConfig.ts`, `listSort.ts`, `listSearch.ts` | `COMIC_SHELVES`, `COMIC_LIST_STATE` (store key `comicsList`, default sort `dateAdded` desc), sort keys and comparators, search fields (title, author, category, year, rating, chapters); built on [shared-listing.md](shared-listing.md) |
@@ -69,14 +70,17 @@ Progress in short: volume mode counts only volumes whose `releaseDate` is not in
 
 ## UI (`ui/`)
 
-- **`comicsTab.ts`**: `comicsTabSpec` fills the design system's `ListTab` ([design-system.md](design-system.md)) with cards (`cardModel.ts`), rows (`rowModel.ts`), filters (`filterModel.ts`: Status, Rating, Category), sort keys, shelves, texts (`tabTexts.ts`); card menu = Edit, favourite, "Refresh cover". `comicsBulk` is the selection's delete and status (`changeStatus`).
-- **`ComicDetailModal.ts`**: saves every change at once. Progress clicks go through `queueChange` → `writer.queueSave` (view shows the queued state until the reader catches up); other edits through `edit` → `flush` → `writer.save` in a `SerialQueue`. `paintProgress` mounts `chapterCounter.ts` (−1, +1, read field, total field; empty total = 0 = unknown) or `VolumeGrid.ts` (tick cells, all / none / add, per-volume name, release date, remove; a future volume's cell is disabled) by `trackingMode`. Parts: `detailHeader.ts` (cover, title, authors, publisher, status pill, badges), `detailStats.ts` (progress line and bar), `detailSources.ts` (a link per source id and the refresh button), `refreshAction.ts` (notices, busy state). See [../flows/edit-and-write.md](../flows/edit-and-write.md).
-- **`ComicEditModal.ts`** + **`ComicForm.ts`**: the form (`mountComicForm`, purpose `add` or `edit`; source id fields only on edit; the volume count field only when switching a chapter comic to volumes). The modal applies `changedOnly` → `losesVolumes` confirmation → `applyEdit`.
-- **`comicsAddProvider.ts`** + **`ComicHitForm.ts`**: the comics' `AddProvider` (kind `comic`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountComicHitForm`, which waits for `gateway.details`), `resolveUrl` (pasted link). Saving: `writer.create(newComic(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
+The UI is built on the design system's reading blocks, shared with the books ([design-system.md](design-system.md#reading-owners)); the files here hold what is the comics' own.
+
+- **`statuses.ts`**: `comicStatuses`, the `StatusVocabulary` the tab, the form and the detail view's pill draw from (picks, labels, the status change through `stampProgress`).
+- **`comicsTab.ts`**: `comicsTabSpec` fills `readingTabSpec` with cards (`cardModel.ts`, `comicColorsOf`), rows (`rowModel.ts` over `ReadingRows`), filters (`filterModel.ts`: Status, Rating, Category, Platform), sort keys, shelves, texts (`tabTexts.ts`); card menu = Edit, favourite, "Refresh cover". `comicsBulk` is `statusBulk` with `comicStatuses`.
+- **`ComicDetailModal.ts`**: a `ReadingDetailModal` (saves every change at once; progress clicks go through `queueChange` → `writer.queueSave`, other edits through `edit` → `flush` → `writer.save` in a `SerialQueue`). Its progress section by `trackingMode`: the design system's `Counter` (−1, +1, read field, total field; empty total = 0 = unknown; not bounded) or `VolumeGrid.ts` (tick cells, all / none / add, per-volume name, release date, remove; a future volume's cell is disabled; styles in `VolumeGrid.css`). The shared lock button of `Totals Locked` heads the progress; removing a volume locks through `queueLockingChange` (`removalLocks`). Own parts: `detailStats.ts` (progress line), `detailSources.ts` (a link per source id over `renderDetailSources`), `refreshAction.ts` (`coverRefresh`, `sourcesRefresh`: `noticedRefresh` with the comics' notices). See [../flows/edit-and-write.md](../flows/edit-and-write.md).
+- **`ComicEditModal.ts`** + **`ComicForm.ts`**: the form (`mountComicForm` over `mountReadingForm`, purpose `add` or `edit`; own fields: the mode and its counters, the volume count field only when switching a chapter comic to volumes; source id fields only on edit; the shared lock row, switched on by `editLowersTotal` on edit and `draftDeviates` when adding from a hit). The modal is a `ReadingEditModal` and applies `changedOnly` → `losesVolumes` confirmation → `applyEdit`.
+- **`comicsAddProvider.ts`** + **`ComicHitForm.ts`**: the comics' `AddProvider` (kind `comic`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountComicHitForm`, which waits for `gateway.details`), `resolveUrl` (pasted link). Saving: `saveFetched` with `writer.create(newComic(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
 
 ## Wiring (`src/app/wiring/`)
 
-`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddProvider`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`), `comicsBulkOwner` (ids for "Refresh all titles", `gaps()` for "Fetch missing source data" and the tab's dialog, and cache `prune`; `comicGaps` / `hasTotals` in `modules/comics/domain/gaps.ts`, checks `details` and `totals` with a 30-day `okHolds`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
+`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddProvider`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the comics' `DetailGaps`; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`, over `listViewTab` with the tab's `ListGaps`), `comicsBulkOwner` (ids for "Refresh all titles", `gaps()` for "Fetch missing source data" and the tab's dialog, and cache `prune`; `comicGaps` / `hasTotals` in `modules/comics/domain/gaps.ts`, checks `details` and `totals` with a 30-day `okHolds`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
 
 ## Where do I change X
 
@@ -84,19 +88,19 @@ Progress in short: volume mode counts only volumes whose `releaseDate` is not in
 | --- | --- |
 | A note property (name, default, order) | `domain/entryProps.ts` (+ `model.ts`, `newComic.ts`, `comicEdit.ts` `DRAFT_KEYS` if the form edits it) |
 | Completion, reopen, counting, `Last Read` | `domain/progress.ts` |
-| What a refresh may write to the note | `domain/sourceMerge.ts`, `noteAfter` in `services/ComicRefreshService.ts` |
+| What a refresh may write to the note | `domain/sourceMerge.ts`, `noteAfter` in `services/ComicRefreshService.ts`; when Hoard locks the totals: `domain/totalsLock.ts` |
 | Which source wins a field | `domain/ranking.ts` |
 | A new source or link pattern | `domain/sourceKey.ts`, `comicLink.ts`, `sourceLinks.ts`, `services/ComicGateway.ts`, client in `shared/api` |
 | Request spacing | `services/ComicGateway.ts` (`*_GAP_MS`, `comicPacing`) |
 | Retry timing of the cache | `shared/services/SourceCache.ts` (`RETRY_AFTER`) |
 | Form fields | `ui/ComicForm.ts`; prefill from a hit: `domain/hitDraft.ts` |
 | Shelves, sort keys, search fields | `domain/listConfig.ts`, `listSort.ts`, `listSearch.ts` |
-| Card / row content | `ui/cardModel.ts`, `ui/rowModel.ts` |
+| Card / row content | `ui/cardModel.ts`, `ui/rowModel.ts` (columns and cells: `design-system/ReadingRows.ts`) |
 | Texts | `src/shared/i18n/en/comics.ts`, `de/comics.ts` |
 
 ## Failure points
 
-- `ComicDetailModal.current()` throws when neither the reader nor the view holds an entry; `onOpen` closes at once if the id is unknown, and the view closes when the note disappears.
+- `ReadingDetailModal.current()` (the comic detail view) throws when neither the reader nor the view holds an entry; `onOpen` closes at once if the id is unknown, and the view closes when the note disappears.
 - `refreshEntry` / `refreshCover` return `failed` when the note cannot be saved; a failed lookup only records the retry state (`recordLookupFailure`).
 - A partial answer (one source failed) records `details` as `transient`, so it is due again after an hour.
 - `saver` in `comicsAddProvider.ts`: `writer.create` returning `null` leaves the dialog open; a failing `adopt` is only logged, the note stays.

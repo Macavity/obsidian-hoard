@@ -12,7 +12,7 @@ import { type ComicsOpeners, type ComicsTabSettings, comicsBulk, comicsTabSpec }
 
 const SETTINGS: ComicsTabSettings = {
     comicStatusColors: { "Reading": "#1", "Plan to read": "#2", "Completed": "#3", "To be released": "#4", "Dropped": "#5" },
-    typeColors: { Movie: "#m", Series: "#s", Anime: "#a", Comics: "#c" },
+    typeColors: { Movie: "#m", Series: "#s", Anime: "#a", Comics: "#c", Books: "#b" },
     ratingTiers: [1, 2, 3, 4, 5].map((n) => ({ label: `T${n}`, color: `#t${n}` })),
     cardSize: 0,
     cardSizePhone: 0,

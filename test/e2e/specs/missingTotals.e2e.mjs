@@ -1,5 +1,5 @@
 // Step "missingTotals": the settings tab has "Fetch missing source data" under Maintenance. A click asks with the number of
-// titles that lack seasons or a chapter total, or says there is nothing to fetch; the spec cancels, so no note changes.
+// titles with missing data the sources may still fill, or says there is nothing to fetch; the spec cancels, so no note changes.
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
 import { mark, markSourceRow, openSettings } from "../entries.mjs";

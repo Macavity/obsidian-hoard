@@ -58,10 +58,10 @@ export function listChromeTexts() {
 }
 
 /**
- * The chrome plus the owner's own wording, from its text group `group` (`list` for the watchlist, `comics`): "+",
+ * The chrome plus the owner's own wording, from its text group `group` (`list` for the watchlist, `comics`, `books`): "+",
  * the empty hints, the search placeholder, the rows hint and the shelves. `buckets` labels the buckets of each grouping.
  */
-export function listTabTexts(group: "list" | "comics", buckets: Readonly<Record<string, (key: string) => string>>) {
+export function listTabTexts(group: "list" | "comics" | "books", buckets: Readonly<Record<string, (key: string) => string>>) {
     const text = (key: string): string => t(`${group}.${key}` as TranslationKey);
     return {
         ...listChromeTexts(),
