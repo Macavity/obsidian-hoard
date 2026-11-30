@@ -109,10 +109,10 @@ class EpisodeProgress implements ProgressSection {
             this.renderMovie();
             return;
         }
-        // a series without episodes has no progress section
-        if (!entry.seasons.some((s) => s.episodes > 0)) return;
         const list = this.host.createDiv({ cls: "hoard-episodes" });
         this.renderLock(list, entry);
+        // a series without episodes shows only the lock
+        if (!entry.seasons.some((s) => s.episodes > 0)) return;
         let offset = 0;
         entry.seasons.forEach((season, index) => {
             this.renderSeason(list, season, index, offset);

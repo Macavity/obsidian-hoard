@@ -232,9 +232,12 @@ describe("progress section: grid per season (R1, R10, R11)", () => {
         expect(seasonEl(host, 1).querySelector(".hoard-episodes__fill")).toBeNull();
     });
 
-    it("has no section for a series without episodes", () => {
-        expect(mount(series([{ episodes: 0 }])).host.childElementCount).toBe(0);
-        expect(mount(series([])).host.childElementCount).toBe(0);
+    it("shows no seasons for a series without episodes, only the lock", () => {
+        for (const entry of [series([{ episodes: 0 }]), series([])]) {
+            const { host } = mount(entry);
+            expect(host.querySelectorAll(".hoard-episodes__season")).toHaveLength(0);
+            expect(host.querySelector(".hoard-lock-toggle")).not.toBeNull();
+        }
     });
 
     it("shows the episode grid when the seasons arrive while the view is open", () => {
@@ -339,8 +342,8 @@ describe("progress section: seasons lock", () => {
         expect(lock(host)?.getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("is not shown for a film or a series without episodes", () => {
+    it("is not shown for a film, but for a locked series without seasons", () => {
         expect(lock(mount(movie()).host)).toBeNull();
-        expect(lock(mount(series([])).host)).toBeNull();
+        expect(lock(mount({ ...series([]), seasonsLocked: true }).host)?.getAttribute("aria-pressed")).toBe("true");
     });
 });
