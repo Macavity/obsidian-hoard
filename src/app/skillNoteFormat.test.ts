@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { BOOK_PROPS, bookFromProps } from "../modules/books/domain/entryProps";
+import { BOOK_STATUSES } from "../modules/books/domain/model";
+import { progressPercent } from "../modules/books/domain/progress";
+import { workIdOf } from "../modules/books/domain/sourceKey";
 import { COMIC_PROPS, comicFromProps } from "../modules/comics/domain/entryProps";
 import { COMIC_STATUSES } from "../modules/comics/domain/model";
 import { trackingMode } from "../modules/comics/domain/progress";
@@ -54,12 +58,24 @@ function readComicExample(block: string) {
     return comicFromProps("Comics/Example", parse(block.replace(/^---\n/, "").replace(/\n---\s*$/, "")));
 }
 
+/** A book example's frontmatter read like a note in `Books/`. */
+function readBookExample(block: string) {
+    return bookFromProps("Books/Example", parse(block.replace(/^---\n/, "").replace(/\n---\s*$/, "")));
+}
+
 describe("note-format.md", () => {
     it("lists exactly the properties the plugin reads", () => {
         expect(tableNames("Properties").sort()).toEqual([...Object.values(PROPS)].sort());
     });
     it("lists exactly the comic properties the plugin reads", () => {
         expect(tableNames("Comic properties").sort()).toEqual([...Object.values(COMIC_PROPS)].sort());
+    });
+    it("lists exactly the book properties the plugin reads", () => {
+        expect(tableNames("Book properties").sort()).toEqual([...Object.values(BOOK_PROPS)].sort());
+    });
+    it("lists exactly the book statuses", () => {
+        const listed = [...section("Book status values").matchAll(/^- `([^`]+)`$/gm)].map((m) => m[1]);
+        expect(listed).toEqual([...BOOK_STATUSES]);
     });
     it("lists exactly the volume fields", () => {
         expect(tableNames("Volumes").sort()).toEqual(VOLUME_FIELDS);
@@ -105,6 +121,15 @@ describe("note-format.md", () => {
         expect(volumes?.volumes).toHaveLength(4);
         expect(volumes && trackingMode(volumes)).toBe("volumes");
     });
+    it("ships a book example the book reader accepts", () => {
+        const blocks = yamlBlocks("Book examples");
+        expect(blocks).toHaveLength(1);
+        for (const block of blocks) expect(block).not.toMatch(/^Type:/m);
+        const book = readBookExample(blocks[0] ?? "");
+        expect(book).toMatchObject({ name: "Salt and Signal", status: "Reading", pagesRead: 120, totalPages: 380, isbn: "9780000000002" });
+        expect(workIdOf(book)).toBe("OL12345W");
+        expect(progressPercent(book)).toBe(32);
+    });
     it("has the fixed headings and stays inside its folder", () => {
         const headings = [...doc.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
         expect(headings).toEqual([
@@ -117,10 +142,14 @@ describe("note-format.md", () => {
             "Volumes",
             "Comic status values",
             "Comic calculated values",
+            "Book properties",
+            "Book status values",
+            "Book calculated values",
             "Base file",
             "Minimal base",
             "Examples",
             "Comic examples",
+            "Book examples",
         ]);
         expect(doc).not.toMatch(/\bsrc\/|\bdocs\/|\]\(\.\.|\]\(\//);
     });
