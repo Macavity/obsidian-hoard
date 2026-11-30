@@ -21,7 +21,7 @@ export const ALL_TITLES = 19;
 export const ALL_COMICS = 11;
 
 /** Books in the test vault. */
-export const ALL_BOOKS = 2;
+export const ALL_BOOKS = 3;
 
 /** The number on the count line ("19 titles"), NaN without one. */
 export const countLine = async () =>
@@ -50,10 +50,11 @@ export function snapshot() {
 export const changedNotes = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).sort();
 
 /**
- * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link) and when a
- * detail view opens (Alien's TMDB id from its IMDb id, Breaking Bad's seasons). A spec sees them change under it.
+ * Notes the plugin fills from the sources by itself: after it starts (Frieren's MAL id and cover from its link), when a
+ * card without a cover shows (Der Schwarm's cover from Open Library) and when a detail view opens (Alien's TMDB id from
+ * its IMDb id, Breaking Bad's seasons). A spec sees them change under it.
  */
-const FILLED_BY_SOURCES = ["Anime/Frieren", "Movie/Alien", "Series/Breaking Bad"];
+const FILLED_BY_SOURCES = ["Anime/Frieren", "Movie/Alien", "Series/Breaking Bad", "Books/Der Schwarm"];
 
 /** changedNotes without the notes the sources fill by themselves. */
 export const ownChanges = (a, b) => changedNotes(a, b).filter((id) => !FILLED_BY_SOURCES.includes(id));

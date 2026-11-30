@@ -27,3 +27,9 @@ Comics notes under `Hoard/Comics/`:
 - `Linked Manga`, `Linked Vine`, `Linked Wiki`: one source id each (`MAL ID`, `Comic Vine ID`, `Wikidata ID`) and a cover.
 - `Odd Properties`: `Rating` holds text, a stray `Priority` and a foreign `Mood` stay as written.
 - `Favourite Comic`: a favourite with two categories.
+
+Book notes under `Hoard/Books/`:
+
+- `Der Schwarm`: page counter with a known total, linked to Open Library by work id and ISBN.
+- `Ungelesen`: no source id and no author; tracked by hand, never looked up.
+- `No Page Total`: an Open Library work id and a cover, no page total; missing data in the Books tab (smoke spec `gaps`).
