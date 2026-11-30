@@ -1,5 +1,8 @@
+import { toIsoDate } from "../../../shared/domain/date";
 import { safeName } from "../../../shared/domain/safeName";
 import { BOOK_FOLDER, type BookEntry } from "./model";
+import { boundedPages } from "./progress";
+import { withReleaseDate } from "./release";
 
 /** What the book form edits: everything an entry made by hand starts with, and what an edit changes. */
 export interface BookDraft {
@@ -43,10 +46,10 @@ export function blankDraft(name: string): BookDraft {
     };
 }
 
-/** A new entry from a draft, with the id `Books/<safe name>`; added and modified are `now`. */
+/** A new entry from a draft, with the id `Books/<safe name>`; added and modified are `now`; a future release date makes it To be released. */
 export function newBook(draft: BookDraft, now: Date): BookEntry {
     const stamp = now.toISOString();
-    return {
+    const entry: BookEntry = {
         id: `${BOOK_FOLDER}/${safeName(draft.name)}`,
         name: draft.name,
         status: draft.status,
@@ -66,9 +69,10 @@ export function newBook(draft: BookDraft, now: Date): BookEntry {
         author: draft.author,
         isbn: draft.isbn,
         openLibraryId: draft.openLibraryId,
-        pagesRead: draft.totalPages > 0 ? Math.min(draft.pagesRead, draft.totalPages) : draft.pagesRead,
+        pagesRead: boundedPages(draft.pagesRead, draft.totalPages),
         totalPages: draft.totalPages,
         totalsLocked: draft.totalsLocked,
         lastRead: "",
     };
+    return withReleaseDate(entry, draft.releaseDate, toIsoDate(now));
 }

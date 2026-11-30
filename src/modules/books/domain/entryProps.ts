@@ -32,12 +32,12 @@ export const BOOK_PROPS = {
 const DEFAULT_STATUS = "Plan to read";
 
 /**
- * An ISBN without hyphens and spaces, uppercase; a number written without quotes reads as its digits, and a 9-digit
- * number gets its leading zero back (YAML drops it).
+ * An ISBN without hyphens and spaces, uppercase; a number written without quotes reads as its digits, and one with
+ * fewer than 10 digits gets its leading zeros back (YAML drops them; an ISBN-13 never starts with 0).
  */
 function readIsbn(v: unknown): string {
     const digits = readText(v).replace(/[-\s]/g, "").toUpperCase();
-    return typeof v === "number" && digits.length === 9 ? digits.padStart(10, "0") : digits;
+    return typeof v === "number" && digits.length < 10 ? digits.padStart(10, "0") : digits;
 }
 
 /** The file name part of an id: `Books/Dune` → `Dune`. */

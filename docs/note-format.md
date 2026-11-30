@@ -63,7 +63,7 @@ Defined in `src/modules/books/domain/entryProps.ts` (`BOOK_PROPS`, `bookFromProp
 - **Only with a value:** `Favorite` + `Date Favorited`, `Last Read`, `Release Date`, `Cover`, `URL`, `Category`, `Platform`, `Author`, `ISBN`, `Open Library ID`, `Totals Locked`, and `History` (written last).
 - `Author`: a list, only what the user wrote. A source refresh writes the work id and link, a missing cover and a page total that was 0 (not with `Totals Locked`); the source's author stays in the device cache.
 - `Total Pages`: 0 means unknown (no percent, no bar, never auto-completes). `Pages Read` and `Total Pages` are whole numbers from 0.
-- `ISBN`: digits only (ISBN-10 may end in `X`), hyphens and spaces are dropped on read; a number written without quotes reads as its digits (a 9-digit number gets its leading zero back, YAML drops it). `Open Library ID`: a work id (`OL…W`); a work link in `URL` gives the same id.
+- `ISBN`: digits only (ISBN-10 may end in `X`), hyphens and spaces are dropped on read; a number written without quotes reads as its digits (a number with fewer than 10 digits gets its leading zeros back, YAML drops them). `Open Library ID`: a work id (`OL…W`); a work link in `URL` gives the same id.
 - `Totals Locked`: `true` or absent; only boolean `true` counts. No source refresh changes `Total Pages`, also while it is 0 ([books.md](books.md)).
 - The format of a book (paperback, ebook, audiobook, …) is `Platform`; there is no property for it. No `Type`, no `Runtime`, no `Priority`.
 

@@ -34,6 +34,16 @@ describe("newBook", () => {
         expect(newBook({ ...DRAFT, pagesRead: 900, totalPages: 600 }, NOW)).toMatchObject({ pagesRead: 600, totalPages: 600 });
         expect(newBook({ ...DRAFT, pagesRead: 30, totalPages: 0 }, NOW).pagesRead).toBe(30);
     });
+
+    it("cuts pages read to a whole number from 0, like an edit", () => {
+        expect(newBook({ ...DRAFT, pagesRead: -5, totalPages: 0 }, NOW).pagesRead).toBe(0);
+        expect(newBook({ ...DRAFT, pagesRead: 12.7, totalPages: 600 }, NOW).pagesRead).toBe(12);
+    });
+
+    it("a future release date forces To be released on a new book", () => {
+        expect(newBook({ ...DRAFT, status: "Reading", releaseDate: "2027-01-01" }, NOW)).toMatchObject({ status: "To be released", releaseDate: "2027-01-01" });
+        expect(newBook({ ...DRAFT, status: "Reading", releaseDate: "2026-01-01" }, NOW).status).toBe("Reading");
+    });
 });
 
 describe("newBook totals lock", () => {

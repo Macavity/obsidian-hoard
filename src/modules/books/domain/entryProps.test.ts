@@ -57,6 +57,7 @@ describe("bookToProps / bookFromProps", () => {
         expect(bookFromProps("Books/X", { ISBN: "080442957x" }).isbn).toBe("080442957X");
         expect(bookFromProps("Books/X", { ISBN: 441013597 }).isbn).toBe("0441013597");
         expect(bookFromProps("Books/X", { ISBN: "441013597" }).isbn).toBe("441013597");
+        expect(bookFromProps("Books/X", { ISBN: 712345 }).isbn).toBe("0000712345");
     });
 
     it("reads counters like the comics: whole numbers from 0, anything else is 0", () => {
