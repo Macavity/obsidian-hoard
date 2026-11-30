@@ -1,8 +1,9 @@
 // The comics' detail view: every change is saved at once, there is no save button.
 
-import { type App, Modal } from "obsidian";
+import { type App, Modal, Notice } from "obsidian";
 import { type DatesField, type NotesField, paintFavorite, paintRating, renderDates, renderFooter, renderNotes, standardDates } from "../../../design-system/DetailFields";
 import { type DetailGaps, mountDetailGaps } from "../../../design-system/GapIcons";
+import { lockToggle } from "../../../design-system/lockToggle";
 import { renderHistory } from "../../../design-system/HistoryList";
 import { buildDetailHeader, confirmRemoval, markDetailRoot, openNoteOrWarn } from "../../../design-system/DetailFrame";
 import { toIsoDate } from "../../../shared/domain/date";
@@ -14,6 +15,7 @@ import type { SettingsRead } from "../../settings/exports";
 import type { ComicEntry } from "../domain/model";
 import { clearVolumes, fillVolumes, setChaptersRead, setTotalChapters, toggleVolume, trackingMode } from "../domain/progress";
 import { withReleaseDate } from "../domain/release";
+import { removalLocks } from "../domain/totalsLock";
 import { addVolume, editVolume, removeVolume } from "../domain/volumes";
 import type { ComicsRead } from "../services/comicsReader";
 import type { ComicsWrite } from "../services/comicsWriter";
@@ -217,17 +219,30 @@ export class ComicDetailModal extends Modal implements ComicEditor {
         this.progress.refresh();
     }
 
+    /** The lock of the sources' totals, at the head of the progress area; follows the entry on every repaint. */
+    private mountLock(host: HTMLElement): (entry: ComicEntry) => void {
+        const head = host.createDiv({ cls: "hoard-detail__lock" });
+        const toggle = lockToggle(head, {
+            locked: this.current().totalsLocked,
+            labels: { locked: t("comics.form.totalsLock.locked"), unlocked: t("comics.form.totalsLock.unlocked") },
+            onToggle: (next) => this.queueChange((e) => ({ ...e, totalsLocked: next })),
+        });
+        return (entry) => toggle.update(entry.totalsLocked);
+    }
+
     private mountChapters(host: HTMLElement): Progress {
+        const paintLock = this.mountLock(host);
         const counter: ChapterCounter = renderChapterCounter(host, {
             read: () => this.current().chaptersRead,
             total: () => this.current().totalChapters,
             onRead: (n) => this.queueChange((e) => setChaptersRead(e, n, this.settings(), today())),
             onTotal: (n) => this.queueChange((e) => setTotalChapters(e, n, this.settings(), today())),
         });
-        return { mode: "chapters", refresh: () => counter.refresh(), destroy: () => undefined };
+        return { mode: "chapters", refresh: () => { counter.refresh(); paintLock(this.current()); }, destroy: () => undefined };
     }
 
     private mountVolumes(host: HTMLElement): Progress {
+        const paintLock = this.mountLock(host);
         const grid: VolumeGrid = renderVolumeGrid(host, {
             volumes: () => this.current().volumes,
             today,
@@ -236,11 +251,25 @@ export class ComicDetailModal extends Modal implements ComicEditor {
             onFill: () => this.queueChange((e) => fillVolumes(e, this.settings(), today())),
             onClear: () => this.queueChange((e) => clearVolumes(e, this.settings(), today())),
             onAdd: () => this.queueChange(addVolume),
-            onRemove: (i) => this.queueChange((e) => removeVolume(e, i)),
+            onRemove: (i) => this.removeVolumeAt(i),
             onName: (i, name) => this.queueChange((e) => editVolume(e, i, { name })),
             onReleaseDate: (i, releaseDate) => this.queueChange((e) => editVolume(e, i, { releaseDate })),
         });
-        return { mode: "volumes", refresh: () => grid.refresh(), destroy: () => grid.destroy() };
+        return { mode: "volumes", refresh: () => { grid.refresh(); paintLock(this.current()); }, destroy: () => grid.destroy() };
+    }
+
+    /**
+     * Removing a volume that locks the totals shows the locked list at once, like any progress click; the notice
+     * follows once the write landed with the lock.
+     */
+    private removeVolumeAt(index: number): void {
+        const locks = removalLocks(this.current());
+        this.queueChange((e) => ({ ...removeVolume(e, index), totalsLocked: e.totalsLocked || locks }));
+        if (!locks) return;
+        void this.enqueue(async () => {
+            await this.writer.flush();
+            if (this.entries.get(this.id)?.totalsLocked) new Notice(t("comics.form.totalsLockedNotice"));
+        });
     }
 
     /**

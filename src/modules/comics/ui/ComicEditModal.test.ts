@@ -155,3 +155,31 @@ describe("ComicEditModal", () => {
         expect(Notice.shown).toEqual(["The note of this entry no longer exists."]);
     });
 });
+
+describe("ComicEditModal totals lock", () => {
+    const LABEL = "Keep volumes and chapters as they are";
+
+    it("shows the toggle at the entry's value", () => {
+        const { field } = openEdit(fakeComic({ totalsLocked: true }));
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+    });
+
+    it("switches on when the chapter total is lowered, and saves it", async () => {
+        const { field, type, submit, writer } = openEdit(fakeComic({ totalChapters: 100 }));
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(false);
+        type("Total chapters", "50");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(true);
+        await submit();
+        expect(writer.save.mock.calls[0]?.[1]).toMatchObject({ totalChapters: 50, totalsLocked: true });
+    });
+
+    it("saves a manual switch", async () => {
+        const { field, submit, writer } = openEdit(fakeComic());
+        const el = field<HTMLInputElement>(LABEL);
+        el.checked = true;
+        el.dispatchEvent(new Event("change"));
+        await submit();
+        expect(writer.save.mock.calls[0]?.[1]).toMatchObject({ totalsLocked: true });
+    });
+});
+

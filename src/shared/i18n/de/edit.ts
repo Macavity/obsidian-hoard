@@ -5,6 +5,12 @@ export default {
     trailerUrl: "Trailer-Adresse",
     trailerHelp: "Leer lassen, um den abgerufenen Trailer zu nutzen.",
     seasons: "Staffeln",
+    seasonsLocked: "Staffeln so behalten",
+    seasonsLockedHelp: "Quellen ändern die Staffeln und ihre Folgenzahlen nicht mehr. Wird von selbst gesetzt, wenn du Staffeln zusammenlegst, entfernst oder kürzt.",
+    seasonsLock: {
+        locked: "Staffeln bleiben, wie sie sind: Quellen ändern sie nicht. Klicken, damit Quellen sie aktualisieren.",
+        unlocked: "Quellen dürfen die Staffeln aktualisieren. Klicken, um sie so zu behalten.",
+    },
     totalPreview: "Folgen gesamt: {total}",
     totalPreviewSkip: "Folgen gesamt: {total} · {skipped} zu überspringen",
     formatHelp: "Format: „Staffelname: N“ (z. B. „Season 1: 12“)",

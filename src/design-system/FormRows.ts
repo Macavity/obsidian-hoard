@@ -1,7 +1,7 @@
 // Rows of a form in a dialog: Obsidian's setting rows with the standard controls, plus the form's own classes
 // (FormRows.css), so the rows stack on the phone. The rows know no Type: labels and values come from the caller.
 
-import { DropdownComponent, Setting, TextAreaComponent, TextComponent } from "obsidian";
+import { DropdownComponent, Setting, TextAreaComponent, TextComponent, ToggleComponent } from "obsidian";
 import { t } from "../shared/i18n";
 
 export interface RowOptions {
@@ -54,6 +54,83 @@ export function numberField(host: HTMLElement, opts: NumberFieldOptions): HTMLIn
     const input = labelled(text.inputEl, opts.label, "number");
     input.min = "0";
     return input;
+}
+
+export interface ToggleFieldOptions extends RowOptions {
+    value: boolean;
+    /** Called on the user's click only, never by `set`. */
+    onChange: (on: boolean) => void;
+}
+
+export interface ToggleFieldHandle {
+    get(): boolean;
+    /** Changes the toggle without calling `onChange` (a rule of the form, not the user). */
+    set(on: boolean): void;
+    row: HTMLElement;
+}
+
+/** An on/off row. */
+export function toggleField(host: HTMLElement, opts: ToggleFieldOptions): ToggleFieldHandle {
+    const row = formRow(host, opts);
+    let quiet = false;
+    const toggle = new ToggleComponent(row.controlEl).setValue(opts.value).onChange((on) => {
+        if (!quiet) opts.onChange(on);
+    });
+    toggle.toggleEl.setAttribute("aria-label", opts.label);
+    return {
+        get: () => toggle.getValue(),
+        set: (on) => {
+            quiet = true;
+            toggle.setValue(on);
+            quiet = false;
+        },
+        row: row.settingEl,
+    };
+}
+
+export interface RuleToggleFieldHandle extends ToggleFieldHandle {
+    /**
+     * Feeds the form's rule: switches the toggle on while `holds`, and back off when the rule passes and the on was the
+     * rule's own. An off the user chose while the rule held stays until the rule passed and holds again.
+     */
+    follow(holds: boolean): void;
+}
+
+/** A toggle a form rule can switch; `onChange` gets every new state, set by the user or by the rule. */
+export function ruleToggleField(host: HTMLElement, opts: ToggleFieldOptions): RuleToggleFieldHandle {
+    let holding = false;
+    // the current on came from the rule, not from the user or the stored value
+    let auto = false;
+    // the user switched the toggle off while the rule held
+    let refused = false;
+    const handle = toggleField(host, {
+        ...opts,
+        onChange: (on) => {
+            auto = false;
+            refused = !on && holding;
+            opts.onChange(on);
+        },
+    });
+    const switchTo = (on: boolean): void => {
+        handle.set(on);
+        opts.onChange(on);
+    };
+    return {
+        ...handle,
+        follow: (holds) => {
+            holding = holds;
+            if (holds && !refused && !handle.get()) {
+                auto = true;
+                switchTo(true);
+            } else if (!holds) {
+                refused = false;
+                if (auto) {
+                    auto = false;
+                    switchTo(false);
+                }
+            }
+        },
+    };
 }
 
 export interface ChoiceOption {

@@ -115,3 +115,8 @@ button.hoard-volume-grid__remove {
 button.hoard-volume-grid__remove:not(.clickable-icon) {
     padding: 0;
 }
+
+.hoard-detail__lock {
+    display: flex;
+    justify-content: flex-end;
+}

@@ -377,17 +377,11 @@ describe("refreshDue and seasons", () => {
         // Season 2 was deleted from the note; Season 3 has no date yet
         const trimmed = () => series([{ name: "Season 1", releaseDate: "2011-01-01" }, { name: "Season 3", releaseDate: "" }], { imdbId: "tt1", cover: "c.jpg" });
 
-        it("stays deleted on open: only later seasons are appended and empty dates filled", async () => {
-            const { service, cache, clock, note, settled } = await setup({ entries: [trimmed()], details: answer });
-            await cache.recordCheck("imdb:tt1", "seasons", "ok");
-            clock.now += 31 * DAY;
+        it("comes back on open: without a lock the source may update", async () => {
+            const { service, note, settled } = await setup({ entries: [trimmed()], details: answer });
             service.refreshDue("Series/Dark");
             await settled();
-            expect(note("Series/Dark")?.seasons.map((s) => [s.name, s.releaseDate])).toEqual([
-                ["Season 1", "2011-01-01"],
-                ["Season 3", "2013-01-01"],
-                ["Season 4", "2014-01-01"],
-            ]);
+            expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 3", "Season 2", "Season 4"]);
         });
 
         it("comes back on an explicit reload", async () => {
@@ -395,50 +389,53 @@ describe("refreshDue and seasons", () => {
             await service.refreshEntry("Series/Dark");
             expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 3", "Season 2", "Season 4"]);
         });
+
+        it("stays deleted with a lock: only empty dates are filled, on open and on reload", async () => {
+            const locked = () => ({ ...trimmed(), seasonsLocked: true });
+            for (const run of ["open", "reload"] as const) {
+                const { service, note, settled } = await setup({ entries: [locked()], details: answer });
+                if (run === "open") service.refreshDue("Series/Dark");
+                else await service.refreshEntry("Series/Dark");
+                await settled();
+                expect(note("Series/Dark")?.seasons.map((s) => [s.name, s.releaseDate])).toEqual([
+                    ["Season 1", "2011-01-01"],
+                    ["Season 3", "2013-01-01"],
+                ]);
+            }
+        });
     });
 
-    describe("a note whose seasons the sources never confirmed", () => {
-        const five = [1, 2, 3, 4, 5].map((n) => ({ number: n, name: `Season ${n}`, episodes: 10, releaseDate: `201${n}-01-01` }));
-        // the add form wrote the user's total as one season
-        const own = () => series([{ name: "Season 1", episodes: 52 }], { imdbId: "tt1", cover: "c.jpg" });
+    it("keeps a combined season with a lock and never raises a count", async () => {
+        const combined = series([{ name: "Season 1", episodes: 8, watched: [1] }], { id: "Series/Kept", imdbId: "tt1", cover: "c.jpg", seasonsLocked: true });
+        const { service, note } = await setup({ entries: [combined], details: found({ ...noDetails, seasons: [{ ...season, episodes: 12 }, { ...season, number: 2, name: "Season 2" }] }) });
+        await service.refreshEntry(combined.id);
+        expect(note(combined.id)?.seasons).toEqual([{ name: "Season 1", episodes: 8, watched: [1], skipped: [], releaseDate: "2017-12-01", malId: 0 }]);
+    });
 
-        it("appends no source season on open, it only fills empty fields", async () => {
-            const { service, note, settled } = await setup({ entries: [own()], details: found({ ...noDetails, seasons: five }) });
+    it("does not ask for the seasons of a locked series without any", async () => {
+        const empty = series([], { imdbId: "tt5753856", cover: "c.jpg", seasonsLocked: true });
+        const { service, cache, note, settled } = await setup({ entries: [empty], details: found({ ...noDetails, seasons: [season] }) });
+        service.refreshDue(empty.id);
+        await settled();
+        await service.refreshEntry(empty.id);
+        expect(note(empty.id)?.seasons).toEqual([]);
+        expect(cache.lastResult("imdb:tt5753856", "seasons")).toBeUndefined();
+    });
+
+    describe("a combined season (the add form wrote the user's total as one)", () => {
+        const five = [1, 2, 3, 4, 5].map((n) => ({ number: n, name: `Season ${n}`, episodes: 10, releaseDate: `201${n}-01-01` }));
+        const own = (seasonsLocked: boolean) => series([{ name: "Season 1", episodes: 52 }], { imdbId: "tt1", cover: "c.jpg", seasonsLocked });
+
+        it("stays as the user keeps it with a lock, on open and on reload", async () => {
+            const { service, note, settled } = await setup({ entries: [own(true)], details: found({ ...noDetails, seasons: five }) });
             service.refreshDue("Series/Dark");
             await settled();
+            await service.refreshEntry("Series/Dark");
             expect(note("Series/Dark")?.seasons.map((s) => [s.name, s.episodes, s.releaseDate])).toEqual([["Season 1", 52, "2011-01-01"]]);
         });
 
-        it("appends none after a transient check either", async () => {
-            const { service, cache, clock, note, settled } = await setup({ entries: [own()], details: found({ ...noDetails, seasons: five }) });
-            await cache.recordCheck("imdb:tt1", "seasons", "transient");
-            clock.now += 61 * 60_000;
-            service.refreshDue("Series/Dark");
-            await settled();
-            expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1"]);
-        });
-
-        it("appends none to a season holding more episodes than the source's, also after an ok check", async () => {
-            const { service, cache, clock, note, settled } = await setup({ entries: [own()], details: found({ ...noDetails, seasons: five }) });
-            await cache.recordCheck("imdb:tt1", "seasons", "ok");
-            clock.now += 31 * DAY;
-            service.refreshDue("Series/Dark");
-            await settled();
-            expect(note("Series/Dark")?.seasons.map((s) => [s.name, s.episodes])).toEqual([["Season 1", 52]]);
-        });
-
-        it("appends a new season to a note whose seasons fit the source's after an ok check", async () => {
-            const fits = series([{ name: "Season 1", episodes: 10 }], { imdbId: "tt1", cover: "c.jpg" });
-            const { service, cache, clock, note, settled } = await setup({ entries: [fits], details: found({ ...noDetails, seasons: five.slice(0, 2) }) });
-            await cache.recordCheck("imdb:tt1", "seasons", "ok");
-            clock.now += 31 * DAY;
-            service.refreshDue("Series/Dark");
-            await settled();
-            expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 2"]);
-        });
-
-        it("still gives a note without seasons all of the source's", async () => {
-            const { service, note, settled } = await setup({ entries: [series([], { imdbId: "tt1", cover: "c.jpg" })], details: found({ ...noDetails, seasons: five }) });
+        it("takes the source's seasons without a lock", async () => {
+            const { service, note, settled } = await setup({ entries: [own(false)], details: found({ ...noDetails, seasons: five }) });
             service.refreshDue("Series/Dark");
             await settled();
             expect(note("Series/Dark")?.seasons.map((s) => s.name)).toEqual(["Season 1", "Season 2", "Season 3", "Season 4", "Season 5"]);

@@ -23,10 +23,11 @@ export function draftOf(e: ComicEntry): ComicDraft {
         malId: e.malId,
         comicVineId: e.comicVineId,
         wikidataId: e.wikidataId,
+        totalsLocked: e.totalsLocked,
     };
 }
 
-const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category", "platform", "status", "rating", "mode", "chaptersRead", "totalChapters", "volumeCount", "cover", "url", "dateStarted", "releaseDate", "malId", "comicVineId", "wikidataId"];
+const DRAFT_KEYS: readonly (keyof ComicDraft)[] = ["name", "author", "category", "platform", "status", "rating", "mode", "chaptersRead", "totalChapters", "volumeCount", "cover", "url", "dateStarted", "releaseDate", "malId", "comicVineId", "wikidataId", "totalsLocked"];
 
 /**
  * The draft an edit applies: only the fields the user changed since the form opened with `opened`, everything else
@@ -73,6 +74,7 @@ export function applyEdit(before: ComicEntry, draft: ComicDraft, today: string):
         malId: draft.malId,
         comicVineId: draft.comicVineId,
         wikidataId: draft.wikidataId,
+        totalsLocked: draft.totalsLocked,
         ...(keepChapters ? {} : { chaptersRead: boundedRead(draft.chaptersRead, draft.totalChapters), totalChapters: draft.totalChapters }),
     };
     const moded = withMode(edited, draft);

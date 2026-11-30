@@ -51,7 +51,7 @@ flowchart TD
 | Trigger | Call | Fields |
 |---|---|---|
 | Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
-| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total, plus `cover` when empty; each only if due |
+| Detail view opens (`DetailModal.onOpen`; comics: `comicsOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days; a locked note asks only `seasonDates`); comics: `details` (again after 30 days), `totals` while the comic has no volumes and no chapter total and is not locked, plus `cover` when empty; each only if due |
 | Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
 | Comic card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)` | cover, replaces a set one |
 | Comic detail sources section | `ComicRefreshService.refreshEntry(id)` | everything |
@@ -116,8 +116,8 @@ answers `failed` without a request.
 
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
-| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on an explicit refresh; on open (`refreshDue`) empty fields of matched seasons are filled; seasons after the note's last are appended only once the sources confirmed the note's seasons (last `seasons` check `ok`, or every season has a MAL ID) and no matched season holds more episodes than the source's (`timedAppend`, `mergeSourceSeasons`), so a deleted season stays deleted and a season the user combined ("Season 1: 52") is not counted twice; a note without seasons takes all | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
-| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode; on open (`refreshDue`, `timed`) only volumes after the note's highest number are appended and `totalChapters` is set only while 0 | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
+| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on every refresh (open and explicit); with `Seasons Locked` only `fillSeasonDates`: empty release dates and MAL IDs of the note's seasons | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
+| Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode up to the source's count (a missing `Volume n` up to the count first, the rest numbered after the highest); with `Totals Locked` neither, also when empty | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
 
 Rules that hold for every write: `writeNote` first calls `writer.flush()` so queued episode or chapter clicks are
 in the state it starts from, then diffs against the note's current state; no change, no write. Empty values never
@@ -161,7 +161,7 @@ bulk actions stop after the entry in flight; then the writers flush. See [startu
   `shared/services/SourceCache.ts`, rating age and `okHolds` in each owner's `SourceCache.ts`.
 - What counts as missing: `watchlist/domain/gaps.ts`, `comics/domain/gaps.ts`; the model in `shared/domain/gaps.ts`;
   the UI in [design-system](../modules/design-system.md), wired by `app/wiring/gapsSpec.ts`.
-- What a refresh may write to the note: `noteAfter` in each refresh service, `seasonMerge.ts`, `sourceMerge.ts`.
+- What a refresh may write to the note: `noteAfter` in each refresh service, `seasonMerge.ts`, `sourceMerge.ts`; the lock (`Seasons Locked`, `Totals Locked`) and when Hoard sets it: `watchlist/domain/seasonsLock.ts`, `comics/domain/totalsLock.ts`.
 - A new cached field: the owner's `sourceData.ts`, its cache spec (`fields`, `read`, `has`), and the refresh service.
 - Cache internals and note writing: [shared-entries](../modules/shared-entries.md), [storage](../architecture/storage.md),
   [edit-and-write](edit-and-write.md).

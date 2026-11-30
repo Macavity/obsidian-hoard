@@ -34,6 +34,7 @@ export const PROPS = {
     addedDirector: "Added Director",
     addedCast: "Added Cast",
     seasons: "Seasons",
+    seasonsLocked: "Seasons Locked",
     history: HISTORY_PROP,
 } as const;
 
@@ -157,6 +158,7 @@ export function entryFromProps(id: string, type: WatchType, props: unknown): Wat
         addedDirector: readList(p[PROPS.addedDirector]),
         addedCast: readList(p[PROPS.addedCast]),
         seasons: type === "Movie" ? [] : readSeasons(p),
+        seasonsLocked: type !== "Movie" && p[PROPS.seasonsLocked] === true,
         history: readHistory(p[PROPS.history]),
     };
 }
@@ -186,7 +188,7 @@ export function seasonToProps(s: Season): Record<string, unknown> {
 /**
  * The properties of an entry's note in the order of a new note. Always present: Name, Type, Status, Rating,
  * Runtime, the four dates (empty as null). Present only with a
- * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, Platform, source ids, credit overrides, Seasons. Progress and totals are derived, never written.
+ * value: Priority (after Status), Favorite with Date Favorited (after Rating), Last Watched, then Release Date, Cover, URL, Category, Platform, source ids, credit overrides, Seasons, Seasons Locked. Progress and totals are derived, never written.
  */
 export function entryToProps(entry: WatchEntry): Record<string, unknown> {
     const episodic = entry.type !== "Movie";
@@ -219,6 +221,7 @@ export function entryToProps(entry: WatchEntry): Record<string, unknown> {
         ...withValue(PROPS.addedDirector, entry.addedDirector),
         ...withValue(PROPS.addedCast, entry.addedCast),
         ...withValue(PROPS.seasons, episodic ? entry.seasons.map(seasonToProps) : []),
+        ...(episodic && entry.seasonsLocked ? { [PROPS.seasonsLocked]: true } : {}),
         ...withValue(PROPS.history, entry.history.map(formatHistoryLine)),
     };
 }

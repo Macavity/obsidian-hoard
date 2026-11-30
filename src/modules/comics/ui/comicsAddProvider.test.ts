@@ -235,3 +235,35 @@ describe("createComicsAddProvider with sources", () => {
         expect(gateway.details).not.toHaveBeenCalled();
     });
 });
+
+describe("createComicsAddProvider totals lock", () => {
+    const LABEL = "Keep volumes and chapters as they are";
+
+    async function form(data: Partial<ComicSourceData>) {
+        const ctx = mountProvider({ hits: [hit("tenrai", { malId: 7, title: "Berserk" })], details: answer(data) });
+        const { hits } = await ctx.provider.search("comic", "berserk");
+        const el = await renderHitForm(ctx.provider, hits[0]!);
+        return { ...ctx, el, d: formDriver(el) };
+    }
+
+    it("offers the toggle when the sources know totals and locks when the user goes below them", async () => {
+        const { d, writer } = await form({ totalChapters: 380 });
+        expect(d.field<HTMLInputElement>(LABEL).checked).toBe(false);
+        d.type("Total chapters", "100");
+        expect(d.field<HTMLInputElement>(LABEL).checked).toBe(true);
+        await d.submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ totalsLocked: true }));
+    });
+
+    it("stays unlocked when the user keeps the totals", async () => {
+        const { d, writer } = await form({ totalChapters: 380 });
+        await d.submit();
+        expect(writer.create).toHaveBeenCalledWith(expect.objectContaining({ totalsLocked: false }));
+    });
+
+    it("shows no toggle when the sources know no totals", async () => {
+        const { el } = await form({});
+        expect(el.querySelector(`[aria-label="${LABEL}"]`)).toBeNull();
+    });
+});
+

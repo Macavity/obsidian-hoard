@@ -36,3 +36,21 @@ describe("adoptSource", () => {
         expect(e.volumes).toHaveLength(1);
     });
 });
+
+describe("adoptSource with a lock", () => {
+    it("leaves totals and volumes alone, also when empty, and still fills the cover", () => {
+        const e = fakeComic({ totalsLocked: true, totalChapters: 0, volumes: [{ name: "Volume 1", read: true, releaseDate: "" }] });
+        expect(adoptSource(e, { ...emptyComicSourceData(), coverUrl: "c.jpg", totalChapters: 50, totalVolumes: 5 }))
+            .toMatchObject({ cover: "c.jpg", totalChapters: 0, volumes: e.volumes });
+    });
+
+    it("without a lock brings a deleted volume back in its place, then numbers the rest after the highest one", () => {
+        const v = (n: number) => ({ name: `Volume ${n}`, read: false, releaseDate: "" });
+        const names = (vols: ReturnType<typeof v>[], total: number): string[] =>
+            adoptSource(fakeComic({ volumes: vols }), { ...emptyComicSourceData(), totalVolumes: total }).volumes.map((x) => x.name);
+        expect(names([v(1), v(3)], 3)).toEqual(["Volume 1", "Volume 2", "Volume 3"]);
+        expect(names([v(1), v(3)], 5)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 4", "Volume 5"]);
+        expect(names([v(2), v(3)], 4)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 4"]);
+        expect(names([v(1), v(2), v(7)], 4)).toEqual(["Volume 1", "Volume 2", "Volume 3", "Volume 7"]);
+    });
+});

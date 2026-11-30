@@ -55,4 +55,6 @@ export interface WatchEntry extends EntryBase {
     addedCast: string[];
     /** Always [] for a film. */
     seasons: Season[];
+    /** The user keeps the seasons as they are: no source changes their list or episode counts. Always false for a film. */
+    seasonsLocked: boolean;
 }

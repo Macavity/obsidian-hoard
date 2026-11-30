@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { season } from "./entryFakes";
-import { mergeSourceSeasons } from "./seasonMerge";
+import { fillSeasonDates, mergeSourceSeasons } from "./seasonMerge";
 
 describe("mergeSourceSeasons", () => {
     it("adds and raises, never lowers or removes", () => {
@@ -67,5 +67,24 @@ describe("mergeSourceSeasons", () => {
         const current = [season({ name: "Season 1", episodes: 13, watched: [1] })];
         const merged = mergeSourceSeasons(current, [{ number: 1, name: "Season 1", episodes: 13, releaseDate: "", malId: 40496 }]);
         expect(merged).toEqual([season({ name: "Season 1", episodes: 13, watched: [1], malId: 40496 })]);
+    });
+});
+
+describe("fillSeasonDates", () => {
+    it("fills only empty dates and MAL IDs of matched seasons", () => {
+        const current = [season({ name: "Season 1", episodes: 24, watched: [1] }), season({ name: "Season 3", episodes: 5, releaseDate: "2030-01-01" })];
+        const filled = fillSeasonDates(current, [
+            { number: 1, name: "Season 1", episodes: 12, releaseDate: "2020-01-01", malId: 5 },
+            { number: 2, name: "Season 2", episodes: 12, releaseDate: "2021-01-01", malId: 6 },
+            { number: 3, name: "Season 3", episodes: 12, releaseDate: "2022-01-01", malId: 7 },
+        ]);
+        expect(filled).toEqual([
+            season({ name: "Season 1", episodes: 24, watched: [1], releaseDate: "2020-01-01", malId: 5 }),
+            season({ name: "Season 3", episodes: 5, releaseDate: "2030-01-01", malId: 7 }),
+        ]);
+    });
+
+    it("leaves an empty list empty", () => {
+        expect(fillSeasonDates([], [{ number: 1, name: "Season 1", episodes: 12, releaseDate: "", malId: 0 }])).toEqual([]);
     });
 });

@@ -39,7 +39,7 @@ export function watchGaps(entry: WatchEntry, cache: GapLookup<WatchGapField>, ke
         gaps.push(gapOf(entry.id, kind, reason));
     };
     if (!entry.cover) add("cover", "poster");
-    if (entry.type !== "Movie" && entry.seasons.length === 0) add("totals", "seasons");
+    if (entry.type !== "Movie" && !entry.seasonsLocked && entry.seasons.length === 0) add("totals", "seasons");
     if (missesSeasonDates(entry.seasons, cache.lastResult(key, "seasonDates"))) add("seasonDates", "seasonDates");
     return gaps;
 }

@@ -66,4 +66,11 @@ describe("applyEdit (edit form R1, R5–R7)", () => {
         expect(after.releaseDate).toBe("2020-01-01");
         expect(after.seasons[1]?.releaseDate).toBe("2027-03-01");
     });
+
+    it("takes seasonsLocked for a series and keeps false for a film", () => {
+        const e = series([{ episodes: 10 }]);
+        expect(applyEdit(e, { seasonsLocked: true }, TODAY).seasonsLocked).toBe(true);
+        expect(applyEdit(movie({ seasonsLocked: false }), { seasonsLocked: true, type: "Movie" }, TODAY)).toMatchObject({ seasonsLocked: false, seasons: [] });
+        expect(applyEdit(series([{ episodes: 10 }], { seasonsLocked: true }), { type: "Movie" }, TODAY).seasonsLocked).toBe(false);
+    });
 });

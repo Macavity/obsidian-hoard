@@ -232,9 +232,12 @@ describe("progress section: grid per season (R1, R10, R11)", () => {
         expect(seasonEl(host, 1).querySelector(".hoard-episodes__fill")).toBeNull();
     });
 
-    it("has no section for a series without episodes", () => {
-        expect(mount(series([{ episodes: 0 }])).host.childElementCount).toBe(0);
-        expect(mount(series([])).host.childElementCount).toBe(0);
+    it("shows no seasons for a series without episodes, only the lock", () => {
+        for (const entry of [series([{ episodes: 0 }]), series([])]) {
+            const { host } = mount(entry);
+            expect(host.querySelectorAll(".hoard-episodes__season")).toHaveLength(0);
+            expect(host.querySelector(".hoard-lock-toggle")).not.toBeNull();
+        }
     });
 
     it("shows the episode grid when the seasons arrive while the view is open", () => {
@@ -317,5 +320,30 @@ describe("progress section: film (R9)", () => {
         store.map.clear();
         section.refresh();
         expect(host.childElementCount).toBe(0);
+    });
+});
+
+describe("progress section: seasons lock", () => {
+    const lock = (host: HTMLElement): HTMLElement | null => host.querySelector<HTMLElement>(".hoard-lock-toggle");
+
+    it("shows the lock of a series with seasons and saves the flipped flag through the view", () => {
+        const { host, view } = mount(twoSeasons());
+        const el = lock(host);
+        expect(el?.getAttribute("aria-pressed")).toBe("false");
+        el?.click();
+        const change = view.edit.mock.calls.at(-1)?.[0];
+        expect(change?.(twoSeasons()).seasonsLocked).toBe(true);
+    });
+
+    it("shows a locked entry as locked and repaints on refresh", () => {
+        const { host, section, store } = mount(twoSeasons({}));
+        store.map.set("Series/Dark", { ...twoSeasons(), seasonsLocked: true });
+        section.refresh();
+        expect(lock(host)?.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("is not shown for a film, but for a locked series without seasons", () => {
+        expect(lock(mount(movie()).host)).toBeNull();
+        expect(lock(mount({ ...series([]), seasonsLocked: true }).host)?.getAttribute("aria-pressed")).toBe("true");
     });
 });

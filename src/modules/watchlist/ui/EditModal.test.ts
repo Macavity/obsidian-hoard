@@ -107,7 +107,7 @@ describe("EditModal: fields (R1)", () => {
     it("has no status, priority, rating, dates or group fields, and no total input", () => {
         const { el } = openEdit(series([{ episodes: 12 }]));
         const labels = Array.from(el.querySelectorAll("input[aria-label], select[aria-label], textarea[aria-label]")).map((f) => f.getAttribute("aria-label"));
-        expect(labels).toEqual(["Title", "Type", "Category", "Platform", "Duration (min)", "External link", "Cover URL", "Trailer URL", "Seasons"]);
+        expect(labels).toEqual(["Title", "Type", "Category", "Platform", "Duration (min)", "External link", "Cover URL", "Trailer URL", "Seasons", "Keep seasons as they are"]);
         expect(el.querySelector('input[name="totalEpisodes"]')).toBeNull();
     });
 

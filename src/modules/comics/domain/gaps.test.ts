@@ -70,3 +70,9 @@ describe("hasTotals", () => {
         expect(hasTotals({ volumes: [{ name: "1", read: false, releaseDate: "" }], totalChapters: 0 })).toBe(true);
     });
 });
+
+describe("comicGaps with a lock", () => {
+    it("misses no totals the user keeps empty", () => {
+        expect(comicGaps(comic({ totalsLocked: true }), checks({}), keys)).toEqual([]);
+    });
+});
