@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { choiceField, formButtons, formRow, numberField, runWhileBusy, textAreaField, textField, toggleField } from "./FormRows";
+import { choiceField, formButtons, formRow, numberField, ruleToggleField, runWhileBusy, textAreaField, textField, toggleField } from "./FormRows";
 
 const host = (): HTMLElement => document.createElement("div");
 const input = (el: HTMLElement, value: string): void => {
@@ -150,5 +150,50 @@ describe("toggleField", () => {
         expect(field.get()).toBe(false);
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(field.row.classList.contains("hoard-form__row")).toBe(true);
+    });
+});
+
+describe("ruleToggleField", () => {
+    const click = (el: HTMLElement, on: boolean): void => {
+        const box = el.querySelector<HTMLInputElement>("input[type=checkbox]");
+        if (!box) throw new Error("no toggle");
+        box.checked = on;
+        box.dispatchEvent(new Event("change"));
+    };
+
+    it("switches on while the rule holds and back off when it passes, reporting both", () => {
+        const el = host();
+        const onChange = vi.fn();
+        const field = ruleToggleField(el, { label: "Keep", value: false, onChange });
+        field.follow(true);
+        expect(field.get()).toBe(true);
+        field.follow(false);
+        expect(field.get()).toBe(false);
+        expect(onChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("keeps an on the user set, or one the field started with", () => {
+        const el = host();
+        const field = ruleToggleField(el, { label: "Keep", value: false, onChange: vi.fn() });
+        field.follow(true);
+        click(el, true); // the user confirms it
+        field.follow(false);
+        expect(field.get()).toBe(true);
+        const started = ruleToggleField(host(), { label: "Keep", value: true, onChange: vi.fn() });
+        started.follow(true);
+        started.follow(false);
+        expect(started.get()).toBe(true);
+    });
+
+    it("leaves an off the user chose until the deviation went away and came back", () => {
+        const el = host();
+        const field = ruleToggleField(el, { label: "Keep", value: false, onChange: vi.fn() });
+        field.follow(true);
+        click(el, false);
+        field.follow(true);
+        expect(field.get()).toBe(false);
+        field.follow(false);
+        field.follow(true);
+        expect(field.get()).toBe(true);
     });
 });

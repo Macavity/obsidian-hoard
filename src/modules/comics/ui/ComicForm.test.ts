@@ -219,6 +219,15 @@ describe("mountComicForm: totals lock", () => {
         expect(submitted().totalsLocked).toBe(true);
     });
 
+    it("switches back off when a passing keystroke deviated and the final value does not", async () => {
+        const { field, type, save, submitted } = mount({ lockRule: (d) => d.totalChapters < 120, initial: { ...blankDraft(""), name: "X", totalChapters: 120 } });
+        type("Total chapters", "12");
+        type("Total chapters", "125");
+        expect(field<HTMLInputElement>(LABEL).checked).toBe(false);
+        await save("Add to hoard");
+        expect(submitted().totalsLocked).toBe(false);
+    });
+
     it("does not switch on again after a manual off until the deviation went away and came back", () => {
         const { field, type } = mount({ lockRule: rule, initial: { ...blankDraft(""), totalChapters: 120 } });
         const toggle = field<HTMLInputElement>(LABEL);

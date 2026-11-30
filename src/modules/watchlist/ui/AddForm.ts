@@ -221,7 +221,7 @@ function renderSeasonsInfo(form: HTMLElement, v: Values, details: MediaDetails |
     const lock = seasonsLockField(form, v.seasonsLocked, (on) => { v.seasonsLocked = on; });
     return {
         follow: () => lock.follow(addDeviates(seasons, v.episodes)),
-        showFor: (type) => lock.handle.row.toggleClass("hoard-form__row--hidden", type === "Movie"),
+        showFor: (type) => lock.row.toggleClass("hoard-form__row--hidden", type === "Movie"),
     };
 }
 

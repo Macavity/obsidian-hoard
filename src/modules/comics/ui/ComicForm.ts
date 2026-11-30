@@ -6,7 +6,7 @@ import { Notice } from "obsidian";
 import { chipsField } from "../../../design-system/ChipsInput";
 import type { DatePickerHandle } from "../../../design-system/DatePicker";
 import { dateField, ratingField } from "../../../design-system/FormFields";
-import { type ChoiceOption, choiceField, numberField, textField, toggleField } from "../../../design-system/FormRows";
+import { type ChoiceOption, choiceField, numberField, ruleToggleField, textField } from "../../../design-system/FormRows";
 import { platformField } from "../../../design-system/PlatformField";
 import { type FormHandle, formRoot, submitSection } from "../../../design-system/FormShell";
 import { t } from "../../../shared/i18n";
@@ -107,25 +107,17 @@ function renderProgress(form: HTMLElement, v: ComicDraft, onChange: () => void):
 }
 
 /**
- * The "keep as they are" row. The rule switches it on when the draft starts to deviate; after a manual off it waits
- * until the deviation went away and came back. Returns the hook to call after a counter changed.
+ * The "keep as they are" row. The rule switches it on while the draft deviates and back off when it no longer does;
+ * a manual off waits until the deviation went away and came back. Returns the hook to call after a counter changed.
  */
 function renderTotalsLock(form: HTMLElement, v: ComicDraft, rule: (draft: ComicDraft) => boolean): () => void {
-    const toggle = toggleField(form, {
+    const toggle = ruleToggleField(form, {
         label: t("comics.form.totalsLocked"),
         desc: t("comics.form.totalsLockedHelp"),
         value: v.totalsLocked,
         onChange: (on) => { v.totalsLocked = on; },
     });
-    let deviating = false;
-    return () => {
-        const now = rule(v);
-        if (now && !deviating) {
-            v.totalsLocked = true;
-            toggle.set(true);
-        }
-        deviating = now;
-    };
+    return () => toggle.follow(rule(v));
 }
 
 /** Cover, link, start and release date; returns the date pickers. */
