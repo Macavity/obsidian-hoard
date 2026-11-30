@@ -1,5 +1,5 @@
 import { isFuture } from "../../../shared/domain/date";
-import { applyCompletion, boundedCount, type CompletionRules, type Progress, stampLastRead } from "../../../shared/domain/progress";
+import { applyCompletion, boundedCount, type CompletionRules, type Progress, stampProgress } from "../../../shared/domain/progress";
 import type { ComicEntry, ComicStatus, Volume } from "./model";
 
 /** The two settings that drive the completion automation, shared with the watchlist. */
@@ -74,7 +74,7 @@ const newlyTicked = (before: ComicEntry, after: ComicEntry): boolean => readVolu
  * it newly is Completed. Taking back and every other change keep the stamp as it is.
  */
 export function stampRead(before: ComicEntry, after: ComicEntry, now: Date): ComicEntry {
-    return stampLastRead(before, after, after.chaptersRead > before.chaptersRead || newlyTicked(before, after), now);
+    return stampProgress("lastRead", before, after, after.chaptersRead > before.chaptersRead || newlyTicked(before, after), now);
 }
 
 /** Switches to volumes: `Volume 1…N`, at least one (volume mode is having volumes), none read; the chapter counter stays as it is. */

@@ -41,8 +41,14 @@ export function applyCompletion<E extends EntryBase>(e: E, progress: Progress, r
     return e;
 }
 
-/** `after` with `lastRead` set to `now` when `rose` (more is read than in `before`) or it newly is Completed. */
-export function stampLastRead<E extends EntryBase & { lastRead: string }>(before: E, after: E, rose: boolean, now: Date): E {
+/**
+ * `after` with its `field` (`lastRead`, `lastWatched`) set to `now` when `rose` (the owner's count of what is done
+ * went up from `before`) or it newly is Completed. Taking back and every other change keep the stamp as it is.
+ */
+export function stampProgress<K extends string, E extends EntryBase & Record<K, string>>(field: K, before: E, after: E, rose: boolean, now: Date): E {
     const completed = after.status === COMPLETED && before.status !== COMPLETED;
-    return completed || rose ? { ...after, lastRead: now.toISOString() } : after;
+    if (!completed && !rose) return after;
+    const stamped: E = { ...after };
+    stamped[field] = now.toISOString() as E[K];
+    return stamped;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeEntry } from "../../../test/helpers/fakeEntry";
-import { applyCompletion, boundedCount, type CompletionRules, percentOf, stampLastRead } from "./progress";
+import { applyCompletion, boundedCount, type CompletionRules, percentOf, stampProgress } from "./progress";
 
 const on: CompletionRules = { autoCompleteOnLastEpisode: true, setFinishDateAutomatically: true };
 const today = "2026-11-29";
@@ -43,15 +43,19 @@ describe("applyCompletion", () => {
     });
 });
 
-describe("stampLastRead", () => {
+describe("stampProgress", () => {
     const now = new Date("2026-11-29T10:00:00Z");
     const e = { ...fakeEntry({ status: "Reading" }), lastRead: "" };
     it("stamps when more is read or the entry newly is Completed", () => {
-        expect(stampLastRead(e, e, true, now).lastRead).toBe(now.toISOString());
-        expect(stampLastRead(e, { ...e, status: "Completed" }, false, now).lastRead).toBe(now.toISOString());
+        expect(stampProgress("lastRead", e, e, true, now).lastRead).toBe(now.toISOString());
+        expect(stampProgress("lastRead", e, { ...e, status: "Completed" }, false, now).lastRead).toBe(now.toISOString());
     });
     it("keeps the stamp otherwise", () => {
         const done = { ...e, status: "Completed" };
-        expect(stampLastRead(done, done, false, now)).toBe(done);
+        expect(stampProgress("lastRead", done, done, false, now)).toBe(done);
+    });
+    it("stamps the named field only", () => {
+        const w = { ...fakeEntry({ status: "Watching" }), lastRead: "kept", lastWatched: "" };
+        expect(stampProgress("lastWatched", w, w, true, now)).toEqual({ ...w, lastWatched: now.toISOString() });
     });
 });

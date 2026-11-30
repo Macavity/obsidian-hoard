@@ -1,6 +1,6 @@
 import { isFuture } from "../../../shared/domain/date";
 import { numbersBetween, sortedUnique } from "../../../shared/domain/episodeRange";
-import type { Progress } from "../../../shared/domain/progress";
+import { type Progress, stampProgress } from "../../../shared/domain/progress";
 import type { Season, WatchEntry, WatchStatus } from "./model";
 
 /** The two settings that drive the episode automation. */
@@ -68,8 +68,7 @@ const allWatched = (e: WatchEntry): number => sum(e.seasons.map(watchedIn));
  * A tick taken back, a status away from Completed and every other change keep the stamp as it is.
  */
 export function stampWatched(before: WatchEntry, after: WatchEntry, now: Date): WatchEntry {
-    const completed = after.status === COMPLETED && before.status !== COMPLETED;
-    return completed || allWatched(after) > allWatched(before) ? { ...after, lastWatched: now.toISOString() } : after;
+    return stampProgress("lastWatched", before, after, allWatched(after) > allWatched(before), now);
 }
 
 /** Only the status changes; Completed clears the priority. No episodes, no finish date. */
