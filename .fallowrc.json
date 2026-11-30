@@ -16,6 +16,9 @@
     "maxCrap": 30,
     "coverage": "coverage/coverage-final.json"
   },
+  "rules": {
+    "css-dead-surface": "off"
+  },
   "audit": {
     "gate": "new-only"
   },
