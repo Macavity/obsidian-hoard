@@ -109,7 +109,7 @@ describe("SourceCache", () => {
 
         const broken = { version: 1, ui: { sources: { "imdb:tt1": { data: { director: "x", ratings: [{ kind: "zz" }] }, checks: { studio: { at: "x", result: "notfound" }, cast: { at: 1, result: "ok" } } }, bad: 3 } } };
         const fromBroken = new SourceCache(await memoryStore(broken), () => 0);
-        expect(fromBroken.get("imdb:tt1")).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0 });
+        expect(fromBroken.get("imdb:tt1")).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null });
         expect(fromBroken.due("imdb:tt1", "studio")).toBe(true);
         expect(fromBroken.get("bad")).toBeUndefined();
     });
@@ -163,5 +163,54 @@ describe("SourceCache", () => {
             throw new Error("boom");
         })).rejects.toThrow("boom");
         expect(writes).toHaveBeenCalledTimes(1);
+    });
+
+    describe("collection", () => {
+        const COLLECTION = {
+            id: 2344,
+            name: "The Matrix Collection",
+            overview: "",
+            posterUrl: "",
+            parts: [
+                { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+                { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+            ],
+        };
+
+        it("asks a found collection again 30 days after its check, held value or not", async () => {
+            const { cache, clock } = await make();
+            expect(cache.due("tmdb:movie:603", "collection")).toBe(true);
+            await cache.patch("tmdb:movie:603", { collection: COLLECTION });
+            await cache.recordCheck("tmdb:movie:603", "collection", "ok");
+            clock.now = 29 * DAY;
+            expect(cache.due("tmdb:movie:603", "collection")).toBe(false);
+            clock.now = 30 * DAY;
+            expect(cache.due("tmdb:movie:603", "collection")).toBe(true);
+        });
+
+        it("asks a film without a collection again after seven days", async () => {
+            const { cache, clock } = await make();
+            await cache.recordCheck("tmdb:movie:1", "collection", "notfound");
+            clock.now = 6 * DAY;
+            expect(cache.due("tmdb:movie:1", "collection")).toBe(false);
+            clock.now = 7 * DAY;
+            expect(cache.due("tmdb:movie:1", "collection")).toBe(true);
+        });
+
+        it("reads a stored collection back and a broken or missing one as none", async () => {
+            const { cache } = await make({
+                version: 1,
+                ui: {
+                    sources: {
+                        "tmdb:movie:603": { data: { collection: COLLECTION }, checks: {} },
+                        "tmdb:movie:9": { data: { collection: { id: "x" } }, checks: {} },
+                        "imdb:tt1": { data: {}, checks: {} },
+                    },
+                },
+            });
+            expect(cache.get("tmdb:movie:603")?.collection).toEqual(COLLECTION);
+            expect(cache.get("tmdb:movie:9")?.collection).toBeNull();
+            expect(cache.get("imdb:tt1")?.collection).toBeNull();
+        });
     });
 });

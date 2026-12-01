@@ -231,7 +231,7 @@ describe("watchlistOpeners", () => {
 
     it("closes the detail view and sets the tab search when a credit name is clicked", async () => {
         const { openers: o, sources, search } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
-        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null }));
+        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null }));
         o.openDetail("Movie/Heat");
         click(".hoard-detail .hoard-credits__name-text");
         expect(search.searchFor).toHaveBeenCalledWith('director:"Michael Mann"');
@@ -248,7 +248,7 @@ describe("watchlistOpeners", () => {
     it("shows the cached source data under the entry's source key and asks for what is due", async () => {
         const { openers: o, sources } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
         sources.cache.get.mockImplementation((key: string) =>
-            key === "imdb:tt0113277" ? { director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null } : undefined);
+            key === "imdb:tt0113277" ? { director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null } : undefined);
         o.openDetail("Movie/Heat");
         expect(sources.refresh.refreshDue).toHaveBeenCalledWith("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__credits .hoard-credits__name")?.textContent).toBe("Michael Mann");

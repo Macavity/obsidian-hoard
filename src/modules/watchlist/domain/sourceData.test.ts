@@ -3,7 +3,7 @@ import { emptySourceData } from "./sourceData";
 
 describe("emptySourceData", () => {
     it("holds nothing", () => {
-        expect(emptySourceData()).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0 });
+        expect(emptySourceData()).toEqual({ director: [], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null });
     });
 
     it("hands out a fresh object each time", () => {
