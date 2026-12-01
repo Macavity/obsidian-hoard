@@ -88,10 +88,11 @@ export class RootMover {
                 await this.fileManager.renameFile(folder, to.folderFor(type));
                 moved.push(path);
             }
+            // without a base, createBaseAt made the target the root with a new Hoard.base, whatever the old one was called
             if (base) {
                 await this.fileManager.renameFile(base, to.basePath);
                 moved.push(from.basePath);
-            } else if (!this.vault.getAbstractFileByPath(to.basePath)) return fail("failed", moved);
+            } else if (!this.vault.getAbstractFileByPath(this.layout().basePath)) return fail("failed", moved);
             await this.relocate();
         } catch (e) {
             console.error("[Hoard] could not move the root folder", e);

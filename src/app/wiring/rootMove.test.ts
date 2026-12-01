@@ -5,6 +5,7 @@ import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { startSettings } from "./settings";
 import { Notice } from "../../../test/__mocks__/obsidian";
 import { RootMover, rootActions } from "./rootMove";
+import { VaultLayout } from "../../shared/storage/VaultLayout";
 
 const base = (root: string): string => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n`;
 const note = "---\nName: A\n---\n";
@@ -121,6 +122,21 @@ describe("RootMover", () => {
         expect(await mover.move("Library")).toEqual({ ok: false, reason: "failed", moved: [] });
         expect(paths()).toEqual(before);
         expect(wired.layout().root).toBe("Hoard");
+    });
+
+    it("accepts the Hoard.base it creates when the renamed base is gone and not yet relocated (#33)", async () => {
+        const { fake, wired, flush } = await setup({ "Hoard/Movie/A.md": note });
+        // the layout still names the deleted Movies.base until the relocate runs
+        let stale = true;
+        const layout = (): VaultLayout => (stale ? new VaultLayout(wired.layout().root, "Movies.base") : wired.layout());
+        const createBaseAt = async (root: string): Promise<void> => {
+            stale = false;
+            await wired.createBaseAt(root);
+        };
+        const mover = new RootMover(fake.app.vault, fake.app.fileManager, layout, flush, createBaseAt, wired.relocate);
+        expect(await mover.move("Media")).toEqual({ ok: true, root: "Media" });
+        expect(fake.files.has("Media/Hoard.base")).toBe(true);
+        expect(fake.files.has("Media/Movie/A.md")).toBe(true);
     });
 
     it("moves a base with another name under its name (#33)", async () => {

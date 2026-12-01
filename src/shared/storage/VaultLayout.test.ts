@@ -86,6 +86,15 @@ describe('findBase', () => {
         expect(VaultLayout.findBase([b('Hoard/Hoard.base'), b('Hoard/Hoard 1.base')])).toBe('Hoard/Hoard.base');
     });
 
+    it('prefers a renamed base over its copy that sorts first (#33)', () => {
+        expect(VaultLayout.findBase([b('Hoard/Movies.base'), b('Hoard/Movies 1.base')])).toBe('Hoard/Movies.base');
+        expect(VaultLayout.findBase([b('Movies.base'), b('Movies 2.base'), b('Movies 1.base')])).toBe('Movies.base');
+    });
+
+    it('takes a numbered name when there is no original next to it', () => {
+        expect(VaultLayout.findBase([b('Hoard/Movies 1.base'), b('Hoard/Movies.base', false)])).toBe('Hoard/Movies 1.base');
+    });
+
     it('ignores a Hoard.base without a hoard key', () => {
         expect(VaultLayout.findBase([b('Hoard/Hoard.base', false), b('Hoard/Movies.base')])).toBe('Hoard/Movies.base');
     });

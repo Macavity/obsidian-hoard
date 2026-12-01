@@ -11,6 +11,12 @@ export const DEFAULT_ROOT = 'Hoard';
 /** Name of a newly created base; an existing base may have any name. */
 const BASE_FILE = 'Hoard.base';
 
+/** The path an Obsidian copy was made from: `Movies 1.base` → `Movies.base`; null for any other name. */
+function copiedFrom(path: string): string | null {
+    const m = /^(.*) \d+\.base$/.exec(path);
+    return m ? `${m[1]}.base` : null;
+}
+
 /** The folder of a path; `''` for the vault root. */
 function folderOf(path: string): string {
     const i = path.lastIndexOf('/');
@@ -49,7 +55,8 @@ export class VaultLayout {
 
     /**
      * The base: root = folder of the first (path-sorted) `.base` with a `hoard:` key; in that folder
-     * `Hoard.base` wins if it has the key, else the first such base there (so a copy does not take over).
+     * `Hoard.base` wins if it has the key, else the first such base there that is not an Obsidian copy
+     * (`Movies 1.base`) of another one: a copy sorts before its original and must not take over.
      */
     static findBase(bases: { path: string; hasHoardKey: boolean }[]): string | null {
         const paths = bases.filter((b) => b.hasHoardKey).map((b) => b.path).sort();
@@ -57,7 +64,9 @@ export class VaultLayout {
         if (first === undefined) return null;
         const root = folderOf(first);
         const preferred = root ? `${root}/${BASE_FILE}` : BASE_FILE;
-        return paths.includes(preferred) ? preferred : first;
+        if (paths.includes(preferred)) return preferred;
+        const inRoot = paths.filter((p) => folderOf(p) === root);
+        return inRoot.find((p) => !inRoot.includes(copiedFrom(p) ?? '')) ?? first;
     }
 
     /** The base file: where the settings are read from and written to. */
