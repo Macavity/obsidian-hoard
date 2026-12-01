@@ -75,8 +75,8 @@ export function watchlistBulkOwner(
 
 /** What adding a title and the detail view need from the sources wiring. */
 export interface WatchlistSources {
-    gateway: Pick<SourceGateway, "search" | "details" | "resolveLink" | "collection" | "hasKey">;
-    refresh: Pick<SourceRefreshService, "adopt" | "refreshDue" | "refresh">;
+    gateway: Pick<SourceGateway, "search" | "details" | "resolveLink" | "hasKey">;
+    refresh: Pick<SourceRefreshService, "adopt" | "refreshDue" | "refresh" | "collection">;
     cache: Pick<SourceCache, "get" | "onChange">;
 }
 
@@ -136,7 +136,7 @@ function detailCollections(app: App, watchlist: WatchlistWiring, settings: Setti
     const addParts = createPartAdder(sources.gateway, watchlist.writer, sources.refresh, settings);
     return {
         hasKey: () => sources.gateway.hasKey("tmdb"),
-        find: (ids) => sources.gateway.collection(ids),
+        find: (entry) => sources.refresh.collection(entry),
         // a part in the library replaces the detail view behind the dialog instead of stacking on it
         open: (collection, closeDetail) => {
             const openPart = (id: string): void => {

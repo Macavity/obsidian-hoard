@@ -119,7 +119,7 @@ describe("mountCollectionButton", () => {
         expect(c.find).not.toHaveBeenCalled();
     });
 
-    it("asks by the film's ids, counts the missing parts and opens the collection", async () => {
+    it("asks for the film, counts the missing parts and opens the collection", async () => {
         const host = document.createElement("div");
         const c = collections({ status: "found", value: COLLECTION });
         const owned: WatchEntry[] = [movie({ id: "Movie/M", tmdbId: 603 })];
@@ -127,7 +127,7 @@ describe("mountCollectionButton", () => {
         mountCollectionButton(host, owned[0] as WatchEntry, () => owned, c, closeDetail);
         expect(host.querySelector("button")).toBeNull();
         await settle();
-        expect(c.find).toHaveBeenCalledWith({ imdbId: "", tmdbId: 603, malId: 0 });
+        expect(c.find).toHaveBeenCalledWith(owned[0]);
         const button = host.querySelector("button");
         expect(button?.textContent).toBe("Collection · 2 missing");
         button?.click();

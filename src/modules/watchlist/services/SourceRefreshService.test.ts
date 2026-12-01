@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { FAILED, found, NO_KEY, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
+import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { LocalStore } from "../../../shared/storage/LocalStore";
 import { movie, series } from "../domain/entryFakes";
 import type { WatchEntry } from "../domain/model";
@@ -36,6 +37,7 @@ interface Setup {
     entries: WatchEntry[];
     cached?: Partial<SourceData>;
     details?: LookupResult<MediaDetails>;
+    collection?: LookupResult<TmdbCollection>;
     tmdbKey?: boolean;
     saveFails?: boolean;
 }
@@ -66,6 +68,7 @@ async function setup(s: Setup) {
     const gateway = {
         details: vi.fn(() => Promise.resolve(s.details ?? NOT_FOUND)),
         hasKey: vi.fn(() => s.tmdbKey ?? false),
+        collection: vi.fn(() => Promise.resolve(s.collection ?? NOT_FOUND)),
     };
     const tasks: Promise<unknown>[] = [];
     const queue = {
@@ -566,5 +569,82 @@ describe("honest season checks", () => {
         expect(note(entry.id)).toBe(before);
         expect(cache.lastResult("imdb:tt5753856", "seasons")).toBe("transient");
         expect(cache.lastResult("imdb:tt5753856", "seasonDates")).toBe("transient");
+    });
+
+    describe("collection", () => {
+        const KEY = "imdb:tt0133093";
+        const COLLECTION: TmdbCollection = {
+            id: 2344,
+            name: "The Matrix Collection",
+            overview: "",
+            posterUrl: "",
+            parts: [
+                { tmdbId: 603, title: "The Matrix", releaseDate: "1999-03-31", posterUrl: "" },
+                { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
+            ],
+        };
+
+        it("answers from the cache while the collection is not due", async () => {
+            const { service, cache, gateway } = await setup({ entries: [matrix()], tmdbKey: true });
+            await cache.patch(KEY, { collection: COLLECTION });
+            await cache.recordCheck(KEY, "collection", "ok");
+            expect(await service.collection(matrix())).toEqual(found(COLLECTION));
+            expect(gateway.collection).not.toHaveBeenCalled();
+        });
+
+        it("asks once and keeps a found collection", async () => {
+            const { service, cache, gateway } = await setup({ entries: [matrix()], tmdbKey: true, collection: found(COLLECTION) });
+            expect(await service.collection(matrix())).toEqual(found(COLLECTION));
+            expect(await service.collection(matrix())).toEqual(found(COLLECTION));
+            expect(gateway.collection).toHaveBeenCalledTimes(1);
+            expect(gateway.collection).toHaveBeenCalledWith({ imdbId: "tt0133093", tmdbId: 0, malId: 0 });
+            expect(cache.get(KEY)?.collection).toEqual(COLLECTION);
+            expect(cache.lastResult(KEY, "collection")).toBe("ok");
+        });
+
+        it("does not ask again for seven days about a film without a collection", async () => {
+            const { service, cache, gateway, clock } = await setup({ entries: [matrix()], tmdbKey: true });
+            expect(await service.collection(matrix())).toEqual(NOT_FOUND);
+            expect(await service.collection(matrix())).toEqual(NOT_FOUND);
+            expect(gateway.collection).toHaveBeenCalledTimes(1);
+            expect(cache.lastResult(KEY, "collection")).toBe("notfound");
+            clock.now += 7 * DAY;
+            await service.collection(matrix());
+            expect(gateway.collection).toHaveBeenCalledTimes(2);
+        });
+
+        it("keeps the held collection when the check after 30 days fails", async () => {
+            const { service, cache, clock, gateway } = await setup({ entries: [matrix()], tmdbKey: true, collection: FAILED });
+            await cache.patch(KEY, { collection: COLLECTION });
+            await cache.recordCheck(KEY, "collection", "ok");
+            clock.now += 30 * DAY;
+            expect(await service.collection(matrix())).toEqual(found(COLLECTION));
+            expect(gateway.collection).toHaveBeenCalledTimes(1);
+            expect(cache.lastResult(KEY, "collection")).toBe("transient");
+            expect(cache.get(KEY)?.collection).toEqual(COLLECTION);
+        });
+
+        it("keeps the held collection when the film is no longer found in one", async () => {
+            const { service, cache, clock } = await setup({ entries: [matrix()], tmdbKey: true });
+            await cache.patch(KEY, { collection: COLLECTION });
+            await cache.recordCheck(KEY, "collection", "ok");
+            clock.now += 30 * DAY;
+            expect(await service.collection(matrix())).toEqual(found(COLLECTION));
+            expect(cache.lastResult(KEY, "collection")).toBe("notfound");
+        });
+
+        it("records a missing key", async () => {
+            const { service, cache } = await setup({ entries: [matrix()], collection: NO_KEY });
+            expect(await service.collection(matrix())).toEqual(NO_KEY);
+            expect(cache.lastResult(KEY, "collection")).toBe("nokey");
+        });
+
+        it("asks nothing for a series or a film without a source id", async () => {
+            const { service, cache, gateway } = await setup({ entries: [], tmdbKey: true, collection: found(COLLECTION) });
+            expect(await service.collection(series([], { imdbId: "tt5753856" }))).toEqual(NOT_FOUND);
+            expect(await service.collection(movie({ imdbId: "", tmdbId: 0, url: "" }))).toEqual(NOT_FOUND);
+            expect(gateway.collection).not.toHaveBeenCalled();
+            expect(cache.get("imdb:tt5753856")).toBeUndefined();
+        });
     });
 });

@@ -5,7 +5,7 @@ import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import type { ReadonlySettings } from "../../settings/exports";
 import type { WatchEntry } from "../domain/model";
 import type { SourceData } from "../domain/sourceData";
-import type { SourceIds, SourceKey } from "../domain/sourceKey";
+import type { SourceKey } from "../domain/sourceKey";
 import type { RefreshField, RefreshOutcome } from "../services/SourceRefreshService";
 
 /** The settings the detail view reads. */
@@ -37,12 +37,12 @@ export interface DetailSources {
     refresh(id: string, what: RefreshField): Promise<RefreshOutcome>;
 }
 
-/** The TMDB collection of a film: looked up each time a detail view opens, never cached. */
+/** The TMDB collection of a film: kept in the device cache, asked again only when its check is due. */
 export interface DetailCollections {
     /** False without a TMDB key; every film then shows the button disabled. */
     hasKey(): boolean;
-    /** The collection of the movie with these ids; at least two parts when found. */
-    find(ids: SourceIds): Promise<LookupResult<TmdbCollection>>;
+    /** The collection of the film; at least two parts when found. */
+    find(entry: WatchEntry): Promise<LookupResult<TmdbCollection>>;
     /** Opens the collection dialog; `closeDetail` closes the detail view it was opened from. */
     open(collection: TmdbCollection, closeDetail: () => void): void;
 }

@@ -5,7 +5,7 @@ import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { Plugin } from "../../../test/__mocks__/obsidian";
 import { movie, series } from "../../modules/watchlist/domain/entryFakes";
 import type { SourceData } from "../../modules/watchlist/domain/sourceData";
-import type { SourceIds } from "../../modules/watchlist/domain/sourceKey";
+import type { WatchEntry } from "../../modules/watchlist/domain/model";
 import { detailsOf, hitOf } from "../../shared/api/fields";
 import { found, type LookupResult } from "../../shared/api/lookup";
 import type { TmdbCollection } from "../../shared/api/tmdbApi";
@@ -193,10 +193,14 @@ describe("watchlistOpeners", () => {
                 search: vi.fn(() => Promise.resolve({ hits: [], skipped: [] })),
                 details: vi.fn(),
                 resolveLink: vi.fn(),
-                collection: vi.fn((_ids: SourceIds): Promise<LookupResult<TmdbCollection>> => Promise.resolve({ status: "notfound" })),
                 hasKey: vi.fn((_source: "tmdb" | "omdb") => false),
             },
-            refresh: { adopt: vi.fn(() => Promise.resolve()), refreshDue: vi.fn(), refresh: vi.fn(() => Promise.resolve("found" as const)) },
+            refresh: {
+                adopt: vi.fn(() => Promise.resolve()),
+                refreshDue: vi.fn(),
+                refresh: vi.fn(() => Promise.resolve("found" as const)),
+                collection: vi.fn((_entry: WatchEntry): Promise<LookupResult<TmdbCollection>> => Promise.resolve({ status: "notfound" })),
+            },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
         const dialog = addDialog(app, [watchlistAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
@@ -231,7 +235,7 @@ describe("watchlistOpeners", () => {
 
     it("closes the detail view and sets the tab search when a credit name is clicked", async () => {
         const { openers: o, sources, search } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
-        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null }));
+        sources.cache.get.mockImplementation(() => ({ director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null }));
         o.openDetail("Movie/Heat");
         click(".hoard-detail .hoard-credits__name-text");
         expect(search.searchFor).toHaveBeenCalledWith('director:"Michael Mann"');
@@ -248,7 +252,7 @@ describe("watchlistOpeners", () => {
     it("shows the cached source data under the entry's source key and asks for what is due", async () => {
         const { openers: o, sources } = await openers({ "Hoard/Movie/Heat.md": "---\nName: Heat\nIMDb ID: tt0113277\n---\n" });
         sources.cache.get.mockImplementation((key: string) =>
-            key === "imdb:tt0113277" ? { director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collectionId: null } : undefined);
+            key === "imdb:tt0113277" ? { director: ["Michael Mann"], cast: [], studio: [], trailer: "", ratings: [], ratingsAt: 0, collection: null } : undefined);
         o.openDetail("Movie/Heat");
         expect(sources.refresh.refreshDue).toHaveBeenCalledWith("Movie/Heat");
         expect(detail()?.querySelector(".hoard-detail__credits .hoard-credits__name")?.textContent).toBe("Michael Mann");
@@ -369,11 +373,11 @@ describe("watchlistOpeners", () => {
         };
         const reloaded = detailsOf(hitOf("tmdb", "movie", { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15" }), { runtime: 138 });
         sources.gateway.hasKey.mockReturnValue(true);
-        sources.gateway.collection.mockResolvedValue(found(matrix));
+        sources.refresh.collection.mockResolvedValue(found(matrix));
         sources.gateway.details.mockResolvedValue(found(reloaded));
         o.openDetail("Movie/The Matrix");
         await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")?.textContent).toBe("Collection · 1 missing"));
-        expect(sources.gateway.collection).toHaveBeenCalledWith({ imdbId: "", tmdbId: 603, malId: 0 });
+        expect(sources.refresh.collection).toHaveBeenCalledWith(expect.objectContaining({ id: "Movie/The Matrix", tmdbId: 603 }));
         click(".hoard-collection-button");
         click(".hoard-collection__part--missing");
         click(".hoard-collection__add");
@@ -394,7 +398,7 @@ describe("watchlistOpeners", () => {
             { tmdbId: 604, title: "The Matrix Reloaded", releaseDate: "2003-05-15", posterUrl: "" },
         ];
         sources.gateway.hasKey.mockReturnValue(true);
-        sources.gateway.collection.mockResolvedValue(found({ id: 2344, name: "The Matrix Collection", overview: "", posterUrl: "", parts }));
+        sources.refresh.collection.mockResolvedValue(found({ id: 2344, name: "The Matrix Collection", overview: "", posterUrl: "", parts }));
         o.openDetail("Movie/The Matrix");
         await vi.waitFor(() => expect(document.body.querySelector(".hoard-collection-button")).not.toBeNull());
         click(".hoard-collection-button");
