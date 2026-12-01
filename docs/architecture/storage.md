@@ -55,7 +55,7 @@ flowchart LR
 - Entry id = note path below the root without `.md`, e.g. `Series/Dark`. `pathOf(id)` and `classify(path, folders)`
   convert; `classify` accepts only notes directly inside one of the folders passed, so an owner never sees
   another owner's notes.
-- Base file: `<root>/<baseName>` (`basePath`): `Hoard.base` if it has a `hoard:` key, otherwise the first `hoard:` base in the root; a new base is `Hoard.base`.
+- Base file: `<root>/<baseName>` (`basePath`): `Hoard.base` if it has a `hoard:` key, otherwise the first `hoard:` base in the root that is not a copy (`<name> <n>.base`) of another; a new base is `Hoard.base`.
 
 The layout is created in `startSettings` (`src/app/wiring/settings.ts`) and handed around as a function
 `() => VaultLayout`, because the root changes when a synced base is adopted or moved.
