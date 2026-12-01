@@ -54,7 +54,7 @@ sequenceDiagram
 `compose(this)`. `compose` only registers `start` on `workspace.onLayoutReady`: nothing reads the vault before its
 index is complete.
 
-1. `startSettings` (`wiring/settings.ts`): `detectRoot`, `VaultLayout`, `SharedConfigStore`, `SettingsService`;
+1. `startSettings` (`wiring/settings.ts`): `detectBase`, `VaultLayout.fromBasePath`, `SharedConfigStore`, `SettingsService`;
    loads the settings, corrects the base's folder filter, creates root and type folders when `autoCreateFolders`
    is on, starts watching the base. Without a base nothing is created (see [storage](../architecture/storage.md)).
 2. `registerSettingsTab` at once, with lazy actions (`lazySourcesActions`, `lazyMaintenanceActions`,

@@ -71,7 +71,7 @@ flowchart LR
   Tab[HoardSettingsTab] -- "update(mutate, {debounce})" --> Svc[SettingsService]
   Svc -- "get() / onChange" --> Consumers[other modules via SettingsRead]
   Svc -- "diff + update(changed keys)" --> Store[SharedConfigStore]
-  Store -- "hoard: block" --> Base[(Hoard.base)]
+  Store -- "hoard: block" --> Base[(base file)]
   Base -- "vault modify → reload → onChange" --> Store
   Store -- "apply(): validateSettings" --> Svc
 ```
@@ -108,7 +108,7 @@ The tab runs work it does not own through four interfaces declared next to their
 
 `registerSettingsTab` is called right after `startSettings`, before the rest is wired, so a later wiring failure still leaves a settings tab. Until the real actions exist, `lazySourcesActions` / `lazyMaintenanceActions` / `lazyAgentActions` / `lazyRootActions` answer safely: default secret name shown as not found, a pick dropped, a test failing, clicks doing nothing, skills reading `missing`.
 
-`startSettings(vault, yaml, register, notify)` detects the root (`detectRoot`), builds `VaultLayout`, `SharedConfigStore` (with `SHARED_SETTING_KEYS`) and `SettingsService`, defers base creation when no base exists, loads, checks the base's folder filter, creates the folders when `autoCreateFolders` is on, and starts watching. It returns `SettingsWiring`: `settings`, `store`, `layout()`, `onRootChanged`, `filterMissing`, `unload()`. Start order: [../flows/startup.md](../flows/startup.md).
+`startSettings(vault, yaml, register, notify)` detects the base (`detectBase`), builds `VaultLayout` from its path, `SharedConfigStore` (with `SHARED_SETTING_KEYS`) and `SettingsService`, defers base creation when no base exists, loads, checks the base's folder filter, creates the folders when `autoCreateFolders` is on, and starts watching. It returns `SettingsWiring`: `settings`, `store`, `layout()`, `onRootChanged`, `filterMissing`, `unload()`. Start order: [../flows/startup.md](../flows/startup.md).
 
 ### Key handling (`app/wiring/sources.ts`)
 
