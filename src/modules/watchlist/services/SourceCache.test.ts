@@ -197,7 +197,7 @@ describe("SourceCache", () => {
             expect(cache.due("tmdb:movie:1", "collection")).toBe(true);
         });
 
-        it("reads a stored collection back and a broken or missing one as none", async () => {
+        it("reads a stored collection back and a broken, missing or one-part one as none", async () => {
             const { cache } = await make({
                 version: 1,
                 ui: {
@@ -205,12 +205,14 @@ describe("SourceCache", () => {
                         "tmdb:movie:603": { data: { collection: COLLECTION }, checks: {} },
                         "tmdb:movie:9": { data: { collection: { id: "x" } }, checks: {} },
                         "imdb:tt1": { data: {}, checks: {} },
+                        "tmdb:movie:7": { data: { collection: { ...COLLECTION, parts: [COLLECTION.parts[0], { tmdbId: "x" }] } }, checks: {} },
                     },
                 },
             });
             expect(cache.get("tmdb:movie:603")?.collection).toEqual(COLLECTION);
             expect(cache.get("tmdb:movie:9")?.collection).toBeNull();
             expect(cache.get("imdb:tt1")?.collection).toBeNull();
+            expect(cache.get("tmdb:movie:7")?.collection).toBeNull();
         });
     });
 });

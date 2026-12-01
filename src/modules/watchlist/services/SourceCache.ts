@@ -16,22 +16,19 @@ function readRating(v: unknown): SourceRating | undefined {
     return { kind, value, votes: readOptionalNumber(r.votes) ?? 0 };
 }
 
+/** A stored collection; null when broken or left with fewer than two parts, as the gateway never answers with one. */
 function readCollection(v: unknown): TmdbCollection | null {
     const r = readRecord(v);
     const id = readOptionalNumber(r.id);
     if (id === undefined || id <= 0) return null;
-    return {
-        id,
-        name: readString(r.name),
-        overview: readString(r.overview),
-        posterUrl: readString(r.posterUrl),
-        parts: readList(r.parts, (p) => {
-            const part = readRecord(p);
-            const tmdbId = readOptionalNumber(part.tmdbId);
-            if (tmdbId === undefined || tmdbId <= 0) return undefined;
-            return { tmdbId, title: readString(part.title), releaseDate: readString(part.releaseDate), posterUrl: readString(part.posterUrl) };
-        }),
-    };
+    const parts = readList(r.parts, (p) => {
+        const part = readRecord(p);
+        const tmdbId = readOptionalNumber(part.tmdbId);
+        if (tmdbId === undefined || tmdbId <= 0) return undefined;
+        return { tmdbId, title: readString(part.title), releaseDate: readString(part.releaseDate), posterUrl: readString(part.posterUrl) };
+    });
+    if (parts.length < 2) return null;
+    return { id, name: readString(r.name), overview: readString(r.overview), posterUrl: readString(r.posterUrl), parts };
 }
 
 function readData(v: unknown): SourceData {

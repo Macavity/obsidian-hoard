@@ -85,9 +85,9 @@ flowchart LR
 - `SourceRefreshService` – `adopt(id, details)` (after adding; records the season checks when the details have seasons), `refreshDue(id)` (detail view opened),
   `queueCover(id)` (card without cover shown), `refresh(id, what)` (user asked: `poster | rating | credits |
   trailer`), `refreshEntry(id)` (bulk runs), `collection(entry)` (collection button: the cached collection while
-  its check holds, else one `gateway.collection` request; a miss or failure keeps a held collection). Writes ids, cover and seasons through `writer.saveQuiet` after
-  `writer.flush()`, everything else to the cache. An anime never asks for credits. Sequence and retry states:
-  [flows/source-refresh.md](../flows/source-refresh.md).
+  its check holds, else one `gateway.collection` request; a miss or failure keeps a held collection). Writes ids,
+  cover and seasons through `writer.saveQuiet` after `writer.flush()`, everything else to the cache. An anime never
+  asks for credits. Sequence and retry states: [flows/source-refresh.md](../flows/source-refresh.md).
 - `bulkActions.ts` – `setStatusMany`: `changeStatus` per id through the shared `changeMany`.
 
 ## UI (`ui/`)
