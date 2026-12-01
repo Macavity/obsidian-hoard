@@ -75,7 +75,7 @@ export function mountCollectionButton(
     };
     renderCollectionButton(host, { kind: "loading" }, () => undefined);
     collections
-        .find(ids)
+        .find(entry)
         .then((result) => {
             if (gone || result.status !== "found") return;
             found = result.value;
