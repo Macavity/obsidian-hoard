@@ -69,12 +69,12 @@ export default {
     },
     root: {
         name: "Root-Ordner",
-        desc: "Wo Hoard die Ordner Movie, Series, Anime und Comics und die Hoard.base ablegt. Verschieben nimmt sie mit; andere Dateien im alten Ordner bleiben. / ist der Vault-Root.",
+        desc: "Wo Hoard die Ordner Movie, Series, Anime und Comics und die Base-Datei ablegt. Verschieben nimmt sie mit; andere Dateien im alten Ordner bleiben. / ist der Vault-Root.",
         button: "Verschieben",
         confirmTitle: "Hoard verschieben",
         confirm: {
-            one: "{count} Eintrag, die Typordner und Hoard.base von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
-            other: "{count} Einträge, die Typordner und Hoard.base von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
+            one: "{count} Eintrag, die Typordner und {base} von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
+            other: "{count} Einträge, die Typordner und {base} von {from} nach {to} verschieben? Links auf die Notes werden angepasst.",
         },
     },
     autoCreateFolders: {

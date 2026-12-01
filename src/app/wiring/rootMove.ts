@@ -38,7 +38,8 @@ function refusal(vault: FolderLookup, from: VaultLayout, to: VaultLayout): RootM
     const existing = to.root ? lookup(vault, to.root) : null;
     if (existing && !(existing instanceof TFolder)) return "target-is-file";
     if (TYPE_FOLDERS.some((t) => isAtOrBelow(to.root, from.folderFor(t)))) return "inside-type-folder";
-    const taken = [...TYPE_FOLDERS.map((t) => to.folderFor(t)), to.basePath];
+    // a new base there would be Hoard.base, so that name is taken too
+    const taken = [...TYPE_FOLDERS.map((t) => to.folderFor(t)), to.basePath, new VaultLayout(to.root).basePath];
     if (taken.some((p) => lookup(vault, p))) return "target-occupied";
     return null;
 }
@@ -62,7 +63,7 @@ export class RootMover {
 
     /** Why `target` cannot take the root; null when it can. Changes nothing. */
     check(target: string): RootMoveFailure | null {
-        const to = new VaultLayout(target);
+        const to = new VaultLayout(target, this.layout().baseName);
         if (isInvalid(target, to)) return "invalid";
         return refusal(this.vault, this.layout(), to);
     }
@@ -72,7 +73,7 @@ export class RootMover {
         const refused = this.check(target);
         if (refused) return fail(refused);
         const from = this.layout();
-        const to = new VaultLayout(target);
+        const to = new VaultLayout(target, from.baseName);
 
         const moved: string[] = [];
         try {
@@ -120,7 +121,9 @@ export function rootActions(app: App, mover: RootMover, layout: () => VaultLayou
             }
             const yes = await confirmAction(app, {
                 title: t("settings.root.confirmTitle"),
-                body: t("settings.root.confirm", { count: entryCount(), from: shownRoot(layout().root), to: shownRoot(new VaultLayout(target).root) }),
+                body: t("settings.root.confirm", {
+                    count: entryCount(), base: layout().baseName, from: shownRoot(layout().root), to: shownRoot(new VaultLayout(target).root),
+                }),
                 confirmLabel: t("settings.root.button"),
             });
             if (!yes) return;

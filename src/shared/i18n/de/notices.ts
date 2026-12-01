@@ -32,7 +32,7 @@ export default {
         same: "Hoard liegt bereits dort.",
         "case-only": "Nur die Groß-/Kleinschreibung unterscheidet sich, das Dateisystem sieht womöglich denselben Ordner. Den Ordner stattdessen im Datei-Explorer umbenennen; Hoard folgt.",
         "inside-type-folder": "Der Root kann nicht in einen seiner eigenen Typordner.",
-        "target-occupied": "Der Ordner enthält schon Movie, Series, Anime, Comics oder eine Hoard.base. Anderen wählen oder erst leeren.",
+        "target-occupied": "Der Ordner enthält schon Movie, Series, Anime, Comics oder eine Base-Datei von Hoard. Anderen wählen oder erst leeren.",
         "target-is-file": "Der Pfad ist eine Datei, kein Ordner.",
         "other-base": "Die Ordner wurden verschoben, aber eine andere Hoard-Base bestimmt jetzt den Root. Die andere entfernen oder umbenennen.",
         failed: "Das Verschieben wurde abgebrochen; Hoard bleibt, wo es war.",
