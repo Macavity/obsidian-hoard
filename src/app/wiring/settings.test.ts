@@ -26,6 +26,40 @@ afterEach(() => {
 });
 
 describe("startSettings", () => {
+    it("reads and writes the settings of a base with another name (#33)", async () => {
+        const { fake, wired } = await start({ "Media/Movies.base": "hoard:\n  version: 1\n  halfStarRatings: true\n" });
+        expect(wired.layout().root).toBe("Media");
+        expect(wired.layout().basePath).toBe("Media/Movies.base");
+        expect(wired.settings.get().halfStarRatings).toBe(true);
+        await wired.settings.update((s) => { s.dateFormat = "iso"; });
+        expect(fake.files.get("Media/Movies.base")).toContain("dateFormat: iso");
+        expect(fake.files.has("Media/Hoard.base")).toBe(false);
+    });
+
+    it("keeps the settings when the base is renamed in place, without a rescan (#33)", async () => {
+        const { fake, wired } = await start({ "Hoard/Hoard.base": "hoard:\n  version: 1\n  halfStarRatings: true\n" });
+        const rescan = vi.fn();
+        wired.onRootChanged(rescan);
+        const file = fake.app.vault.getAbstractFileByPath("Hoard/Hoard.base");
+        if (!file) throw new Error("no base");
+        await fake.app.fileManager.renameFile(file, "Hoard/Movies.base");
+        await wired.relocate();
+        expect(wired.layout().basePath).toBe("Hoard/Movies.base");
+        expect(wired.settings.get().halfStarRatings).toBe(true);
+        expect(rescan).not.toHaveBeenCalled();
+        await wired.settings.update((s) => { s.dateFormat = "iso"; });
+        expect(fake.files.get("Hoard/Movies.base")).toContain("dateFormat: iso");
+    });
+
+    it("defers the base when the renamed base is deleted, and creates Hoard.base on the next write (#33)", async () => {
+        const { fake, wired } = await start({ "Media/Movies.base": "hoard:\n  version: 1\n  halfStarRatings: true\n" });
+        fake.externalDelete("Media/Movies.base");
+        await vi.waitFor(() => expect(wired.settings.get().halfStarRatings).toBe(false));
+        expect(wired.layout().root).toBe("Media");
+        await wired.settings.update((s) => { s.dateFormat = "iso"; });
+        expect(fake.files.get("Media/Hoard.base")).toContain("dateFormat: iso");
+    });
+
     it("does not create the base file on load, only on the first change (R3)", async () => {
         const { fake, wired, paths } = await start();
         expect(paths()).toEqual([]);

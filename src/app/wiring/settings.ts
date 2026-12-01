@@ -13,7 +13,7 @@ import { ensureFolder } from "../../shared/storage/noteWrite";
 import { DEFAULT_SECRET_NAMES } from "../../shared/storage/SecretStore";
 import { SharedConfigStore } from "../../shared/storage/SharedConfigStore";
 import type { Notify, YamlIO } from "../../shared/storage/storageTypes";
-import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectRoot } from "../../shared/storage/VaultLayout";
+import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectBase } from "../../shared/storage/VaultLayout";
 
 /** What the rest of the app uses from the settings wiring. */
 export interface SettingsWiring {
@@ -44,8 +44,8 @@ async function createFolders(vault: Vault, layout: VaultLayout): Promise<void> {
  * created at start: the base is written on the first change, or a base that syncs in is adopted.
  */
 export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: EventRef) => void, notify: Notify): Promise<SettingsWiring> {
-    const root = await detectRoot(vault);
-    let layout = new VaultLayout(root ?? DEFAULT_ROOT);
+    const found = await detectBase(vault);
+    let layout = found === null ? new VaultLayout(DEFAULT_ROOT) : VaultLayout.fromBasePath(found);
     const store = new SharedConfigStore(vault, () => layout, yaml, SHARED_SETTING_KEYS, register, notify);
     const settings = new SettingsService(store);
     const rootChanged = new ChangeListeners();
@@ -57,16 +57,21 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
         },
     };
 
-    /** Finds the root again; without a `hoard:` base the root stays and the base is created on the next write. */
+    /**
+     * Finds the base again; without a `hoard:` base the root stays and a `Hoard.base` is created there on the
+     * next write.
+     */
     const relocateNow = async (): Promise<void> => {
         const previous = layout;
         try {
-            const found = await detectRoot(vault);
-            if (found === null) store.deferBase(creator);
-            else layout = new VaultLayout(found);
+            const base = await detectBase(vault);
+            if (base === null) {
+                layout = new VaultLayout(layout.root);
+                store.deferBase(creator);
+            } else layout = VaultLayout.fromBasePath(base);
             await settings.flush();
             await settings.load();
-            if (found !== null) await store.ensureFilter();
+            if (base !== null) await store.ensureFilter();
             if (layout.root !== previous.root) rootChanged.emit();
         } catch (e) {
             layout = previous;
@@ -98,7 +103,7 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
         layout = new VaultLayout(at);
         try {
             await store.ensureBase();
-            // nothing deferred (the root comes from a base with another name): no base was created
+            // nothing deferred: no base was created
             if (!store.baseFile()) throw new Error("no base was created");
         } catch (e) {
             layout = previous;
@@ -108,9 +113,9 @@ export async function startSettings(vault: Vault, yaml: YamlIO, register: (ref: 
     };
 
     store.onRelocate(relocate);
-    if (root === null) store.deferBase(creator);
+    if (found === null) store.deferBase(creator);
     await settings.load();
-    const filterMissing = root !== null && (await store.ensureFilter()) === "missing";
+    const filterMissing = found !== null && (await store.ensureFilter()) === "missing";
     if (settings.get().autoCreateFolders) await createFolders(vault, layout);
     store.start();
 

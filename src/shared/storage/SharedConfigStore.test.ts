@@ -223,7 +223,18 @@ describe('SharedConfigStore', () => {
         expect(await stale.s.ensureFilter()).toBe('fixed');
         expect(stale.f.files.get('Hoard.base')).toContain('file.inFolder("/")');
     });
-    it('reads only Hoard.base at the root', async () => {
+    it('reads, writes and fixes the base the layout names, whatever its name', async () => {
+        const f = createFakeApp({ 'M/Movies.base': 'filters:\n  and:\n    - file.inFolder("Old")\nhoard:\n  version: 1\n  halfStarRatings: true\n' });
+        const s = new SharedConfigStore(f.app.vault, () => new VaultLayout('M', 'Movies.base'), yaml, KEYS);
+        await s.load();
+        expect(s.get().settings).toEqual({ halfStarRatings: true });
+        await s.update({ episodeNumbering: 'season' });
+        expect(f.files.get('M/Movies.base')).toContain('episodeNumbering: season');
+        expect(await s.ensureFilter()).toBe('fixed');
+        expect(f.files.get('M/Movies.base')).toContain('file.inFolder("M")');
+        expect(f.files.has('M/Hoard.base')).toBe(false);
+    });
+    it('reads only the base the layout names', async () => {
         const { s } = mk({ 'W/Other.base': 'hoard:\n  version: 1\n  halfStarRatings: true\n' });
         await s.load();
         expect(s.baseFile()).toBeNull();
