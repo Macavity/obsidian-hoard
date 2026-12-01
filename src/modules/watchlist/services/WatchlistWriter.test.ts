@@ -3,7 +3,7 @@ import { stringify } from "yaml";
 import { stringifyNote, writerFixture } from "../../../../test/helpers/writerFixture";
 import { localStamp } from "../../../shared/domain/history";
 import { detailsOf, hitOf } from "../../../shared/api/fields";
-import { found } from "../../../shared/api/lookup";
+import { found, NOT_FOUND } from "../../../shared/api/lookup";
 import type { MediaDetails } from "../../../shared/api/mediaTypes";
 import { VaultLayout } from "../../../shared/storage/VaultLayout";
 import { movie, season, series } from "../domain/entryFakes";
@@ -288,7 +288,7 @@ describe("WatchlistWriter with a source write", () => {
         const start = f.get("Series/Dark");
         const details: MediaDetails = detailsOf(hitOf("cinemeta", "series", { imdbId: "tt5753856", posterUrl: "https://img.example/dark.jpg" }), {});
         const cache = new SourceCache({ get: () => undefined, set: () => Promise.resolve() }, () => NOW.getTime());
-        const gateway = { details: () => Promise.resolve(found(details)), hasKey: () => false };
+        const gateway = { details: () => Promise.resolve(found(details)), hasKey: () => false, collection: () => Promise.resolve(NOT_FOUND) };
         const refresh = new SourceRefreshService(f.reader, f.writer, cache, gateway, { enqueue: (task) => task() });
         f.writer.queueSave(start, { ...start, seasons: [{ ...start.seasons[0]!, watched: [1, 2, 3] }] });
         expect(await refresh.refreshEntry("Series/Dark")).toBe("done");

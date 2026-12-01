@@ -1,5 +1,6 @@
 import type { ApiCheckQueue } from "../../../shared/api/apiCheckQueue";
-import type { ApiCheckResult, LookupResult } from "../../../shared/api/lookup";
+import { checkResultOf, found, NOT_FOUND, type ApiCheckResult, type LookupResult } from "../../../shared/api/lookup";
+import type { TmdbCollection } from "../../../shared/api/tmdbApi";
 import { BackgroundRuns, recordLookupFailure } from "../../../shared/services/backgroundRuns";
 import type { EntryRefreshOutcome } from "../../../shared/services/refreshAll";
 import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
@@ -116,7 +117,7 @@ export class SourceRefreshService {
         private readonly entries: Pick<WatchlistRead, "get" | "list">,
         private readonly writer: Pick<WatchlistWrite, "saveQuiet" | "flush">,
         private readonly cache: SourceCache,
-        private readonly gateway: Pick<SourceGateway, "details" | "hasKey">,
+        private readonly gateway: Pick<SourceGateway, "details" | "hasKey" | "collection">,
         queue: Pick<ApiCheckQueue, "enqueue">,
         private readonly now: () => number = Date.now,
     ) {
@@ -134,6 +135,24 @@ export class SourceRefreshService {
             if (target.entry.type !== "Movie" && details.seasons.length > 0) await this.recordSeasonChecks(target, true, details, true);
             await this.storeCache(target, details, this.cacheFieldsOf(target.entry));
         });
+    }
+
+    /**
+     * The TMDB collection of a film: from the cache while the check holds, else asked once and kept. A miss or a
+     * failure never drops a held collection; a series or a film without a source id is never asked.
+     */
+    async collection(entry: WatchEntry): Promise<LookupResult<TmdbCollection>> {
+        const key = entry.type === "Movie" ? sourceKeyOf(entry) : null;
+        if (!key) return NOT_FOUND;
+        const held = this.cache.get(key)?.collection ?? null;
+        if (!this.cache.due(key, "collection")) return held ? found(held) : NOT_FOUND;
+        const result = await this.gateway.collection(idsOf(entry));
+        await this.cache.batch(async () => {
+            if (result.status === "found") await this.cache.patch(key, { collection: result.value });
+            await this.cache.recordCheck(key, "collection", checkResultOf(result) ?? "ok");
+        });
+        if (result.status !== "found" && held) return found(held);
+        return result;
     }
 
     /** The detail view opened: fetches what is due (and an empty cover, missing seasons) in the background. */
