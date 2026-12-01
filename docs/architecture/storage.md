@@ -27,7 +27,7 @@ Four places. Two lie in the vault and travel with it; two stay on the device.
 flowchart LR
     subgraph vault[Vault: travels with the vault]
         notes["Entry notes<br/>&lt;root&gt;/Movie|Series|Anime|Comics|Books/*.md"]
-        base["&lt;root&gt;/Hoard.base<br/>hoard: block"]
+        base["&lt;root&gt;/Hoard.base (any name)<br/>hoard: block"]
     end
     subgraph device[Device only]
         data["Plugin data file<br/>{ version, ui }"]
@@ -49,18 +49,18 @@ flowchart LR
 
 `src/shared/storage/VaultLayout.ts` maps ids to paths. Nothing else builds a path.
 
-- Root: the folder of the first (path-sorted) `.base` file with a top-level `hoard:` key (`detectRoot`,
-  `VaultLayout.findRoot`); `Hoard` (`DEFAULT_ROOT`) when there is none. The root may be the vault root (`''`).
+- Root: the folder of the first (path-sorted) `.base` file with a top-level `hoard:` key (`detectBase`,
+  `VaultLayout.findBase`); `Hoard` (`DEFAULT_ROOT`) when there is none. The root may be the vault root (`''`).
 - Type folders are fixed: `Movie`, `Series`, `Anime`, `Comics`, `Books` (`TYPE_FOLDERS`). The folder of a note is its type.
 - Entry id = note path below the root without `.md`, e.g. `Series/Dark`. `pathOf(id)` and `classify(path, folders)`
   convert; `classify` accepts only notes directly inside one of the folders passed, so an owner never sees
   another owner's notes.
-- Base file: `<root>/Hoard.base` (`basePath`).
+- Base file: `<root>/<baseName>` (`basePath`): `Hoard.base` if it has a `hoard:` key, otherwise the first `hoard:` base in the root that is not a copy (`<name> <n>.base`) of another; a new base is `Hoard.base`.
 
 The layout is created in `startSettings` (`src/app/wiring/settings.ts`) and handed around as a function
 `() => VaultLayout`, because the root changes when a synced base is adopted or moved.
 
-The root follows the base file. `SharedConfigStore.onRelocate` reports a rename or delete of a `.base` and a `hoard:` base that appears while the store is deferred or its base is missing; `SettingsWiring.relocate` then detects the root, builds a new `VaultLayout`, reloads the settings, fixes the folder filter and emits `onRootChanged` if the root differs. `createBaseAt(root)` makes a given root the root and creates the base there (fresh install). The user moves the root with `RootMover` (`src/app/wiring/rootMove.ts`): type folders first, `Hoard.base` last, via `fileManager.renameFile`. Why and which refusals: [../settings.md](../settings.md).
+The root follows the base file. `SharedConfigStore.onRelocate` reports a rename or delete of a `.base` and a `hoard:` base that appears while the store is deferred or its base is missing; `SettingsWiring.relocate` then detects the base, builds a new `VaultLayout` from its path, reloads the settings, fixes the folder filter and emits `onRootChanged` if the root differs. `createBaseAt(root)` makes a given root the root and creates the base there (fresh install). The user moves the root with `RootMover` (`src/app/wiring/rootMove.ts`): type folders first, the base last under its own name, via `fileManager.renameFile`. Why and which refusals: [../settings.md](../settings.md).
 
 ## Entry notes
 
@@ -77,7 +77,7 @@ One note per entry; its properties are the entry, its `## Notes` section the fre
 
 ## Base file: the `hoard:` block
 
-Every setting lives in the `hoard:` block of `Hoard.base`. Why: [settings.md](../settings.md).
+Every setting lives in the `hoard:` block of the base file. Why: [settings.md](../settings.md).
 
 - `src/shared/storage/baseFile.ts`: pure text functions. `readHoardBlock` parses only the block;
   `writeHoardBlock` replaces or appends only the block and leaves every other line byte-identical;
@@ -153,7 +153,7 @@ API keys live in Obsidian's secret storage. Hoard reads them and writes none.
 | Data | Place | Travels with the vault |
 | --- | --- | --- |
 | Entries, notes text | entry notes | yes |
-| Settings | `hoard:` block of `Hoard.base` | yes |
+| Settings | `hoard:` block of the base file (`Hoard.base` by default) | yes |
 | List state, open tab, collapsed seasons | plugin data file | no |
 | Source cache | plugin data file | no |
 | Secret names, skill targets | plugin data file | no |

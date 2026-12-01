@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createFakeApp } from '../../../test/helpers/fakeApp';
-import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectRoot } from './VaultLayout';
+import { DEFAULT_ROOT, TYPE_FOLDERS, VaultLayout, detectBase } from './VaultLayout';
 
 const makeLayout = ({ root }: { root: string }): VaultLayout => new VaultLayout(root);
 const l = makeLayout({ root: 'Journal/Hoard' });
@@ -66,25 +66,82 @@ describe('VaultLayout', () => {
     });
 
     it('finds the first hoard base', () => {
-        expect(VaultLayout.findRoot([{ path: 'b/Hoard.base', hasHoardKey: true }, { path: 'a/X.base', hasHoardKey: false },
-            { path: 'a/Hoard.base', hasHoardKey: true }])).toBe('a');
-        expect(VaultLayout.findRoot([{ path: 'Hoard.base', hasHoardKey: true }])).toBe('');
-        expect(VaultLayout.findRoot([])).toBeNull();
+        expect(VaultLayout.findBase([{ path: 'b/Hoard.base', hasHoardKey: true }, { path: 'a/X.base', hasHoardKey: false },
+            { path: 'a/Hoard.base', hasHoardKey: true }])).toBe('a/Hoard.base');
+        expect(VaultLayout.findBase([{ path: 'Hoard.base', hasHoardKey: true }])).toBe('Hoard.base');
+        expect(VaultLayout.findBase([])).toBeNull();
     });
 });
 
-describe('detectRoot', () => {
-    it('is the folder of the first .base with a hoard block', async () => {
+describe('findBase', () => {
+    const b = (path: string, hasHoardKey = true) => ({ path, hasHoardKey });
+
+    it('accepts a base of any name', () => {
+        expect(VaultLayout.findBase([b('Media/Movies.base')])).toBe('Media/Movies.base');
+        expect(VaultLayout.findBase([b('Movies.base')])).toBe('Movies.base');
+        expect(VaultLayout.findBase([b('a/X.base', false)])).toBeNull();
+    });
+
+    it('prefers Hoard.base in the root over a copy that sorts first', () => {
+        expect(VaultLayout.findBase([b('Hoard/Hoard.base'), b('Hoard/Hoard 1.base')])).toBe('Hoard/Hoard.base');
+    });
+
+    it('prefers a renamed base over its copy that sorts first (#33)', () => {
+        expect(VaultLayout.findBase([b('Hoard/Movies.base'), b('Hoard/Movies 1.base')])).toBe('Hoard/Movies.base');
+        expect(VaultLayout.findBase([b('Movies.base'), b('Movies 2.base'), b('Movies 1.base')])).toBe('Movies.base');
+    });
+
+    it('takes a numbered name when there is no original next to it', () => {
+        expect(VaultLayout.findBase([b('Hoard/Movies 1.base'), b('Hoard/Movies.base', false)])).toBe('Hoard/Movies 1.base');
+    });
+
+    it('ignores a Hoard.base without a hoard key', () => {
+        expect(VaultLayout.findBase([b('Hoard/Hoard.base', false), b('Hoard/Movies.base')])).toBe('Hoard/Movies.base');
+    });
+
+    it('picks the base only from the root folder, not from below it', () => {
+        // root = "A": A/Z.base sorts before A/sub/Hoard.base
+        expect(VaultLayout.findBase([b('A/sub/Hoard.base'), b('A/Z.base')])).toBe('A/Z.base');
+    });
+});
+
+describe('fromBasePath', () => {
+    it('splits folder and file name', () => {
+        const l = VaultLayout.fromBasePath('Media/Movies.base');
+        expect(l.root).toBe('Media');
+        expect(l.baseName).toBe('Movies.base');
+        expect(l.basePath).toBe('Media/Movies.base');
+    });
+
+    it('handles the vault root', () => {
+        const l = VaultLayout.fromBasePath('Movies.base');
+        expect(l.root).toBe('');
+        expect(l.basePath).toBe('Movies.base');
+    });
+
+    it('defaults to Hoard.base', () => {
+        expect(new VaultLayout('Hoard').basePath).toBe('Hoard/Hoard.base');
+        expect(new VaultLayout('Hoard').baseName).toBe('Hoard.base');
+    });
+});
+
+describe('detectBase', () => {
+    it('is the first .base with a hoard block', async () => {
         const { app } = createFakeApp({
             'A/Other.base': 'views: []\n',
             'Media/Hoard.base': 'hoard:\n  version: 1\n',
             'Media/Series/Dark.md': '',
         });
-        expect(await detectRoot(app.vault)).toBe('Media');
+        expect(await detectBase(app.vault)).toBe('Media/Hoard.base');
     });
 
     it('is null without such a base', async () => {
         const { app } = createFakeApp({ 'A/Other.base': 'views: []\n' });
-        expect(await detectRoot(app.vault)).toBeNull();
+        expect(await detectBase(app.vault)).toBeNull();
+    });
+
+    it('accepts any name', async () => {
+        const { app } = createFakeApp({ 'Media/Movies.base': 'hoard:\n  version: 1\n' });
+        expect(await detectBase(app.vault)).toBe('Media/Movies.base');
     });
 });

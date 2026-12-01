@@ -66,12 +66,12 @@ const settings = {
     },
     root: {
         name: "Root folder",
-        desc: "Where Hoard keeps its Movie, Series, Anime and Comics folders and Hoard.base. Moving takes them along; other files in the old folder stay. / is the vault root.",
+        desc: "Where Hoard keeps its Movie, Series, Anime and Comics folders and the base file. Moving takes them along; other files in the old folder stay. / is the vault root.",
         button: "Move",
         confirmTitle: "Move Hoard",
         confirm: {
-            one: "Move {count} entry, the type folders and Hoard.base from {from} to {to}? Links to the notes are updated.",
-            other: "Move {count} entries, the type folders and Hoard.base from {from} to {to}? Links to the notes are updated.",
+            one: "Move {count} entry, the type folders and {base} from {from} to {to}? Links to the notes are updated.",
+            other: "Move {count} entries, the type folders and {base} from {from} to {to}? Links to the notes are updated.",
         },
     },
     autoCreateFolders: {

@@ -7,7 +7,7 @@ export interface YamlIO {
     stringify(obj: unknown): string;
 }
 
-/** The `hoard:` block of Hoard.base. */
+/** The `hoard:` block of the base file. */
 export interface SharedConfig {
     version: number;
     settings: Record<string, unknown>;

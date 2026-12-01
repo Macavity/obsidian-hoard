@@ -4,7 +4,7 @@ How Hoard stores its entries. Read this before writing any note. Every rule here
 
 ## Folders and types
 
-- Hoard keeps everything under one root folder in the vault. The default root is `Hoard`. The root is the folder that holds the `Hoard.base` file whose `hoard:` block exists (see "Base file"). If the vault already has such a base, use its folder as root; otherwise use `Hoard` (or the vault root itself, only if the user asks for it).
+- Hoard keeps everything under one root folder in the vault. The default root is `Hoard`. The root is the folder that holds the base file (normally `Hoard.base`) whose `hoard:` block exists (see "Base file"). If the vault already has such a base, use its folder as root; otherwise use `Hoard` (or the vault root itself, only if the user asks for it).
 - There are exactly five types and five folders directly below the root: `Movie`, `Series`, `Anime` (together the watchlist entries), `Comics` and `Books`. The folder name is the type, case-sensitive, and the folder alone decides it: a note in `Comics/` is a comic, a note in `Books/` is a book, a note in the other three is a watchlist entry. For `Movie`, `Series` and `Anime` the type comes from the folder, never from the `Type` property; still write `Type` with the same value. A comic note and a book note have no `Type` property.
 - `Comics` holds manga, manhwa, manhua, western comics and webtoons alike: they are one type. What a work is (manga, manhwa, ...) is only its `Category`. The comic format is described in "Comic properties" and the sections after it; everything between "Properties" and "Comic properties" is for the watchlist entries.
 - `Books` holds novels, non-fiction and every other book that is not a comic; a book counts pages. The book format is described in "Book properties" and the sections after it. A light novel is a book; its manga adaptation is a comic.
@@ -278,9 +278,9 @@ Hoard stores no calculated values: progress follows from `Pages Read` over `Tota
 
 ## Base file
 
-The plugin settings live in a Bases file named `Hoard.base`, in the root folder. The same file is the user's database view of the entries.
+The plugin settings live in a Bases file in the root folder, normally named `Hoard.base`. The same file is the user's database view of the entries.
 
-- The root is found as follows: the first `.base` file (sorted by path) that has a top-level `hoard:` key; its folder is the root. The plugin then reads and writes `<root>/Hoard.base`. Name the file exactly `Hoard.base`.
+- The root is found as follows: the first `.base` file (sorted by path) that has a top-level `hoard:` key; its folder is the root. In that folder the plugin reads and writes `Hoard.base` if it has a `hoard:` key, otherwise the first such base there that is not a copy (`<name> 1.base`) of another; the user may have renamed it. Name a new base exactly `Hoard.base`.
 - If a base with a `hoard:` block already exists, adopt it: use its folder as root and do not create another one. Inside its `hoard:` block you may only add what is missing and the migration needs (for example a priority name the source uses), after the user confirmed the change; never remove, rename or reorder what is there. Check the filter too: the line under `filters`, `and:` of the form `- file.inFolder("<root>")` must name the root folder (`/` means the whole vault). Do not edit the filter yourself, only report a mismatch.
 - If there is no such base, create one (see "Minimal base").
 - The `hoard:` block is a YAML map of the plugin's settings. The user normally changes them in the plugin. Missing keys fall back to their defaults field by field, so a block with only `version: 1` is complete. In a new base you may pre-fill keys from the table below when the source's own configuration gives you the value (priority names, rating labels, half stars, episode numbering, date format); leave out every key you have no evidence for. An unreadable block (invalid YAML) is never overwritten by the plugin, and you must not overwrite it either: tell the user.

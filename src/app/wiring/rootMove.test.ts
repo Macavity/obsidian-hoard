@@ -5,6 +5,7 @@ import { createFakeApp } from "../../../test/helpers/fakeApp";
 import { startSettings } from "./settings";
 import { Notice } from "../../../test/__mocks__/obsidian";
 import { RootMover, rootActions } from "./rootMove";
+import { VaultLayout } from "../../shared/storage/VaultLayout";
 
 const base = (root: string): string => `filters:\n  and:\n    - file.inFolder("${root}")\nhoard:\n  version: 1\n`;
 const note = "---\nName: A\n---\n";
@@ -113,13 +114,44 @@ describe("RootMover", () => {
     });
 
     it("moves nothing when no base can be created at the target", async () => {
-        // the root comes from a hoard base with another name; nothing is deferred, so no Hoard.base gets created
-        const { wired, mover, paths } = await setup({ "Hoard/Other.base": base("Hoard"), "Hoard/Movie/A.md": note });
+        const { fake, wired, flush, paths } = await setup({ "Hoard/Movie/A.md": note });
         vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const noBase = (): Promise<void> => Promise.reject(new Error("no base was created"));
+        const mover = new RootMover(fake.app.vault, fake.app.fileManager, wired.layout, flush, noBase, wired.relocate);
         const before = paths();
-        expect(await mover().move("Library")).toEqual({ ok: false, reason: "failed", moved: [] });
+        expect(await mover.move("Library")).toEqual({ ok: false, reason: "failed", moved: [] });
         expect(paths()).toEqual(before);
         expect(wired.layout().root).toBe("Hoard");
+    });
+
+    it("accepts the Hoard.base it creates when the renamed base is gone and not yet relocated (#33)", async () => {
+        const { fake, wired, flush } = await setup({ "Hoard/Movie/A.md": note });
+        // the layout still names the deleted Movies.base until the relocate runs
+        let stale = true;
+        const layout = (): VaultLayout => (stale ? new VaultLayout(wired.layout().root, "Movies.base") : wired.layout());
+        const createBaseAt = async (root: string): Promise<void> => {
+            stale = false;
+            await wired.createBaseAt(root);
+        };
+        const mover = new RootMover(fake.app.vault, fake.app.fileManager, layout, flush, createBaseAt, wired.relocate);
+        expect(await mover.move("Media")).toEqual({ ok: true, root: "Media" });
+        expect(fake.files.has("Media/Hoard.base")).toBe(true);
+        expect(fake.files.has("Media/Movie/A.md")).toBe(true);
+    });
+
+    it("moves a base with another name under its name (#33)", async () => {
+        const { fake, wired, mover } = await setup({ "Hoard/Movies.base": base("Hoard"), "Hoard/Movie/A.md": note });
+        expect(await mover().move("Media")).toEqual({ ok: true, root: "Media" });
+        expect(fake.files.has("Media/Movies.base")).toBe(true);
+        expect(fake.files.has("Media/Hoard.base")).toBe(false);
+        expect(fake.files.has("Media/Movie/A.md")).toBe(true);
+        expect(fake.files.get("Media/Movies.base")).toContain('file.inFolder("Media")');
+        expect(wired.layout().basePath).toBe("Media/Movies.base");
+    });
+
+    it("refuses a target that holds a Hoard.base when the own base has another name (#33)", async () => {
+        const { mover } = await setup({ "Hoard/Movies.base": base("Hoard"), "Media/Hoard.base": "x" });
+        expect(mover().check("Media")).toBe("target-occupied");
     });
 
     it("stops at a failing rename, reports what moved, and keeps the root", async () => {
@@ -153,6 +185,13 @@ describe("rootActions", () => {
         await done;
         expect(fake.files.has("Movie/A.md")).toBe(true);
         expect(Notice.shown.at(-1)).toBe("Hoard now lives in /.");
+    });
+
+    it("names the base by its own name when asking (#33)", async () => {
+        const { act } = await actions({ "Hoard/Movies.base": base("Hoard"), "Hoard/Movie/A.md": note });
+        void act.move("Media");
+        expect(modal()?.textContent).toContain("Move 2 entries, the type folders and Movies.base from Hoard to Media?");
+        press("Cancel");
     });
 
     it("moves nothing after a no", async () => {

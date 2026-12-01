@@ -7,7 +7,7 @@ metadata:
 
 # Migrate media notes into Hoard
 
-Hoard is an Obsidian plugin that tracks movies, series, anime, comics (manga, manhwa, webtoons and the like) and books as one Markdown note per title, with a `Hoard.base` file holding its settings. This skill moves a user's entries from another media plugin (or from hand-made notes) into that format.
+Hoard is an Obsidian plugin that tracks movies, series, anime, comics (manga, manhwa, webtoons and the like) and books as one Markdown note per title, with a base file (normally `Hoard.base`) holding its settings. This skill moves a user's entries from another media plugin (or from hand-made notes) into that format.
 
 You are working on a person's own data, often years of it. The source plugins change independently of Hoard, so there is no fixed recipe per source: you inspect the real vault, derive the mapping, and let the user confirm it before anything is written. The steps below are in order; do not skip ahead.
 
