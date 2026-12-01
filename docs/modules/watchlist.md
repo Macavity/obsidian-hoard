@@ -80,10 +80,12 @@ flowchart LR
   `failed`; OMDb asked for seasons only when TMDB and Cinemeta have none), `resolveLink(link)`, `collection(ids)`
   (TMDB collection with at least two parts), `hasKey`. Clients: [modules/shared-api.md](shared-api.md).
 - `SourceCache` – `DeviceSourceCache` under store key `sources`: credits, studio and trailer are final once found,
-  the rating is due again after 30 days; poster and seasons only have check states (their values live in the note).
+  the rating is due again after 30 days, a found collection 30 days after its check (collections gain parts); poster
+  and seasons only have check states (their values live in the note).
 - `SourceRefreshService` – `adopt(id, details)` (after adding; records the season checks when the details have seasons), `refreshDue(id)` (detail view opened),
   `queueCover(id)` (card without cover shown), `refresh(id, what)` (user asked: `poster | rating | credits |
-  trailer`), `refreshEntry(id)` (bulk runs). Writes ids, cover and seasons through `writer.saveQuiet` after
+  trailer`), `refreshEntry(id)` (bulk runs), `collection(entry)` (collection button: the cached collection while
+  its check holds, else one `gateway.collection` request; a miss or failure keeps a held collection). Writes ids, cover and seasons through `writer.saveQuiet` after
   `writer.flush()`, everything else to the cache. An anime never asks for credits. Sequence and retry states:
   [flows/source-refresh.md](../flows/source-refresh.md).
 - `bulkActions.ts` – `setStatusMany`: `changeStatus` per id through the shared `changeMany`.
@@ -112,7 +114,8 @@ flowchart LR
 - **Credits by hand** – `addCreditAction.ts` (`openAddCredit`) + `AddCreditModal.ts`: stages names, saves them as
   `Added Director` / `Added Cast`.
 - **Collections** – `CollectionModal.ts` + `collectionAdd.ts` (`createPartAdder`: one details request per missing
-  part, then a new film `Plan to watch`). Films only; needs a TMDB key.
+  part, then a new film `Plan to watch`). Films only; needs a TMDB key. The collection itself comes from the cache
+  through `SourceRefreshService.collection`, so opening a detail view does not ask TMDB each time.
 
 ## Wiring (`src/app/wiring/watchlist.ts`)
 

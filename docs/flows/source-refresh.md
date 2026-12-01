@@ -5,6 +5,7 @@ description: What triggers a fetch of source data, how the answer is composed an
 source:
   - src/modules/watchlist/services/SourceGateway.ts
   - src/modules/watchlist/services/SourceRefreshService.ts
+  - src/modules/watchlist/ui/collectionButton.ts
   - src/modules/watchlist/domain/ranking.ts
   - src/modules/comics/services/ComicGateway.ts
   - src/modules/comics/services/ComicRefreshService.ts
@@ -58,6 +59,7 @@ flowchart TD
 |---|---|---|
 | Card without cover becomes visible (`askForMissingCover` in `design-system/CardsView.ts`) | `queueCover(id)` | cover, if due |
 | Detail view opens (`DetailModal.onOpen`; comics, books: `detailOpeners.openDetail`) | `refreshDue(id)` | watchlist: credits, studio, trailer, rating (anime: no credits), plus poster when empty, `seasons` of every series/anime, `seasonDates` only once the note has seasons (`seasonFieldsOf`; `due` decides, so a held answer is asked again after 30 days; a locked note asks only `seasonDates`); comics and books: `details` (again after 30 days), plus `cover` when empty; comics also `totals` while the comic has no volumes and no chapter total, books while `Total Pages` is 0; neither when locked (`missingExtras`, the extra fields of `EntrySourceRefresh`); each only if due |
+| Film detail view opens with a TMDB key (`mountCollectionButton`) | `SourceRefreshService.collection(entry)` | `collection`, only if due; the held collection otherwise, without a request |
 | Watchlist card menu "refresh poster" / "refresh rating", detail view credits / trailer / rating | `SourceRefreshService.refresh(id, what)` | one of `poster`, `rating`, `credits`, `trailer`; not gated by `due` |
 | Comic or book card menu "Refresh cover" | `ComicRefreshService.refreshCover(id)`, `BookRefreshService.refreshCover(id)` | cover, replaces a set one |
 | Comic or book detail sources section | `refreshEntry(id)` | everything |
@@ -124,7 +126,7 @@ answers `failed` without a request.
 
 | | Note (via `saveQuiet`: no `Date Modified` stamp) | Device cache |
 |---|---|---|
-| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on every refresh (open and explicit); with `Seasons Locked` only `fillSeasonDates`: empty release dates and MAL IDs of the note's seasons | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`; store key `sources` |
+| Watchlist | missing ids (`imdbId`, `tmdbId`, `malId`); cover when empty (replaced only by `refresh(id, "poster")`); seasons merged additively by `mergeSourceSeasons` on every refresh (open and explicit); with `Seasons Locked` only `fillSeasonDates`: empty release dates and MAL IDs of the note's seasons | `SourceData` under `mal:<id>`, `imdb:<tt…>` or `tmdb:<movie\|tv>:<id>`: director, cast, studio, trailer, ratings, `ratingsAt`, the film's TMDB `collection`; store key `sources` |
 | Comics | missing ids; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalChapters` only raised, volumes only added in volume mode up to the source's count (a missing `Volume n` up to the count first, the rest numbered after the highest); with `Totals Locked` neither, also when empty | `ComicSourceData` under the comic's first key (`mal-manga:`, `comicvine:`, `wikidata:` in that order): author, publisher, kind, totals, cover URL, release date, URL; store key `comicSources` |
 | Books | work id and link when empty; cover when empty (replaced only by `refreshCover`); `adoptSource`: `totalPages` only while 0, never lowered, pages read untouched; with `Totals Locked` not even while 0 | `BookSourceData` under `openlibrary:<work id>`: authors, year, cover URL, pages, ISBNs, URL; store key `bookSources`; an ISBN-only book's retry state under `isbn:<isbn>` until the work id is written |
 
@@ -140,7 +142,7 @@ note that already has seasons keeps them untouched, and a held rating is only fi
 
 | Result | Due again | Set when |
 |---|---|---|
-| `ok` | never; rating: 30 days after `ratingsAt` (`expiring` in the watchlist's `SourceCache`); watchlist `seasons` / `seasonDates` and comics `details` / `totals` (`okHolds`): 30 days after the check | value kept |
+| `ok` | never; rating: 30 days after `ratingsAt` (`expiring` in the watchlist's `SourceCache`); watchlist `seasons` / `seasonDates` / `collection` and comics `details` / `totals` (`okHolds`): 30 days after the check | value kept |
 | `transient` | 1 hour | lookup `failed`, or the value is missing while a source that could deliver it failed (`couldDeliver`) |
 | `notfound` | 7 days | all sources answered, none had it |
 | `nokey` | after `resetNoKey()` | no usable key; also a film's missing studio without a TMDB key |
