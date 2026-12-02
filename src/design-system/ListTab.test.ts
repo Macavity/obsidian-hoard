@@ -379,6 +379,13 @@ describe("ListTab after destroy", () => {
         click(host.querySelector(".hoard-list__view"));
         expect(document.body.querySelector(".hoard-sort-popover")).toBeNull();
     });
+
+    it("closes the filter panel when the view menu opens", () => {
+        const { host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-list__filters"));
+        click(host.querySelector(".hoard-list__view"));
+        expect(document.body.querySelector(".hoard-filter-panel")).toBeNull();
+    });
 });
 
 describe("ListTab selection", () => {

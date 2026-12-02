@@ -29,7 +29,8 @@ describe("chipsField", () => {
         const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
         remove.dispatchEvent(down);
         expect(down.defaultPrevented).toBe(true);
-        // a prevented mousedown keeps the focus, so no blur fires before the click
+        // what a browser does on a mousedown that is not prevented: the field loses the focus before the click
+        if (!down.defaultPrevented) input.blur();
         remove.click();
         expect(chips()).toEqual(["Heist"]);
         expect(onChange).toHaveBeenLastCalledWith(["Heist"]);

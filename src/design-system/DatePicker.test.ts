@@ -229,7 +229,7 @@ describe("date picker calendar", () => {
     });
 
     it("measures and follows the window of its document, not the main window", () => {
-        const { input } = setup("2024-02-15");
+        const { input, handle } = setup("2024-02-15");
         const popout = Object.assign(new EventTarget(), { innerHeight: 400, innerWidth: 600 });
         const real = Object.getOwnPropertyDescriptor(document, "defaultView");
         Object.defineProperty(document, "defaultView", { configurable: true, get: () => popout });
@@ -243,6 +243,10 @@ describe("date picker calendar", () => {
             expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top"))).toBeLessThan(350);
             popout.dispatchEvent(new Event("resize"));
             expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top"))).toBe(74);
+            const off = vi.spyOn(popout, "removeEventListener");
+            handle.destroy();
+            expect(off).toHaveBeenCalledWith("resize", expect.any(Function));
+            expect(panel()).toBeNull();
         } finally {
             if (real) Object.defineProperty(document, "defaultView", real);
             else delete (document as { defaultView?: unknown }).defaultView;
