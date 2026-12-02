@@ -48,7 +48,7 @@ flowchart TD
 | Block | Renders / takes |
 |---|---|
 | `ViewTabs` `renderViewTabs(host, tabs, active, onSwitch)` | tab row + one panel; only the active `ViewTab {id,label,icon,mount}` is mounted, a switch destroys it. Caller (`HoardView`) keeps the active id |
-| `ListTab` `new ListTab(host, ListTabSpec, isPhone)` | frame of one list tab: holds `ListState`, on every change runs search, filter, sort (`render()`), saves the stored part, mounts `CardsView` or `ListView`, hosts selection mode. `searchFor(q)`, `destroy()` |
+| `ListTab` `new ListTab(host, ListTabSpec, isPhone)` | frame of one list tab: holds `ListState`, on every change runs search, filter, sort (`render()`), saves the stored part, mounts `CardsView` or `ListView`, hosts selection mode. Keeps at most one popover (filters or sort) open: opening one, or the view menu, closes the other, since one opened by keyboard is not closed by an outside mousedown. `searchFor(q)`, `destroy()` |
 | `TabToolbar` | search, saved filter, Filters, Sort, Select, view switch, "+"; action bar while a selection exists. Takes a `ToolbarHost` of callbacks |
 | `ListToolbar` `renderListToolbar` | header row layout with slots; phone: search and actions as two crossfading panes |
 | `SearchBox` | debounced (250 ms) input with clear and help buttons: `onInput`, `onHelp` |
@@ -124,8 +124,8 @@ before saving a taken name), `ConfirmModal` (`confirmAction`). Add-dialog search
 
 ## Inputs
 
-`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds; option `restrict` accepts only a suggestion typed as its value or label, stored in its spelling, other text is discarded; `labelOf` shows chips and suggestions translated while values stay as stored, and the suggestion filter matches value or label; `colorOf` colours a chip, none draws it neutral), `PlatformField` (`platformField`: restricted, coloured, translated platform chips from a configured `{name, color}` list plus the entry's own values, case-insensitive, hint as placeholder only while the list is empty; `platformPills`: the detail badges, same colour rule; shared by watchlist and comics), `DatePicker` (`createDatePicker`, European/American mask,
-`lenient` also accepts `YYYY-MM-DD`), `PillSelect` (`renderPillSelect` coloured menu pill), `StarRating` (`renderStarRating`, 5 tiers, optional
+`ChipsInput` (`chipsField`: free-text chips with suggestions, Enter/comma adds; option `restrict` accepts only a suggestion typed as its value or label, stored in its spelling, other text is discarded; `labelOf` shows chips and suggestions translated while values stay as stored, and the suggestion filter matches value or label; `colorOf` colours a chip, none draws it neutral; a chip's × keeps the focus in the field, so text typed there is not added before the removal), `PlatformField` (`platformField`: restricted, coloured, translated platform chips from a configured `{name, color}` list plus the entry's own values, case-insensitive, hint as placeholder only while the list is empty; `platformPills`: the detail badges, same colour rule; shared by watchlist and comics), `DatePicker` (`createDatePicker`, European/American mask,
+`lenient` also accepts `YYYY-MM-DD`; the calendar hangs on the field's own document and measures and follows that window, so it works in popouts), `PillSelect` (`renderPillSelect` coloured menu pill), `StarRating` (`renderStarRating`, 5 tiers, optional
 halves, a click on the set value reports 0), `SearchBox`.
 
 ## Helpers
