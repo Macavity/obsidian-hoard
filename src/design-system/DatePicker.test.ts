@@ -228,6 +228,27 @@ describe("date picker calendar", () => {
         expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top") ?? "")).toBe(74);
     });
 
+    it("measures and follows the window of its document, not the main window", () => {
+        const { input } = setup("2024-02-15");
+        const popout = Object.assign(new EventTarget(), { innerHeight: 400, innerWidth: 600 });
+        const real = Object.getOwnPropertyDescriptor(document, "defaultView");
+        Object.defineProperty(document, "defaultView", { configurable: true, get: () => popout });
+        try {
+            vi.spyOn(window, "innerHeight", "get").mockReturnValue(1000);
+            const rect = vi.spyOn(input, "getBoundingClientRect").mockReturnValue({ top: 350, bottom: 370, left: 10, right: 100, width: 90, height: 20, x: 10, y: 350, toJSON: () => ({}) });
+            input.click();
+            expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top"))).toBeLessThan(350);
+            rect.mockReturnValue({ top: 50, bottom: 70, left: 10, right: 100, width: 90, height: 20, x: 10, y: 50, toJSON: () => ({}) });
+            window.dispatchEvent(new Event("resize"));
+            expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top"))).toBeLessThan(350);
+            popout.dispatchEvent(new Event("resize"));
+            expect(parseFloat(cssVar(panel(), "--hoard-date-picker-top"))).toBe(74);
+        } finally {
+            if (real) Object.defineProperty(document, "defaultView", real);
+            else delete (document as { defaultView?: unknown }).defaultView;
+        }
+    });
+
     it("destroy closes the calendar", () => {
         const { input, handle } = setup("2024-02-15");
         input.click();

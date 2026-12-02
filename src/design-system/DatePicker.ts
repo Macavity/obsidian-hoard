@@ -67,15 +67,16 @@ function stepMonth(view: View, delta: number): void {
     view.month = total - view.year * 12;
 }
 
-/** Places the panel below the field, above it when there is no room below, inside the window horizontally. */
+/** Places the panel below the field, above it when there is no room below, inside the field's window horizontally. */
 function place(panel: HTMLElement, input: HTMLElement): void {
+    const view = input.ownerDocument.defaultView ?? window;
     const rect = input.getBoundingClientRect();
     const height = panel.offsetHeight || 300;
     const width = panel.offsetWidth || 260;
     const below = rect.bottom + 4;
     const above = rect.top - 4 - height;
-    const top = below + height > window.innerHeight - MARGIN && above > MARGIN ? above : below;
-    const left = Math.max(MARGIN, Math.min(rect.left, window.innerWidth - width - MARGIN));
+    const top = below + height > view.innerHeight - MARGIN && above > MARGIN ? above : below;
+    const left = Math.max(MARGIN, Math.min(rect.left, view.innerWidth - width - MARGIN));
     panel.setCssProps({ "--hoard-date-picker-top": `${top}px`, "--hoard-date-picker-left": `${left}px` });
 }
 
@@ -169,7 +170,7 @@ export function createDatePicker(parent: HTMLElement, opts: DatePickerOptions): 
     const open = (): void => {
         const base = value || toIsoDate(new Date());
         const view: View = { year: Number(base.slice(0, 4)), month: Number(base.slice(5, 7)) - 1 };
-        const el = activeDocument.body.createDiv({ cls: "hoard-date-picker__panel" });
+        const el = input.ownerDocument.body.createDiv({ cls: "hoard-date-picker__panel" });
         panel = el;
         const redraw = (): void => {
             el.empty();
@@ -217,7 +218,9 @@ export function createDatePicker(parent: HTMLElement, opts: DatePickerOptions): 
  * Returns the function that removes the listeners.
  */
 function listenWhileOpen(panel: HTMLElement, input: HTMLInputElement, close: () => void): () => void {
-    const doc = activeDocument;
+    // the field's own window, which in a popout is not the main window
+    const doc = input.ownerDocument;
+    const view = doc.defaultView ?? window;
     const onClick = (evt: MouseEvent): void => {
         const target = evt.target;
         if (target === input || isInside(panel, target)) return;
@@ -238,12 +241,12 @@ function listenWhileOpen(panel: HTMLElement, input: HTMLInputElement, close: () 
     const timer = window.setTimeout(() => doc.addEventListener("click", onClick), 0);
     doc.addEventListener("keydown", onKey, true);
     doc.addEventListener("scroll", onReflow, true);
-    window.addEventListener("resize", onReflow);
+    view.addEventListener("resize", onReflow);
     return () => {
         window.clearTimeout(timer);
         doc.removeEventListener("click", onClick);
         doc.removeEventListener("keydown", onKey, true);
         doc.removeEventListener("scroll", onReflow, true);
-        window.removeEventListener("resize", onReflow);
+        view.removeEventListener("resize", onReflow);
     };
 }
