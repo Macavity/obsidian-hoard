@@ -76,6 +76,8 @@ export function chipsField(host: HTMLElement, opts: ChipsFieldOptions): ChipsHan
             chip.createSpan({ cls: "hoard-chips__chip-text", text: labelOf(value) });
             const remove = chip.createEl("button", { cls: "hoard-chips__remove clickable-icon", attr: { type: "button", "aria-label": t("common.removeItem", { name: labelOf(value) }) } });
             setIcon(remove, "x");
+            // keeps the focus in the field: a blur would add the typed text and rebuild the chips before the click lands
+            remove.addEventListener("mousedown", (e) => e.preventDefault());
             remove.addEventListener("click", () => removeAt(index));
         });
     };

@@ -20,6 +20,22 @@ function mount(values: string[] = [], suggestions: string[] = []) {
 }
 
 describe("chipsField", () => {
+    it("removes a chip on a click on its × while text is typed, keeping the text", () => {
+        const { host, input, type, chips, onChange } = mount(["Noir", "Heist"]);
+        input.focus();
+        type("Drama");
+        const remove = host.querySelector<HTMLButtonElement>(".hoard-chips__remove");
+        if (!remove) throw new Error("no remove button");
+        const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+        remove.dispatchEvent(down);
+        expect(down.defaultPrevented).toBe(true);
+        // a prevented mousedown keeps the focus, so no blur fires before the click
+        remove.click();
+        expect(chips()).toEqual(["Heist"]);
+        expect(onChange).toHaveBeenLastCalledWith(["Heist"]);
+        expect(input.value).toBe("Drama");
+    });
+
     it("shows the values as chips in a labelled form row", () => {
         const { host, chips, input } = mount(["Noir", "Heist"]);
         expect(chips()).toEqual(["Noir", "Heist"]);
