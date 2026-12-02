@@ -1058,11 +1058,50 @@ describe("DetailModal outside edits (#52)", () => {
         expect(text(el, ".hoard-star-rating__label")).toBe("Great");
     });
 
+    it("does not write back an unchanged draft over a title changed in the note", async () => {
+        const { el, store, writer } = openDetail(movie());
+        q(el, ".hoard-detail__title").click();
+        editOutside(store, "Movie/Heat", { name: "Heat (1995)" });
+        q<HTMLInputElement>(el, ".hoard-detail__title-input").dispatchEvent(new Event("blur"));
+        await settle();
+        expect(writer.save).not.toHaveBeenCalled();
+        expect(text(el, ".hoard-detail__title")).toBe("Heat (1995)");
+    });
+
+    it("shows the title changed in the note once a draft is dropped with Escape", async () => {
+        const { el, store, writer } = openDetail(movie());
+        q(el, ".hoard-detail__title").click();
+        editOutside(store, "Movie/Heat", { name: "Heat (1995)" });
+        q(el, ".hoard-detail__title-input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        await settle();
+        expect(writer.save).not.toHaveBeenCalled();
+        expect(text(el, ".hoard-detail__title")).toBe("Heat (1995)");
+    });
+
+    it("follows platforms, categories, link and finish date changed in the note", () => {
+        const { el, store } = openDetail(movie());
+        editOutside(store, "Movie/Heat", { platform: ["Netflix"], category: ["Noir"], url: "https://example.com/heat", dateFinished: "2026-04-01" });
+        expect(text(el, ".hoard-detail__badges .hoard-detail__platform")).toBe("Netflix");
+        expect(text(el, ".hoard-detail__badges .hoard-detail__category")).toBe("Noir");
+        expect(q(el, ".hoard-detail__link").getAttribute("href")).toBe("https://example.com/heat");
+        expect(dateInput(el, 1).value).toBe("01/04/2026");
+    });
+
+    it("phone: follows the note and keeps one credits refresh in the badge row", () => {
+        const { el, store } = openDetail(movie(), { phone: true });
+        editOutside(store, "Movie/Heat", { rating: 3, status: "Watching" });
+        expect(text(el, ".hoard-star-rating__label")).toBe("Good");
+        expect(text(el, ".hoard-detail__status")).toBe("Watching");
+        expect(el.querySelectorAll(".hoard-detail__badges .hoard-credits__refresh")).toHaveLength(1);
+    });
+
     it("repaints nothing when the entry itself did not change", () => {
         const { el, store } = openDetail(movie());
         const title = q(el, ".hoard-detail__title");
+        const status = q(el, ".hoard-detail__status");
         store.emit();
         expect(el.querySelector(".hoard-detail__title")).toBe(title);
+        expect(el.querySelector(".hoard-detail__status")).toBe(status);
     });
 
     it("keeps the cover while address and name stay the same", () => {
