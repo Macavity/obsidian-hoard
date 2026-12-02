@@ -126,8 +126,7 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
 
     destroy(): void {
         this.destroyed = true;
-        this.popover?.close();
-        this.popover = null;
+        this.closePopover();
         this.toolbar.destroy();
         for (const off of this.unsubscribe.splice(0)) off();
         this.dropView();
@@ -274,7 +273,14 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
         });
     }
 
+    /** Closes the filter panel or sort popover still open; opened by keyboard, no outside mousedown closed it. */
+    private closePopover(): void {
+        this.popover?.close();
+        this.popover = null;
+    }
+
     private openFilters(anchor: HTMLElement): void {
+        this.closePopover();
         this.popover = openListFilters(anchor, {
             sections: this.spec.filters(this.spec.entries.list()),
             texts: this.spec.texts.filterPanel,
@@ -311,9 +317,13 @@ export class ListTab<E extends ListEntry, R extends { id: string }> {
             onClearFilters: () => this.change({ filters: copy(NO_FILTERS) }),
             openFilters: (anchor) => this.openFilters(anchor),
             openSort: (anchor) => {
+                this.closePopover();
                 this.popover = openSortPopover(anchor, { keys: spec.sortKeys, texts: texts.sortPopover, choice: this.state.sort, onChange: (sort) => this.change({ sort }) });
             },
-            openView: (anchor) => openViewMenu(anchor, { cards: texts.viewCards, list: texts.viewList }, this.state.view, (view) => this.change({ view })),
+            openView: (anchor) => {
+                this.closePopover();
+                openViewMenu(anchor, { cards: texts.viewCards, list: texts.viewList }, this.state.view, (view) => this.change({ view }));
+            },
             onToggleSelecting: () => this.toggleSelecting(),
             onSelectAll: () => this.select(new Set(this.state.selected.size > 0 ? [] : this.visibleIds)),
             onDeleteSelected: () => this.deleteSelection(),

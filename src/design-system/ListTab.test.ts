@@ -353,6 +353,32 @@ describe("ListTab after destroy", () => {
         tab.destroy();
         expect(document.body.querySelector(".hoard-filter-panel")).toBeNull();
     });
+
+    it("closes the filter panel when the sort popover opens", () => {
+        const { tab, host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-list__filters"));
+        click(host.querySelector(".hoard-list__sort"));
+        expect(document.body.querySelector(".hoard-filter-panel")).toBeNull();
+        expect(document.body.querySelector(".hoard-sort-popover")).not.toBeNull();
+        tab.destroy();
+        expect(document.body.querySelector(".hoard-sort-popover")).toBeNull();
+    });
+
+    it("closes the sort popover when the filter panel opens", () => {
+        const { tab, host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-list__sort"));
+        click(host.querySelector(".hoard-list__filters"));
+        expect(document.body.querySelector(".hoard-sort-popover")).toBeNull();
+        tab.destroy();
+        expect(document.body.querySelector(".hoard-filter-panel")).toBeNull();
+    });
+
+    it("closes the sort popover when the view menu opens", () => {
+        const { host } = mountTab([plain("Heat")]);
+        click(host.querySelector(".hoard-list__sort"));
+        click(host.querySelector(".hoard-list__view"));
+        expect(document.body.querySelector(".hoard-sort-popover")).toBeNull();
+    });
 });
 
 describe("ListTab selection", () => {
