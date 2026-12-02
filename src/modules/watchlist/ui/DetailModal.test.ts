@@ -1009,3 +1009,66 @@ describe("DetailModal missing data", () => {
         expect(g.listeners.size).toBe(0);
     });
 });
+
+describe("DetailModal outside edits (#52)", () => {
+    /** Replaces the stored entry with a changed copy and notifies like the reader. */
+    function editOutside(store: { map: Map<string, WatchEntry>; emit(): void }, id: string, change: Partial<WatchEntry>): void {
+        const current = store.map.get(id);
+        if (!current) throw new Error(`no entry ${id}`);
+        store.map.set(id, { ...current, ...change });
+        store.emit();
+    }
+
+    it("shows a favourite set in the note, and a click then removes it", async () => {
+        const { el, store, writer } = openDetail(movie());
+        editOutside(store, "Movie/Heat", { favorite: true });
+        const heart = q<HTMLButtonElement>(el, ".hoard-detail__favorite");
+        expect(heart.classList.contains("is-active")).toBe(true);
+        heart.click();
+        await settle();
+        expect(writer.saveQuiet.mock.calls.at(-1)?.[1].favorite).toBe(false);
+        expect(heart.classList.contains("is-active")).toBe(false);
+    });
+
+    it("follows rating, status, priority and title changed in the note", () => {
+        const { el, store } = openDetail(movie());
+        editOutside(store, "Movie/Heat", { rating: 3, status: "Watching", priority: "High", name: "Heat (1995)" });
+        expect(text(el, ".hoard-star-rating__label")).toBe("Good");
+        expect(text(el, ".hoard-detail__status")).toBe("Watching");
+        expect(text(el, ".hoard-detail__priority")).toBe("High");
+        expect(text(el, ".hoard-detail__title")).toBe("Heat (1995)");
+        expect(text(el, ".hoard-detail__cover-placeholder")).toBe("H");
+    });
+
+    it("follows a start date changed in the note", () => {
+        const { el, store } = openDetail(movie());
+        editOutside(store, "Movie/Heat", { dateStarted: "2026-03-05" });
+        expect(dateInput(el, 0).value).toBe("05/03/2026");
+    });
+
+    it("keeps an open title draft when the note changes", () => {
+        const { el, store, writer } = openDetail(movie());
+        q(el, ".hoard-detail__title").click();
+        const input = q<HTMLInputElement>(el, ".hoard-detail__title-input");
+        input.value = "Draft";
+        editOutside(store, "Movie/Heat", { rating: 4 });
+        expect(el.querySelector(".hoard-detail__title-input")).toBe(input);
+        expect(input.value).toBe("Draft");
+        expect(writer.save).not.toHaveBeenCalled();
+        expect(text(el, ".hoard-star-rating__label")).toBe("Great");
+    });
+
+    it("repaints nothing when the entry itself did not change", () => {
+        const { el, store } = openDetail(movie());
+        const title = q(el, ".hoard-detail__title");
+        store.emit();
+        expect(el.querySelector(".hoard-detail__title")).toBe(title);
+    });
+
+    it("keeps the cover while address and name stay the same", () => {
+        const { el, store } = openDetail(movie({ cover: "https://img.example/heat.jpg" }));
+        const img = q(el, ".hoard-detail__cover-image");
+        editOutside(store, "Movie/Heat", { rating: 2 });
+        expect(el.querySelector(".hoard-detail__cover-image")).toBe(img);
+    });
+});
