@@ -5,7 +5,7 @@ import type { ListGaps } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
 import { type ComicsRead, ComicsReader } from "../../modules/comics/services/comicsReader";
 import { type ComicsWrite, ComicsWriter } from "../../modules/comics/services/comicsWriter";
-import type { AddProvider } from "../../modules/add/exports";
+import { addOwner, type AddOwner } from "../../modules/add/domain/provider";
 import { ComicDetailModal, type ComicDetailActions, type ComicDetailSettings, type ComicDetailWrite } from "../../modules/comics/ui/ComicDetailModal";
 import { ComicEditModal } from "../../modules/comics/ui/ComicEditModal";
 import type { ComicFormSettings } from "../../modules/comics/ui/ComicForm";
@@ -16,7 +16,8 @@ import { comicIdsOf, comicSourceKeys, leadSourceKey } from "../../modules/comics
 import type { ComicGateway } from "../../modules/comics/services/ComicGateway";
 import type { ComicRefreshService } from "../../modules/comics/services/ComicRefreshService";
 import type { ComicSourceCache } from "../../modules/comics/services/ComicSourceCache";
-import { type ComicAddSettings, type ComicAddSources, createComicsAddProvider } from "../../modules/comics/ui/comicsAddProvider";
+import { type ComicAddSettings, type ComicAddSources, createComicsAddCreator } from "../../modules/comics/ui/comicsAddCreator";
+import { createComicsAddFinder } from "../../modules/comics/ui/comicsAddFinder";
 import { type ComicsOpeners, type ComicsTabSettings, type ComicTabSources, comicsBulk, comicsTabSpec } from "../../modules/comics/ui/comicsTab";
 import { renderComicSources } from "../../modules/comics/ui/detailSources";
 import type { SettingsRead } from "../../modules/settings/exports";
@@ -41,8 +42,12 @@ export function wireComics(plugin: OwnerHost, settings: Pick<SettingsWiring, "la
 const isPhone = (): boolean => Platform.isPhone;
 
 /** The comics' side of the add dialog, on the reader, the writer and the sources. */
-export function comicsAddProvider(comics: ComicsWiring, settings: SettingsRead<ComicAddSettings>, sources: ComicAddSources): AddProvider {
-    return createComicsAddProvider({ entries: comics.reader, writer: comics.writer, settings, sources, isPhone });
+export function comicsAddOwner(comics: ComicsWiring, settings: SettingsRead<ComicAddSettings>, sources: ComicAddSources): AddOwner {
+    const { gateway, refresh } = sources;
+    return addOwner(
+        createComicsAddFinder({ entries: comics.reader, gateway }),
+        createComicsAddCreator({ entries: comics.reader, writer: comics.writer, settings, gateway, refresh, isPhone }),
+    );
 }
 
 /** What the tab and the detail view take from the comics' sources. */
