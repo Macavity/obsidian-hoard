@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
-import type { AddKind, AddProvider } from "../../modules/add/exports";
+import type { AddKind } from "../../modules/add/exports";
+import type { AddOwner } from "../../modules/add/domain/provider";
 import { AddWizardModal } from "../../modules/add/ui/AddWizardModal";
 
 const TAB_KINDS: Readonly<Record<string, AddKind>> = { comics: "comic", books: "book" };
@@ -13,9 +14,9 @@ export const kindOfTab = (tab: string): AddKind | undefined => (Object.hasOwn(TA
  */
 export function addDialog(
     app: App,
-    providers: readonly AddProvider[],
+    owners: readonly AddOwner[],
     detailOf: (kind: AddKind) => (id: string) => void,
     isPhone: () => boolean,
 ): (first?: AddKind) => void {
-    return (first) => new AddWizardModal(app, providers, { ...(first ? { first } : {}), onAdded: (done) => detailOf(done.kind)(done.id) }, isPhone).open();
+    return (first) => new AddWizardModal(app, owners, { ...(first ? { first } : {}), onAdded: (done) => detailOf(done.kind)(done.id) }, isPhone).open();
 }

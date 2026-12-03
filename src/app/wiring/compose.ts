@@ -24,9 +24,9 @@ import type { ReadonlySettings, SettingsRead } from "../../modules/settings/expo
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { App } from "obsidian";
 import type { ViewTab } from "../../design-system/ViewTabs";
-import { type ComicsWiring, comicsAddProvider, comicsBulkOwner, comicsOpeners, comicsViewTab, wireComics } from "./comics";
+import { type ComicsWiring, comicsAddOwner, comicsBulkOwner, comicsOpeners, comicsViewTab, wireComics } from "./comics";
 import { type ComicSourcesWiring, testComicVine, wireComicSources } from "./comicSources";
-import { type BooksWiring, booksAddProvider, booksBulkOwner, booksOpeners, booksViewTab, wireBooks } from "./books";
+import { type BooksWiring, booksAddOwner, booksBulkOwner, booksOpeners, booksViewTab, wireBooks } from "./books";
 import { type BookSourcesWiring, wireBookSources } from "./bookSources";
 import type { SourcesWiring } from "./sources";
 import { addDialog, kindOfTab } from "./addDialog";
@@ -39,7 +39,7 @@ import {
     createTabSearch,
     listCredits,
     tabBulk,
-    watchlistAddProvider,
+    watchlistAddOwner,
     watchlistBulkOwner,
     watchlistOpeners,
     watchlistViewTab,
@@ -279,12 +279,12 @@ async function start(plugin: Plugin): Promise<Started | null> {
         wiredRoot = rootActions(plugin.app, mover, settings.layout, () => owned.reduce((sum, o) => sum + o.reader.list().length, 0));
         const search = createTabSearch();
         const folds = storedSeasonFolds(local);
-        const providers = [
-            watchlistAddProvider(watchlist, settings.settings, sources), ...(comics ? [comicsAddProvider(comics.owner, settings.settings, comics.sources)] : []),
-            ...(books ? [booksAddProvider(books.owner, settings.settings, books.sources)] : []),
+        const addOwners = [
+            watchlistAddOwner(watchlist, settings.settings, sources), ...(comics ? [comicsAddOwner(comics.owner, settings.settings, comics.sources)] : []),
+            ...(books ? [booksAddOwner(books.owner, settings.settings, books.sources)] : []),
         ];
         // the owners are built below; the dialog asks for them once something is added
-        const addTitle = addDialog(plugin.app, providers, (kind) => detailByKind(kind, { watchlist: openers, comics: comicOpeners, books: booksParts.openers }), () => Platform.isPhone);
+        const addTitle = addDialog(plugin.app, addOwners, (kind) => detailByKind(kind, { watchlist: openers, comics: comicOpeners, books: booksParts.openers }), () => Platform.isPhone);
         const openers = watchlistOpeners(plugin.app, watchlist, settings.settings, settings.layout, folds, sources, search, () => addTitle(), () => watchlistGaps.detail);
         const comicOpeners = comics
             ? comicsOpeners(plugin.app, comics.owner.reader, comics.owner.writer, settings.settings, (id) => openNote(plugin.app, settings.layout, id), () => addTitle("comic"), comics.sources, () => comicsGaps?.detail)
