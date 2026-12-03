@@ -40,9 +40,9 @@ function mountCreator(m: Mount = {}) {
     return { creator, gateway, refresh, writer, done, ctx };
 }
 
-async function renderHitForm(m: ReturnType<typeof mountCreator>, payload: BookPayload): Promise<HTMLElement> {
+async function renderHitForm(m: ReturnType<typeof mountCreator>, payload: BookPayload, inLibrary = false): Promise<HTMLElement> {
     const host = document.body.createDiv();
-    m.creator.hitForm(host, addHit(payload), m.ctx);
+    m.creator.hitForm(host, addHit(payload, inLibrary), m.ctx);
     await vi.waitFor(() => expect(host.querySelector(".hoard-form")).not.toBeNull());
     return host;
 }
@@ -68,6 +68,12 @@ describe("createBooksAddCreator", () => {
         expect(done).not.toHaveBeenCalled();
         expect(host.querySelector(".hoard-form")).not.toBeNull();
         expect(Notice.shown).toEqual([]);
+    });
+
+    it("shows the hint for a hit that is in the library, and none otherwise", async () => {
+        const m = mountCreator();
+        expect((await renderHitForm(m, { hit: hit() }, true)).querySelector(".hoard-add-hint")).not.toBeNull();
+        expect((await renderHitForm(m, { hit: hit() })).querySelector(".hoard-add-hint")).toBeNull();
     });
 
     it("fetches the details after a hit, prefills the form, saves without the source's author and adopts the answer", async () => {

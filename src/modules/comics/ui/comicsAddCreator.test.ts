@@ -160,6 +160,13 @@ describe("createComicsAddCreator with a hit", () => {
         expect(refresh.adopt).not.toHaveBeenCalled();
     });
 
+    it("shows the hint for a hit that is in the library, and none otherwise", async () => {
+        const { hitForm } = setup();
+        const payload: ComicPayload = { hit: hit("tenrai", { malId: 7, title: "Berserk" }) };
+        expect((await hitForm(addHit(payload, true))).querySelector(".hoard-add-hint")).not.toBeNull();
+        expect((await hitForm(addHit(payload))).querySelector(".hoard-add-hint")).toBeNull();
+    });
+
     it("asks no details for a hit whose payload already carries the answer", async () => {
         const { hitForm, gateway } = setup();
         const data: ComicSourceData = { ...emptyComicSourceData(), totalChapters: 66 };

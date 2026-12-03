@@ -94,6 +94,12 @@ describe("watchlist add creator: step 2 and saving", () => {
         expect(d.field<HTMLInputElement>("Release date").value).toBe("1999-03-31");
     });
 
+    it("shows the hint for a hit that is in the library, and none otherwise", async () => {
+        const { pick } = setup();
+        expect((await pick({ hit: matrixHit }, true)).querySelector(".hoard-add-hint")).not.toBeNull();
+        expect((await pick({ hit: matrixHit })).querySelector(".hoard-add-hint")).toBeNull();
+    });
+
     it("asks no details for a hit whose payload already carries them", async () => {
         const { gateway, pick } = setup({ details: NOT_FOUND });
         const host = await pick({ hit: matrixDetails, details: matrixDetails });
