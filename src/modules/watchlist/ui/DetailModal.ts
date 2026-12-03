@@ -96,8 +96,10 @@ export class DetailModal extends Modal implements DetailEditor {
     private offSources: (() => void) | null = null;
     private offGaps: (() => void) | null = null;
     private collection: CollectionButton | null = null;
-    /** The cover address on screen, so a changed note repaints the cover only when it changed. */
-    private shownCover = "";
+    /** Address and name of the cover on screen (the placeholder shows the first letter); null before the first paint. */
+    private shownCover: string | null = null;
+    /** The entry last painted; the reader swaps the object only when the note changed. */
+    private painted: WatchEntry | null = null;
     private removed = false;
     private heart: HTMLElement | null = null;
     /** A favourite save is running: further clicks on the heart are ignored. */
@@ -189,6 +191,7 @@ export class DetailModal extends Modal implements DetailEditor {
         this.collection = mountCollectionButton(footer.slot, this.current(), () => this.entries.list(), this.collections, () => this.close());
         this.progress = this.mountProgress(progress, this.id, this.progressView());
         this.paint(this.parts);
+        this.painted = this.current();
     }
 
     private progressView(): ProgressView {
@@ -210,9 +213,10 @@ export class DetailModal extends Modal implements DetailEditor {
         return this.ratingHosts(section.createDiv({ cls: "hoard-detail__rating-row" }));
     }
 
-    private paint(parts: Parts): void {
-        this.paintCover(parts.cover);
-        paintTitle(parts.title, this);
+    /** The cover only when address or name changed; with `keepDraft`, the title not while its input is open. */
+    private paint(parts: Parts, keepDraft = false): void {
+        if (coverKey(this.current()) !== this.shownCover) this.paintCover(parts.cover);
+        if (!keepDraft || !parts.title.querySelector(".hoard-detail__title-input")) paintTitle(parts.title, this);
         paintBadges(parts.badges, this, () => this.openNote());
         // phone: the credits refresh sits in the badge row
         if (this.isPhone()) renderCreditsRefresh(parts.badges, this, this.sources, () => this.paintSources());
@@ -229,7 +233,7 @@ export class DetailModal extends Modal implements DetailEditor {
     }
 
     private paintCover(host: HTMLElement): void {
-        this.shownCover = this.current().cover;
+        this.shownCover = coverKey(this.current());
         paintCover(host, this);
     }
 
@@ -268,10 +272,7 @@ export class DetailModal extends Modal implements DetailEditor {
             this.entry = { ...after, id };
             if (id !== this.id) this.moveTo(id);
         }
-        if (!this.parts) return ok;
-        this.paint(this.parts);
-        this.dates?.show(this.current());
-        this.progress?.refresh();
+        this.repaint();
         return ok;
     }
 
@@ -301,17 +302,25 @@ export class DetailModal extends Modal implements DetailEditor {
     }
 
     /**
+     * Every part from the reader's current entry: own saves and changes elsewhere take the same path. A change
+     * elsewhere keeps an open title draft, which removing the input would lose or save half-typed.
+     */
+    private repaint(keepDraft = false): void {
+        if (!this.parts) return;
+        this.paint(this.parts, keepDraft);
+        this.dates?.show(this.current());
+        this.progress?.refresh();
+        this.painted = this.current();
+    }
+
+    /**
      * Changes elsewhere (episode clicks, the note edited by hand, a fetched cover, parts added from the collection):
-     * cover, source sections, statistics, progress and the count of missing parts follow (R9).
+     * the count of missing parts follows the library; the rest repaints only when this entry changed (R9).
      */
     private onEntriesChanged(): void {
         if (!this.parts) return;
-        if (this.current().cover !== this.shownCover) this.paintCover(this.parts.cover);
-        this.paintSources();
-        this.paintHistory(this.parts.history);
-        paintStats(this.parts.stats, this.current(), this.isPhone(), toIsoDate(new Date()));
-        this.progress?.refresh();
         this.collection?.recount();
+        if (this.current() !== this.painted) this.repaint(true);
     }
 
     /** Opens the note and closes the view; a note that is gone leaves the view open with a notice (R10). */
@@ -339,4 +348,9 @@ export class DetailModal extends Modal implements DetailEditor {
             },
         });
     }
+}
+
+/** What the cover shows: the image address, or the first letter of the name without one. */
+function coverKey(entry: WatchEntry): string {
+    return `${entry.cover}\n${entry.name}`;
 }

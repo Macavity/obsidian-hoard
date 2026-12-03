@@ -34,7 +34,8 @@ export function paintTitle(host: HTMLElement, editor: DetailEditor): void {
             cls: "hoard-detail__title-input",
             label: t("detail.titleInput"),
             onDone: (text) => {
-                if (!text || text === editor.current().name) {
+                // the name the input opened with counts as unchanged: a rename made elsewhere meanwhile stays
+                if (!text || text === name || text === editor.current().name) {
                     paintTitle(host, editor);
                     return;
                 }

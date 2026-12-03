@@ -90,7 +90,7 @@ Consequences: properties the plugin does not know, and known properties this edi
 - Inside the frontmatter callback the writer hands the properties as written to `reader.noteOwnWrite(id, {...raw})`. The reader rebuilds the entry with `fromProps` and, if it differs, queues one notification.
 - When Obsidian's `metadataCache` later fires `changed` for the same file, `put` finds an equal entry and does nothing: one redraw per write.
 - After the write: `ensureBase()` (creates the base file on the first real write; a failure is logged and does not fail the save), then `moveIfRenamed`: when name or folder changed, `fileManager.renameFile` to the new path and the reader's entry moves to the new id, which the save returns. A taken target keeps the old name, reports `target-exists` and still returns `ok: true` with the old id.
-- 150 ms after the last change the reader emits `onChange`. `ListTab` prunes its selection and renders; `DetailModal.onEntriesChanged` repaints cover, source parts, stats, progress section and collection count. A hand edit of the note in Obsidian takes the same path from the `changed` event on.
+- 150 ms after the last change the reader emits `onChange`. `ListTab` prunes its selection and renders; `DetailModal.onEntriesChanged` recounts the collection button and, when its entry changed, repaints the whole view like a save does. A hand edit of the note in Obsidian takes the same path from the `changed` event on.
 - `DetailModal.save` also repaints directly after the save returns and hands a new id to its progress section (`moveTo`).
 
 ## 6. Failure path
