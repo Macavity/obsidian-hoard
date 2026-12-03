@@ -19,7 +19,8 @@ source:
   - src/modules/books/services/BookRefreshService.ts
   - src/modules/books/services/BookGateway.ts
   - src/modules/books/ui/statuses.ts
-  - src/modules/books/ui/booksAddProvider.ts
+  - src/modules/books/ui/booksAddFinder.ts
+  - src/modules/books/ui/booksAddCreator.ts
   - src/shared/api/openLibraryApi.ts
   - src/shared/api/bookTypes.ts
   - src/modules/add/domain/sectionOrder.ts

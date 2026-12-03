@@ -11,7 +11,8 @@ source:
   - src/modules/comics/domain/hitDraft.ts
   - src/modules/comics/services/ComicGateway.ts
   - src/modules/comics/services/ComicRefreshService.ts
-  - src/modules/comics/ui/comicsAddProvider.ts
+  - src/modules/comics/ui/comicsAddFinder.ts
+  - src/modules/comics/ui/comicsAddCreator.ts
   - src/app/wiring/addDialog.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---

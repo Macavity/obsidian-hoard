@@ -67,7 +67,7 @@ index is complete.
 8. `sources.syncKeys()`, not awaited.
 9. `refreshAllAction` and `fillGapsAction` over the owners; the lazy sources and maintenance actions are filled. Per owner `gapsWiring` (in `compose.ts`) builds the missing-data UI: the tab's icons, the detail view's icons and one `ownerFillAction`.
 10. `createSkillInstall` (agent skills); the lazy agent actions are filled.
-11. Add providers per owner, `addDialog`, then the openers and tabs of both owners.
+11. Add owners (finder and creator paired by `addOwner`), `addDialog`, then the openers and tabs of both owners.
 12. `registerHoardView`: view, ribbon icon, commands `open-panel` and `add-title`.
 13. `startReading`: `reader.start()` per owner.
 
@@ -78,12 +78,12 @@ index is complete.
 | `compose.ts` | `compose`, `start`, the fallbacks `registerEmptyView` and `emptyComicsTab`, `tryWireComics`, `startReading`. |
 | `settings.ts` | `startSettings` → `SettingsWiring` (`settings`, `store`, `layout()`, `onRootChanged`, `filterMissing`, `unload`); the lazy action wrappers; `registerSettingsTab`. Adopting a synced base (`adopt`) swaps the layout, reloads the settings and emits `onRootChanged`. |
 | `owners.ts` | `wireOwner`: constructs an owner's `Reader` and `Writer` on the layout, starts the writer, registers `reader.stop()`, `writer.stop()` and a rescan on `onRootChanged` as plugin cleanups; the writer's `ensureBase` is `settings.store.ensureBase()`. Also `confirmBulkDelete`, `openNote`. |
-| `watchlist.ts` | `wireWatchlist`; `watchlistBulkOwner`; `watchlistAddProvider`; `watchlistOpeners` (detail, edit, collection); `tabBulk`; `listCredits`; `createTabSearch`; `watchlistViewTab`. See [watchlist](../modules/watchlist.md). |
-| `comics.ts` | `wireComics`; `comicsBulkOwner`; `comicsAddProvider`; `comicsOpeners`; `comicsViewTab`. See [comics](../modules/comics.md). |
-| `books.ts`, `bookSources.ts`, `ownerViews.ts` | `wireBooks`, `booksBulkOwner`, `booksAddProvider`, `booksOpeners`, `booksViewTab`; `wireBookSources`: `BookSourceCache`, `BookGateway`, `BookRefreshService` with its own `ApiCheckQueue`. `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (with the optional gaps of the detail view and the tab; books pass none). See [books](../modules/books.md). |
+| `watchlist.ts` | `wireWatchlist`; `watchlistBulkOwner`; `watchlistAddOwner`; `watchlistOpeners` (detail, edit, collection); `tabBulk`; `listCredits`; `createTabSearch`; `watchlistViewTab`. See [watchlist](../modules/watchlist.md). |
+| `comics.ts` | `wireComics`; `comicsBulkOwner`; `comicsAddOwner`; `comicsOpeners`; `comicsViewTab`. See [comics](../modules/comics.md). |
+| `books.ts`, `bookSources.ts`, `ownerViews.ts` | `wireBooks`, `booksBulkOwner`, `booksAddOwner`, `booksOpeners`, `booksViewTab`; `wireBookSources`: `BookSourceCache`, `BookGateway`, `BookRefreshService` with its own `ApiCheckQueue`. `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (with the optional gaps of the detail view and the tab; books pass none). See [books](../modules/books.md). |
 | `sources.ts` | `wireSources`: `SecretNames`, `SecretStore`, `SourceCache`, the Tenrai throttle (`tenraiPace`), `SourceGateway`, `ApiCheckQueue`, `SourceRefreshService`, `syncKeys`, the settings tab's key actions and tests. `obsidianHttp`: the `requestUrl` transport of every API client. See [source-refresh](source-refresh.md), [shared-api](../modules/shared-api.md). |
 | `comicSources.ts` | `wireComicSources`: `ComicSourceCache`, `ComicGateway`, `ComicRefreshService` with its own `ApiCheckQueue`; `testComicVine` for the settings tab. |
-| `addDialog.ts` | `addDialog`: returns the function that opens the one `AddWizardModal` with all providers; `kindOfTab` puts the open tab's kind on top. See [add-title](add-title.md). |
+| `addDialog.ts` | `addDialog`: returns the function that opens the one `AddWizardModal` with all add owners; `kindOfTab` puts the open tab's kind on top. See [add-title](add-title.md). |
 | `refreshAllAction.ts` | "Refresh all titles" (`refreshAllAction`), "Fetch missing source data" (`fillGapsAction`, every owner) and a tab's "Fetch again" (`ownerFillAction`, one owner, optionally given ids) over `RefreshOwner`s: confirm, progress notice with Cancel, result notice (for the fill runs the gaps filled, per `diffGaps`). |
 | `gapsSpec.ts` | The missing-data UI on the wiring side: `gapsTexts`, `gapsModalSpec`, `listGaps` (tab icons), `detailGaps` (one entry; its fill refreshes at once), `ownerGaps`, `debouncedChanges` (entries, cache and key changes, 150 ms). |
 | `bulkRun.ts` | `oneRunAtATime` (never a second run; no run after unload), `byId` (id → owner). |

@@ -79,7 +79,8 @@ and imports module internals directly.
 
 - An `exports.ts` may only re-export by name from its own module (no `export *`, no definitions, no `../`).
 - Today two exist. `settings/exports.ts`: types `ReadonlySettings`, `SettingsRead`. `add/exports.ts`: types
-  `AddProvider`, `AddKind`, `AddHit`, `AddSearch`, `AddDone`, `AddFormContext`, `AddFormHandle`.
+  `AddCreator`, `AddDone`, `AddFinder`, `AddFormContext`, `AddFormHandle`, `AddHit`, `AddKind`, `AddSearch`. `app` imports `addOwner` and `AddOwner` from
+  `add/domain/provider.ts` directly (exempt, like all of `src/app`).
 - `watchlist`, `comics`, `books` and `agent-skills` have none: only `app` imports them.
 - A change to an `exports.ts` or a new edge goes through the `exports-reviewer` agent (see `CLAUDE.md`).
 
@@ -108,7 +109,7 @@ Enforced by `eslint.config.mjs`, tested in `test/architecture.test.ts`:
 from `src/app/wiring/compose.ts`; `onunload` calls the returned `unload()`. Every reader, writer, cache, gateway and
 service is constructed in `src/app/wiring/`, with its dependencies as explicit constructor parameters, and handed to
 the UI. What a module needs from another module at run time (the settings buttons that refresh titles, the add dialog
-with its providers) is assembled there too. Step by step: [startup](../flows/startup.md).
+with its owners) is assembled there too. Step by step: [startup](../flows/startup.md).
 
 ## i18n
 

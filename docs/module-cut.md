@@ -101,8 +101,8 @@ volume grid in `comics`. The progress counter is shared (`design-system/Counter.
 - No cycles between modules. Today the only module-to-module edges are type-only: `watchlist`, `comics` and `books` to
   `settings` and `add`.
 - A module that owners call defines the interface itself and the owners implement it. `add` is that module: it
-  defines `AddProvider`, `watchlist`, `comics` and `books` each implement it through the type-only edge, and `app` constructs
-  the dialog with all providers. `add` imports only `design-system` and `shared`
+  defines `AddFinder` and `AddCreator`; `watchlist`, `comics` and `books` each implement both through the type-only edge, and `app` pairs them with
+  `addOwner` and constructs the dialog with all owners. `add` imports only `design-system` and `shared`
   ([add-title](flows/add-title.md)).
 - A module that only reads and is called by nobody would depend on the owners, not the other way round. No such
   module exists yet.
