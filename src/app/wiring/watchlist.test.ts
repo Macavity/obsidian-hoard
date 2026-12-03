@@ -16,7 +16,7 @@ import { WATCH_LIST_STATE } from "../../modules/watchlist/domain/listState";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { registerHoardView } from "./hoardView";
 import { addDialog } from "./addDialog";
-import { createTabSearch, listCredits, tabBulk, watchlistBulkOwner, watchlistAddProvider, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
+import { createTabSearch, listCredits, tabBulk, watchlistBulkOwner, watchlistAddOwner, watchlistOpeners, watchlistViewTab, wireWatchlist } from "./watchlist";
 import { memStore } from "../../../test/helpers/listTabHarness";
 
 /** Every shelf off: the tab shows one flat grid. */
@@ -203,7 +203,7 @@ describe("watchlistOpeners", () => {
             },
             cache: { get: vi.fn((_key: string): SourceData | undefined => undefined), onChange: vi.fn(() => () => undefined) },
         };
-        const dialog = addDialog(app, [watchlistAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const dialog = addDialog(app, [watchlistAddOwner(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
         const openers = watchlistOpeners(app, wired, wired.settings.settings, wired.settings.layout, folds, sources, search, () => dialog());
         return { ...wired, openFile, workspace, local, store, sources, openers, search };
     }

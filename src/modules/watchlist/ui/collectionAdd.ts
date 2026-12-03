@@ -9,7 +9,7 @@ import type { SourceGateway } from "../services/SourceGateway";
 import type { SourceRefreshService } from "../services/SourceRefreshService";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import { defaultPriority } from "./AddForm";
-import type { AddSettings } from "./watchlistAddProvider";
+import type { AddSettings } from "./watchlistAddCreator";
 
 export interface PartsAdded {
     added: number;

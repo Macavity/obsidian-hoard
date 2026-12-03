@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import { found, NOT_FOUND, type LookupResult } from "../../../shared/api/lookup";
-import type { MediaDetails } from "../../../shared/api/mediaTypes";
-import type { AddHit } from "../../add/exports";
-import { hitIdOf } from "../domain/hitId";
+import type { MediaDetails, MediaHit } from "../../../shared/api/mediaTypes";
 import { type HitFormBase, mountHitForm } from "./AddHitForm";
 import { formDriver } from "../../../../test/helpers/formDriver";
 
@@ -14,7 +12,7 @@ const BASE: HitFormBase = {
     categories: () => [],
 };
 
-const FRIEREN: AddHit = { kind: "anime", id: hitIdOf({ imdbId: "", tmdbId: 0, malId: 52991 }), title: "Frieren", meta: "Anime", thumbUrl: "https://img.example/f.jpg", inLibrary: false };
+const FRIEREN: MediaHit = hitOf("tenrai", "anime", { malId: 52991, title: "Frieren", posterUrl: "https://img.example/f.jpg" });
 const DETAILS = detailsOf(hitOf("tenrai", "anime", { malId: 52991, title: "Frieren: Beyond Journey's End", posterUrl: "https://img.example/big.jpg" }), {
     seasons: [{ number: 1, name: "Season 1", episodes: 28, releaseDate: "2023-09-29" }],
 });
@@ -23,10 +21,10 @@ afterEach(() => {
     document.body.empty();
 });
 
-function mount(details: Promise<LookupResult<MediaDetails>> | null, hit: AddHit | null = FRIEREN) {
+function mount(details: Promise<LookupResult<MediaDetails>> | null, hit: MediaHit | null = FRIEREN, inLibrary = false) {
     const host = document.body.createDiv();
     const save = vi.fn((_d: unknown, _f: MediaDetails | null) => Promise.resolve());
-    const handle = mountHitForm(host, { kind: "anime", hit, query: "frier" }, details, BASE, save);
+    const handle = mountHitForm(host, { kind: "anime", hit, inLibrary, query: "frier" }, details, BASE, save);
     return { host, save, handle, ...formDriver(host) };
 }
 
@@ -52,7 +50,7 @@ describe("mountHitForm", () => {
     });
 
     it("starts with a hint when the picked hit is in the library, and without one otherwise", async () => {
-        const marked = mount(Promise.resolve(NOT_FOUND), { ...FRIEREN, inLibrary: true });
+        const marked = mount(Promise.resolve(NOT_FOUND), FRIEREN, true);
         await vi.waitFor(() => expect(marked.host.querySelector(".hoard-form")).not.toBeNull());
         expect(marked.host.firstElementChild?.textContent).toBe("Already in your library");
         expect(marked.host.querySelector(".hoard-add-hint")).not.toBeNull();

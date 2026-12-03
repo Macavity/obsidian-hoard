@@ -3,9 +3,8 @@
 
 import { detailsOf, hitOf } from "../../../shared/api/fields";
 import type { LookupResult } from "../../../shared/api/lookup";
-import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
-import type { AddFormContext, AddFormHandle, AddHit } from "../../add/exports";
-import { idsOfHitId } from "../domain/hitId";
+import type { MediaDetails, MediaHit, MediaKind } from "../../../shared/api/mediaTypes";
+import type { AddFormHandle } from "../../add/exports";
 import type { WatchType } from "../domain/model";
 import type { EntryDraft } from "../domain/newEntry";
 import { type AddFormOptions, type AddPrefill, mountAddForm } from "./AddForm";
@@ -20,8 +19,17 @@ export type HitFormBase = Omit<AddFormOptions, "prefill" | "onAdd">;
 export type HitFormSave = (draft: EntryDraft, fetched: MediaDetails | null) => Promise<void>;
 
 /** What the hit itself carries: its title, cover and ids. The form starts from this when the details are missing. */
-function detailsOfHit(kind: MediaKind, hit: AddHit): MediaDetails {
-    return detailsOf(hitOf("unknown", kind, { ...idsOfHitId(hit.id), title: hit.title, posterUrl: hit.thumbUrl ?? "" }), {});
+function detailsOfHit(kind: MediaKind, hit: MediaHit): MediaDetails {
+    const { imdbId, tmdbId, malId, title, posterUrl } = hit;
+    return detailsOf(hitOf("unknown", kind, { imdbId, tmdbId, malId, title, posterUrl }), {});
+}
+
+/** Where step 2 starts: the kind, the picked hit (null for an entry by hand), whether the library holds it, the search text. */
+export interface HitFormStart {
+    kind: MediaKind;
+    hit: MediaHit | null;
+    inLibrary: boolean;
+    query: string;
 }
 
 /**
@@ -30,19 +38,19 @@ function detailsOfHit(kind: MediaKind, hit: AddHit): MediaDetails {
  */
 export function mountHitForm(
     host: HTMLElement,
-    ctx: Pick<AddFormContext, "hit" | "query"> & { kind: MediaKind },
+    start: HitFormStart,
     details: Promise<LookupResult<MediaDetails>> | null,
     base: HitFormBase,
     save: HitFormSave,
 ): AddFormHandle {
-    const type = TYPE_OF_KIND[ctx.kind];
-    const hit = ctx.hit;
+    const { hit, kind } = start;
+    const type = TYPE_OF_KIND[kind];
     const prefillOf = (fetched: MediaDetails | null): AddPrefill => {
-        if (!hit || !details) return { type, name: ctx.query };
-        const shown = fetched ?? detailsOfHit(ctx.kind, hit);
+        if (!hit || !details) return { type, name: start.query };
+        const shown = fetched ?? detailsOfHit(kind, hit);
         return { type, name: shown.title || hit.title, details: shown };
     };
-    return mountFetchedForm(host, hit ? details : null, hit?.inLibrary ?? false, (fetched) =>
+    return mountFetchedForm(host, hit ? details : null, start.inLibrary, (fetched) =>
         mountAddForm(host, { ...base, prefill: prefillOf(fetched), onAdd: (draft) => save(draft, fetched) }),
     );
 }
