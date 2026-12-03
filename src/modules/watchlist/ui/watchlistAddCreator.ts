@@ -7,7 +7,7 @@ import type { MediaDetails, MediaKind } from "../../../shared/api/mediaTypes";
 import { saveFetched } from "../../../design-system/FetchedForm";
 import { usedCategories } from "../../../shared/listing/category";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
-import type { AddCreator, AddDone, AddFormContext, AddKind } from "../../add/exports";
+import type { AddCreator, AddDone, AddFormContext } from "../../add/exports";
 import { newEntry } from "../domain/newEntry";
 import type { SourceGateway } from "../services/SourceGateway";
 import type { SourceRefreshService } from "../services/SourceRefreshService";
@@ -15,15 +15,10 @@ import type { WatchlistRead } from "../services/WatchlistReader";
 import type { WatchlistWrite } from "../services/WatchlistWriter";
 import type { AddFormSettings } from "./AddForm";
 import { type HitFormSave, mountHitForm } from "./AddHitForm";
-import type { MediaPayload } from "./watchlistAddFinder";
+import { isMediaKind, type MediaPayload } from "./watchlistAddFinder";
 
 /** The settings adding an entry reads: those of the form and the rules for an entry added as Completed. */
 export type AddSettings = AddFormSettings & Pick<ReadonlySettings, "autoCompleteOnLastEpisode" | "setFinishDateAutomatically">;
-
-const KINDS: readonly MediaKind[] = ["anime", "series", "movie"];
-
-/** The dialog hands this creator only its own kinds; the guard keeps a stray one from mounting a form. */
-const isMediaKind = (kind: AddKind): kind is MediaKind => KINDS.some((k) => k === kind);
 
 export interface WatchlistCreatorParts {
     gateway: Pick<SourceGateway, "details">;

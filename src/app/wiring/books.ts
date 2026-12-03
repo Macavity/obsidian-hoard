@@ -7,6 +7,7 @@ import type { BookEntry } from "../../modules/books/domain/model";
 import { shownAuthor } from "../../modules/books/domain/shown";
 import { type BookGapField, bookGaps } from "../../modules/books/domain/gaps";
 import { bookCheckKey, bookSourceKey } from "../../modules/books/domain/sourceKey";
+import type { BookGateway } from "../../modules/books/services/BookGateway";
 import type { BookRefreshService } from "../../modules/books/services/BookRefreshService";
 import type { BookSourceCache } from "../../modules/books/services/BookSourceCache";
 import { type BooksRead, BooksReader } from "../../modules/books/services/booksReader";
@@ -14,7 +15,7 @@ import { type BooksWrite, BooksWriter } from "../../modules/books/services/books
 import { BookDetailModal, type BookDetailActions, type BookDetailSettings, type BookDetailWrite } from "../../modules/books/ui/BookDetailModal";
 import { BookEditModal } from "../../modules/books/ui/BookEditModal";
 import type { BookFormSettings } from "../../modules/books/ui/BookForm";
-import { type BookAddSettings, type BookAddSources, createBooksAddCreator } from "../../modules/books/ui/booksAddCreator";
+import { type BookAddSettings, createBooksAddCreator } from "../../modules/books/ui/booksAddCreator";
 import { createBooksAddFinder } from "../../modules/books/ui/booksAddFinder";
 import { type BooksOpeners, type BooksTabSettings, type BookTabSources, booksBulk, booksTabSpec } from "../../modules/books/ui/booksTab";
 import { renderBookSources } from "../../modules/books/ui/detailSources";
@@ -38,6 +39,12 @@ export function wireBooks(plugin: OwnerHost, settings: Pick<SettingsWiring, "lay
 }
 
 const isPhone = (): boolean => Platform.isPhone;
+
+/** Open Library behind the search, the links and step 2. */
+export interface BookAddSources {
+    gateway: Pick<BookGateway, "search" | "details" | "resolveLink">;
+    refresh: Pick<BookRefreshService, "adopt">;
+}
 
 /** The books' side of the add dialog, on the reader, the writer and the sources. */
 export function booksAddOwner(books: BooksWiring, settings: SettingsRead<BookAddSettings>, sources: BookAddSources): AddOwner {

@@ -5,7 +5,7 @@ import { found, type LookupResult } from "../../../shared/api/lookup";
 import { readingAdd } from "../../../design-system/ReadingForm";
 import type { AddCreator, AddFormContext, AddFormHandle, AddHit } from "../../add/exports";
 import type { ReadonlySettings, SettingsRead } from "../../settings/exports";
-import { blankDraft, type ComicDraft, newComic } from "../domain/newComic";
+import { blankDraft, newComic } from "../domain/newComic";
 import type { ComicSourceData } from "../domain/sourceData";
 import type { ComicGateway } from "../services/ComicGateway";
 import type { ComicRefreshService } from "../services/ComicRefreshService";
@@ -17,12 +17,6 @@ import type { ComicPayload } from "./comicsAddFinder";
 
 /** The settings adding a comic reads: those of the form, and the category per source kind. */
 export type ComicAddSettings = ComicFormSettings & Pick<ReadonlySettings, "sourceKindCategories">;
-
-/** The sources behind the search, the links and step 2. */
-export interface ComicAddSources {
-    gateway: Pick<ComicGateway, "search" | "details" | "resolveLink">;
-    refresh: Pick<ComicRefreshService, "adopt">;
-}
 
 export interface ComicsCreatorParts {
     entries: Pick<ComicsRead, "list">;
@@ -36,7 +30,7 @@ export interface ComicsCreatorParts {
 
 /** The add creator of the comics. */
 export function createComicsAddCreator(parts: ComicsCreatorParts): AddCreator<ComicPayload> {
-    const { formStart, saver } = readingAdd<"comic", Parameters<typeof parts.writer.create>[0], ComicDraft, ComicSourceData>(parts, "comic", newComic);
+    const { formStart, saver } = readingAdd(parts, "comic", newComic);
 
     const detailsOf = (p: ComicPayload): Promise<LookupResult<ComicSourceData>> =>
         p.data ? Promise.resolve(found(p.data)) : parts.gateway.details({ malId: p.hit.malId, comicVineId: p.hit.comicVineId, wikidataId: p.hit.wikidataId });

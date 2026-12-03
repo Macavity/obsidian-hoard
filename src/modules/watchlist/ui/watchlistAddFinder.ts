@@ -19,8 +19,8 @@ export interface MediaPayload {
 
 const KINDS: readonly MediaKind[] = ["anime", "series", "movie"];
 
-/** The dialog hands this finder only its own kinds; the guard keeps a stray one from reaching the sources. */
-const isMediaKind = (kind: AddKind): kind is MediaKind => KINDS.some((k) => k === kind);
+/** The dialog hands the watchlist only its own kinds; the guard keeps a stray one from the sources and the form. */
+export const isMediaKind = (kind: AddKind): kind is MediaKind => KINDS.some((k) => k === kind);
 
 /** Why a link of ours led nowhere. */
 const LINK_MESSAGES: Record<Exclude<LookupResult<unknown>["status"], "found">, TranslationKey> = {

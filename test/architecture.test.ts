@@ -159,7 +159,7 @@ describe("architecture lint rules in the UI layer", () => {
 
 const ADD_UI = "src/modules/add/ui/AddWizardModal.ts";
 const ADD_EXPORTS = "src/modules/add/exports.ts";
-/** The watchlist file that implements the add dialog's provider: the real owner edge. */
+/** The watchlist file that implements the add dialog's finder: the real owner edge. */
 const ADD_OWNER = "src/modules/watchlist/ui/watchlistAddFinder.ts";
 
 describe("architecture lint rules for the add module", () => {

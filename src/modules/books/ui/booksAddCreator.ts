@@ -5,7 +5,7 @@ import { found, type LookupResult } from "../../../shared/api/lookup";
 import { readingAdd } from "../../../design-system/ReadingForm";
 import type { AddCreator, AddFormHandle } from "../../add/exports";
 import type { SettingsRead } from "../../settings/exports";
-import { blankDraft, type BookDraft, newBook } from "../domain/newBook";
+import { blankDraft, newBook } from "../domain/newBook";
 import type { BookSourceData } from "../domain/sourceData";
 import type { BookGateway } from "../services/BookGateway";
 import type { BookRefreshService } from "../services/BookRefreshService";
@@ -17,12 +17,6 @@ import { type BookPayload, dataOf } from "./booksAddFinder";
 
 /** The settings adding a book reads: those of the form. */
 export type BookAddSettings = BookFormSettings;
-
-/** Open Library behind the search, the links and step 2. */
-export interface BookAddSources {
-    gateway: Pick<BookGateway, "search" | "details" | "resolveLink">;
-    refresh: Pick<BookRefreshService, "adopt">;
-}
 
 export interface BooksCreatorParts {
     entries: Pick<BooksRead, "list">;
@@ -36,7 +30,7 @@ export interface BooksCreatorParts {
 
 /** The add creator of the books. */
 export function createBooksAddCreator(parts: BooksCreatorParts): AddCreator<BookPayload> {
-    const { formStart, saver } = readingAdd<"book", Parameters<typeof parts.writer.create>[0], BookDraft, BookSourceData>(parts, "book", newBook);
+    const { formStart, saver } = readingAdd(parts, "book", newBook);
 
     const detailsOf = async (p: BookPayload): Promise<LookupResult<BookSourceData>> => {
         if (p.data) return found(p.data);

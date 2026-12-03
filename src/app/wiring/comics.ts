@@ -16,7 +16,7 @@ import { comicIdsOf, comicSourceKeys, leadSourceKey } from "../../modules/comics
 import type { ComicGateway } from "../../modules/comics/services/ComicGateway";
 import type { ComicRefreshService } from "../../modules/comics/services/ComicRefreshService";
 import type { ComicSourceCache } from "../../modules/comics/services/ComicSourceCache";
-import { type ComicAddSettings, type ComicAddSources, createComicsAddCreator } from "../../modules/comics/ui/comicsAddCreator";
+import { type ComicAddSettings, createComicsAddCreator } from "../../modules/comics/ui/comicsAddCreator";
 import { createComicsAddFinder } from "../../modules/comics/ui/comicsAddFinder";
 import { type ComicsOpeners, type ComicsTabSettings, type ComicTabSources, comicsBulk, comicsTabSpec } from "../../modules/comics/ui/comicsTab";
 import { renderComicSources } from "../../modules/comics/ui/detailSources";
@@ -40,6 +40,12 @@ export function wireComics(plugin: OwnerHost, settings: Pick<SettingsWiring, "la
 }
 
 const isPhone = (): boolean => Platform.isPhone;
+
+/** The sources behind the search, the links and step 2. */
+export interface ComicAddSources {
+    gateway: Pick<ComicGateway, "search" | "details" | "resolveLink">;
+    refresh: Pick<ComicRefreshService, "adopt">;
+}
 
 /** The comics' side of the add dialog, on the reader, the writer and the sources. */
 export function comicsAddOwner(comics: ComicsWiring, settings: SettingsRead<ComicAddSettings>, sources: ComicAddSources): AddOwner {

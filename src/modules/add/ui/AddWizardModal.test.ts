@@ -118,7 +118,7 @@ describe("AddWizardModal: searching", () => {
         expect(p.search).toHaveBeenCalledWith("anime", "heat");
     });
 
-    it("orders the sections Anime, Series, Movies whatever order the providers offer them", () => {
+    it("orders the sections Anime, Series, Movies whatever order the owners offer them", () => {
         const a = fakeOwner({ kinds: ["movie"] });
         const b = fakeOwner({ kinds: ["series", "anime"] });
         expect(open([a.owner, b.owner]).labels()).toEqual(["Anime", "Series", "Movies"]);
@@ -266,7 +266,7 @@ describe("AddWizardModal: searching", () => {
         await expect(settle()).resolves.toBeUndefined();
     });
 
-    it("gives a kind to the first provider that offers it", async () => {
+    it("gives a kind to the first owner that offers it", async () => {
         const first = fakeOwner({ kinds: ["movie"] });
         const second = fakeOwner({ kinds: ["movie", "anime"] });
         const w = open([first.owner, second.owner]);
@@ -316,7 +316,7 @@ describe("AddWizardModal: links", () => {
         expect(p.search).not.toHaveBeenCalled();
     });
 
-    it("searches the text when no provider owns it as a link", async () => {
+    it("searches the text when no owner takes it as a link", async () => {
         const p = fakeOwner({ resolveUrl: () => Promise.resolve(null) });
         const w = open([p.owner]);
         w.type("heat");
