@@ -101,10 +101,7 @@ flowchart LR
   `detailHeader.ts` (cover, inline title, badges), `detailPills.ts` (status, priority), `detailStats.ts` +
   `detailStatsView.ts`, `detailSources.ts` (rating badges, trailer button), `detailCredits.ts` (studio, director,
   cast, refresh), `collectionButton.ts`. Contracts in `detailContext.ts` (`DetailSources`, `DetailCollections`).
-  On open it subscribes to reader and cache changes and calls `sources.refreshDue(id)`. Own saves and changes
-  elsewhere (the note edited by hand, sync) take one path, `repaint()`, so every part follows the note; a reader batch
-  that left the entry object as it was only recounts the collection, an open title input keeps its draft, and the
-  cover is redrawn only when address or name changed.
+  On open it subscribes to reader and cache changes and calls `sources.refreshDue(id)`.
 - **Progress** – `progressSection.ts` (`progressMount` → `EpisodeProgress`): episode and season clicks go through
   `writer.queueSave`, the section shows the queued state until the reader catches up; a film gets
   `MarkWatchedButton.ts` and saves through the detail view. `EpisodeGrid.ts` draws one season. Collapsed seasons come
