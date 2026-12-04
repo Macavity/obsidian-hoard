@@ -6,7 +6,7 @@ import type { CollectionPart } from "../domain/collectionMatch";
 import type { WatchEntry } from "../domain/model";
 import type { SourceIds } from "../domain/sourceKey";
 import { createPartAdder } from "./collectionAdd";
-import type { AddSettings } from "./watchlistAddProvider";
+import type { AddSettings } from "./watchlistAddCreator";
 
 const NOW = new Date(2026, 10, 25, 12, 0);
 

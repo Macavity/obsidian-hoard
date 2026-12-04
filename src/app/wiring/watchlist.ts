@@ -1,7 +1,7 @@
 import type { App } from "obsidian";
 import { Platform } from "obsidian";
 import { confirmAction } from "../../design-system/ConfirmModal";
-import type { AddProvider } from "../../modules/add/exports";
+import { addOwner, type AddOwner } from "../../modules/add/domain/provider";
 import type { SettingsRead } from "../../modules/settings/exports";
 import { type WatchGapField, watchGaps } from "../../modules/watchlist/domain/gaps";
 import { sourceKeyOf } from "../../modules/watchlist/domain/sourceKey";
@@ -20,7 +20,8 @@ import { openAddCredit } from "../../modules/watchlist/ui/addCreditAction";
 import { type DetailActions, DetailModal } from "../../modules/watchlist/ui/DetailModal";
 import { EditModal } from "../../modules/watchlist/ui/EditModal";
 import { progressMount } from "../../modules/watchlist/ui/progressSection";
-import { createWatchlistAddProvider } from "../../modules/watchlist/ui/watchlistAddProvider";
+import { createWatchlistAddCreator } from "../../modules/watchlist/ui/watchlistAddCreator";
+import { createWatchlistAddFinder } from "../../modules/watchlist/ui/watchlistAddFinder";
 import type { ListStateStore } from "../../shared/listing/ListStateStore";
 import type { CardSources, TabBulk, WatchlistOpeners } from "../../modules/watchlist/ui/tabTypes";
 import { type TabCredits, watchlistTabSpec } from "../../modules/watchlist/ui/WatchlistTab";
@@ -149,8 +150,10 @@ function detailCollections(app: App, watchlist: WatchlistWiring, settings: Setti
 }
 
 /** The watchlist's side of the add dialog, on the sources and the writer. */
-export function watchlistAddProvider(watchlist: WatchlistWiring, settings: SettingsRead, sources: WatchlistSources): AddProvider {
-    return createWatchlistAddProvider(sources.gateway, watchlist.reader, watchlist.writer, sources.refresh, settings, isPhone);
+export function watchlistAddOwner(watchlist: WatchlistWiring, settings: SettingsRead, sources: WatchlistSources): AddOwner {
+    const finder = createWatchlistAddFinder(sources.gateway, watchlist.reader);
+    const creator = createWatchlistAddCreator({ gateway: sources.gateway, entries: watchlist.reader, writer: watchlist.writer, refresh: sources.refresh, settings, isPhone });
+    return addOwner(finder, creator);
 }
 
 /**

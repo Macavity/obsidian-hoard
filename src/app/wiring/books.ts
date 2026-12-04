@@ -2,11 +2,12 @@ import { type App, Platform } from "obsidian";
 import type { DetailGaps } from "../../design-system/GapIcons";
 import type { ListGaps } from "../../design-system/ListTab";
 import type { ViewTab } from "../../design-system/ViewTabs";
-import type { AddProvider } from "../../modules/add/exports";
+import { type AddOwner, addOwner } from "../../modules/add/domain/provider";
 import type { BookEntry } from "../../modules/books/domain/model";
 import { shownAuthor } from "../../modules/books/domain/shown";
 import { type BookGapField, bookGaps } from "../../modules/books/domain/gaps";
 import { bookCheckKey, bookSourceKey } from "../../modules/books/domain/sourceKey";
+import type { BookGateway } from "../../modules/books/services/BookGateway";
 import type { BookRefreshService } from "../../modules/books/services/BookRefreshService";
 import type { BookSourceCache } from "../../modules/books/services/BookSourceCache";
 import { type BooksRead, BooksReader } from "../../modules/books/services/booksReader";
@@ -14,7 +15,8 @@ import { type BooksWrite, BooksWriter } from "../../modules/books/services/books
 import { BookDetailModal, type BookDetailActions, type BookDetailSettings, type BookDetailWrite } from "../../modules/books/ui/BookDetailModal";
 import { BookEditModal } from "../../modules/books/ui/BookEditModal";
 import type { BookFormSettings } from "../../modules/books/ui/BookForm";
-import { type BookAddSettings, type BookAddSources, createBooksAddProvider } from "../../modules/books/ui/booksAddProvider";
+import { type BookAddSettings, createBooksAddCreator } from "../../modules/books/ui/booksAddCreator";
+import { createBooksAddFinder } from "../../modules/books/ui/booksAddFinder";
 import { type BooksOpeners, type BooksTabSettings, type BookTabSources, booksBulk, booksTabSpec } from "../../modules/books/ui/booksTab";
 import { renderBookSources } from "../../modules/books/ui/detailSources";
 import type { SettingsRead } from "../../modules/settings/exports";
@@ -38,9 +40,19 @@ export function wireBooks(plugin: OwnerHost, settings: Pick<SettingsWiring, "lay
 
 const isPhone = (): boolean => Platform.isPhone;
 
+/** Open Library behind the search, the links and step 2. */
+export interface BookAddSources {
+    gateway: Pick<BookGateway, "search" | "details" | "resolveLink">;
+    refresh: Pick<BookRefreshService, "adopt">;
+}
+
 /** The books' side of the add dialog, on the reader, the writer and the sources. */
-export function booksAddProvider(books: BooksWiring, settings: SettingsRead<BookAddSettings>, sources: BookAddSources): AddProvider {
-    return createBooksAddProvider({ entries: books.reader, writer: books.writer, settings, sources, isPhone });
+export function booksAddOwner(books: BooksWiring, settings: SettingsRead<BookAddSettings>, sources: BookAddSources): AddOwner {
+    const { gateway, refresh } = sources;
+    return addOwner(
+        createBooksAddFinder({ entries: books.reader, gateway }),
+        createBooksAddCreator({ entries: books.reader, writer: books.writer, settings, gateway, refresh, isPhone }),
+    );
 }
 
 /** What the tab and the detail view take from the books' sources. */

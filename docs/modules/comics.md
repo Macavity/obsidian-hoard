@@ -12,7 +12,8 @@ source:
   - src/modules/comics/services/ComicGateway.ts
   - src/modules/comics/services/ComicRefreshService.ts
   - src/modules/comics/ui/ComicDetailModal.ts
-  - src/modules/comics/ui/comicsAddProvider.ts
+  - src/modules/comics/ui/comicsAddFinder.ts
+  - src/modules/comics/ui/comicsAddCreator.ts
   - src/app/wiring/comics.ts
 source_commit: f99f1aa6787879068fcb2cfd8d61796ffed30287
 ---
@@ -26,7 +27,7 @@ flowchart LR
   subgraph wiring[app/wiring]
     W1[comics.ts] --> W2[comicSources.ts]
   end
-  UI[ui: comicsTab, ComicDetailModal, ComicEditModal, comicsAddProvider] --> R[ComicsReader]
+  UI[ui: comicsTab, ComicDetailModal, ComicEditModal, comicsAddFinder, comicsAddCreator] --> R[ComicsReader]
   UI --> WR[ComicsWriter]
   UI --> RS[ComicRefreshService]
   RS --> G[ComicGateway] --> API[shared/api: Tenrai, Comic Vine, Wikidata]
@@ -76,11 +77,11 @@ The UI is built on the design system's reading blocks, shared with the books ([d
 - **`comicsTab.ts`**: `comicsTabSpec` fills `readingTabSpec` with cards (`cardModel.ts`, `comicColorsOf`), rows (`rowModel.ts` over `ReadingRows`), filters (`filterModel.ts`: Status, Rating, Category, Platform), sort keys, shelves, texts (`tabTexts.ts`); card menu = Edit, favourite, "Refresh cover". `comicsBulk` is `statusBulk` with `comicStatuses`.
 - **`ComicDetailModal.ts`**: a `ReadingDetailModal` (saves every change at once; progress clicks go through `queueChange` → `writer.queueSave`, other edits through `edit` → `flush` → `writer.save` in a `SerialQueue`). Its progress section by `trackingMode`: the design system's `Counter` (−1, +1, read field, total field; empty total = 0 = unknown; not bounded) or `VolumeGrid.ts` (tick cells, all / none / add, per-volume name, release date, remove; a future volume's cell is disabled; styles in `VolumeGrid.css`). The shared lock button of `Totals Locked` heads the progress; removing a volume locks through `queueLockingChange` (`removalLocks`). Own parts: `detailStats.ts` (progress line), `detailSources.ts` (a link per source id over `renderDetailSources`), `refreshAction.ts` (`coverRefresh`, `sourcesRefresh`: `noticedRefresh` with the comics' notices). See [../flows/edit-and-write.md](../flows/edit-and-write.md).
 - **`ComicEditModal.ts`** + **`ComicForm.ts`**: the form (`mountComicForm` over `mountReadingForm`, purpose `add` or `edit`; own fields: the mode and its counters, the volume count field only when switching a chapter comic to volumes; source id fields only on edit; the shared lock row, switched on by `editLowersTotal` on edit and `draftDeviates` when adding from a hit). The modal is a `ReadingEditModal` and applies `changedOnly` → `losesVolumes` confirmation → `applyEdit`.
-- **`comicsAddProvider.ts`** + **`ComicHitForm.ts`**: the comics' `AddProvider` (kind `comic`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountComicHitForm`, which waits for `gateway.details`), `resolveUrl` (pasted link). Saving: `saveFetched` with `writer.create(newComic(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
+- **`comicsAddFinder.ts`** + **`comicsAddCreator.ts`** + **`ComicHitForm.ts`**: the comics' `AddFinder` (kind `comic`: `search`, `resolveUrl` for a pasted link; a hit's payload is `ComicPayload`: the hit and, for a resolved link, the sources' answer) and `AddCreator` (`handForm` via `blankDraft`, `hitForm` via `mountComicHitForm`, which waits for `gateway.details` unless the payload brought the answer). Saving: `readingAdd`'s `saver` (design system) runs `saveFetched` with `writer.create(newComic(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
 
 ## Wiring (`src/app/wiring/`)
 
-`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddProvider`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the comics' `DetailGaps`; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`, over `listViewTab` with the tab's `ListGaps`), `comicsBulkOwner` (ids for "Refresh all titles", `gaps()` for "Fetch missing source data" and the tab's dialog, and cache `prune`; `comicGaps` / `hasTotals` in `modules/comics/domain/gaps.ts`, checks `details` and `totals` with a 30-day `okHolds`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
+`comics.ts`: `wireComics` (reader + writer via `wireOwner`), `comicsAddOwner`, `comicTabSources` / `detailSources` (authors and publisher from the cache by `leadSourceKey`), `comicsOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the comics' `DetailGaps`; `openDetail` first calls `refresh.refreshDue`), `comicsViewTab` (tab id `comics`, over `listViewTab` with the tab's `ListGaps`), `comicsBulkOwner` (ids for "Refresh all titles", `gaps()` for "Fetch missing source data" and the tab's dialog, and cache `prune`; `comicGaps` / `hasTotals` in `modules/comics/domain/gaps.ts`, checks `details` and `totals` with a 30-day `okHolds`). `comicSources.ts`: `wireComicSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`), `testComicVine`. `compose.ts` calls them; when the comics cannot be wired it mounts an empty comics tab and the watchlist keeps working ([../flows/startup.md](../flows/startup.md), [../architecture/overview.md](../architecture/overview.md)).
 
 ## Where do I change X
 
@@ -103,4 +104,4 @@ The UI is built on the design system's reading blocks, shared with the books ([d
 - `ReadingDetailModal.current()` (the comic detail view) throws when neither the reader nor the view holds an entry; `onOpen` closes at once if the id is unknown, and the view closes when the note disappears.
 - `refreshEntry` / `refreshCover` return `failed` when the note cannot be saved; a failed lookup only records the retry state (`recordLookupFailure`).
 - A partial answer (one source failed) records `details` as `transient`, so it is due again after an hour.
-- `saver` in `comicsAddProvider.ts`: `writer.create` returning `null` leaves the dialog open; a failing `adopt` is only logged, the note stays.
+- `saver` from `readingAdd` (used in `comicsAddCreator.ts`): `writer.create` returning `null` leaves the dialog open; a failing `adopt` is only logged, the note stays.

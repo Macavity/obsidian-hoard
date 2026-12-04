@@ -1,6 +1,6 @@
 // Step "addLink": an IMDb link pasted into the add dialog is looked up at the live source and opens step 2 directly,
 // prefilled with the title and the type. Nothing is added. Link parsing, the other link kinds, the hint, "Back" and the
-// missing-key message are unit-tested (titleLink, watchlistAddProvider, AddWizardModal, AddHitForm).
+// missing-key message are unit-tested (titleLink, watchlistAddFinder, AddWizardModal, AddHitForm).
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";
 import { openPanel } from "../entries.mjs";

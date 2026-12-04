@@ -3,13 +3,13 @@ import { renderResultCard } from "../../../design-system/ResultCard";
 import { createSectionedResults, type SectionedResults } from "../../../design-system/SectionedResults";
 import { t, type TranslationKey } from "../../../shared/i18n";
 import { apiErrorMessage } from "../../../shared/i18n/apiErrorText";
-import type { AddFormHandle, AddHit, AddKind, AddProvider, AddSearch, AddWizardOptions } from "../domain/provider";
+import type { AddFormContext, AddFormHandle, AddKind, AddOwner, AddWizardOptions, ShownHit, ShownSearch } from "../domain/provider";
 import { orderKinds } from "../domain/sectionOrder";
 
 const DEBOUNCE_MS = 600;
 
-/** What a provider made of the query: its hit, or why a link it owns could not be resolved. */
-type Resolution = { provider: AddProvider; hit: AddHit } | { message: string };
+/** What an owner made of the query: its hit, or why a link it owns could not be resolved. */
+type Resolution = { hit: ShownHit } | { message: string };
 
 /** What the sections of one search have reported so far; the status line is written from it. */
 interface SearchRun {
@@ -24,12 +24,12 @@ const kindLabel = (kind: AddKind): string => t(`add.wizard.kind.${kind}` satisfi
 
 /**
  * The add dialog. Step 1 searches every kind at once into sections and offers an entry by hand per kind;
- * step 2 hands the chosen hit (or a blank entry) to the form of the provider that owns the kind.
+ * step 2 opens the form of the chosen hit, or the form of the owner of the kind for an entry by hand.
  */
 export class AddWizardModal extends Modal {
-    private readonly owners = new Map<AddKind, AddProvider>();
+    private readonly ownerOf = new Map<AddKind, AddOwner>();
     private readonly kinds: readonly AddKind[];
-    private results: SectionedResults<AddHit> | null = null;
+    private results: SectionedResults<ShownHit> | null = null;
     private searchEl: HTMLElement | null = null;
     private inputEl: HTMLInputElement | null = null;
     private stepEl: HTMLElement | null = null;
@@ -44,17 +44,17 @@ export class AddWizardModal extends Modal {
 
     constructor(
         app: App,
-        private readonly providers: readonly AddProvider[],
+        private readonly owners: readonly AddOwner[],
         private readonly opts: AddWizardOptions,
         private readonly isPhone: () => boolean,
     ) {
         super(app);
-        for (const provider of providers) {
-            for (const kind of provider.kinds) {
-                if (!this.owners.has(kind)) this.owners.set(kind, provider);
+        for (const owner of owners) {
+            for (const kind of owner.kinds) {
+                if (!this.ownerOf.has(kind)) this.ownerOf.set(kind, owner);
             }
         }
-        this.kinds = orderKinds(this.owners.keys(), opts.first);
+        this.kinds = orderKinds(this.ownerOf.keys(), opts.first);
     }
 
     override onOpen(): void {
@@ -63,7 +63,7 @@ export class AddWizardModal extends Modal {
         const search = this.contentEl.createDiv({ cls: "hoard-add-wizard__search" });
         this.searchEl = search;
         this.mountQueryInput(search);
-        const results = createSectionedResults<AddHit>({
+        const results = createSectionedResults<ShownHit>({
             list: this.isPhone(),
             renderItem: (host, hit, select) => {
                 const card = renderResultCard(host, {
@@ -75,7 +75,7 @@ export class AddWizardModal extends Modal {
                 });
                 return card;
             },
-            onSelect: (_key, hit) => this.openForm(hit.kind, hit),
+            onSelect: (_key, hit) => this.openFormWith(hit.kind, (host, ctx) => hit.open(host, ctx)),
         });
         results.mount(search);
         this.results = results;
@@ -123,7 +123,7 @@ export class AddWizardModal extends Modal {
         const row = parent.createDiv({ cls: "hoard-add-wizard__manual" });
         for (const kind of this.kinds) {
             const btn = row.createEl("button", { text: t("add.wizard.manualAs", { kind: kindLabelOne(kind) }), attr: { type: "button" } });
-            btn.addEventListener("click", () => this.openForm(kind, null));
+            btn.addEventListener("click", () => this.openHandForm(kind));
         }
     }
 
@@ -154,7 +154,7 @@ export class AddWizardModal extends Modal {
             this.resetSections();
             return;
         }
-        const resolvers = this.providers.filter((p) => p.resolveUrl !== undefined);
+        const resolvers = this.owners.filter((o) => o.resolveUrl !== undefined);
         if (resolvers.length === 0) {
             this.search(gen, this.query);
             return;
@@ -164,20 +164,21 @@ export class AddWizardModal extends Modal {
         void this.resolveThenSearch(gen, this.query, resolvers);
     }
 
-    private async resolveThenSearch(gen: number, query: string, resolvers: readonly AddProvider[]): Promise<void> {
-        const found = await Promise.all(resolvers.map((provider) => this.resolveWith(provider, query)));
+    private async resolveThenSearch(gen: number, query: string, resolvers: readonly AddOwner[]): Promise<void> {
+        const found = await Promise.all(resolvers.map((owner) => this.resolveWith(owner, query)));
         if (gen !== this.generation) return;
         this.resolving = false;
-        const match = found.find((f): f is { provider: AddProvider; hit: AddHit } => f !== null && "hit" in f && this.owners.has(f.hit.kind));
+        const match = found.find((f): f is { hit: ShownHit } => f !== null && "hit" in f && this.ownerOf.has(f.hit.kind));
         if (match) {
             // the user may have opened a form while the link was being looked up; leave it alone
             if (this.form) return;
             // the sections still show "searching"; reset them so Back lands on a clean step 1
             this.resetSections();
-            this.openFormWith(match.provider, match.hit.kind, match.hit);
+            const { hit } = match;
+            this.openFormWith(hit.kind, (host, ctx) => hit.open(host, ctx));
             return;
         }
-        // a link a provider owns is never searched as text
+        // a link an owner knows is never searched as text
         const failure = found.find((f): f is { message: string } => f !== null && "message" in f);
         if (failure) {
             this.resetSections();
@@ -187,11 +188,11 @@ export class AddWizardModal extends Modal {
         this.search(gen, query);
     }
 
-    private async resolveWith(provider: AddProvider, query: string): Promise<Resolution | null> {
+    private async resolveWith(owner: AddOwner, query: string): Promise<Resolution | null> {
         try {
-            const answer = await provider.resolveUrl?.(query);
+            const answer = await owner.resolveUrl?.(query);
             if (!answer) return null;
-            return "message" in answer ? { message: answer.message } : { provider, hit: answer };
+            return "message" in answer ? { message: answer.message } : { hit: answer };
         } catch (err) {
             // a lookup that fails is not "not found": say what went wrong
             return { message: apiErrorMessage(err) };
@@ -201,19 +202,19 @@ export class AddWizardModal extends Modal {
     private search(gen: number, query: string): void {
         const run: SearchRun = { outstanding: 0, anyHit: false, anyError: false, notes: [] };
         for (const kind of this.kinds) {
-            const provider = this.owners.get(kind);
-            if (!provider) continue;
+            const owner = this.ownerOf.get(kind);
+            if (!owner) continue;
             run.outstanding++;
             this.results?.setLoading(kind);
             // an async wrapper turns a synchronous throw into a rejection of this kind only
-            void (async () => provider.search(kind, query))().then(
+            void (async () => owner.search(kind, query))().then(
                 (answer) => this.searched(gen, run, kind, answer),
                 (err: unknown) => this.searchFailed(gen, run, kind, err),
             );
         }
     }
 
-    private searched(gen: number, run: SearchRun, kind: AddKind, answer: AddSearch): void {
+    private searched(gen: number, run: SearchRun, kind: AddKind, answer: ShownSearch): void {
         if (gen !== this.generation) return;
         run.outstanding--;
         this.results?.setResults(kind, answer.hits);
@@ -237,12 +238,13 @@ export class AddWizardModal extends Modal {
         this.setStatus(parts.length > 0 ? parts.join(" ") : null);
     }
 
-    private openForm(kind: AddKind, hit: AddHit | null): void {
-        const provider = this.owners.get(kind);
-        if (provider) this.openFormWith(provider, kind, hit);
+    private openHandForm(kind: AddKind): void {
+        const owner = this.ownerOf.get(kind);
+        if (owner) this.openFormWith(kind, (host, ctx) => owner.handForm(host, ctx));
     }
 
-    private openFormWith(provider: AddProvider, kind: AddKind, hit: AddHit | null): void {
+    /** Step 2: `mount` puts the form of a hit, or of an entry by hand, into the step. */
+    private openFormWith(kind: AddKind, mount: (host: HTMLElement, ctx: AddFormContext) => AddFormHandle): void {
         if (this.form || !this.searchEl) return;
         this.clearDebounce();
         if (this.resolving) {
@@ -257,9 +259,8 @@ export class AddWizardModal extends Modal {
         const back = step.createEl("button", { cls: "hoard-add-wizard__back", text: t("add.wizard.back"), attr: { type: "button" } });
         back.addEventListener("click", () => this.closeForm());
         const host = step.createDiv({ cls: "hoard-add-wizard__form" });
-        this.form = provider.renderForm(host, {
+        this.form = mount(host, {
             kind,
-            hit,
             query: this.inputEl?.value.trim() ?? this.query,
             back: () => this.closeForm(),
             done: (result) => {

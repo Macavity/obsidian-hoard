@@ -9,6 +9,7 @@ import { t } from "../shared/i18n";
 import { usedCategories, usedNames } from "../shared/listing/category";
 import { chipsField } from "./ChipsInput";
 import type { DatePickerHandle } from "./DatePicker";
+import { saveFetched } from "./FetchedForm";
 import { dateField, ratingField } from "./FormFields";
 import { choiceField, ruleToggleField, textField } from "./FormRows";
 import { type FormHandle, formRoot, submitSection } from "./FormShell";
@@ -101,6 +102,29 @@ export function formBase(
     nameTaken: (name: string) => boolean,
 ): Pick<ReadingFormOptions<ReadingDraft>, "settings" | "phone"> & FormLookups {
     return { settings: settings.get(), phone: isPhone(), ...formLookups(entries, nameTaken) };
+}
+
+/** What the add dialog's forms of a reading owner need: the settings, the entries, the writer and the cache. */
+export interface ReadingAddParts<E, F> {
+    settings: { get(): ReadingFormSettings };
+    isPhone: () => boolean;
+    entries: Parameters<typeof formLookups>[0];
+    writer: { create(entry: E): Promise<string | null>; nameTaken(name: string): boolean };
+    refresh: { adopt(id: string, fetched: F): Promise<void> };
+    now?: () => Date;
+}
+
+/**
+ * The two things every add form of a reading owner shares: `formStart` (the options a form starts from) and `saver`,
+ * which writes the note `toEntry` makes of the draft, keeps the source's answer and reports the new entry as `kind`.
+ */
+export function readingAdd<K extends string, E, D extends { name: string }, F>(parts: ReadingAddParts<E, F>, kind: K, toEntry: (draft: D, now: Date) => E) {
+    const now = parts.now ?? ((): Date => new Date());
+    return {
+        formStart: () => formBase(parts.settings, parts.isPhone, parts.entries, (name) => parts.writer.nameTaken(name)),
+        saver: (ctx: { done(result: { kind: K; id: string }): void }) => (draft: D, fetched: F | null): Promise<void> =>
+            saveFetched(() => parts.writer.create(toEntry(draft, now())), draft.name, fetched, (id, data) => parts.refresh.adopt(id, data), (id) => ctx.done({ kind, id })),
+    };
 }
 
 /** Title, author, category, platform, status and rating. */

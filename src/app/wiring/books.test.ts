@@ -12,7 +12,7 @@ import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { LocalStore } from "../../shared/storage/LocalStore";
 import { HOARD_VIEW_TYPE, type HoardView } from "../HoardView";
 import { addDialog, kindOfTab } from "./addDialog";
-import { bookDetailSources, booksAddProvider, booksBulkOwner, booksOpeners, booksViewTab, bookTabSources, wireBooks } from "./books";
+import { bookDetailSources, booksAddOwner, booksBulkOwner, booksOpeners, booksViewTab, bookTabSources, wireBooks } from "./books";
 import { wireBookSources } from "./bookSources";
 import { compose } from "./compose";
 import { startSettings } from "./settings";
@@ -60,7 +60,7 @@ describe("booksViewTab", () => {
         const local = new LocalStore({ loadData: () => Promise.resolve(undefined), saveData: () => Promise.resolve() });
         await local.load();
         const sources = wireBookSources({ local, books: wired });
-        const dialog = addDialog(app, [booksAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const dialog = addDialog(app, [booksAddOwner(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
         const openers = booksOpeners(app, reader, writer, wired.settings.settings, () => true, () => dialog("book"), sources);
         const tab = booksViewTab(app, reader, writer, wired.settings.settings, state, openers, sources);
         const host = document.body.createDiv();

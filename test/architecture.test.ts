@@ -159,8 +159,8 @@ describe("architecture lint rules in the UI layer", () => {
 
 const ADD_UI = "src/modules/add/ui/AddWizardModal.ts";
 const ADD_EXPORTS = "src/modules/add/exports.ts";
-/** The watchlist file that implements the add dialog's provider: the real owner edge. */
-const ADD_OWNER = "src/modules/watchlist/ui/watchlistAddProvider.ts";
+/** The watchlist file that implements the add dialog's finder: the real owner edge. */
+const ADD_OWNER = "src/modules/watchlist/ui/watchlistAddFinder.ts";
 
 describe("architecture lint rules for the add module", () => {
     beforeAll(async () => {
@@ -168,9 +168,9 @@ describe("architecture lint rules for the add module", () => {
     }, 60_000);
 
     it("lets the owner reach the add dialog only through its exports.ts", async () => {
-        const internals = `import type { AddProvider } from "../../add/domain/provider";\nexport type X = AddProvider;`;
+        const internals = `import type { AddFinder } from "../../add/domain/provider";\nexport type X = AddFinder<unknown>;`;
         expect(await errorsOf(internals, ADD_OWNER, "no-restricted-paths")).toHaveLength(1);
-        const throughExports = `import type { AddProvider } from "../../add/exports";\nexport type X = AddProvider;`;
+        const throughExports = `import type { AddFinder } from "../../add/exports";\nexport type X = AddFinder<unknown>;`;
         expect(await errorsOf(throughExports, ADD_OWNER, "no-restricted-paths")).toEqual([]);
     });
 

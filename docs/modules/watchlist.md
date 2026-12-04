@@ -29,7 +29,7 @@ The decisions behind the behaviour are in [watchlist.md](../watchlist.md).
 flowchart LR
   wiring[app/wiring/watchlist.ts + sources.ts] --> ui
   wiring --> services
-  ui[ui: WatchlistTab spec, DetailModal, EditModal, add provider] --> domain
+  ui[ui: WatchlistTab spec, DetailModal, EditModal, add finder + creator] --> domain
   ui --> services
   services[services: Reader, Writer, SourceGateway, SourceRefreshService, SourceCache] --> domain
   services --> shared[shared: EntryReader, EntryWriter, DeviceSourceCache, api clients]
@@ -60,7 +60,7 @@ flowchart LR
 - **Sources** – `sourceKey.ts` (`idsOf`: id properties, else ids parsed from `URL`; `sourceKeyOf`: `mal:<id>` for
   anime, else `imdb:<tt…>`, else `tmdb:<movie|tv>:<id>`, null without an id), `sourceData.ts` (`SourceData`, the cache
   record; `SourceField`), `ranking.ts` (`SEARCH_ORDER`, `compose`, `couldDeliver`, `mergeRatings`), `seasonMerge.ts`
-  (`mergeSourceSeasons`), `titleLink.ts` (pasted IMDb/TMDB/MAL/AniList links), `hitId.ts`, `library.ts`
+  (`mergeSourceSeasons`), `titleLink.ts` (pasted IMDb/TMDB/MAL/AniList links), `library.ts`
   (`isInLibrary`), `collectionMatch.ts` (TMDB collection parts against the library).
 - **Shown values** – `shown.ts`: `shownCredits`, `shownTrailer`, `shownRatings` combine note override, cache and
   hand-added names. `creditPool.ts` feeds the "add credit" dialog.
@@ -108,8 +108,10 @@ flowchart LR
   from `SeasonFolds` (device store, `src/app/wiring/seasonFolds.ts`).
 - **Edit** – `EditModal.ts` (on the design system's `EntryEditModal`) + `EditForm.ts`: title, type, categories,
   runtime, link, cover, trailer, seasons text; hands on an `EntryEdit` with changed fields only.
-- **Add** – `watchlistAddProvider.ts` (`createWatchlistAddProvider`: the `AddProvider` of the add module with
-  `search`, `renderForm`, `resolveUrl`), `AddHitForm.ts` (fetches the hit's details, falls back to the hit),
+- **Add** – `watchlistAddFinder.ts` (`createWatchlistAddFinder`: the `AddFinder` of the add module with `search`,
+  `resolveUrl`; a hit's payload is `MediaPayload`: the `MediaHit` and, for a resolved link, its details),
+  `watchlistAddCreator.ts` (`createWatchlistAddCreator`: the `AddCreator` with `hitForm`, `handForm`; saves through
+  `saveFetched`), `AddHitForm.ts` (`mountHitForm`: fetches the hit's details, falls back to the hit),
   `AddForm.ts` (`mountAddForm`, `defaultPriority`). Flow: [flows/add-title.md](../flows/add-title.md).
 - **Credits by hand** – `addCreditAction.ts` (`openAddCredit`) + `AddCreditModal.ts`: stages names, saves them as
   `Added Director` / `Added Cast`.
@@ -121,7 +123,7 @@ flowchart LR
 
 `wireWatchlist` (reader + writer via `wireOwner`), `watchlistOpeners` (detail, edit, favourite, add, help, shelf
 dialogs), `tabBulk` (delete and status of a selection), `listCredits` (shown names for the search), `createTabSearch`
-(lets the detail view set the open tab's search), `watchlistAddProvider`, `watchlistViewTab` (the `ViewTab` mounted in
+(lets the detail view set the open tab's search), `watchlistAddOwner`, `watchlistViewTab` (the `ViewTab` mounted in
 the Hoard view) and `watchlistBulkOwner` (the watchlist as "Refresh all titles" / "Fetch missing source data" see it; its `gaps()` is `watchGaps` over the entries with the cache's last checks and the TMDB key). The classifier lives in `modules/watchlist/domain/gaps.ts` (`watchGaps`, `undatedSeasons`); the cache holds the checks `seasons`, `seasonDates` (30-day `okHolds`).
 Gateway, cache and refresh service are built in `src/app/wiring/sources.ts` (`wireSources`).
 

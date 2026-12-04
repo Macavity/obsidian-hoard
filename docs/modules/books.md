@@ -30,7 +30,8 @@ source:
   - src/modules/books/ui/booksTab.ts
   - src/modules/books/ui/BookDetailModal.ts
   - src/modules/books/ui/BookForm.ts
-  - src/modules/books/ui/booksAddProvider.ts
+  - src/modules/books/ui/booksAddFinder.ts
+  - src/modules/books/ui/booksAddCreator.ts
   - src/app/wiring/books.ts
   - src/app/wiring/bookSources.ts
   - src/app/wiring/ownerViews.ts
@@ -49,7 +50,7 @@ flowchart LR
     W1[books.ts] --> W2[bookSources.ts]
     W1 --> W3[ownerViews.ts]
   end
-  UI[ui: booksTab, BookDetailModal, BookEditModal, booksAddProvider] --> R[BooksReader]
+  UI[ui: booksTab, BookDetailModal, BookEditModal, booksAddFinder, booksAddCreator] --> R[BooksReader]
   UI --> WR[BooksWriter]
   UI --> RS[BookRefreshService]
   RS --> G[BookGateway] --> API[shared/api: Open Library]
@@ -102,11 +103,11 @@ Built on the design system's reading blocks; the files here hold what is the boo
 - **`booksTab.ts`**: `booksTabSpec` fills `readingTabSpec` with cards (`cardModel.ts`), rows (`rowModel.ts` over `ReadingRows`), filters (`filterModel.ts`: Status, Rating, Category, Platform), sort keys, shelves, texts (`tabTexts.ts`); card menu = Edit, favourite, "Refresh cover". `booksBulk` is `statusBulk` with `bookStatuses`. Status colours are the comics' (`comicStatusColors`).
 - **`BookDetailModal.ts`**: a `ReadingDetailModal`; its progress section is the design system's `Counter` (−1, +1, pages read field, total field; empty total = 0 = unknown), headed by the shared lock button of `Totals Locked`. Own parts: `detailStats.ts` (progress line, no bar while the total is unknown), `detailSources.ts` (the Open Library link over `renderDetailSources`), `refreshAction.ts` (`coverRefresh`, `sourcesRefresh`), `detailContext.ts`.
 - **`BookEditModal.ts`** + **`BookForm.ts`**: the form (`mountBookForm` over `mountReadingForm`; own fields: pages read, total pages, ISBN, which must pass its check digit; Open Library ID only on edit; the shared lock row, switched on by `editLowersTotal`). The modal applies `changedOnly` → `applyEdit`.
-- **`booksAddProvider.ts`** + **`BookHitForm.ts`**: the books' `AddProvider` (kind `book`): `search`, `renderForm` (by hand via `blankDraft`, from a hit via `mountBookHitForm`, which waits for `gateway.details` and, when the answer has a page total, hands the form `draftDeviates` as its lock rule), `resolveUrl` (work link or ISBN; an edition link answers the hint text, a link that fails or is unknown a message). Saving: `saveFetched` with `writer.create(newBook(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
+- **`booksAddFinder.ts`** + **`booksAddCreator.ts`** + **`BookHitForm.ts`**: the books' `AddFinder` (kind `book`: `search`, `resolveUrl` for a work link or ISBN; an edition link answers the hint text, a link that fails or is unknown a message; a hit's payload is `BookPayload`: the hit and, for a resolved link, the source's answer) and `AddCreator` (`handForm` via `blankDraft`, `hitForm` via `mountBookHitForm`, which waits for `gateway.details` unless the payload brought the answer and, when the answer has a page total, hands the form `draftDeviates` as its lock rule). Saving: `readingAdd`'s `saver` (design system) runs `saveFetched` with `writer.create(newBook(draft))`, then `refresh.adopt`. Dialog flow: [../flows/add-title.md](../flows/add-title.md).
 
 ## Wiring (`src/app/wiring/`)
 
-`books.ts`: `wireBooks` (reader + writer via `wireOwner`), `booksAddProvider`, `bookTabSources` / `bookDetailSources` (authors from the cache by `bookSourceKey`), `booksOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the books' `DetailGaps`), `booksViewTab` (tab id `books`, over `listViewTab` with the tab's `ListGaps`), `booksBulkOwner` (a book counts for a source with a work id or ISBN; `gaps()` is `bookGaps` with the cache's last checks, for "Fetch missing source data" and the tab's dialog; `prune` keeps each book's `bookCheckKey`). `bookSources.ts`: `wireBookSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`). `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (`cachedTabSources`, `detailOpeners`, `listViewTab`; the last two take an optional gaps getter / `ListGaps`). `compose.ts` calls them (`booksView` wires the books' gaps with the totals text "pages" and changes from the reader and the cache only: Open Library needs no key); when the books cannot be wired it mounts an empty books tab and the other owners keep working ([../flows/startup.md](../flows/startup.md)).
+`books.ts`: `wireBooks` (reader + writer via `wireOwner`), `booksAddOwner`, `bookTabSources` / `bookDetailSources` (authors from the cache by `bookSourceKey`), `booksOpeners` (detail, edit, add over `detailOpeners`, which hands the detail view the books' `DetailGaps`), `booksViewTab` (tab id `books`, over `listViewTab` with the tab's `ListGaps`), `booksBulkOwner` (a book counts for a source with a work id or ISBN; `gaps()` is `bookGaps` with the cache's last checks, for "Fetch missing source data" and the tab's dialog; `prune` keeps each book's `bookCheckKey`). `bookSources.ts`: `wireBookSources` (cache, gateway, refresh service on a fresh `ApiCheckQueue`). `ownerViews.ts`: the openers, cached tab sources and list tab that comics and books share (`cachedTabSources`, `detailOpeners`, `listViewTab`; the last two take an optional gaps getter / `ListGaps`). `compose.ts` calls them (`booksView` wires the books' gaps with the totals text "pages" and changes from the reader and the cache only: Open Library needs no key); when the books cannot be wired it mounts an empty books tab and the other owners keep working ([../flows/startup.md](../flows/startup.md)).
 
 ## Where do I change X
 
@@ -129,5 +130,5 @@ Built on the design system's reading blocks; the files here hold what is the boo
 
 - `ReadingDetailModal.current()` throws when neither the reader nor the view holds an entry; `onOpen` closes at once if the id is unknown.
 - `refreshEntry` / `refreshCover` return `failed` when the note cannot be saved (`unsaved` for a bulk run); a failed lookup only records the retry state.
-- `saver` in `booksAddProvider.ts`: `writer.create` returning `null` leaves the dialog open; a failing `adopt` is only logged, the note stays.
+- `saver` from `readingAdd` (used in `booksAddCreator.ts`): `writer.create` returning `null` leaves the dialog open; a failing `adopt` is only logged, the note stays.
 - A search that fails always names Open Library (`outage`): any error that is not an `ApiError` becomes a `network` error of source `openlibrary`.

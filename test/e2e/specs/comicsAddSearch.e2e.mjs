@@ -3,7 +3,7 @@
 // opens step 2 prefilled, and adding it opens the detail view. The note in Comics/ has the MAL id, the category the
 // source kind maps to and the text below the properties, and none of the data that stays in the device cache (publisher,
 // source kind, author), which the detail view shows all the same. Pasted comic links (MyAnimeList, Comic Vine, the
-// missing key) are unit-tested (comicsAddProvider).
+// missing key) are unit-tested (comicsAddFinder).
 import { existsSync } from "node:fs";
 import { browser, expect } from "@wdio/globals";
 import { describe, it } from "mocha";

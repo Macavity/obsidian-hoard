@@ -8,7 +8,7 @@ import { COMIC_LIST_STATE } from "../../modules/comics/domain/listConfig";
 import { emptyComicSourceData } from "../../modules/comics/domain/sourceData";
 import { ListStateStore } from "../../shared/listing/ListStateStore";
 import { LocalStore } from "../../shared/storage/LocalStore";
-import { comicsAddProvider, comicsBulkOwner, comicsOpeners, comicsViewTab, comicTabSources, detailSources, wireComics } from "./comics";
+import { comicsAddOwner, comicsBulkOwner, comicsOpeners, comicsViewTab, comicTabSources, detailSources, wireComics } from "./comics";
 import { wireComicSources } from "./comicSources";
 import { addDialog } from "./addDialog";
 import { startSettings } from "./settings";
@@ -57,7 +57,7 @@ describe("comicsViewTab", () => {
         await local.load();
         const now = <T,>(task: () => Promise<T>): Promise<T> => task();
         const sources = wireComicSources({ local, comics: wired, keys: () => ({ comicVine: "", tenrai: "" }), endpoint: () => "", tenrai: now });
-        const dialog = addDialog(app, [comicsAddProvider(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
+        const dialog = addDialog(app, [comicsAddOwner(wired, wired.settings.settings, sources)], () => (id) => openers.openDetail(id), () => false);
         const openers = comicsOpeners(app, reader, writer, wired.settings.settings, () => true, () => dialog("comic"), sources);
         const tab = comicsViewTab(app, reader, writer, wired.settings.settings, state, openers, sources);
         const host = document.body.createDiv();
